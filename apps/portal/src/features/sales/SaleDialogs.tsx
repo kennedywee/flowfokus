@@ -257,7 +257,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
           edited();
         }}
       />
-      <p className="sale-dialog__note">Records money the desk already received. Flowfokus does not charge cards or move money.</p>
       <DialogFailure title="The payment was not recorded" error={otherError} next="Nothing was saved. Check the details and try again." />
     </SaleDialog>
   );

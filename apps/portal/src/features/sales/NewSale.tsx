@@ -777,10 +777,7 @@ function DraftPaymentDialog({
         }}
         onReference={setReference}
       />
-      <p className="sale-dialog__note">
-        Records money the desk already received. Flowfokus does not charge cards or move money. It is saved when you create
-        the sale.
-      </p>
+      <p className="sale-dialog__note">It is saved when you create the sale.</p>
     </SaleDialog>
   );
 }
