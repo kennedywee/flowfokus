@@ -123,7 +123,7 @@
   display: grid;
   min-width: 0;
 }
-/* Paper "Header": 32px, a 12px medium title, and no gap before the rows. */
+/* Paper "Header": 32px and a 12px medium title. The rows start 6px under it (the list body's own padding), so a hovered row stays clear of the header's button. */
 .member-section__head {
   display: flex;
   align-items: center;
@@ -173,9 +173,6 @@
   border: 0;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.list-table--bare .list-table__body {
-  padding-top: 0;
 }
 .member-status {
   justify-content: flex-end;

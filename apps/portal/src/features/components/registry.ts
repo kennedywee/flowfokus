@@ -667,7 +667,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     name: "Record section",
     group: "Blocks",
     summary:
-      "A section of a record page: a 32px header with a 12px medium title, an optional button (Record payment, Fulfill items) or View all on the right when the list has more rows, then flush list rows with no label row on screen (the list table keeps it for assistive technology with the list-table--bare class). Member details uses it for Holds, Recent sales, and Bookings; New member for Profile; Sale details for Items and Payments; New sale for Products and Payment; Product details for Prices and Benefits.",
+      "A section of a record page: a 32px header with a 12px medium title, an optional button (Record payment, Fulfill items) or View all on the right when the list has more rows, then, 6px below, flush list rows with no label row on screen (the list table keeps it for assistive technology with the list-table--bare class). Member details uses it for Holds, Recent sales, and Bookings; New member for Profile; Sale details for Items and Payments; New sale for Products and Payment; Product details for Prices and Benefits.",
     source: ["features/members/Section.tsx", "components/parts/ListTable.tsx", "styles/members.css"],
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Light" },
     examples: [{ file: "record-section", title: "Holds with View all, and an empty section", note: "Sample data." }],
