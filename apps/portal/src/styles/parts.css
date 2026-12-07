@@ -100,6 +100,16 @@
   color: var(--color-ink);
   font-size: var(--text-sm);
 }
+/*
+ * A row's content lines up with the column, so the row has no side padding.
+ * To keep the hover fill, the focus ring, and the selection off the content,
+ * the row reaches 8px past the column on each side and pads it back. A
+ * selectable table pads its rows inside the column instead.
+ */
+.list-table:not([data-selectable]) .list-table__row {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
 .list-table[data-density="one-line"] .list-table__row {
   min-height: 44px;
 }
@@ -247,10 +257,11 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 100%;
   height: 36px;
-  /* No side padding: the label starts at 44px, in line with the row titles (Paper "Group header"). */
-  padding: 4px 0 0;
+  /* The label starts at 44px, in line with the row titles (Paper "Group header"). Like a row, the button reaches 8px past the column and pads it back, so its hover fill has room around the chevron. */
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
