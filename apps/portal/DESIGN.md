@@ -677,8 +677,9 @@ member (#89) with the sale page's rows.
   with a "Sale created" toast that says what is due. If a payment fails after the
   sale exists, the rest are not sent, an error toast says how many were not
   recorded, and the sale page still opens, so staff never create the sale twice.
-- The Sales list puts the sale number before the price label under the
-  products, and its search ("Search sales") matches the number too.
+- The Sales list's first column is the sale number, and it links to the sale.
+  In the compact layout the number leads the facts line. Search ("Search
+  sales") matches the number too.
 - Not shown, because Rails has no data for them (issue #18): sold
   by, who recorded each payment, who fulfilled, refunded, or voided, sale notes,
   comments, Send invoice, receipts, Renew from the sale page (Renew is on the

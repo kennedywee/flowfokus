@@ -89,6 +89,17 @@
 .sales-table .status-mark__label {
   color: var(--color-ink);
 }
+.sales-table__number {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sales-table__number .list-table__link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sales-table__date {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -158,11 +169,12 @@
 
 /*
  * Compact: the member and the amount share the first line; the product and the
- * facts wrap under. The header is gone, with its sort buttons; Display sorts.
- * The full row needs 724px for its fixed columns, and Member and Product take
- * the rest. At 1024px each has about 150px, so the compact layout starts there.
+ * facts, led by the number, wrap under. The header is gone, with its sort buttons;
+ * Display sorts. The full row needs 820px for its fixed columns, and Member and
+ * Product take the rest. At 1100px each has about 140px, so the compact layout
+ * starts there.
  */
-@container sales-table (max-width: 1024px) {
+@container sales-table (max-width: 1100px) {
   .sales-table .list-table__head {
     display: none;
   }
@@ -190,6 +202,7 @@
     order: 4;
     flex-basis: 100%;
   }
+  .sales-table .list-table__row > .sales-table__number,
   .sales-table .list-table__row > .sales-table__payment,
   .sales-table .list-table__row > .sales-table__fulfillment,
   .sales-table .list-table__row > .sales-table__method,

@@ -63,7 +63,8 @@ describe("SalesList", () => {
     const pass = { ...first, product_name: "10 classes", quantity: 2 };
     const html = render({ ok: true, data: [sale(1, { line_items: [first, pass] })] });
     expect(html).toContain("Monthly unlimited, 10 classes × 2");
-    expect(html).toContain("#1001 · 2 items");
+    expect(html).toContain(">2 items<");
+    expect(html).toContain(">#1001</a>");
   });
 
   test("shows the balance due under the total, and the refund when nothing is due", () => {
