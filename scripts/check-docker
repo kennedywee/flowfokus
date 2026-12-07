@@ -9,6 +9,6 @@ docker compose run --rm --no-deps \
   -e TEST_DATABASE_URL=postgres://flowfokus:flowfokus@db:5432/flowfokus_test \
   server bash -c 'bundle exec rubocop --parallel && bin/rails db:prepare && bundle exec rspec'
 docker compose run --rm --no-deps portal sh -c \
-  'bun run design:check && bun run test:tooling && bun run test:lint && bunx oxlint --quiet apps/portal && bun run --cwd packages/api check:generated && bun run --cwd packages/api typecheck && bun run --cwd apps/portal test && bun run --cwd apps/portal typecheck && bun run --cwd apps/portal build && node scripts/worker-artifacts.mjs --app portal --clean && node scripts/worker-artifacts.mjs --app portal'
+  'bun run test:tooling && bun run test:lint && bunx oxlint --quiet apps/portal && bun run --cwd packages/api check:generated && bun run --cwd packages/api typecheck && bun run --cwd apps/portal test && bun run --cwd apps/portal typecheck && bun run --cwd apps/portal build && node scripts/worker-artifacts.mjs --app portal --clean && node scripts/worker-artifacts.mjs --app portal'
 docker compose run --rm --no-deps site sh -c \
   'bunx oxlint --quiet apps/site && bun run --cwd apps/site test && bun run --cwd apps/site typecheck && bun run --cwd apps/site build && node scripts/worker-artifacts.mjs --app site --clean && node scripts/worker-artifacts.mjs --app site'

@@ -81,6 +81,10 @@
         "typescript": "^5.9.3",
       },
     },
+    "packages/oxlint-plugin-flowfokus": {
+      "name": "@flowfokus/oxlint-plugin",
+      "version": "0.1.0",
+    },
   },
   "packages": {
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
@@ -192,6 +196,8 @@
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
     "@flowfokus/api": ["@flowfokus/api@workspace:packages/api"],
+
+    "@flowfokus/oxlint-plugin": ["@flowfokus/oxlint-plugin@workspace:packages/oxlint-plugin-flowfokus"],
 
     "@flowfokus/portal": ["@flowfokus/portal@workspace:apps/portal"],
 
