@@ -100,7 +100,10 @@ export function BookMemberDialog({
     booking.reset();
     sale.reset();
     options.reset();
-    if (!next) return;
+    if (!next) {
+      requestAnimationFrame(() => searchRef.current?.focus());
+      return;
+    }
     requestAnimationFrame(() => changeRef.current?.focus());
     const result = await options.run({ slug: organization.slug, id: occurrenceId, memberId: next.id });
     if (!result.ok) return;
@@ -387,7 +390,8 @@ function SessionCard({
           {program.name}
         </span>
         <span className="session-card__meta">
-          {part({ weekday: "long" })} · {clockRange(session.starts_at, session.ends_at, tz)} ·{" "}
+          {part({ weekday: "long" })}
+          <span className="visually-hidden"> {part({ day: "numeric", month: "long" })}</span> · {clockRange(session.starts_at, session.ends_at, tz)} ·{" "}
           {lengthLabel(session.starts_at, session.ends_at)}
           {organization.locations.length > 1 ? ` · ${program.location_name}` : null}
         </span>
