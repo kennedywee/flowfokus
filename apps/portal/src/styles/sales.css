@@ -907,9 +907,14 @@
   padding: 0;
   border: 0;
 }
+/* A legend sits outside the fieldset's grid, so the grid gap does not reach it: the margin gives it the 6px a field label has. */
+.sale-methods > legend {
+  margin-bottom: 6px;
+}
+/* 12px between the cards, as between Amount and Reference, so the columns line up. */
 .sale-methods__options {
   display: flex;
-  gap: var(--space-2);
+  gap: 12px;
 }
 .sale-method {
   flex: 1 1 0;
