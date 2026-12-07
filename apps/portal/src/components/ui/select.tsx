@@ -13,7 +13,6 @@ import {
   SelectList,
   SelectTrigger,
   SelectValue,
-  type ListData,
 } from "@ui-sdk/react/select"
 import { Icon } from "@/components/ui/icon"
 import { cn } from "@/lib/utils"
@@ -68,19 +67,14 @@ function Select({
   "aria-labelledby"?: string
   "aria-busy"?: boolean
 }) {
-  const items: ListData<string> = options.map((entry) =>
-    isGroup(entry) ? { type: "group", label: entry.group, items: [...entry.options] } : entry,
-  )
-  const [query, setQuery] = React.useState("")
   const flat = flatOptions(options)
+  const labels = new Map(flat.map((option) => [option.value, option.label]))
   const withSearch = searchable ?? flat.length >= SEARCH_FROM
-  const needle = query.trim().toLowerCase()
-  const shown = needle ? filterOptions(options, needle) : options
   const chosen = value === undefined ? undefined : flat.some((option) => option.value === value) ? value : null
 
   return (
     <SelectRoot
-      items={items}
+      itemToLabel={(item: unknown) => labels.get(String(item)) ?? String(item)}
       value={chosen}
       defaultValue={defaultValue}
       onValueChange={(next: unknown) => {
@@ -90,9 +84,6 @@ function Select({
       disabled={disabled}
       required={required}
       name={name}
-      query={query}
-      onQueryChange={setQuery}
-      filter={false}
     >
       <SelectTrigger
         id={id}
@@ -114,7 +105,7 @@ function Select({
           </>
         ) : null}
         <SelectList className="combobox__list">
-          {shown.map((entry) =>
+          {options.map((entry) =>
             isGroup(entry) ? (
               <SelectGroup key={entry.group}>
                 <SelectGroupLabel className="select__group">{entry.group}</SelectGroupLabel>
@@ -130,15 +121,6 @@ function Select({
       </SelectContent>
     </SelectRoot>
   )
-}
-
-function filterOptions(options: readonly (SelectOption | SelectOptionGroup)[], needle: string): (SelectOption | SelectOptionGroup)[] {
-  const matches = (option: SelectOption) => option.label.toLowerCase().includes(needle)
-  return options.flatMap((entry): (SelectOption | SelectOptionGroup)[] => {
-    if (!isGroup(entry)) return matches(entry) ? [entry] : []
-    const kept = entry.options.filter(matches)
-    return kept.length ? [{ ...entry, options: kept }] : []
-  })
 }
 
 function Option({ option }: { option: SelectOption }) {

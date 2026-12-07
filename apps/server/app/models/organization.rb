@@ -48,9 +48,18 @@ class Organization < ApplicationRecord
   def sale_number_for(sequence) = "#{sale_number_prefix}#{sequence}#{sale_number_suffix}"
 
   # WHY: The row lock makes two desks selling at once take different numbers; a rolled-back sale returns its number.
+  # WHY: The lock makes the "only rises" check see sales numbered while the form was open.
+  def update_settings!(attributes)
+    with_lock { update!(attributes) }
+  end
+
   def take_sale_number!
     lock!
     sequence = next_sale_number
+    if sequence > MAX_SALE_NUMBER
+      errors.add(:next_sale_number, "has run out. Sale numbers end at #{MAX_SALE_NUMBER}.")
+      raise ActiveRecord::RecordInvalid, self
+    end
     update_columns(next_sale_number: sequence + 1)
     [ sequence, sale_number_for(sequence) ]
   end

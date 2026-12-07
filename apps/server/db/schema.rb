@@ -322,7 +322,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
     t.index ["workos_id"], name: "index_organizations_on_workos_id", unique: true
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "organizations_currency_format"
-    t.check_constraint "next_sale_number >= 1 AND next_sale_number <= 999999999", name: "organizations_next_sale_number_range"
+    t.check_constraint "next_sale_number >= 1 AND next_sale_number <= 1000000000", name: "organizations_next_sale_number_range"
     t.check_constraint "sale_number_prefix::text ~ '^[A-Za-z0-9#/._-]{0,12}$'::text", name: "organizations_sale_number_prefix_format"
     t.check_constraint "sale_number_suffix::text ~ '^[A-Za-z0-9#/._-]{0,12}$'::text", name: "organizations_sale_number_suffix_format"
     t.check_constraint "slug::text ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'::text", name: "organizations_slug_format"

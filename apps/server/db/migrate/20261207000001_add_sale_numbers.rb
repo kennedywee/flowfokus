@@ -11,7 +11,7 @@ class AddSaleNumbers < ActiveRecord::Migration[8.1]
       t.integer :next_sale_number, null: false, default: 1001
       t.check_constraint "sale_number_prefix ~ #{AFFIX}", name: "organizations_sale_number_prefix_format"
       t.check_constraint "sale_number_suffix ~ #{AFFIX}", name: "organizations_sale_number_suffix_format"
-      t.check_constraint "next_sale_number BETWEEN 1 AND 999999999", name: "organizations_next_sale_number_range"
+      t.check_constraint "next_sale_number BETWEEN 1 AND 1000000000", name: "organizations_next_sale_number_range"
     end
 
     change_table :sales, bulk: true do |t|

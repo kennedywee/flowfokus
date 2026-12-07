@@ -148,7 +148,7 @@ function NewSaleForm({
   const canPay = can("payments:create");
 
   const untouchedLines = preselectedOption
-    ? lines.length === 1 && lines[0]?.option === preselectedOption && lines[0]?.quantity === 1
+    ? lines.length === 1 && lines[0]?.option.price.id === preselectedOption.price.id && lines[0]?.quantity === 1
     : lines.length === 0;
   const dirty = Boolean(!untouchedLines || payments.length || memberId !== preselected);
   const blocker = useBlocker({
@@ -350,9 +350,9 @@ function NewSaleForm({
                     options={options}
                     disabled={pending}
                     onQuantity={(quantity) =>
-                      changeLines(lines.map((item) => (item.option === line.option ? { ...item, quantity } : item)))
+                      changeLines(lines.map((item) => (item.option.price.id === line.option.price.id ? { ...item, quantity } : item)))
                     }
-                    onRemove={() => changeLines(lines.filter((item) => item.option !== line.option))}
+                    onRemove={() => changeLines(lines.filter((item) => item.option.price.id !== line.option.price.id))}
                   />
                 ))}
               </ListTableBody>
@@ -425,7 +425,7 @@ function NewSaleForm({
             </ListTable>
           ) : (
             <Empty title="No payment yet" icon="payments">
-              {canPay ? (
+              {canPay && balance > 0 ? (
                 <Button type="button" variant="secondary" size="compact" disabled={pending} onClick={() => setDialog("payment")}>
                   <Icon name="plus" size={14} {...markIcon} />
                   Record payment
@@ -605,9 +605,9 @@ function ProductRow({
             value={typed}
             disabled={disabled}
             onChange={(event) => {
-              setTyped(event.target.value);
               const next = clampQuantity(event.target.value);
-              if (next !== null && String(next) === event.target.value) onQuantity(next);
+              setTyped(next === MAX_QUANTITY ? String(next) : event.target.value);
+              if (next !== null) onQuantity(next);
             }}
             onBlur={() => {
               const next = clampQuantity(typed) ?? quantity;

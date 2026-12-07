@@ -7,7 +7,7 @@ module Staff
     # WHY: Name syncs from WorkOS and currency stays fixed once prices and sales exist. Sale numbering only affects new sales.
     def update
       require_permission! "settings:manage"
-      current_organization.update!(params.permit(:timezone, :published, :sale_number_prefix, :sale_number_suffix, :next_sale_number))
+      current_organization.update_settings!(params.permit(:timezone, :published, :sale_number_prefix, :sale_number_suffix, :next_sale_number))
       render_organization
     end
 

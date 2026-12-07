@@ -29,6 +29,22 @@ RSpec.describe "Sale numbers" do
     expect(data["number"]).to eq("#1002")
   end
 
+  it "refuses a next number below one a sale took while the form was open" do
+    chainsaw.update_columns(next_sale_number: 1005)
+    stale = Organization.find(chainsaw.id)
+    chainsaw.take_sale_number!
+
+    expect { stale.update_settings!(next_sale_number: 1005) }.to raise_error(ActiveRecord::RecordInvalid, /can only go up/)
+    expect(chainsaw.reload.next_sale_number).to eq(1006)
+  end
+
+  it "refuses a sale cleanly once the last number is taken" do
+    chainsaw.update!(next_sale_number: Organization::MAX_SALE_NUMBER)
+
+    expect(sell.number).to eq("#999999999")
+    expect { sell }.to raise_error(ActiveRecord::RecordInvalid, /has run out/)
+  end
+
   it "applies a new prefix and suffix to new sales only" do
     old = sell
 

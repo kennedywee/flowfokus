@@ -1568,7 +1568,7 @@ export interface components {
              */
             occurrence_id?: string;
             /**
-             * @description Spots to buy. Above 1 for a ticket only.
+             * @description How many to buy. Above 1 for a ticket, or for a pass with a use limit.
              * @default 1
              */
             quantity: number;

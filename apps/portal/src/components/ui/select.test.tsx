@@ -70,8 +70,37 @@ describe("Select", () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "zone 4");
       search.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    const shown = [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent);
+    const shown = [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter((option) => !option.hidden).map((option) => option.textContent);
     expect(shown).toEqual(["Zone 4"]);
+  });
+
+  test("picks the only match from the keyboard after a search", async () => {
+    const picked: string[] = [];
+    const zones = Array.from({ length: 5 }, (_, index) => ({ value: `zone-${index}`, label: `Zone ${index}` }));
+    const page = await render(
+      <Select id="zone" aria-label="Time zone" value="zone-0" options={zones} searchLabel="Search time zones" onValueChange={(value) => picked.push(value)} />,
+    );
+    await act(async () => page.querySelector<HTMLElement>("#zone")!.click());
+    const search = document.querySelector<HTMLInputElement>('[aria-label="Search time zones"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "zone 4");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => search.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    await act(async () => search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    expect(picked).toEqual(["zone-4"]);
+  });
+
+  test("says when nothing matches the search", async () => {
+    const zones = Array.from({ length: 5 }, (_, index) => ({ value: `zone-${index}`, label: `Zone ${index}` }));
+    const page = await render(<Select id="zone" aria-label="Time zone" value="zone-0" options={zones} searchLabel="Search time zones" />);
+    await act(async () => page.querySelector<HTMLElement>("#zone")!.click());
+    const search = document.querySelector<HTMLInputElement>('[aria-label="Search time zones"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "zzz");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(document.querySelector('[data-slot="select-empty"]')?.textContent).toBe("Nothing matches.");
   });
 
   test("keeps short fixed lists plain and searches lists from data", async () => {
