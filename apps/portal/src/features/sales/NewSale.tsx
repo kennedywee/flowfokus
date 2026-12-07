@@ -659,7 +659,7 @@ function PaymentRow({
   return (
     <ListTableRow>
       <ListTableCell>
-        <CellStack title={label} sub={payment.reference.trim() ? `Ref. ${payment.reference.trim()}` : undefined} />
+        <CellStack title={label} sub={payment.reference.trim() ? `Ref: ${payment.reference.trim()}` : undefined} />
       </ListTableCell>
       <ListTableCell align="end" className="cell-figure">
         {formatMoney(payment.amount_minor, currency)}

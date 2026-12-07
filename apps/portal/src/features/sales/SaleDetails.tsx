@@ -301,7 +301,7 @@ function PaymentsSection({ sale, canPay, onPay }: { sale: Schemas["Sale"]; canPa
                       }
                       sub={
                         <>
-                          {row.payment.reference ? `Ref. ${row.payment.reference} · ` : ""}
+                          {row.payment.reference ? `Ref: ${row.payment.reference} · ` : ""}
                           <time dateTime={row.payment.received_at} suppressHydrationWarning>
                             {formatWhen(row.payment.received_at, organization.timezone)}
                           </time>
