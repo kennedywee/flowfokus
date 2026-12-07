@@ -536,17 +536,106 @@ a.session-row__name:hover {
 .book-dialog .sale-dialog__foot {
   min-height: 56px;
 }
-.book-dialog__session {
+.session-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px 10px 10px;
+  border-radius: var(--radius-compact);
+  background: var(--color-well);
+  font-variant-numeric: tabular-nums;
+}
+.session-card[data-picker] {
+  padding-right: 36px;
+}
+.session-card[data-picker]:hover {
+  background: var(--color-selected);
+}
+.session-card:has(.session-card__picker:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.session-card__date {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-compact);
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.session-card__month {
+  color: var(--color-ink-3);
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.session-card__day {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+}
+.session-card__body {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.session-card__name {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding-inline: 10px;
-  border-radius: var(--radius-compact);
-  background: var(--color-well);
+  min-width: 0;
   color: var(--color-ink);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+}
+.session-card__name svg {
+  flex: none;
+  color: var(--color-ink-2);
+}
+.session-card__meta {
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-card__spots {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.session-card__spots[data-full] {
+  color: var(--color-warning);
+}
+.session-card__chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--color-ink-3);
+  pointer-events: none;
+}
+/* The native select covers the whole card, so the card is the control and keyboard and screen readers get a real select. */
+.session-card__picker.select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 .book-dialog__dot {
   flex: none;

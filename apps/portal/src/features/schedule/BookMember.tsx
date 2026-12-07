@@ -1,7 +1,7 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
-import { Tile } from "@/components/parts/marks";
+import { SpotRow, Tile } from "@/components/parts/marks";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "../../components/Toast";
 import { SubmitButton, initials } from "../../components/ui";
@@ -14,8 +14,11 @@ import { Command, CommandInputPrimitive, CommandItem, CommandList } from "@/comp
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useMemberSearch } from "./useMemberSearch";
+import { KIND_ICON } from "../programs/kinds";
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
+  clockRange,
+  lengthLabel,
   missingSpot,
   resizeSpots,
   rightDetail,
@@ -37,14 +40,17 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 
 type Choice = { kind: "right"; id: string } | { kind: "price"; id: string };
 
-export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "spots_left">;
+export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "ends_at" | "capacity" | "spots_taken" | "spots_left">;
+type BookingProgram = Pick<Schemas["Program"], "name" | "kind"> & { location_name: string };
 
 export function BookMemberDialog({
+  program,
   roster: fixed,
   sessions = [],
   mode = "book",
   onClose,
 }: {
+  program: BookingProgram;
   roster?: BookingSession;
   sessions?: BookingSession[];
   mode?: "book" | "sell";
@@ -172,37 +178,35 @@ export function BookMemberDialog({
         </SubmitButton>
       )}
     >
-      {fixed ? (
-        <div className="book-dialog__group">
+      <div className="book-dialog__group">
+        {fixed ? (
           <span className="book-dialog__label">Session</span>
-          <p className="book-dialog__session" data-full={full || undefined}>
-            {full ? <span className="book-dialog__dot" aria-hidden="true" /> : null}
-            {sessionName(roster.starts_at, organization.timezone)} · {spotsLeftText(roster.spots_left)}
-          </p>
-        </div>
-      ) : (
-        <div className="book-dialog__group">
+        ) : (
           <label className="book-dialog__label" htmlFor="book-session">
             Session
           </label>
-          <NativeSelect
-            id="book-session"
-            className="sale-input"
-            value={roster.id}
-            disabled={pending}
-            onChange={(event) => {
-              setSessionId(event.target.value);
-              if (member) void choose(member, event.target.value);
-            }}
-          >
-            {sessions.map((session) => (
-              <NativeSelectOption key={session.id} value={session.id}>
-                {sessionName(session.starts_at, organization.timezone)} · {spotsLeftText(session.spots_left)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-      )}
+        )}
+        <SessionCard session={roster} program={program} picker={!fixed}>
+          {fixed ? null : (
+            <NativeSelect
+              id="book-session"
+              className="session-card__picker"
+              value={roster.id}
+              disabled={pending}
+              onChange={(event) => {
+                setSessionId(event.target.value);
+                if (member) void choose(member, event.target.value);
+              }}
+            >
+              {sessions.map((session) => (
+                <NativeSelectOption key={session.id} value={session.id}>
+                  {sessionName(session.starts_at, organization.timezone)} · {spotsLeftText(session.spots_left)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </SessionCard>
+      </div>
       <div className="book-dialog__group">
         <span className="book-dialog__label" id="book-member-label">
           Member
@@ -352,6 +356,49 @@ export function BookMemberDialog({
         </div>
       ) : null}
     </SaleDialog>
+  );
+}
+
+function SessionCard({
+  session,
+  program,
+  picker,
+  children,
+}: {
+  session: BookingSession;
+  program: BookingProgram;
+  picker: boolean;
+  children: ReactNode;
+}) {
+  const organization = useOrganization();
+  const tz = organization.timezone;
+  const start = new Date(session.starts_at);
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, ...options }).format(start);
+  const full = session.spots_left === 0;
+  return (
+    <div className="session-card" data-picker={picker || undefined}>
+      <span className="session-card__date" aria-hidden="true">
+        <span className="session-card__month">{part({ month: "short" })}</span>
+        <span className="session-card__day">{part({ day: "numeric" })}</span>
+      </span>
+      <span className="session-card__body">
+        <span className="session-card__name">
+          <Icon name={KIND_ICON[program.kind]} size={14} {...icon} />
+          {program.name}
+        </span>
+        <span className="session-card__meta">
+          {part({ weekday: "long" })} · {clockRange(session.starts_at, session.ends_at, tz)} ·{" "}
+          {lengthLabel(session.starts_at, session.ends_at)}
+          {organization.locations.length > 1 ? ` · ${program.location_name}` : null}
+        </span>
+      </span>
+      <span className="session-card__spots" data-full={full || undefined}>
+        <SpotRow capacity={session.capacity} booked={session.spots_taken} />
+        <span>{spotsLeftText(session.spots_left)}</span>
+      </span>
+      {picker ? <Icon name="chevronDown" size={14} className="session-card__chevron" {...icon} /> : null}
+      {children}
+    </div>
   );
 }
 

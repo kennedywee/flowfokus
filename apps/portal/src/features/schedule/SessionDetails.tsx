@@ -122,7 +122,7 @@ export function SessionDetails({ roster, loadedAt }: { roster: Roster; loadedAt:
       {roster.cancelled_at ? null : <ArrivalRibbon roster={roster} now={now} />}
       <Bookings roster={roster} now={now} canBook={canBook} onBook={() => setBooking(true)} />
 
-      {booking && canBook ? <BookMemberDialog roster={roster} onClose={() => setBooking(false)} /> : null}
+      {booking && canBook ? <BookMemberDialog program={roster.program} roster={roster} onClose={() => setBooking(false)} /> : null}
       {cancelling && canCancel ? <CancelSessionDialog roster={roster} onClose={() => setCancelling(false)} /> : null}
     </DetailLayout>
   );
