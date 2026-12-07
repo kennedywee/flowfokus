@@ -626,13 +626,21 @@ a.session-row__name:hover {
 .book-search__input::placeholder {
   color: var(--color-ink-3);
 }
+/*
+ * Seven whole 32px rows and the 1px top line. No vertical padding: rows
+ * scrolling through a padding band showed a sliver of the next avatar.
+ * Snapping keeps every row whole at rest.
+ */
 .book-search__list {
-  max-height: 240px;
+  max-height: calc(7 * 32px + 1px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
   border-top: 1px solid var(--color-line);
-  padding: 4px;
+  padding: 0 4px;
 }
 .book-search__item {
+  scroll-snap-align: start;
   display: flex;
   align-items: center;
   gap: var(--space-2);
