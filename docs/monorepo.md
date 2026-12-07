@@ -8,14 +8,18 @@ This design follows the [monorepo-release-lab](https://github.com/kennedywee/mon
 
 ```text
 flowfokus/
+├── .githooks/      # Shared Git hooks (`bun run prepare` sets core.hooksPath)
 ├── apps/
 │   ├── server/     # Rails 8 API. Owns openapi.yaml.
 │   ├── portal/     # Staff portal (TanStack Start)
 │   ├── site/       # Gym site: public pages, shop, member area (TanStack Start)
 │   └── mobile/     # Member app (Expo). Deferred.
 ├── packages/
-│   └── api/        # Generated API types and typed client
+│   ├── api/                    # Generated API types and typed client
+│   └── oxlint-plugin-flowfokus/ # Custom Oxlint rules and rule tests
 ├── docs/
+├── knip.jsonc      # Unused file, export, and dependency config
+├── oxlint.config.ts # Type-aware Oxlint configuration
 ├── package.json    # Bun workspace
 ├── bun.lock
 ├── mise.toml       # Pinned Ruby, Bun, and Node.js versions
@@ -111,3 +115,14 @@ In development:
 - Staff sign-in uses WorkOS Emulate in Docker at `http://localhost:4100`. Remote development can use an explicitly allowed LAN or Tailscale host. See [Local staff authentication](local-auth.md). Live staging checks use separately registered WorkOS redirect URIs.
 
 After changing a version in `mise.toml`, run `mise lock` and commit both files.
+
+## Lint and code checks
+
+Automated checks back up the enforceable rules from `AGENTS.md` and run in `bun run check`, CI, and `.githooks/pre-commit`:
+
+- **Rails (`apps/server`)**: `bundle exec rubocop --parallel` runs `rubocop-rails-omakase` plus custom cops in `apps/server/lib/rubocop/cop/flowfokus/` (`NoServiceObjects`, `NoStructureSql`, `NoComments`, and `TenantScope`), with specs in `apps/server/spec/rubocop/cop/flowfokus_spec.rb`. Data movement in schema migrations is allowed, so no migration-data cop is enabled. `TenantScope` refuses bare queries (`Model.find`, `Model.where`, and similar) on tenant-owned models inside `staff/` and `member_area/` controllers; linked-record ownership belongs in model validations, composite foreign keys, and request specs.
+- **JS and TS (`apps/portal`, `apps/site`, `packages/`)**: `bun run lint` runs Oxlint with `oxlint.config.ts` (type-aware rules including `no-floating-promises`, `no-unsafe-*`, and `switch-exhaustiveness-check`) and custom rules in `packages/oxlint-plugin-flowfokus/index.js` (`no-external-icon-imports`, `prefer-ui-wrappers`, `no-browser-storage`, `no-preview-import-in-live`, `no-color-in-inline-style`, `no-comments`, `client-calls-bff`, and `use-generated-api-types`). Rule tests run via `bun run test:lint`.
+- **CSS tokens and comments**: `bun run design:check` (`scripts/design-check.mjs`) rejects literal colour values and raw swatches in screen CSS and keeps CSS comments allowed so Paper layout references stay in stylesheets. `no-comments` and `Flowfokus/NoComments` apply to Ruby, JS, and TS only.
+- **Unused code**: `bun run knip` uses `knip.jsonc` to catch unused files, exports, types, and workspace dependencies.
+- **Pre-commit hook**: `.githooks/pre-commit` runs `lint-staged` against staged JS/TS files (`oxlint --quiet`) and staged Ruby files (`scripts/rubocop-staged.sh`). Run `bun run prepare` once to set `git config core.hooksPath .githooks`.
+- **Rules that stay prose**: judgment calls remain human and agent review items in `AGENTS.md`—including status labels tied to Rails responses, one clear purpose per screen, cutting routine helper copy, writing style, small complete commits, and verifying linked-record ownership in request specs.

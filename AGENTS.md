@@ -46,9 +46,10 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 
 ## Verification
 
-- Run relevant tests and builds. Use `bun run check`, or `bash scripts/check-docker` without host runtimes.
+- Run relevant tests and builds. Use `bun run check`, or `bash scripts/check-docker` without host runtimes. `bun run check` runs RuboCop, Oxlint, Knip, custom lint tests (`test:lint`), `design:check`, contract checks, RSpec, web tests, typecheck, and build.
+- `.githooks/pre-commit` runs `lint-staged` on staged files (`bun run prepare` enables it).
 - With the apps running, run the smoke checks that cover your change: `smoke:auth`, `smoke:identity`, `smoke:session`, or `smoke:workflows`.
-- Report failures and unverified deployment steps clearly.
+- Report failures and unverified deployment steps clearly. See [Lint and code checks](docs/monorepo.md#lint-and-code-checks).
 
 ## Scope
 
@@ -70,5 +71,6 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 - Give each screen one clear purpose. Use layout and action names to explain it.
 - Cut taglines, instructional subtitles, routine helper text, and repeated secondary labels. Keep field labels, record facts, errors, and consequences needed for a decision.
 - Prefer changes that make the app easier to use, the code easier to change, and the next agent's work easier to understand. Remove indirection instead of adding a framework.
+- Keep Ruby, JS, and TS self-explanatory. Write no comments except machine directives (`frozen_string_literal`, `rubocop:`, `oxlint-disable`, `@ts-expect-error`) and `WHY:` comments explaining non-obvious reasons. Do not suppress `no-comments` or `Flowfokus/NoComments` inline.
 - Put live features in their domain folders. Keep sample data and simulated actions in `features/preview`.
 - Use the existing stack and business rules. Simplicity must preserve permissions, tenant boundaries, accessibility, validation, and working features.

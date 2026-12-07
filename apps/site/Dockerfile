@@ -8,9 +8,12 @@ COPY package.json bun.lock ./
 COPY apps/portal/package.json apps/portal/package.json
 COPY apps/site/package.json apps/site/package.json
 COPY packages/api/package.json packages/api/package.json
+COPY packages/oxlint-plugin-flowfokus/package.json packages/oxlint-plugin-flowfokus/package.json
 RUN bun install --frozen-lockfile
 COPY apps/site apps/site
 COPY packages/api packages/api
+COPY packages/oxlint-plugin-flowfokus packages/oxlint-plugin-flowfokus
+COPY oxlint.config.ts oxlint.config.ts
 COPY apps/server/openapi.yaml apps/server/openapi.yaml
 COPY scripts scripts
 ENV CLOUDFLARE_SEND_METRICS=false WRANGLER_SEND_METRICS=false

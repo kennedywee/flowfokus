@@ -3,8 +3,7 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.{mjs,js}"],
-      "project": ["scripts/*.{mjs,js}"],
-      "ignoreDependencies": ["lint-staged"]
+      "project": ["scripts/*.{mjs,js}"]
     },
     "apps/portal": {
       "entry": [

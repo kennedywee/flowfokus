@@ -24,6 +24,12 @@
     "typecheck": "bun run --cwd packages/api typecheck && bun run --cwd apps/portal typecheck && bun run --cwd apps/site typecheck",
     "test:web": "bun run --cwd apps/portal test && bun run --cwd apps/site test",
     "test:tooling": "node --test scripts/*.test.mjs",
+    "test:lint": "bun run --cwd packages/oxlint-plugin-flowfokus test",
+    "lint": "oxlint --quiet",
+    "lint:all": "oxlint",
+    "knip": "knip",
+    "pre-commit": "lint-staged",
+    "prepare": "[ -d .git ] && command -v git >/dev/null && git config core.hooksPath .githooks || true",
     "build": "bun run --cwd apps/portal build && bun run --cwd apps/site build && node scripts/worker-artifacts.mjs --clean && node scripts/worker-artifacts.mjs",
     "artifacts:check": "node scripts/worker-artifacts.mjs",
     "design:check": "node scripts/design-check.mjs"
@@ -36,5 +42,9 @@
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "5.9.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --quiet --no-error-on-unmatched-pattern",
+    "apps/server/**/*.rb": "scripts/rubocop-staged.sh"
   }
 }
