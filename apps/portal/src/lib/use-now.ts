@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 
-/**
- * One clock for a page. The server render and the first browser render both
- * read `loadedAt`, so the two match. After hydration the clock moves to the
- * browser's own time, and then ticks every `every` ms (0 for no ticks).
- */
+// WHY: Start from loader timestamp so SSR and initial client render match without hydration mismatches.
 export function useNow(loadedAt: number, every = 0): number {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {

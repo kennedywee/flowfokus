@@ -47,8 +47,6 @@ import { KindTile } from "./kinds";
 
 type Program = Schemas["ProgramListItem"];
 
-
-/** The first column, and Host and Upcoming when the Display popover has them on. */
 function programColumns(columns: Record<ProgramColumnId, boolean>): ListColumn[] {
   return [
     { id: "name", label: "Program", sortable: true },
@@ -57,13 +55,6 @@ function programColumns(columns: Record<ProgramColumnId, boolean>): ListColumn[]
   ];
 }
 
-/**
- * The programs list (Paper "Members" pattern, issue #92): the title with the
- * program count, New program in the top bar, a filter bar (Kind, Visibility,
- * and search over names and hosts, with Display), the list table, and the
- * page range. Rails returns every program of the organization; the list
- * filters, sorts, and pages here. The URL keeps the filters and the search.
- */
 export function ProgramsList({ programs, search }: { programs: Result<Program[]>; search: ProgramsSearch }) {
   return (
     <div className="page programs-list">
@@ -95,7 +86,6 @@ function ListHead({ count }: { count: string | null }) {
   );
 }
 
-/** `shortcut` adds the N key and its hint. Only the top bar action has it, so the key is bound once. */
 function NewProgramLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
   const organization = useOrganization();
   const can = useCan();
@@ -118,11 +108,6 @@ function NewProgramLink({ variant = "default", shortcut = false }: { variant?: "
   );
 }
 
-/**
- * Filter, one chip per active filter, search, and Display. The chips change the
- * URL, so Back and reload keep them. Without the programs (the list did not
- * load) the Filter button is left out.
- */
 function Bar({ search, programs, display }: { search: ProgramsSearch; programs: Program[] | null; display?: ReactNode }) {
   const setSearch = useSetListSearch("/$org/programs", search, ["kind", "kind_not", "visibility", "visibility_not", "q"]);
   const filter = filterFromSearch(search);
@@ -157,7 +142,6 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
   const [sort, setSort] = useState<SortState>(DEFAULT_PROGRAM_SORT);
   const [columns, setColumns] = useState(DEFAULT_PROGRAM_COLUMNS);
   const [chosenPage, setPage] = useState(1);
-  // A new filter or search starts again at page 1.
   const key = `${filter.kindNot ? "!" : ""}${filter.kind.join()}|${filter.visibilityNot ? "!" : ""}${filter.visibility.join()}|${q}`;
   const [lastKey, setLastKey] = useState(key);
   if (lastKey !== key) {
@@ -314,7 +298,6 @@ function DidNotLoad({ error }: { error: Failure }) {
   );
 }
 
-/** Keeps the list shape while programs load. */
 export function ProgramsLoading() {
   return (
     <div className="page programs-list">

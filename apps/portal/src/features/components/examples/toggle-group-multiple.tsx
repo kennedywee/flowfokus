@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-/** The Calendar's kinds row: each kind is its own toggle, with its count. The counts are sample data. */
 export default function Example() {
   const [on, setOn] = useState(["class", "appointment", "event"]);
   return (

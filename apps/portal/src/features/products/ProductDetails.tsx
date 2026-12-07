@@ -45,15 +45,6 @@ const sendArchive = (input: Parameters<typeof archivePrice>[0]["data"]) => archi
 
 type Price = Schemas["Price"];
 
-/**
- * Paper "Product details": the hero with the product's note, Prices, and
- * Benefits on the left; Details on the right, on the plus-grid pattern. Sell (S)
- * and Edit (E) sit in the top bar for roles that can use them, and Add price
- * is in the Prices header. Every fact comes from Rails. It leaves out what
- * Rails cannot supply yet (issue #21): active members and passes, revenue,
- * sales and average, credits left on passes, who is ending soon, product
- * activity and comments, and per-price counts.
- */
 export function ProductDetails({ product, programs }: { product: Product; programs: Schemas["ProgramListItem"][] }) {
   const organization = useOrganization();
   const navigate = useNavigate();
@@ -132,11 +123,8 @@ export function ProductDetails({ product, programs }: { product: Product; progra
   );
 }
 
-/* ---------- Hero ---------- */
-
 const STATE_TONE: Record<SaleState, DotTone> = { on_sale: "good", staff_only: "info", not_sold: "neutral" };
 
-/** The kind's tile, the name, the note as one muted line, and where the product is sold. */
 function ProductHero({ product }: { product: Product }) {
   const state = saleState(product);
   return (
@@ -145,8 +133,6 @@ function ProductHero({ product }: { product: Product }) {
     </DetailHero>
   );
 }
-
-/* ---------- Prices ---------- */
 
 const PRICE_COLUMNS: ListColumn[] = [
   { id: "name", label: "Name" },
@@ -158,12 +144,6 @@ const PRICE_COLUMNS: ListColumn[] = [
 
 const PRICE_TONE: Record<PriceState, DotTone> = { on_sale: "good", off_sale: "neutral", archived: "neutral" };
 
-/**
- * Every price the product has: name, length, status, and amount, with a row
- * menu to sell at it, take it off sale or put it on sale, and archive it. On
- * sale first, then not on sale, then archived in grey. An archived price can
- * never go back on sale. Add price (products:update) is in the header.
- */
 function PricesSection({ product, manage, onAdd }: { product: Product; manage: boolean; onAdd: () => void }) {
   const prices = sortedPrices(product);
   return (
@@ -299,20 +279,12 @@ function PriceRow({ product, price, manage }: { product: Product; price: Price; 
   );
 }
 
-/* ---------- Benefits ---------- */
-
 const BENEFIT_COLUMNS: ListColumn[] = [
   { id: "benefit", label: "Benefit" },
   { id: "amount", label: "Amount", width: "232px" },
   { id: "location", label: "Location", width: "128px" },
 ];
 
-/**
- * What the product gives. Each sale copies these, so a change applies to new
- * sales only. The graphic shows the allowance: one solid slanted bar for
- * unlimited, one slanted segment for each visit or booking. The text beside it
- * is the fact.
- */
 function BenefitsSection({ product, programs, manage }: { product: Product; programs: Schemas["ProgramListItem"][]; manage: boolean }) {
   const organization = useOrganization();
   const locationName = useLocationName();
@@ -374,8 +346,6 @@ function BenefitsSection({ product, programs, manage }: { product: Product; prog
   );
 }
 
-/* ---------- Details panel ---------- */
-
 function ProductPanel({ product }: { product: Product }) {
   return (
     <PanelGroup title="Details">
@@ -393,9 +363,6 @@ function ProductPanel({ product }: { product: Product }) {
   );
 }
 
-/* ---------- Loading and not found ---------- */
-
-/** Keeps the page shape while the product loads. */
 export function ProductLoading() {
   return (
     <DetailLayout record="product" className="product-details">
@@ -420,7 +387,6 @@ export function ProductLoading() {
   );
 }
 
-/** One line and one action: back to the list, or Try again. */
 export function ProductDidNotLoad({ notFound, message }: { notFound: boolean; message: string }) {
   const organization = useOrganization();
   const router = useRouter();

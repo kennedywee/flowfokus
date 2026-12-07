@@ -1,6 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-/** A filter row. One choice stays pressed; the arrow keys move between choices. */
 export function Filters<T extends string>({
   values,
   value,
@@ -18,7 +17,7 @@ export function Filters<T extends string>({
       aria-label={label}
       value={[value]}
       onValueChange={(next) => {
-        // A press on the current choice would clear it. Keep one choice pressed.
+        // WHY: Keep one choice pressed when clicking the active toggle.
         const picked = next[0] as T | undefined;
         if (picked) onChange(picked);
       }}

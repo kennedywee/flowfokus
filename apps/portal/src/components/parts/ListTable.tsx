@@ -28,42 +28,28 @@ import { cn } from "@/lib/utils";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/*
- * The list table (Paper "Members" and "Session details"). A column label row
- * of 30px with one hairline, then rows that sit flush with the content edge:
- * no band, no row dividers, no inset. Two-line rows (56px) on a list page,
- * one-line rows (44px) inside a detail page. It uses the table roles on a
- * grid, so a row can be taller than a text line and still read as a table.
- */
-
 export interface ListColumn {
   id: string;
   label: string;
-  /** A CSS grid track, such as "110px". A column without a width shares the free space. */
   width?: string;
   align?: "start" | "end";
   sortable?: boolean;
-  /** Hides the label visually. The column keeps its name for assistive technology. */
   hideLabel?: boolean;
 }
 
 interface TableContext {
   template: string;
   selectable: boolean;
-  /** The number of columns, with the selection column when there is one. */
   columns: number;
 }
 
 const Context = createContext<TableContext>({ template: "1fr", selectable: false, columns: 1 });
 
-/** True inside a ListGroup, whose own rowgroup holds the rows. */
 const GroupContext = createContext(false);
 
 export interface ListTableSelection {
-  /** How many of the rows are chosen, and how many there are. */
   chosen: number;
   total: number;
-  /** The header checkbox: choose all rows, or none. */
   onToggleAll: (on: boolean) => void;
 }
 
@@ -77,12 +63,10 @@ export function ListTable({
   className,
   children,
 }: {
-  /** Names the table for assistive technology, for example "Members". */
   label: string;
   columns: readonly ListColumn[];
   sort?: SortState | null;
   onSort?: (next: SortState) => void;
-  /** Adds a checkbox column. The header checkbox shows none, some, or all. */
   selection?: ListTableSelection;
   density?: "two-line" | "one-line";
   className?: string;
@@ -139,10 +123,6 @@ function HeadCell({ column, sort, onSort }: { column: ListColumn; sort: SortStat
   );
 }
 
-/**
- * The rows. Adjacent selected rows merge into one band: this reads each
- * child row's `selected` prop and tells it where it sits in its run.
- */
 export function ListTableBody({ children, className }: { children: ReactNode; className?: string }) {
   const grouped = useContext(GroupContext);
   const rows = Children.toArray(children).filter((child): child is ReactElement<ListTableRowProps> => isValidElement(child));
@@ -155,24 +135,13 @@ export function ListTableBody({ children, className }: { children: ReactNode; cl
 }
 
 export interface ListTableRowProps {
-  /** The row is chosen. Chosen rows get the band. */
   selected?: boolean;
-  /** Set by ListTableBody. */
   band?: BandPosition | null;
-  /** With a selection column: called when the row's checkbox changes. `range` is true for a shift-click. */
   onSelectedChange?: (on: boolean, details: { range: boolean }) => void;
-  /** Names the row's checkbox, for example "Choose Ben Tan". */
   selectLabel?: string;
-  /**
-   * In a table with a selection column: this row cannot be chosen. It keeps
-   * the column's width and shows no checkbox. A group can hold rows that no
-   * bulk action covers, such as the members already checked in.
-   */
   unselectable?: boolean;
-  /** Shows the hover look without a pointer. For the gallery. */
   demo?: "hover" | "focus";
   className?: string;
-  /** Keys pressed in the row, and a right-click on it. */
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   onContextMenu?: MouseEventHandler<HTMLDivElement>;
   children: ReactNode;
@@ -232,7 +201,6 @@ export function ListTableCell({
   align?: "start" | "end";
   className?: string;
   children?: ReactNode;
-  /** `data-*` attributes, such as a state for CSS. */
   [attribute: `data-${string}`]: string | boolean | undefined;
 }) {
   return (
@@ -242,12 +210,6 @@ export function ListTableCell({
   );
 }
 
-/**
- * A collapsible group of rows with a status mark and a count, such as
- * "Here 2" or "To arrive 9". The heading is a button; the rows stay in the
- * page order when it is open. The group is one rowgroup: the heading row and
- * the rows below it. The heading cell spans every column.
- */
 export function ListGroup({
   mark,
   label,
@@ -259,7 +221,6 @@ export function ListGroup({
   mark?: ReactNode;
   label: string;
   count: number;
-  /** The group's sum, such as "RM 200.00". It shows at the right of the heading while the group is closed. */
   total?: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
@@ -285,7 +246,6 @@ export function ListGroup({
   );
 }
 
-/** Skeleton rows with the table's own columns, while a list loads. */
 export function ListTableLoading({ rows = 5, label = "Loading" }: { rows?: number; label?: string }) {
   const { template, selectable, columns: all } = useContext(Context);
   const columns = all - (selectable ? 1 : 0);
@@ -305,7 +265,6 @@ export function ListTableLoading({ rows = 5, label = "Loading" }: { rows?: numbe
   );
 }
 
-/** A list with no rows, under its column labels. */
 export function ListTableEmpty({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return (
     <div role="status" className="list-table__empty">
@@ -316,14 +275,6 @@ export function ListTableEmpty({ title, text, action }: { title: string; text?: 
   );
 }
 
-/**
- * Lists inside a detail page load more on scroll. When the sentinel scrolls
- * into view, `onLoadMore` runs once for the rows now loaded. When `loaded`
- * changes (rows were added) the observer starts again, so a sentinel that is
- * still in view asks for the next page. A failed load does not ask again; the
- * button does the same for keyboard and assistive technology users, and for
- * browsers with no observer.
- */
 export function LoadMore({
   loaded,
   onLoadMore,
@@ -331,11 +282,8 @@ export function LoadMore({
   done = false,
   label = "Show more",
 }: {
-  /** How many rows are loaded now. A change re-arms the scroll trigger. */
   loaded: number;
-  /** Return the request's promise: when it settles, even with an error, Show more works again. */
   onLoadMore: () => void | Promise<unknown>;
-  /** True while a request is out. The button is disabled meanwhile. */
   loading: boolean;
   done?: boolean;
   label?: string;
@@ -343,12 +291,9 @@ export function LoadMore({
   const sentinel = useRef<HTMLDivElement>(null);
   const latest = useRef(onLoadMore);
   latest.current = onLoadMore;
-  // `asked`: the scroll trigger already asked for this page. `pending`: a
-  // request is out, from the trigger or the button, so neither asks again.
-  // It clears when the request settles, so a failed load frees the button.
+  // WHY: Track `asked` and `pending` separately so scroll triggers and Load more never double-fetch while failed requests still re-enable retry.
   const asked = useRef(false);
   const pending = useRef(false);
-  // The table to focus when the button, holding focus, goes away at the end.
   const focusTable = useRef<HTMLElement | null>(null);
   useEffect(() => {
     asked.current = false;
@@ -357,7 +302,6 @@ export function LoadMore({
   const ask = (load: () => void | Promise<unknown>) => {
     pending.current = true;
     try {
-      // The caller shows its own error; here a settled request only frees the button.
       Promise.resolve(load())
         .finally(() => {
           pending.current = false;
@@ -413,21 +357,12 @@ export function LoadMore({
   );
 }
 
-/**
- * The floating bar over a selection: "2 selected", the bulk actions, and a
- * button that clears the selection. A live region announces the count as it
- * changes. The bar is a labelled group in the normal Tab order. Escape in the
- * bar clears the selection. When the bar closes from inside (Clear, Escape, or
- * a bulk action that clears the selection), focus moves to the header checkbox
- * of the nearest table, so it does not fall to the page.
- */
 const BarContext = createContext<((run: () => void) => () => void) | null>(null);
 
 export function SelectionBar({ count, onClear, children }: { count: number; onClear: () => void; children?: ReactNode }) {
   const open = count > 0;
   const bar = useRef<HTMLDivElement>(null);
-  // Set while focus is in the bar. When the bar closes, now or after an async
-  // bulk action, and focus fell to the page, it goes to this checkbox.
+  // WHY: Remember the nearest table header checkbox so closing the selection bar restores focus even after async bulk actions.
   const restore = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (open || !restore.current) return;
@@ -473,7 +408,6 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
   );
 }
 
-/** The header checkbox of the table that shares the bar's nearest container. */
 function headerCheckbox(bar: HTMLElement | null): HTMLElement | null {
   for (let node = bar?.parentElement; node; node = node.parentElement) {
     const found = node.querySelector<HTMLElement>('[role="table"] .list-table__head [role="checkbox"]');
@@ -482,7 +416,6 @@ function headerCheckbox(bar: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
-/** A bulk action: an icon and a label. The tone colours the icon only. */
 export function SelectionAction({
   icon: iconName,
   tone,
@@ -503,10 +436,6 @@ export function SelectionAction({
   );
 }
 
-/**
- * The first cell of a two-line row: a lead (a Tile), a 14px title with room
- * for tags beside it, and a grey line under it. A one-line row has no `sub`.
- */
 export function CellStack({ lead, title, tags, sub }: { lead?: ReactNode; title: ReactNode; tags?: ReactNode; sub?: ReactNode }) {
   return (
     <span className="cell-stack">

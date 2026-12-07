@@ -12,11 +12,6 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { focusTarget, type InitialFocus } from "@/components/ui/dialog"
 
-/*
- * A dialog that asks for one decision. Unlike `Dialog`, a click on the
- * backdrop does not close it: the person must choose. Escape still cancels.
- * Styled by the `.dialog` classes in styles/components.css.
- */
 const AlertDialog = AlertDialogPrimitive
 
 function AlertDialogContent({

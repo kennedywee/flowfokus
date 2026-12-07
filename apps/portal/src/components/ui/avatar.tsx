@@ -6,10 +6,6 @@ import {
 } from "@ui-sdk/react/avatar"
 import { cn } from "@/lib/utils"
 
-/*
- * A round avatar, styled by `.avatar` in styles/components.css. ui-sdk shows
- * the fallback (initials) until an image loads, or when there is none.
- */
 function Avatar({
   className,
   size = 24,

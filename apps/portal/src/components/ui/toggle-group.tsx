@@ -4,11 +4,6 @@ import * as React from "react"
 import { Toggle, ToggleGroup as ToggleGroupPrimitive } from "@ui-sdk/react/toggle"
 import { cn } from "@/lib/utils"
 
-/*
- * A row of toggle buttons. With the default single mode, one stays pressed.
- * ui-sdk moves between them with the arrow keys and sets aria-pressed.
- * Styled by `.toggle-group` in styles/components.css.
- */
 function ToggleGroup({
   className,
   ...props

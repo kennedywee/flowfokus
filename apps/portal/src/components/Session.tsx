@@ -5,24 +5,12 @@ import { initials } from "./ui";
 import type { StaffOrganizationChoice } from "../lib/staff.functions";
 import { buttonVariants } from "@/components/ui/button";
 
-/*
- * Sign-in and sign-out controls. Both are plain browser requests to server
- * routes, never server function calls, so no token or session data passes
- * through page scripts.
- */
-
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** The sign-in address. `returnTo` is the page to open afterwards; the server keeps same-origin paths only. */
 export function signInHref(returnTo?: string): string {
   return returnTo && returnTo !== "/" ? `/sign-in?returnTo=${encodeURIComponent(returnTo)}` : "/sign-in";
 }
 
-/**
- * Starts sign-in at WorkOS, Paper's one dark button. A full page load,
- * because the server sets the PKCE cookie and redirects. The password is
- * typed at WorkOS, never in the portal.
- */
 export function SignInLink({ returnTo, label = "Sign in" }: { returnTo?: string; label?: string }) {
   return (
     <a href={signInHref(returnTo)} className={`${buttonVariants()} entry__action`}>
@@ -31,14 +19,9 @@ export function SignInLink({ returnTo, label = "Sign in" }: { returnTo?: string;
   );
 }
 
-/**
- * The sign-out form. It posts to `/sign-out`, which accepts same-origin POST
- * only. The server clears the session cookie and ends the WorkOS session.
- * Give it an `id` to submit it from a menu item with `form.requestSubmit()`.
- */
 export const SignOutForm = forwardRef<
   HTMLFormElement,
-  { id?: string; showButton?: boolean; /** "link" is Paper's underlined Sign out on the sign-in card. */ variant?: "button" | "link" }
+  { id?: string; showButton?: boolean;  variant?: "button" | "link" }
 >(function SignOutForm({ id, showButton = true, variant = "button" }, ref) {
   return (
     <form ref={ref} id={id} method="post" action="/sign-out" hidden={!showButton} className={variant === "link" ? "entry__signout" : undefined}>
@@ -68,7 +51,6 @@ export function roleLabel(role: string): string {
   return ROLE_LABEL[role] ?? role.charAt(0).toUpperCase() + role.slice(1);
 }
 
-/** Paper "Sign in — Choose organization": a letter tile, the name and role, and a chevron. */
 export function OrganizationChoices({ organizations }: { organizations: StaffOrganizationChoice[] }) {
   return (
     <nav aria-label="Your organizations">

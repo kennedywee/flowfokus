@@ -1,16 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
 
-/*
- * The portal's icon set, drawn in the Paper file "Flowfokus Design" (page
- * "Icons"). Every icon in the portal comes from here. They sit on a 16px grid,
- * with a 1.25 stroke, round ends, and soft corners. Most draw in
- * `currentColor`, so the parent's text colour sets the colour. The status
- * icons (paid, fulfilled, partlyFulfilled, partlyPaid) also use
- * `currentColor` for the mark, so a tone class on the parent gives the status
- * colour. A grey part uses `--color-ink-3`. Names are in `ICON_NAMES`; the
- * component gallery shows each one.
- */
-
 const ICONS = {
   members: (
     <>
@@ -357,19 +346,13 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** Every icon name, in the order of the Paper icon page. */
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name" | "children" | "ref"> {
   name: IconName;
-  /** Width and height in px. The set is drawn for 16. */
   size?: number;
 }
 
-/**
- * One icon from the set. It hides from assistive technology unless it has a
- * label (`aria-label`), so put a text label beside it or name the control.
- */
 export function Icon({ name, size = 16, ...props }: IconProps) {
   const labelled = props["aria-label"] !== undefined || props["aria-labelledby"] !== undefined;
   return (

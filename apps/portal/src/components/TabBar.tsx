@@ -4,14 +4,11 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { useCan } from "../lib/organization";
 import { PAGES } from "../lib/pages";
 
-/** The first three pages of the sidebar get a tab. Programs and Products are under More. */
 const TABS = PAGES.slice(0, 3);
 
-/** Full-page create and edit forms hide the tab bar on phones, as in Paper. */
 const CREATE_FORMS = ["/members/new", "/sales/new", "/programs/new", "/products/new"];
 const EDIT_FORM = /^\/(programs|products)\/[^/]+\/edit$/;
 
-/** The tab that owns a page. Pages reached from More select More. */
 export function ownerTab(pathname: string, slug: string): string {
   const base = `/${slug}`;
   const rest = pathname.replace(/\/$/, "").slice(base.length);
@@ -24,18 +21,11 @@ export function hidesTabBar(pathname: string, slug: string): boolean {
   return CREATE_FORMS.includes(rest) || EDIT_FORM.test(rest);
 }
 
-/**
- * The phone tab bar: Calendar, Members, Sales, and More. A role that cannot
- * read a page has no tab for it. More opens
- * the navigation drawer, which holds every page and the account menu. CSS
- * shows the bar below 768px only.
- */
 export function TabBar({ slug }: { slug: string }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { openMobile, setOpenMobile } = useSidebar();
   const can = useCan();
   if (hidesTabBar(pathname, slug)) return null;
-  // The router marks the tab that owns the page (aria-current). More owns the rest.
   const onMore = openMobile || ownerTab(pathname, slug) === "More";
 
   return (

@@ -5,13 +5,6 @@ import { RecordBackdrop, type RecordKind } from "./Backdrop";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/*
- * The detail page (Paper "Member details", "Sale details", "Program details"):
- * a main column and a right panel. The main column holds the hero and the
- * sections; the panel holds label and value rows under "Details", and groups
- * such as Tags and Notes with a "+" button. Below 1100px the panel sits under
- * the main column. One faint pattern per record type sits behind both.
- */
 export function DetailLayout({ record, panel, children, className }: { record: RecordKind; panel?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("detail", className)}>
@@ -22,10 +15,6 @@ export function DetailLayout({ record, panel, children, className }: { record: R
   );
 }
 
-/**
- * The hero: an avatar or icon tile, the title, one muted line, and up to two
- * stats on the right. `display` is the 36px title of a program or session.
- */
 export function DetailHero({
   tile,
   title,
@@ -36,11 +25,9 @@ export function DetailHero({
 }: {
   tile?: ReactNode;
   title: string;
-  /** One muted line, such as "Member since Mar 2024, Bangsar". */
   line?: ReactNode;
   stats?: readonly [HeroStat] | readonly [HeroStat, HeroStat];
   size?: "default" | "display";
-  /** Facts beside the title, such as a status mark. */
   children?: ReactNode;
 }) {
   return (
@@ -56,13 +43,11 @@ export function DetailHero({
   );
 }
 
-/** Up to two figures with a small label under each. A list page uses it beside its title too. */
 export function HeroStats({ stats }: { stats: readonly HeroStat[] }) {
   return (
     <dl className="hero__stats">
       {stats.map((stat) => (
         <div key={stat.label} className="hero__stat" data-above={stat.above || undefined}>
-          {/* The label is the term; CSS shows the value above it, as in Paper. */}
           <dt className="hero__label">{stat.label}</dt>
           <dd className="hero__value">{stat.value}</dd>
         </div>
@@ -74,11 +59,9 @@ export function HeroStats({ stats }: { stats: readonly HeroStat[] }) {
 export interface HeroStat {
   value: ReactNode;
   label: string;
-  /** Puts the label above the figure, for "Starts in" over "20 min". */
   above?: boolean;
 }
 
-/** The 44px round tile of a hero: initials, or an icon for a record that is not a person. */
 export function HeroTile({ initials, icon: iconName }: { initials?: string; icon?: IconName }) {
   return (
     <span className="tile tile--hero" aria-hidden="true">
@@ -87,7 +70,6 @@ export function HeroTile({ initials, icon: iconName }: { initials?: string; icon
   );
 }
 
-/** A panel group with a quiet grey title: "Details", "Contact", "Location". */
 export function PanelGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="panel-group" aria-label={title}>
@@ -97,7 +79,6 @@ export function PanelGroup({ title, children }: { title?: string; children: Reac
   );
 }
 
-/** A label and its value: a 96px grey label, then the value in ink. */
 export function PanelRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="panel-row">
@@ -107,15 +88,10 @@ export function PanelRow({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** A list of PanelRow. Use it inside a PanelGroup. */
 export function PanelRows({ children }: { children: ReactNode }) {
   return <dl className="panel-rows">{children}</dl>;
 }
 
-/**
- * A panel group whose title has a "+" button, such as Tags and Notes. Leave
- * `onAdd` out when the person cannot add one: the button then does not show.
- */
 export function PanelAddGroup({ title, addLabel, onAdd, children }: { title: string; addLabel: string; onAdd?: () => void; children?: ReactNode }) {
   return (
     <section className="panel-group" aria-label={title}>
@@ -132,7 +108,6 @@ export function PanelAddGroup({ title, addLabel, onAdd, children }: { title: str
   );
 }
 
-/** A note: the text, then who wrote it and when, in small grey type. */
 export function PanelNote({ children, by }: { children: ReactNode; by: string }) {
   return (
     <div className="panel-note">
@@ -142,7 +117,6 @@ export function PanelNote({ children, by }: { children: ReactNode; by: string })
   );
 }
 
-/** Tag chips in a wrapping row. */
 export function PanelTags({ children }: { children: ReactNode }) {
   return <div className="panel-tags">{children}</div>;
 }

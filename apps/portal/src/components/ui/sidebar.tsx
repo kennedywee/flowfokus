@@ -7,32 +7,16 @@ import { cn } from "@/lib/utils"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-/*
- * The app sidebar: its parts and state, with the portal look and motion in
- * styles/shell.css.
- *
- * Three layouts, by width:
- *  - Desk (1181px and up): the full sidebar. Staff can collapse it to the icon
- *    rail with the button or Ctrl/⌘+B.
- *  - Tablet (768px to 1180px): always the icon rail.
- *  - Phone (below 768px): a drawer (a sheet) opened from the top bar.
- *
- * The collapsed state lives in React only, so a reload opens the full sidebar.
- */
-
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 const RAIL_QUERY = "(min-width: 768px) and (max-width: 1180px)"
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
-  /** The desk choice: full sidebar or icon rail. */
   open: boolean
   setOpen: (open: boolean) => void
-  /** The phone drawer. */
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
-  /** True when the icon rail shows, by choice on a desk or always on a tablet. */
   isRail: boolean
   toggleSidebar: () => void
 }
@@ -92,7 +76,6 @@ function SidebarProvider({
     else setOpen(!open)
   }, [isMobile, open, setOpen])
 
-  // The drawer only exists on a phone. Close it if the window grows past one.
   React.useEffect(() => {
     if (!isMobile) setOpenMobile(false)
   }, [isMobile])
@@ -132,7 +115,6 @@ function SidebarProvider({
   )
 }
 
-/** The sidebar panel. On a phone it renders inside the drawer. */
 function Sidebar({ className, children, ...props }: React.ComponentProps<"div">) {
   const { isMobile, openMobile, setOpenMobile } = useSidebar()
   const panel = (
@@ -151,7 +133,6 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<"div">)
   )
 }
 
-/** Opens or closes the sidebar: the rail on a desk, the drawer on a phone. */
 function SidebarTrigger({ onClick, ...props }: React.ComponentProps<"button">) {
   const { toggleSidebar, isMobile, open, openMobile } = useSidebar()
   return (
@@ -168,22 +149,18 @@ function SidebarTrigger({ onClick, ...props }: React.ComponentProps<"button">) {
   )
 }
 
-/** The main column beside the sidebar. */
 function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sidebar-inset" className={cn("shell__main", className)} {...props} />
 }
 
-/** The logo row. It matches the top bar height. */
 function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sidebar-header" className={cn("sidebar__brand", className)} {...props} />
 }
 
-/** The navigation. Name it with aria-label. */
 function SidebarContent({ className, ...props }: React.ComponentProps<"nav">) {
   return <nav data-slot="sidebar-content" className={cn("nav", className)} {...props} />
 }
 
-/** The foot of the sidebar: the account menu. */
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sidebar-footer" className={cn("sidebar__footer", className)} {...props} />
 }
@@ -192,7 +169,6 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sidebar-group" className={cn("nav-group", className)} {...props} />
 }
 
-/** A group title. On the rail it becomes a short divider; the words stay for assistive technology. */
 function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <div className="nav-group__head">
@@ -209,10 +185,6 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   return <li data-slot="sidebar-menu-item" className={cn(className)} {...props} />
 }
 
-/**
- * A sidebar link or button. Pass the element in `render`, for example a
- * router `Link`. With `tooltip`, the rail shows the label beside the icon.
- */
 function SidebarMenuButton({
   render,
   tooltip,

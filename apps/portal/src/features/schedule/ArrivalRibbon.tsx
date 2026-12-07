@@ -7,21 +7,10 @@ import { arrivalCounts, arrivals, axisFor, axisPosition, onRibbon, placeAvatars,
 
 type Roster = Schemas["Roster"];
 
-/** An avatar is 24px; the gap keeps two apart. */
 const AVATAR = 28;
 const LANES = 3;
-/** Most spot circles beside the counts. A bigger session shows the text alone. */
 const MAX_DOTS = 24;
 
-/**
- * The arrival ribbon (Paper "Session details"): a time axis around the
- * session, a Now pin, the members who are here at the time Rails marked them,
- * and the counts of who is still to arrive and how many spots are open. Rails
- * knows when a member was checked in, not when they walked in, so an avatar sits
- * at the check-in time. A member who does not fit in three rows is left out of
- * the ribbon; the Bookings list shows everyone. Nothing is drawn for a cancelled
- * session.
- */
 export function ArrivalRibbon({ roster, now }: { roster: Roster; now: number }) {
   const tz = useOrganization().timezone;
   const here = useMemo(() => onRibbon(arrivals(roster.bookings), roster), [roster]);
@@ -29,7 +18,6 @@ export function ArrivalRibbon({ roster, now }: { roster: Roster; now: number }) 
   const axis = useMemo(() => axisFor(roster, here, tz), [roster, here, tz]);
   const over = Date.parse(roster.ends_at) <= now;
   const text = ribbonText(counts, over);
-  // The plot's width places the avatars. It is read after the page mounts.
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -52,7 +40,6 @@ export function ArrivalRibbon({ roster, now }: { roster: Roster; now: number }) 
     AVATAR,
     LANES,
   );
-  // No avatars: the axis sits right under the Now pill, so an empty ribbon stays short.
   const lanes = Math.max(0, ...placed.map((item) => item.lane + 1));
   const byId = new Map(here.map((arrival) => [arrival.id, arrival]));
   const startsAt = Date.parse(roster.starts_at);

@@ -5,11 +5,6 @@ import { isUuid } from "../../lib/validate";
 
 export type LoadedProduct = { product: Result<Schemas["StaffProduct"]>; programs: Schemas["ProgramListItem"][] };
 
-/**
- * One product, found in the Rails product list (Rails has no single-product
- * read). Tickets are left out: they live on their program page. Programs
- * name the programs a benefit books; without programs:read the list is empty.
- */
 export async function loadProduct(slug: string, id: string): Promise<LoadedProduct> {
   const notFound = { ok: false as const, error: { status: 404, code: "not_found" as const, message: "Product not found" } };
   if (!isUuid(id)) return { product: notFound, programs: [] };
@@ -21,7 +16,6 @@ export async function loadProduct(slug: string, id: string): Promise<LoadedProdu
   };
 }
 
-/** The breadcrumb ends with the product's name. */
 export function productCrumb(data: unknown): string | undefined {
   const loaded = data as LoadedProduct | undefined;
   return loaded?.product.ok ? loaded.product.data.name : undefined;

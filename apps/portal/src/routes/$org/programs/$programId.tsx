@@ -11,14 +11,11 @@ type History = Awaited<ReturnType<typeof listSchedule>>;
 type Loaded = Program & { history: History | null; loadedAt: number };
 
 export const Route = createFileRoute("/$org/programs/$programId")({
-  // `loadedAt` is the one clock for the server render and the first browser render.
   loader: async ({ params }): Promise<Loaded> => {
     const loadedAt = Date.now();
     if (!isUuid(params.programId)) {
       return { ok: false as const, error: { status: 404, code: "not_found" as const, message: "Program not found" }, history: null, loadedAt };
     }
-    // Rails sends a program's times from the start of today. The schedule adds the earlier ones, for
-    // the chart and the past sessions. It starts a day early, so the gym's own "today" is always covered.
     const from = shiftDay(new Date(loadedAt).toISOString().slice(0, 10), -(HISTORY_DAYS - 2));
     const [program, history] = await Promise.all([
       getProgram({ data: { slug: params.org, id: params.programId } }),
@@ -26,7 +23,6 @@ export const Route = createFileRoute("/$org/programs/$programId")({
     ]);
     return { ...program, history, loadedAt };
   },
-  // The top bar breadcrumb ends with the program's name.
   staticData: {
     crumb: (data) => {
       const loaded = data as Loaded | undefined;

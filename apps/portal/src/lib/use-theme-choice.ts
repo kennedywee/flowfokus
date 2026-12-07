@@ -11,10 +11,6 @@ export const THEME_CHOICES: ReadonlyArray<{ value: Theme; label: string }> = [
   { value: "dark", label: "Dark" },
 ];
 
-/**
- * The theme and a way to change it. The account menu and Settings ›
- * Appearance share it. The new theme shows at once, while the cookie is saved.
- */
 export function useThemeChoice() {
   const router = useRouter();
   const toast = useToast();

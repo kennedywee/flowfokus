@@ -3,12 +3,6 @@ import { WorkOS } from "@workos-inc/node";
 import { configure, CookieSessionStorage, createAuthService } from "@workos/authkit-session";
 import { resolveAuthOrigins, toBrowserUrl, workosSetting, type AccessInput, type PortalEnv } from "./access";
 
-/**
- * Runs the installed WorkOS SDK with the portal settings, as `server/workos.ts`
- * does, and checks the per-request callback, cookies, and logout address.
- * Builds URLs and cookies only; no request leaves the process.
- */
-
 class TestStorage extends CookieSessionStorage<Request, Response> {
   async getCookie(): Promise<string | null> {
     return null;
@@ -58,7 +52,6 @@ describe("development sign-in through the SDK", () => {
       expect(location.searchParams.get("redirect_uri")).toBe(`http://${host}:4001/callback`);
       expect(location.searchParams.get("client_id")).toBe("client_flowfokus_local");
 
-      // The PKCE verifier cookie: host-only, HttpOnly, and not Secure, so it works over plain HTTP on an IP.
       expect(cookies).toHaveLength(1);
       const cookie = cookies[0]!;
       expect(cookie).toStartWith("wos-auth-verifier");
@@ -104,7 +97,6 @@ describe("development sign-in on a Boat link through the SDK", () => {
     expect(location.origin).toBe(`https://${link}-4100.on.boat.dev`);
     expect(location.pathname).toBe("/user_management/authorize");
     expect(location.searchParams.get("redirect_uri")).toBe(`https://${link}-4001.on.boat.dev/callback`);
-    // Secure, as the callback is HTTPS: the browser is on the link, which is HTTPS too.
     expect(cookies[0]).toStartWith("wos-auth-verifier");
     expect(cookies[0]).toContain("Secure");
     expect(cookies[0]).not.toContain("Domain");

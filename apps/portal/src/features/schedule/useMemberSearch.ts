@@ -11,7 +11,6 @@ export type MemberSearch =
 
 const RESULTS = 8;
 
-/** Rails searches name and email as staff type. A later search wins. */
 export function useMemberSearch(q: string, enabled: boolean): MemberSearch {
   const organization = useOrganization();
   const [search, setSearch] = useState<MemberSearch>({ state: "idle" });

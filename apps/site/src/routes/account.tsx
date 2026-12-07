@@ -220,7 +220,6 @@ function AccountView({ person, account }: { person: { name: string; email: strin
   const { organization } = useGym();
   const { date } = useDates();
   const current = account.current_period;
-  // A ticket's one-use right is shown by its booking below.
   const rights = account.entitlements.filter((right) => right.occurrence_id === null);
   const upcoming = (account.membership?.periods ?? []).filter((period) => !period.revoked_at && Date.parse(period.starts_at) > Date.now());
 

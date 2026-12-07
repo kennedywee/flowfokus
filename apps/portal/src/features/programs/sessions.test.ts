@@ -15,7 +15,6 @@ import {
 type Occurrence = Schemas["Occurrence"];
 const TZ = "Asia/Kuala_Lumpur";
 
-/** A session at 07:00 gym time on `day`, one hour long. */
 function session(id: string, day: string, overrides: Partial<Occurrence> = {}): Occurrence {
   const starts = new Date(`${day}T07:00:00+08:00`);
   return {
@@ -33,7 +32,6 @@ function session(id: string, day: string, overrides: Partial<Occurrence> = {}): 
   };
 }
 
-// Thursday 5 November 2026, 06:40 at the gym.
 const NOW = new Date("2026-11-05T06:40:00+08:00").getTime();
 
 describe("the sessions of a program", () => {

@@ -1,10 +1,3 @@
-/**
- * The gym site's only path to Rails. Server code only.
- *
- * It calls `/public/*` with no credential, and `/member/*` with the signed-in
- * member's Bearer token from the session cookie. It never calls `/staff/*`.
- * The gym slug comes from the request host, never from browser input.
- */
 import { env } from "cloudflare:workers";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 import { createFlowfokusClient, isErrorBody, type FlowfokusClient, type Schemas } from "@flowfokus/api";
@@ -40,7 +33,6 @@ function publicClient(slug: string, token?: string): FlowfokusClient | null {
   });
 }
 
-/** The member area page, from the session and Rails. Never holds a token. */
 export type AccountPage =
   | { kind: "off"; reason: "sign_in_not_configured" | "sign_in_misconfigured" | "sign_in_not_verified" }
   | { kind: "signed_out" }
@@ -65,7 +57,7 @@ async function memberCall<T>(
     if (outcome.data !== undefined) return { ok: true, data: outcome.data.data };
     if (isErrorBody(outcome.error)) return { ok: false, code: outcome.error.error.code, message: outcome.error.error.message };
   } catch {
-    // Network failure.
+    // WHY: Network failures fall through to the unreachable fallback.
   }
   return { ok: false, code: "api_unreachable", message: "Flowfokus did not respond. Try again in a moment." };
 }
@@ -84,20 +76,17 @@ export async function loadAccountPage(): Promise<AccountPage> {
   return { kind: "error", message: result.message };
 }
 
-/** Links the signed-in person to a member with the code from the desk. */
 export async function linkMember(code: string): Promise<LinkResult> {
   const result = await memberCall((api) => api.POST("/member/link", { body: { code } }));
   return result.ok ? { ok: true } : { ok: false, code: result.code, message: result.message };
 }
 
-/** Who is signed in on this gym host, for the header. */
 export async function currentSession(): Promise<{ signInOn: boolean; person: SignedInPerson | null }> {
   const { currentMemberAccess, signedInPerson } = await import("./member-auth");
   const signInOn = currentMemberAccess().kind === "workos" && currentHost().kind === "gym";
   return { signInOn, person: signInOn ? signedInPerson() : null };
 }
 
-/** Loads the public page data for the gym named by the host. */
 export async function loadSitePage(): Promise<SitePage> {
   const host = currentHost();
   if (host.kind === "setup") {
@@ -128,13 +117,12 @@ export async function loadSitePage(): Promise<SitePage> {
       return { kind: "not_found" };
     }
   } catch {
-    // Network failure: fall through to the unavailable page.
+    // WHY: Network failures fall through to the unavailable page.
   }
   setResponseStatus(503);
   return { kind: "unavailable" };
 }
 
-/** The public schedule for this gym host. */
 export type SchedulePage = { kind: "schedule"; schedule: Schemas["PublicSchedule"] } | { kind: "error"; message: string };
 
 export async function loadSchedulePage(): Promise<SchedulePage> {
@@ -146,12 +134,11 @@ export async function loadSchedulePage(): Promise<SchedulePage> {
     const result = await api.GET("/public/schedule", { params: { query: { days: 14 } } });
     if (result.data) return { kind: "schedule", schedule: result.data.data };
   } catch {
-    // Network failure.
+    // WHY: Network failures fall through to the error state.
   }
   return { kind: "error", message: "The schedule did not load. Try again in a minute." };
 }
 
-/** Member pages share these states before their own data. */
 type MemberGate =
   | { kind: "off" }
   | { kind: "signed_out" }
@@ -174,7 +161,6 @@ async function memberGate(): Promise<MemberGate | null> {
 
 export type BookingPage = MemberGate | { kind: "options"; options: Schemas["MemberBookingOptions"] };
 
-/** One time of a program, and how the signed-in member could book it. */
 export async function loadBookingPage(occurrenceId: string): Promise<BookingPage> {
   const gate = await memberGate();
   if (gate) return gate;
@@ -192,7 +178,6 @@ export async function cancelMemberBooking(bookingId: string): Promise<ActionResu
   return memberCall((api) => api.POST("/member/bookings/{id}/cancel", { params: { path: { id: bookingId } } }));
 }
 
-/** Opens a checkout. The browser sends the key, so a retry returns the same checkout. */
 export async function startCheckout(input: {
   key: string;
   priceId: string;

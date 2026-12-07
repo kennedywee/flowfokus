@@ -11,7 +11,6 @@ import { gymSiteAddress } from "./facts";
 
 const sendOrganization = (input: Parameters<typeof updateOrganization>[0]["data"]) => updateOrganization({ data: input });
 
-/** Gym site: its address and whether it is public. The switch saves at once. */
 export function GymSite() {
   const organization = useOrganization();
   const can = useCan();
@@ -19,7 +18,6 @@ export function GymSite() {
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendOrganization);
-  // The switch moves at once, while Rails saves it, and stays until the organization reloads.
   const [published, setPublished] = useState(organization.published);
   useEffect(() => setPublished(organization.published), [organization.published]);
 

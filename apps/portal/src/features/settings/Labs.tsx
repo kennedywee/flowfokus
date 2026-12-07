@@ -8,10 +8,6 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { setLabsFeature } from "../../lib/staff.functions";
 import { LockLine, SettingsPage, SettingsRow, SettingsSection } from "./SettingsPage";
 
-/**
- * Labs: the features Flowfokus offers this gym to try. Each switch turns one
- * on or off for the whole organization and saves at once.
- */
 export function Labs() {
   const organization = useOrganization();
   const editable = useCan()("settings:manage");

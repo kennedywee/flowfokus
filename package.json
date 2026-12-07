@@ -1,6 +1,7 @@
 {
   "name": "flowfokus",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "packageManager": "bun@1.2.21",
   "workspaces": [
@@ -29,7 +30,11 @@
   },
   "devDependencies": {
     "@types/node": "26.6.5",
+    "knip": "^6.53.0",
+    "lint-staged": "^17.7.0",
     "openapi-typescript": "7.13.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "5.9.3"
   }
 }

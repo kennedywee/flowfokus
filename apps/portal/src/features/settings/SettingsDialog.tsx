@@ -28,10 +28,6 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 
 type Search = Record<string, unknown>;
 
-/**
- * Opens and closes Settings over the current page. Opening adds a history
- * entry, so Back closes it. Moving between settings pages replaces it.
- */
 export function useSettings() {
   const navigate = useNavigate();
   const router = useRouter();
@@ -51,7 +47,6 @@ export function useSettings() {
         to: ".",
         search: ((prev: Search) => {
           const { settings: _settings, ...rest } = prev;
-          // On /<org>/settings, the page of a role that can read no other page, the closed page stays.
           return isSettingsIndex(router.state.location.pathname) ? { ...rest, closed: true } : rest;
         }) as never,
         resetScroll: false,
@@ -61,11 +56,6 @@ export function useSettings() {
   return { open, close };
 }
 
-/**
- * Settings: a large dialog over the dimmed app. The left side has the title,
- * a search, and the pages in groups; the right side shows one page in a 720px
- * column. ui-sdk traps focus, closes on Escape, and returns focus.
- */
 export function SettingsDialog() {
   const { settings } = orgRoute.useSearch();
   const { open, close } = useSettings();
@@ -75,7 +65,6 @@ export function SettingsDialog() {
     labs: organization.labs,
     permissions: organization.actor.permissions,
   });
-  // A page this organization or person does not have, such as Gym site with the feature off, opens General.
   const shown: SettingsSlug | undefined =
     settings === undefined ? undefined : pages.some((page) => page.slug === settings) ? settings : "general";
   const team = useTeam(organization.slug, shown === "staff" || shown === "roles");
@@ -85,14 +74,12 @@ export function SettingsDialog() {
     if (settings && shown !== settings) open("general", { replace: true });
   }, [settings, shown, open]);
 
-  // A new page starts at its top.
   useEffect(() => {
     main.current?.scrollTo({ top: 0 });
   }, [shown]);
 
   return (
     <Dialog open={settings !== undefined} onOpenChange={(next) => !next && close()}>
-      {/* Focus starts on the dialog, so Tab reaches the search first and no field shows a ring on open. */}
       <DialogContent className="settings-dialog" aria-describedby={undefined} initialFocus="content">
         <aside className="settings-dialog__side">
           <DialogTitle className="settings-dialog__title">Settings</DialogTitle>
@@ -133,7 +120,6 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
   }
 }
 
-/** The search and the grouped pages. The search keeps the pages whose name or keywords match. */
 function SettingsNav({
   pages: available,
   current,
@@ -146,7 +132,6 @@ function SettingsNav({
   const [query, setQuery] = useState("");
   const pages = matchSettingsPages(query, available);
   const nav = useRef<HTMLElement>(null);
-  // Phones show the pages in one scrolling row; keep the open page in view.
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [current]);
@@ -163,7 +148,6 @@ function SettingsNav({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
-            // Enter opens the first page that matches.
             if (event.key === "Enter" && pages[0]) {
               event.preventDefault();
               onOpen(pages[0].slug);
@@ -208,10 +192,6 @@ function SettingsNav({
 
 type TeamState = { data: Result<Schemas["Team"]> | null; reload: () => Promise<void> };
 
-/**
- * The staff list with its roles, from WorkOS through Rails. Staff and Roles
- * share it. It loads when one of them opens and after every change.
- */
 function useTeam(slug: string, needed: boolean): TeamState {
   const [data, setData] = useState<Result<Schemas["Team"]> | null>(null);
   const reload = useCallback(async () => {

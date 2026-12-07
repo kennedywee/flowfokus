@@ -1,20 +1,7 @@
-/**
- * The component gallery's entries: one per built component or block.
- *
- * Each example names a file in `./examples/`. The gallery renders that file
- * and shows its source, so the preview and the code cannot drift apart.
- * Only components with code belong here. A design without code stays in Paper.
- */
-
 export type GalleryGroup = "Core" | "Complex" | "Data" | "Blocks";
 
 export const GALLERY_GROUPS: readonly GalleryGroup[] = ["Core", "Complex", "Data", "Blocks"];
 
-/**
- * Paper boards. "Flowfokus Design" is the reference for the portal. Its file
- * has no component boards yet; the Core, Complex, Data, and Hold-to-confirm
- * boards are still in the earlier file "Flowfokus Redesign".
- */
 const DESIGN_FILE = "https://app.paper.design/file/01M7X4HENFQVWCFYKJH6A9QSXD";
 const REDESIGN_FILE = "https://app.paper.design/file/01M6FWEABX58V0RANJNQW72ZPN";
 export const PAPER_PAGES = {
@@ -37,10 +24,8 @@ export const PAPER_PAGES = {
 export type PaperPage = keyof typeof PAPER_PAGES;
 
 export interface GalleryExample {
-  /** A file name in `./examples/`, without `.tsx`. */
   file: string;
   title: string;
-  /** One sentence, only when the title does not say enough. */
   note?: string;
 }
 
@@ -55,18 +40,14 @@ export interface GalleryEntry {
   slug: string;
   name: string;
   group: GalleryGroup;
-  /** One line: what the component is for. */
   summary: string;
-  /** Source files, relative to `apps/portal/src`. */
   source: readonly string[];
-  /** The Paper board that specifies it. */
   paper?: { page: PaperPage; board: string };
   examples: readonly GalleryExample[];
   props?: readonly GalleryProp[];
 }
 
 export const GALLERY: readonly GalleryEntry[] = [
-  // Core
   {
     slug: "button",
     name: "Button",
@@ -319,7 +300,6 @@ export const GALLERY: readonly GalleryEntry[] = [
     ],
   },
 
-  // Complex
   {
     slug: "dialog",
     name: "Dialog",
@@ -467,7 +447,6 @@ export const GALLERY: readonly GalleryEntry[] = [
     ],
   },
 
-  // Data
   {
     slug: "list-table",
     name: "List table",
@@ -613,7 +592,6 @@ export const GALLERY: readonly GalleryEntry[] = [
     examples: [{ file: "list-pager-basic", title: "Pages" }],
   },
 
-  // Blocks
   {
     slug: "app-shell",
     name: "App shell",
@@ -766,7 +744,6 @@ export function findEntry(slug: string): GalleryEntry | undefined {
   return GALLERY.find((entry) => entry.slug === slug);
 }
 
-/** Entries by group, in the order of GALLERY_GROUPS. */
 export function groupedEntries(entries: readonly GalleryEntry[] = GALLERY) {
   return GALLERY_GROUPS.map((group) => ({ group, entries: entries.filter((entry) => entry.group === group) }));
 }

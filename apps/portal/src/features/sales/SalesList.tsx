@@ -48,14 +48,8 @@ import { METHOD_ICON, SaleAmount } from "./SaleFacts";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** Rails returns at most this many sales (Staff::SalesController), newest first. A full list may be missing older ones. */
 const SALE_LIMIT = 100;
 
-/**
- * The columns. Member and Product share the free space; the facts and the
- * amount have fixed widths. Date, Fulfillment, and Method follow the Display
- * popover. Method is empty for a sale with no payment.
- */
 function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
   return [
     { id: "member", label: "Member", sortable: true },
@@ -68,13 +62,6 @@ function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
   ];
 }
 
-/**
- * The sales list (Paper "Members" pattern, with the Recent sales columns): the
- * title and the count, a filter bar with Payment and Fulfillment filters,
- * search, and Display, the list table, and the page range. Rails returns the
- * 100 newest sales; the list filters, sorts, and pages them here. The URL keeps
- * `payment`, `fulfillment`, and `q`.
- */
 export function SalesList({ sales, search }: { sales: Result<Schemas["Sale"][]>; search: SalesSearch }) {
   const q = search.q ?? "";
   const filtered = Boolean(search.payment || search.fulfillment || q);
@@ -108,7 +95,6 @@ function ListHead({ count }: { count: string | null }) {
   );
 }
 
-/** `shortcut` adds the N key and its hint. Only the top bar action has it, so the key is bound once. */
 function NewSaleLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
   const organization = useOrganization();
   const can = useCan();
@@ -131,11 +117,6 @@ function NewSaleLink({ variant = "default", shortcut = false }: { variant?: "def
   );
 }
 
-/**
- * Filter, one chip per active filter, search, and Display. The chips change the
- * URL, so Back and reload keep them. Without counts (the list did not load) the
- * Filter button is left out.
- */
 function Bar({ search, counts, display }: { search: SalesSearch; counts: ReturnType<typeof factCounts> | null; display?: ReactNode }) {
   const setSearch = useSetListSearch("/$org/sales", search, ["payment", "payment_not", "fulfillment", "fulfillment_not", "q"]);
   const filter = filterFromSearch(search);
@@ -169,7 +150,6 @@ function Loaded({ sales, search }: { sales: Schemas["Sale"][]; search: SalesSear
   const [sort, setSort] = useState<SortState>(DEFAULT_SALE_SORT);
   const [columns, setColumns] = useState(DEFAULT_SALE_COLUMNS);
   const [chosenPage, setPage] = useState(1);
-  // A new filter or search starts again at page 1.
   const key = `${filter.paymentNot ? "!" : ""}${filter.payment.join()}|${filter.fulfillmentNot ? "!" : ""}${filter.fulfillment.join()}|${q}`;
   const [lastKey, setLastKey] = useState(key);
   if (lastKey !== key) {
@@ -313,12 +293,10 @@ function NoMatch({ q, filtered }: { q: string; filtered: boolean }) {
   );
 }
 
-/** The sale count. At Rails' limit it reads "100+", because more may exist. */
 function countLabel(count: number): string {
   return count >= SALE_LIMIT ? `${SALE_LIMIT}+` : String(count);
 }
 
-/** Keeps the list shape while sales load. */
 export function SalesListLoading() {
   return (
     <div className="page sales-list">

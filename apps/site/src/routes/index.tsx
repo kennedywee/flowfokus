@@ -106,7 +106,6 @@ function Offer({ product }: { product: Schemas["PublicProduct"] }) {
   );
 }
 
-/** Online purchase of a pass or membership. Signed-out visitors sign in first. */
 function BuyButton({ price, label }: { price: Schemas["PublicPrice"]; label: string }) {
   const { organization } = useGym();
   const session = useSession();

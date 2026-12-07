@@ -13,7 +13,6 @@ describe("settings pages", () => {
     expect(settingsFromOldLink("team")).toBe("staff");
     expect(settingsFromOldLink("Locations")).toBe("locations");
     expect(settingsFromOldLink("roles")).toBe("roles");
-    // Notifications was a sample page.
     expect(settingsFromOldLink("notifications")).toBe("general");
     expect(settingsFromOldLink("integrations")).toBeUndefined();
     expect(settingsFromOldLink("billing")).toBeUndefined();

@@ -7,7 +7,7 @@ const entries = Object.keys(exports)
   .filter((path) => path !== "./package.json")
   .map((path) => `@ui-sdk/react/${path.slice(2)}`);
 
-// A ui-sdk entry Vite finds mid-run breaks SSR until a restart (issue #71).
+// WHY: Pre-bundling every @ui-sdk/react entry prevents mid-run SSR React duplication (issue #71).
 describe("vite dev pre-bundles every @ui-sdk/react entry", () => {
   const resolved = typeof config === "function" ? config({ command: "serve", mode: "development" }) : config;
 

@@ -2,16 +2,15 @@ import { describe, expect, mock, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// The list needs a router and the organization only for links and permissions.
-mock.module("@tanstack/react-router", () => ({
+void mock.module("@tanstack/react-router", () => ({
   Link: ({ children, className, ...rest }: { children?: unknown; className?: string }) => createElement("a", { className, "data-link": JSON.stringify(rest) }, children as never),
   useNavigate: () => () => undefined,
 }));
-mock.module("../../lib/organization", () => ({
+void mock.module("../../lib/organization", () => ({
   useOrganization: () => ({ slug: "chainsaw", timezone: "Asia/Kuala_Lumpur" }),
   useCan: () => () => true,
 }));
-mock.module("../../lib/shortcuts", () => ({ useShortcut: () => undefined }));
+void mock.module("../../lib/shortcuts", () => ({ useShortcut: () => undefined }));
 
 const { MembersList } = await import("./MembersList");
 

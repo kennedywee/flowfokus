@@ -37,26 +37,16 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 
 type Choice = { kind: "right"; id: string } | { kind: "price"; id: string };
 
-/** What the dialog needs to know about a session. A roster and a program's sessions both have it. */
 export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "spots_left">;
 
-/**
- * Paper "Book member": choose the member, then one choice: a pass or
- * membership they hold, or a ticket for this session. A ticket can buy several
- * spots; each other spot is a member or a named guest. After a ticket sale the
- * page stays on the session and the toast opens the sale.
- */
 export function BookMemberDialog({
   roster: fixed,
   sessions = [],
   mode = "book",
   onClose,
 }: {
-  /** The session to book. Omit it and pass `sessions` to choose one in the dialog. */
   roster?: BookingSession;
-  /** Sessions to choose from, when the dialog starts from a program. */
   sessions?: BookingSession[];
-  /** "sell" opens Paper's Sell ticket: tickets only, no passes. */
   mode?: "book" | "sell";
   onClose: () => void;
 }) {
@@ -78,9 +68,7 @@ export function BookMemberDialog({
   const [choice, setChoice] = useState<Choice | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
   const [spotError, setSpotError] = useState<string | null>(null);
-  // The last unanswered ticket sale, so a retry sends the same key.
   const attempt = useRef<SaleAttempt | null>(null);
-  // The search field leaves after a pick. Keep focus in the form, so ⌘↵ and Tab work.
   const changeRef = useRef<HTMLButtonElement>(null);
   const choicesRef = useRef<HTMLDivElement>(null);
 
@@ -107,7 +95,6 @@ export function BookMemberDialog({
     requestAnimationFrame(() => changeRef.current?.focus());
     const result = await options.run({ slug: organization.slug, id: occurrenceId, memberId: next.id });
     if (!result.ok) return;
-    // Start on the first pass, as in Paper; otherwise the first ticket price.
     const firstRight = canBook ? result.data.rights[0] : undefined;
     const firstPrice = canSell ? result.data.ticket_prices[0] : undefined;
     setChoice(firstRight ? { kind: "right", id: firstRight.id } : firstPrice ? { kind: "price", id: firstPrice.id } : null);
@@ -202,7 +189,6 @@ export function BookMemberDialog({
             disabled={pending}
             onChange={(event) => {
               setSessionId(event.target.value);
-              // The member's passes and an existing booking depend on the session.
               if (member) void choose(member, event.target.value);
             }}
           >
@@ -358,7 +344,6 @@ function spotsLeftText(left: number): string {
   return left === 1 ? "1 spot left" : `${left} spots left`;
 }
 
-/** Step 1: Rails searches name and email as staff type. */
 function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void }) {
   const [query, setQuery] = useState("");
   const q = query.trim();
@@ -375,7 +360,6 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
           autoFocus
         />
       </div>
-      {/* The listbox stays in the page so the input's aria-controls always points at it. */}
       <div className="book-search__list" hidden={search.state === "idle"}>
         <CommandList className="command__items">
           {members.map((member) => (
@@ -404,7 +388,6 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
   );
 }
 
-/** Each spot after the first: a member of this gym or a guest by name. */
 function WhoIsComing({
   buyer,
   spots,
@@ -493,7 +476,6 @@ function WhoIsComing({
   );
 }
 
-/** The gym's other members, for spots taken by a member. Loads once, when a group sale starts. */
 function useOtherMembers(buyerId: string): Schemas["Member"][] {
   const organization = useOrganization();
   const [members, setMembers] = useState<Schemas["Member"][]>([]);
@@ -511,7 +493,6 @@ function useOtherMembers(buyerId: string): Schemas["Member"][] {
   return members.filter((member) => member.id !== buyerId);
 }
 
-/** A plain 12px line with a small mark, as in the Paper dialog states. */
 function Line({ tone, children }: { tone: "critical" | "warning" | "info"; children: string }) {
   return (
     <p className="book-dialog__line" data-tone={tone} role={tone === "critical" ? "alert" : "status"}>

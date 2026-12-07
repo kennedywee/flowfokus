@@ -50,15 +50,9 @@ type Entry = Schemas["ScheduleEntry"];
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 const KEYS = ["date", "view", "group", "program", "hide"] as const;
-/** The height of one hour on the Day grid, in px. The stylesheet reads the same number. */
 const HOUR = 64;
 const GROUP_LABEL: Record<CalendarGroup, string> = { none: "None", program: "Program", host: "Host" };
 
-/**
- * Calendar: the sessions at the top bar location, as a Day grid with a column
- * per group or a Week grid with a row per group. Kinds, program, grouping, view
- * and date live in the URL. A block opens the session. Phones get a list.
- */
 export function Calendar({
   schedule,
   today,
@@ -133,8 +127,6 @@ function CalendarHead() {
     </header>
   );
 }
-
-/* ---------- Toolbar ---------- */
 
 function Toolbar({
   search,
@@ -227,7 +219,6 @@ function Toolbar({
   );
 }
 
-/** Classes, Appointments, Events: each a toggle with its count. A switched-off kind goes in the URL as `hide`. */
 function KindsRow({ search, counts, hidden }: { search: CalendarSearch; counts: Record<Schemas["ProgramKind"], number>; hidden: Schemas["ProgramKind"][] }) {
   const setSearch = useSetListSearch("/$org/calendar", search, KEYS);
   const on = KINDS.filter((item) => !hidden.includes(item.kind)).map((item) => item.slug);
@@ -250,16 +241,12 @@ function KindsRow({ search, counts, hidden }: { search: CalendarSearch; counts: 
   );
 }
 
-/* ---------- Blocks ---------- */
-
-/** How much a block can say, from the minutes it is drawn tall. */
 function densityOf(minutes: number): Density {
   if (minutes >= 55) return "full";
   if (minutes >= 40) return "compact";
   return "tight";
 }
 
-/** One session of the Rails schedule as a block. Under a program grouping the host is the title, because the column says the program. */
 function SessionBlock({
   entry,
   variant,
@@ -283,7 +270,6 @@ function SessionBlock({
   const tz = organization.timezone;
   const { kind } = entry.program;
   const state = sessionState(entry, now);
-  // A cancelled session has no spots to count: its words say why.
   const showSpots = kind === "group_class" && variant === "day" && density === "full" && state !== "cancelled";
   return (
     <CalendarBlock
@@ -304,13 +290,6 @@ function SessionBlock({
   );
 }
 
-/* ---------- Keyboard: one tab stop, arrow keys between blocks ---------- */
-
-/**
- * One tab stop for the whole grid, on the active block. Up and Down walk a
- * column in time order, Left and Right move between columns, Home and End jump
- * to the ends of a column. Enter opens the session, because a block is a link.
- */
 function useGridKeys(items: NavItem[]) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -335,8 +314,6 @@ function GridHint({ id }: { id: string }) {
     </p>
   );
 }
-
-/* ---------- Day ---------- */
 
 function DayGrid({ entries, day, today, group, now }: { entries: Entry[]; day: string; today: string; group: CalendarGroup; now: Date }) {
   const organization = useOrganization();
@@ -418,8 +395,6 @@ function slotStyle(item: Placed, axisStart: number): CSSProperties {
   };
 }
 
-/* ---------- Week ---------- */
-
 function WeekGrid({ entries, from, today, group, now }: { entries: Entry[]; from: string; today: string; group: CalendarGroup; now: Date }) {
   const organization = useOrganization();
   const tz = organization.timezone;
@@ -456,7 +431,7 @@ function WeekGrid({ entries, from, today, group, now }: { entries: Entry[]; from
       {rows.map((row) => (
         <div key={row.key} className="cal-week__row" role="group" aria-label={labelled ? row.label : "All sessions"}>
           {labelled ? <RowHead row={row} /> : null}
-          {days.map((day, x) => {
+          {days.map((day) => {
             const cell = onDay(row.entries, day, tz);
             return (
               <ul
@@ -488,8 +463,6 @@ function RowHead({ row }: { row: CalendarGroupData }) {
     </h3>
   );
 }
-
-/* ---------- List: phones, and anyone who reads better in order ---------- */
 
 function CalendarList({ entries, view, from, today, now }: { entries: Entry[]; view: "day" | "week"; from: string; today: string; now: Date }) {
   const organization = useOrganization();
@@ -551,8 +524,6 @@ function ListRow({ entry, now }: { entry: Entry; now: Date }) {
   );
 }
 
-/* ---------- States ---------- */
-
 function NoMatch({ search }: { search: CalendarSearch }) {
   const setSearch = useSetListSearch("/$org/calendar", search, KEYS);
   return (
@@ -565,7 +536,6 @@ function NoMatch({ search }: { search: CalendarSearch }) {
   );
 }
 
-/** Paper "Did not load": one line, the reason in staff words, and Try again. */
 function DidNotLoad({ error }: { error: Failure }) {
   const router = useRouter();
   const [retrying, setRetrying] = useState(false);
@@ -591,7 +561,6 @@ function DidNotLoad({ error }: { error: Failure }) {
   );
 }
 
-/** The title, the toolbar, and a grey block where the grid goes. */
 export function CalendarLoading() {
   return (
     <div className="page calendar" role="status" aria-busy="true" aria-label="Loading the calendar">

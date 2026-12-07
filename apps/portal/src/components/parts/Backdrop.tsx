@@ -1,13 +1,5 @@
 import { useId } from "react";
 
-/*
- * The background pattern of a record page. One faint pattern per record type:
- * a dot grid for a member, a ring grid for a sale, orbit dots for a program,
- * clock ticks for a session, a plus-mark grid for a product. They are drawn from
- * Paper's "Atmosphere" frames. A pattern is decoration only: it is hidden from
- * assistive technology, takes no pointer events, and turns off under
- * `prefers-contrast: more` (styles/parts.css).
- */
 export type RecordKind = "member" | "sale" | "program" | "session" | "product";
 
 export function RecordBackdrop({ record }: { record: RecordKind }) {
@@ -25,9 +17,6 @@ export function RecordBackdrop({ record }: { record: RecordKind }) {
   );
 }
 
-const SIZE = { width: 864, height: 560 };
-
-/** Rings of dots around a point near the top right; each ring is fainter than the one inside it. */
 function OrbitDots() {
   const rings = Array.from({ length: 32 }, (_, index) => 28 + index * 20);
   return (
@@ -50,7 +39,6 @@ function OrbitDots() {
   );
 }
 
-/** Dotted circles like the minute ticks of a clock face, around a point near the top right. */
 function ClockTicks() {
   const rings = [
     { r: 150, width: 5, opacity: 0.14, dash: "1 14.708" },
@@ -71,21 +59,14 @@ function ClockTicks() {
   );
 }
 
-/**
- * Points on a 20px grid for a small mark, with the mark's opacity. Like the
- * member dots, the marks are strongest at the top right and fade quickly to
- * the left and downward, so the first section sits on a clear page.
- */
 function cornerGrid() {
   const marks: { x: number; y: number; o: number }[] = [];
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 43; col++) {
       const x = 10 + col * 20;
       const y = 10 + row * 20;
-      // Full strength from 600 to the right edge; the page's right fade (styles/parts.css) clears the last part, where a hero's figures sit.
       const across = Math.min(1, Math.max(0, (x - 160) / 440));
       const down = Math.max(0, 1 - y / 150);
-      // Squared, so the marks fall off quickly instead of filling an even block.
       const weight = (across * down) ** 2;
       if (weight < 0.02) continue;
       marks.push({ x, y, o: 0.08 + weight * 0.5 });
@@ -94,7 +75,6 @@ function cornerGrid() {
   return marks;
 }
 
-/** Small dots on the corner grid. */
 function DotGrid({ id }: { id: string }) {
   return (
     <g fill="currentColor" data-id={id}>
@@ -105,7 +85,6 @@ function DotGrid({ id }: { id: string }) {
   );
 }
 
-/** Small open rings on the corner grid, like coins. */
 function CoinGrid({ id }: { id: string }) {
   return (
     <g fill="none" stroke="currentColor" strokeWidth="1" data-id={id}>
@@ -116,7 +95,6 @@ function CoinGrid({ id }: { id: string }) {
   );
 }
 
-/** Small plus marks on the corner grid, like a catalog sheet. */
 function PlusGrid({ id }: { id: string }) {
   return (
     <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" data-id={id}>

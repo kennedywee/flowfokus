@@ -1,7 +1,6 @@
 import type { Schemas } from "@flowfokus/api";
 import { SaleAmount } from "@/features/sales/SaleFacts";
 
-// Sample sales with only the fields the amount reads.
 function sale(fields: Partial<Schemas["Sale"]>): Schemas["Sale"] {
   return { currency: "MYR", total_minor: 22000, balance_minor: 0, refunded_minor: 0, payment_status: "paid", voided_at: null, ...fields } as Schemas["Sale"];
 }

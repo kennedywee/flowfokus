@@ -1,10 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-/*
- * Inline alerts, styled by the `.notice` classes in styles/components.css.
- * Put a status icon first, then `AlertContent` with the title and description.
- */
 type AlertTone = "info" | "error" | "warning" | "success"
 
 function Alert({ className, tone = "info", ...props }: React.ComponentProps<"div"> & { tone?: AlertTone }) {

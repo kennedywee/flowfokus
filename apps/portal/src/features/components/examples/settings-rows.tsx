@@ -9,7 +9,6 @@ import {
   SettingsSection,
 } from "@/features/settings/SettingsPage";
 
-// Sample values. In the app each row shows what Rails returns.
 export default function Example() {
   const [zone, setZone] = useState("Asia/Kuala_Lumpur");
   const [open, setOpen] = useState(true);

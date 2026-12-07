@@ -9,7 +9,6 @@ type Roster = Awaited<ReturnType<typeof getRoster>>;
 type Loaded = Roster & { loadedAt: number };
 
 export const Route = createFileRoute("/$org/calendar/$occurrenceId")({
-  // `loadedAt` is the one clock for the server render and the first browser render.
   loader: async ({ params }): Promise<Loaded> => {
     const loadedAt = Date.now();
     if (!isUuid(params.occurrenceId)) {
@@ -17,7 +16,6 @@ export const Route = createFileRoute("/$org/calendar/$occurrenceId")({
     }
     return { ...(await getRoster({ data: { slug: params.org, id: params.occurrenceId } })), loadedAt };
   },
-  // The session page lives under /calendar. Paper puts it under its program: Programs › Morning strength › Thu 5 Nov, 07:00.
   staticData: {
     section: "/$org/programs",
     trail: (data, timeZone) => {

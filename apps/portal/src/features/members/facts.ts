@@ -2,16 +2,10 @@ import type { Schemas } from "@flowfokus/api";
 import { BOOKING_STATUS_LABEL, PAYMENT_METHOD_LABEL, formatBenefitUsage, formatMoney } from "../../lib/format";
 import { fulfillmentFact, paymentFact, type FulfillmentState, type PaymentState } from "../sales/facts";
 
-/*
- * Facts for the member details page, read from Rails responses only. Each
- * function states one fact: payment, fulfillment, and access stay separate.
- */
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** A short length of time, such as "29d 16h", "5h 12m", or "8m". */
 export function formatSpan(ms: number): string {
   const span = Math.max(0, ms);
   if (span >= DAY) {
@@ -29,7 +23,6 @@ export function formatSpan(ms: number): string {
 
 export type PeriodState = "current" | "upcoming" | "ended" | "revoked";
 
-/** Where a membership period stands now, and how much of it is left (0 to 1). */
 export function periodState(period: Schemas["MembershipPeriod"], now: number): { state: PeriodState; left: number } {
   const starts = Date.parse(period.starts_at);
   const ends = Date.parse(period.ends_at);
@@ -39,7 +32,6 @@ export function periodState(period: Schemas["MembershipPeriod"], now: number): {
   return { state: "current", left: (ends - now) / (ends - starts) };
 }
 
-/** The status text beside a period, for example "Ends in 29d 16h". */
 export function periodText(period: Schemas["MembershipPeriod"], now: number, formatDate: (iso: string) => string): string {
   const { state } = periodState(period, now);
   switch (state) {
@@ -54,7 +46,6 @@ export function periodText(period: Schemas["MembershipPeriod"], now: number, for
   }
 }
 
-/** Periods that cover now or start later, newest first, then the rest. */
 export function orderPeriods(periods: Schemas["MembershipPeriod"][], now: number) {
   const live = (period: Schemas["MembershipPeriod"]) => {
     const { state } = periodState(period, now);
@@ -64,26 +55,22 @@ export function orderPeriods(periods: Schemas["MembershipPeriod"][], now: number
   return { active: newestFirst.filter(live), rest: newestFirst.filter((period) => !live(period)) };
 }
 
-/** Sums by currency, as display strings, for example "RM 450.00". */
 function sumByCurrency(items: { minor: number; currency: string }[]): string[] {
   const totals = new Map<string, number>();
   for (const { minor, currency } of items) totals.set(currency, (totals.get(currency) ?? 0) + minor);
   return [...totals].filter(([, minor]) => minor !== 0).map(([currency, minor]) => formatMoney(minor, currency));
 }
 
-/** Money received less refunds, over every sale. Empty when nothing was kept. */
 export function totalPaid(sales: Schemas["Sale"][]): string[] {
   return sumByCurrency(sales.map((sale) => ({ minor: sale.paid_minor - sale.refunded_minor, currency: sale.currency })));
 }
 
-/** The balance still due on sales that are not void. Empty when nothing is due. */
 export function balanceDue(sales: Schemas["Sale"][]): string[] {
   return sumByCurrency(
     sales.filter((sale) => !sale.voided_at).map((sale) => ({ minor: sale.balance_minor, currency: sale.currency })),
   );
 }
 
-/** Bookings that still hold a spot and start later. */
 export function isUpcoming(booking: Schemas["Booking"], now: number): boolean {
   return (booking.status === "confirmed" || booking.status === "held") && Date.parse(booking.starts_at) > now;
 }
@@ -97,14 +84,9 @@ export interface ActivityEvent {
   text: string;
 }
 
-/**
- * One feed of what happened to this member, newest first: sales,
- * payments, fulfillments, refunds, voids, bookings, and the day they were added.
- * Every line comes from a timestamp Rails returned.
- */
 export function memberActivity(
   { member, sales }: { member: Schemas["MemberDetail"]; sales: Schemas["Sale"][] },
-  locationName: (id: string | null) => string,
+  _locationName: (id: string | null) => string,
 ): ActivityEvent[] {
   const events: ActivityEvent[] = [];
 
@@ -155,11 +137,8 @@ export function memberActivity(
   return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-/* ---------- Holds ---------- */
-
 export type HoldTone = "good" | "warning" | "critical" | "neutral";
 
-/** What the right side of a hold row shows. The words come from Rails dates and counts. */
 export type HoldStatus =
   | { kind: "time"; tone: HoldTone; fraction: number; text: string }
   | { kind: "credit"; left: number; total: number }
@@ -168,21 +147,12 @@ export type HoldStatus =
 export interface HoldRow {
   id: string;
   title: string;
-  /** "Membership, 3 Nov – 2 Dec" or "Access, 14 Oct – 14 Jan · Bangsar". */
   sub: string;
-  /** The sale that gave the period. Rights carry no sale yet (issue #17). */
   saleId: string | null;
   status: HoldStatus;
-  /** Covers now or starts later. A row that is not live shows only under "View all". */
   live: boolean;
 }
 
-/**
- * One row per membership period and one per access right. Live periods come
- * first, newest first, then rights, then periods that are over. A period reads
- * "Ends in 29d 16h": Rails has no renews state yet. A right with a limit
- * shows what is left; an unlimited one says so.
- */
 export function holdRows(
   member: Schemas["MemberDetail"],
   sales: Schemas["Sale"][],
@@ -200,7 +170,6 @@ export function holdRows(
       title: productName(item.sale_id),
       sub: `Membership, ${shortDate(item.starts_at)} – ${shortDate(item.ends_at)}`,
       saleId: item.sale_id,
-      // A period that has not started shows an empty ring; the pie fills with the time left once it runs.
       status: { kind: "time", tone, fraction: state === "upcoming" ? 0 : left, text: periodText(item, now, shortDate) },
       live,
     };
@@ -225,13 +194,10 @@ export function holdRows(
   return [...active.map((item) => period(item, true)), ...rights, ...rest.map((item) => period(item, false))];
 }
 
-/** The rows a hold list shows before "View all": the live ones, or the latest period when none is live. */
 export function visibleHolds(rows: HoldRow[]): HoldRow[] {
   const live = rows.filter((row) => row.live);
   return live.length ? live : rows.slice(0, 1);
 }
-
-/* ---------- Sale marks ---------- */
 
 export interface SaleMark {
   kind: "paid" | "partlyPaid" | "unpaid" | "fulfilled" | "unfulfilled";
@@ -253,7 +219,6 @@ const FULFILLMENT_MARK: Record<FulfillmentState, Omit<SaleMark, "label">> = {
   none: { kind: "unfulfilled", tone: "neutral" },
 };
 
-/** The sale's two facts as marks. The labels are the words Rails gives today (#14 is open). */
 export function saleMarks(sale: Schemas["Sale"]): { payment: SaleMark; fulfillment: SaleMark } {
   const payment = paymentFact(sale);
   const fulfillment = fulfillmentFact(sale);

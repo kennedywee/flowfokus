@@ -2,7 +2,6 @@ import { createRouter } from "@tanstack/react-router";
 import { createIsomorphicFn, getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
 
-/** The nonce set by the request middleware. Server rendering only. */
 const getNonce = createIsomorphicFn()
   .server(() => (getGlobalStartContext() as { nonce?: string } | undefined)?.nonce)
   .client(() => undefined);
@@ -13,7 +12,7 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: "intent",
-    // Loaders call the API on every visit. Gym data must be fresh.
+    // WHY: Always reload on navigation so gym data stays fresh.
     defaultPreloadStaleTime: 0,
     ...(nonce ? { ssr: { nonce } } : {}),
   });

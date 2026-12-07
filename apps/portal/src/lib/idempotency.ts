@@ -1,4 +1,4 @@
-/** UUID v4 from secure random bytes. Works on HTTP development hosts too. */
+// WHY: Secure random UUID v4 works on plain-HTTP development hosts where crypto.randomUUID may be unavailable.
 export function createIdempotencyKey(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6]! & 0x0f) | 0x40;

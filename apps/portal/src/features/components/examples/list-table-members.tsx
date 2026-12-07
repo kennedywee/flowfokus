@@ -6,7 +6,6 @@ import { nextSort, type SortState } from "@/lib/list-parts";
 import { pageRange, rangeLabel } from "@/lib/paging";
 import { MEMBER_COLUMNS, SAMPLE_MEMBERS, sortMembers } from "../sample";
 
-/** A small page, so the sample data has more than one. */
 const PAGE = 4;
 
 export default function Example() {

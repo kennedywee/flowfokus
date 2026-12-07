@@ -3,7 +3,6 @@ import { THEME_CHOICES, useThemeChoice } from "../../lib/use-theme-choice";
 import type { Theme } from "../../lib/validate";
 import { SettingsPage, SettingsRow, SettingsSection } from "./SettingsPage";
 
-/** Appearance: the theme for this browser. The account menu has the same choice. */
 export function Appearance() {
   const { theme, choose } = useThemeChoice();
   return (

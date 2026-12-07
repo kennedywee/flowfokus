@@ -1,11 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/**
- * The WorkOS redirect URI. The SDK checks the `state` against the PKCE
- * verifier cookie set at sign-in, exchanges the code, and sets the encrypted
- * session cookie. Any failure, including a state that does not match, ends
- * at the start page with a notice and no session.
- */
 export const Route = createFileRoute("/callback")({
   server: {
     handlers: {

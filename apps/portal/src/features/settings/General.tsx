@@ -11,10 +11,6 @@ import { zoneChoices, zoneLabel } from "./facts";
 
 const sendOrganization = (input: Parameters<typeof updateOrganization>[0]["data"]) => updateOrganization({ data: input });
 
-/**
- * General: the name and currency, which Rails does not let staff change, and
- * the time zone. A new time zone saves when it is chosen.
- */
 export function General() {
   const organization = useOrganization();
   const can = useCan();
@@ -22,7 +18,6 @@ export function General() {
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendOrganization);
-  // The choice shows at once, while Rails saves it, and stays until the organization reloads.
   const [timezone, setTimezone] = useState(organization.timezone);
   useEffect(() => setTimezone(organization.timezone), [organization.timezone]);
 

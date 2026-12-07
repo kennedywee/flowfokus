@@ -18,11 +18,6 @@ import { sessionName } from "./facts";
 const sendCancelSession = (input: Parameters<typeof cancelOccurrence>[0]["data"]) => cancelOccurrence({ data: input });
 const sendCancelBooking = (input: Parameters<typeof cancelBooking>[0]["data"]) => cancelBooking({ data: input });
 
-/**
- * Paper "Cancel session" and "Cancel booking": a title, what happens, a
- * required reason, then Keep and the red action under a hairline. ⌘↵ submits.
- * Nothing closes the dialog while it saves.
- */
 function ReasonDialog({
   id,
   title,
@@ -122,7 +117,6 @@ function ReasonDialog({
   );
 }
 
-/** Cancels every booking on the session. Rails returns each pass's credit. */
 export function CancelSessionDialog({ roster, onClose }: { roster: Schemas["Roster"]; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();
@@ -164,7 +158,6 @@ export function CancelSessionDialog({ roster, onClose }: { roster: Schemas["Rost
   );
 }
 
-/** Frees one spot. A pass can get its credit back; a ticket stays on its sale. */
 export function CancelBookingDialog({ booking, onClose }: { booking: Schemas["Booking"]; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();

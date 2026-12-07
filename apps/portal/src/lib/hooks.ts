@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import type { Failure, Result } from "./result";
 import { createIdempotencyKey } from "./idempotency";
 
-/** A key for one write attempt. Keep it for retries; renew it after success. */
 export function useIdempotencyKey(): [string, () => void] {
   const [key, setKey] = useState(createIdempotencyKey);
   const renew = useCallback(() => setKey(createIdempotencyKey()), []);
@@ -15,10 +14,6 @@ export interface ActionState<T> {
   data: T | null;
 }
 
-/**
- * Runs a server function that returns a `Result`. Tracks pending, the last
- * failure, and the last success. A thrown error becomes a failure too.
- */
 export function useAction<TInput, TData>(fn: (input: TInput) => Promise<Result<TData>>) {
   const [state, setState] = useState<ActionState<TData>>({ pending: false, error: null, data: null });
 

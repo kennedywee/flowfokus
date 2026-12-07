@@ -5,24 +5,12 @@ import { OrganizationChoices, SignInLink } from "../components/Session";
 import { getAccess, listMyOrganizations } from "../lib/staff.functions";
 import { startOrganization } from "../lib/start";
 
-/** The seeded organization the local demo actor belongs to. */
 const DEMO_SLUG = "chainsaw";
 
 interface StartSearch {
-  /** Set by the callback when WorkOS sign-in did not finish. */
   sign_in?: "failed";
 }
 
-/**
- * The portal start.
- *
- * - Signed out: a sign-in button.
- * - Signed in: opens the organization the session holds, which the user
- *   picked at WorkOS sign-in. With one organization, opens that one.
- * - Signed in with more and none held by the session: a list to choose from.
- * - The local demo opens its one organization.
- * - Without staff access, it says why nothing can open.
- */
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): StartSearch =>
     search.sign_in === "failed" ? { sign_in: "failed" } : {},
@@ -49,7 +37,6 @@ function Start() {
 
   if (data.view === "unavailable") return <AccessUnavailable reason={data.reason} />;
 
-  // Paper "Sign in — portal start" and "Sign in — Did not finish". The password is typed at WorkOS.
   if (data.view === "signed_out") {
     return (
       <Blocked

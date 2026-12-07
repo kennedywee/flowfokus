@@ -11,29 +11,6 @@ import {
 } from "@/components/ui/combobox";
 import { Field, describedBy as fieldDescribedBy } from "./ui";
 
-/*
- * A combobox: a text box that filters a list and picks one item, built on the
- * ui-sdk combobox. It follows the ARIA 1.2 combobox pattern: focus stays in
- * the input, and the highlighted option is announced.
- *
- *   <Combobox
- *     id="member"
- *     label="Member"
- *     options={members.map((m) => ({ value: m.id, label: m.name, detail: m.email }))}
- *     value={memberId}
- *     onChange={setMemberId}
- *     name="member_id"
- *   />
- *
- * Keys: Down and Up move (and open the list), Enter picks the highlighted
- * option, Escape closes and restores the picked text, Home and End jump to the
- * first and last option while the list is open, Tab closes.
- *
- * `onChange(null)` fires when the person empties the text box, so the picked
- * item is cleared. Filtering is on the client, case-insensitive, on the label
- * and the detail. At most MAX_VISIBLE options show at once.
- */
-
 export type ComboboxOption = { value: string; label: string; detail?: string };
 
 const MAX_VISIBLE = 50;
@@ -57,24 +34,19 @@ export function Combobox({
   id: string;
   label: string;
   options: ComboboxOption[];
-  /** The picked option's value, or null for none. */
   value: string | null;
   onChange: (value: string | null) => void;
   placeholder?: string;
-  /** Shown when the search matches nothing. Say what to try next. */
   emptyText?: ReactNode;
-  /** Renders a hidden input with the picked value, so a plain form submits it. */
   name?: string;
   hint?: string;
   error?: string;
   invalid?: boolean;
-  /** Extra ids for aria-describedby, in addition to the hint and error. */
   describedBy?: string;
   disabled?: boolean;
   required?: boolean;
 }) {
   const labels = useMemo(() => new Map(options.map((option) => [option.value, option.label])), [options]);
-  // What the person has typed. A pick puts the picked label in the box.
   const [query, setQuery] = useState(() => (value === null ? "" : (labels.get(value) ?? "")));
   const [open, setOpen] = useState(false);
 
@@ -87,15 +59,13 @@ export function Combobox({
       <ComboboxRoot
         value={value}
         onValueChange={(next) => onChange(typeof next === "string" ? next : null)}
-        // Typing highlights the first match, so Enter picks it.
         autoHighlight
         itemToLabel={(option) => labels.get(String(option)) ?? String(option)}
-        // The list below is already filtered and capped.
         filter={false}
         query={query}
         onQueryChange={(next, details) => {
           setQuery(next);
-          // Emptying the box clears the pick, so the form cannot submit a stale member.
+          // WHY: Clearing the text clears the picked value so the form cannot submit a stale selection.
           if (next === "" && value !== null && (details.reason === "input-change" || details.reason === "clear-press")) {
             onChange(null);
           }
@@ -114,7 +84,7 @@ export function Combobox({
               autoCapitalize="none"
               spellCheck={false}
               placeholder={placeholder}
-              // The part keeps its own references; props on the rendered element replace them.
+              // WHY: ui-sdk keeps its own refs; props on the rendered <input> override them cleanly.
               render={
                 <input
                   id={id}
@@ -160,13 +130,11 @@ export function Combobox({
   );
 }
 
-/** Case-insensitive match on the label or the detail. `needle` is already lowercase. */
 function matchesOption(option: ComboboxOption, needle: string): boolean {
   if (!needle) return true;
   return option.label.toLowerCase().includes(needle) || (option.detail?.toLowerCase().includes(needle) ?? false);
 }
 
-/** Bold the first match of the search in a label. */
 function Highlight({ text, needle }: { text: string; needle: string }) {
   const start = needle ? text.toLowerCase().indexOf(needle) : -1;
   if (start === -1) return <>{text}</>;

@@ -1,18 +1,10 @@
-/**
- * The desk location: the branch this browser works at. It is a display
- * preference only. It sets the top bar label and the default location for
- * new sales. Rails still validates every location on each write.
- *
- * It lives in an httpOnly cookie per organization, so the server render
- * already knows it and no script can read it.
- */
+// WHY: Stored in an httpOnly cookie so SSR knows the branch selection without exposing it to scripts.
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import { deskLocationInput, isUuid, slugInput, type DeskLocationInput, type SlugInput } from "./validate";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
-/** Slugs are lowercase letters, numbers, and hyphens, so the name is always a valid cookie name. */
 function cookieName(slug: string): string {
   return `flowfokus_desk_${slug}`;
 }

@@ -3,7 +3,6 @@ import { CellStack, ListTable, ListTableBody, ListTableCell, ListTableRow } from
 import { CreditRing, TimeMark } from "@/components/parts/marks";
 import { Empty, Section } from "@/features/members/Section";
 
-// Sample data.
 export default function Example() {
   const [open, setOpen] = useState(false);
   return (

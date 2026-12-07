@@ -13,7 +13,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 
-/** What staff can do with the first member found. Each is present only when the role allows it. */
 export interface CommandMemberActions {
   sell?: (member: Schemas["Member"]) => void;
 }
@@ -32,11 +31,6 @@ type MemberSearch =
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/**
- * Search, opened with ⌘K or the top bar button. It finds members by name or
- * email through the same Rails search as the members page, and opens pages.
- * Rails decides which members the staff member can see.
- */
 export function CommandMenu({
   slug,
   open,
@@ -57,7 +51,6 @@ export function CommandMenu({
   const [search, setSearch] = useState<MemberSearch>({ state: "idle" });
   const q = query.trim();
 
-  // Each new search starts after a short pause in typing. A later search wins.
   useEffect(() => {
     if (!open || !canSearchMembers || q.length < 2) {
       setSearch({ state: "idle" });
@@ -103,7 +96,6 @@ export function CommandMenu({
       title="Search"
       description="Find a member or open a page."
     >
-      {/* Rails filters members, and the pages are filtered here, so the list shows items as they are. */}
       <Command filter={false} query={query} onQueryChange={setQuery}>
       <CommandInput
         placeholder={canSearchMembers ? "Search members and pages…" : "Search pages…"}
@@ -129,7 +121,6 @@ export function CommandMenu({
             ))}
           </CommandGroup>
         ) : null}
-        {/* Paper's Actions group: sell to the first member found. */}
         {members[0] && actions.sell ? (
           <CommandGroup heading="Actions">
             {actions.sell ? (

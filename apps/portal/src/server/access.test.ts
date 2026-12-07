@@ -91,7 +91,6 @@ describe("WorkOS access", () => {
   });
 
   test("production refuses the emulator settings", () => {
-    // HTTP callback: misconfigured, whatever else is set.
     expect(resolveStaffAccess({ dev: false, env: { ...emulatorEnv, WORKOS_VERIFIED: "true" } })).toEqual({
       kind: "unavailable",
       reason: "sign_in_misconfigured",
@@ -227,7 +226,6 @@ const LINK = "box-node-caf79c034da33549";
 
 describe("resolveAuthOrigins on a Boat link", () => {
   test("the callback and the emulator are the same sandbox's links, over HTTPS", () => {
-    // Boat serves the link over HTTPS and passes the request on as plain HTTP.
     for (const scheme of ["http", "https"]) {
       expect(resolveAuthOrigins(get(`${scheme}://${LINK}-4001.on.boat.dev/sign-in?returnTo=%2Fchainsaw`), { dev: true, env: emulatorEnv })).toEqual({
         allowed: true,
@@ -260,7 +258,6 @@ describe("resolveAuthOrigins on a Boat link", () => {
     const request = get(`http://${LINK}-4001.on.boat.dev/callback?code=x`);
     const dev = { dev: true, env: emulatorEnv };
     expect(toLinkUrl(`http://${LINK}-4001.on.boat.dev/chainsaw`, request, dev)).toBe(`https://${LINK}-4001.on.boat.dev/chainsaw`);
-    // Relative paths, other hosts, and requests that are not on a link pass unchanged.
     for (const location of ["/chainsaw", "http://evil.example/", `http://${LINK}-4100.on.boat.dev/`]) {
       expect(toLinkUrl(location, request, dev)).toBe(location);
     }

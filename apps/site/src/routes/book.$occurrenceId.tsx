@@ -100,9 +100,7 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
   const { occurrence, program, rights, ticket_prices: prices, booking } = options;
   const [pending, setPending] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // One key per purchase attempt: a retry returns the same checkout. A changed group is a new purchase.
   const [checkoutKey, setCheckoutKey] = useState(() => crypto.randomUUID());
-  // A ticket can buy several spots: the member, guests, or both.
   const [count, setCount] = useState(1);
   const [meComing, setMeComing] = useState(true);
   const [guests, setGuests] = useState<{ name: string; email: string }[]>([]);

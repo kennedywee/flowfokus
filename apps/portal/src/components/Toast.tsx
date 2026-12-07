@@ -10,37 +10,17 @@ import {
   toast as uiToast,
 } from "@ui-sdk/react/toast";
 
-/*
- * Toasts: short messages that confirm or report something that just happened.
- *
- *   const toast = useToast();
- *   toast.show({ tone: "success", title: "Payment recorded", body: "RM 180.00 by cash." });
- *   toast.show({ tone: "error", title: "Mei Ling Tan was not checked in.", action: { label: "Try again", onClick: retry } });
- *
- * Wrap the app once in <ToastProvider>. The root route already does this.
- * ui-sdk queues and times the toasts and pauses them while the pointer or
- * focus is in the region. Success and info toasts close after 6 seconds;
- * error toasts stay for 10 seconds and interrupt screen readers. At most three
- * show at once. A toast holds at most one action. The action closes the toast
- * and replaces the dismiss button, as in Paper.
- * Never use a toast as the only place an error appears. Show errors next to the
- * form too, because a toast leaves.
- */
-
 export type ToastTone = "success" | "error" | "info";
 
 export type ToastInput = {
   tone: ToastTone;
   title: string;
   body?: string;
-  /** One action, such as Try again. It runs, then the toast closes. */
   action?: { label: string; onClick: () => void };
 };
 
 type ToastApi = {
-  /** Show a toast. Returns its id. */
   show: (toast: ToastInput) => string;
-  /** Close a toast early. */
   dismiss: (id: string) => void;
 };
 
@@ -65,7 +45,6 @@ export function useToast(): ToastApi {
   return api;
 }
 
-// Bottom right on a desk screen, top centre below 1181px, under the top bar.
 const WIDE = "(min-width: 1181px)";
 
 function subscribe(onChange: () => void) {
@@ -74,7 +53,6 @@ function subscribe(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-/** Wrap the app once. It renders the region that shows the toasts. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const wide = useSyncExternalStore(
     subscribe,

@@ -6,10 +6,6 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-/**
- * Local-only Worker variables taken from the shell, for `scripts/dev`.
- * Used by `vite dev` only. Production builds never read them.
- */
 const LOCAL_VARS = [
   "API_BASE_URL",
   "FLOWFOKUS_DEMO_MODE",
@@ -35,13 +31,7 @@ function localVars(): Record<string, string> {
   return vars;
 }
 
-/**
- * Every `@ui-sdk/react` entry, read from the installed package.
- * Vite pre-bundles a new entry when a file first imports it. In the SSR
- * Worker, that mid-run pass leaves two copies of React, and pages fail with
- * "Cannot read properties of null (reading 'useContext')". Bundling all
- * entries at start means a new import never triggers that pass (issue #71).
- */
+// WHY: Pre-bundle every @ui-sdk/react entry at dev start so lazy optimization mid-run cannot load a second copy of React in SSR (issue #71).
 function uiSdkEntries(): string[] {
   const { exports } = createRequire(import.meta.url)("@ui-sdk/react/package.json") as { exports: Record<string, unknown> };
   return Object.keys(exports)
@@ -52,22 +42,19 @@ function uiSdkEntries(): string[] {
 const UI_SDK_ENTRIES = uiSdkEntries();
 
 export default defineConfig(({ command }) => ({
-  // `.on.boat.dev`: Boat links (scripts/links). Vite refuses a host name it was not told about.
   server: { port: 4001, strictPort: true, allowedHosts: [".on.boat.dev"] },
   preview: { port: 4001, strictPort: true },
-  // `@/` is the portal `src` folder, as shadcn components expect.
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   optimizeDeps: { include: UI_SDK_ENTRIES },
   environments: { ssr: { optimizeDeps: { include: UI_SDK_ENTRIES } } },
   plugins: [
     cloudflare({
       viteEnvironment: { name: "ssr" },
-      // Portal and site run side by side; a shared debugger port would clash.
+      // WHY: Portal and site run side by side, so disable shared inspector port.
       inspectorPort: false,
       ...(command === "serve" ? { config: { vars: localVars() } } : {}),
     }),
-    // Route generation renames its temp file atomically. Keep it on the same
-    // mounted filesystem as routeTree.gen.ts in Docker development.
+    // WHY: Keep router temp files on the same mounted filesystem as routeTree.gen.ts so atomic rename works in Docker.
     tanstackStart({ router: { tmpDir: "./src/.tanstack/tmp" } }),
     viteReact(),
     tailwindcss(),

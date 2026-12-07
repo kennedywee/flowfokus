@@ -13,7 +13,6 @@ export const Route = createFileRoute("/$org/sales/$saleId")({
     }
     return getSale({ data: { slug: params.org, id: params.saleId } });
   },
-  // The top bar breadcrumb ends with what was sold.
   staticData: {
     crumb: (data) => {
       const loaded = data as Loaded | undefined;

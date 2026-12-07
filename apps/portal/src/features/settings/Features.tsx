@@ -23,11 +23,6 @@ export function featureStateLabel(state: FeatureState): string {
   return FEATURE_STATES.find((choice) => choice.value === state)?.label ?? state;
 }
 
-/**
- * Developer, Features: this organization's WorkOS ID and the state of every
- * feature. Only the Developer role holds features:manage, so only it sees
- * the page. A new state saves when it is chosen.
- */
 export function Features() {
   const organization = useOrganization();
   const [features, setFeatures] = useState<Result<DeveloperFeatures> | null>(null);

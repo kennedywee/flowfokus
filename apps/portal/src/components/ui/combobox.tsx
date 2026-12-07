@@ -13,13 +13,6 @@ import {
 } from "@ui-sdk/react/combobox"
 import { Icon } from "@/components/ui/icon";
 
-/*
- * A combobox: a text box that filters a list and picks one item. ui-sdk
- * handles the ARIA combobox pattern, arrow keys, the top layer popup, and the
- * hidden form value. The look comes from the `.combobox` classes in
- * styles/components.css. A `className` on a part replaces its default class,
- * so another look can start clean, as the top bar switchers do.
- */
 type WithClass<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & { className?: string }
 
 function ComboboxInput({ className, ...props }: WithClass<typeof ComboboxInputPrimitive>) {
@@ -54,7 +47,6 @@ function ComboboxItem({ className, ...props }: WithClass<typeof ComboboxItemPrim
   return <ComboboxItemPrimitive className={className ?? "combobox__option"} {...props} />
 }
 
-/** The check beside the chosen item. Renders only for the chosen one. */
 function ComboboxItemIndicator({ className, ...props }: WithClass<typeof ComboboxItemIndicatorPrimitive>) {
   return (
     <ComboboxItemIndicatorPrimitive

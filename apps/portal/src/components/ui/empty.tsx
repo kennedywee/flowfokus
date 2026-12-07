@@ -1,15 +1,10 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-/*
- * Empty and page states, styled by `.empty` and `.state` in
- * styles/components.css: an icon, a title, a sentence, and one action.
- */
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="empty" className={cn("empty", className)} {...props} />
 }
 
-/** The icon above the title. Pass an `<Icon>` element. */
 function EmptyMedia({ className, ...props }: React.ComponentProps<"span">) {
   return <span data-slot="empty-media" aria-hidden="true" className={cn("empty__icon", className)} {...props} />
 }

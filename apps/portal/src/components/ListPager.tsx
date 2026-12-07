@@ -3,10 +3,6 @@ import { pageItems } from "../lib/paging";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/**
- * The footer of a list: the range on the left ("1–50 of 212 sales") and
- * page buttons on the right when there is more than one page.
- */
 export function ListPager({
   label,
   range,
@@ -14,7 +10,6 @@ export function ListPager({
   pages,
   onPage,
 }: {
-  /** Names the pages for assistive technology, for example "Sales pages". */
   label: string;
   range: string;
   page: number;

@@ -61,7 +61,6 @@ import {
 } from "@/components/ui/sidebar";
 
 export const Route = createFileRoute("/$org")({
-  // `?settings=staff` opens Settings on that page, over any page (features/settings).
   validateSearch: readSettingsSearch,
   beforeLoad: ({ params }) => {
     if (!isSlug(params.org)) throw notFound();
@@ -70,11 +69,9 @@ export const Route = createFileRoute("/$org")({
     const { access, user } = await getAccess();
     const email = user?.email ?? null;
     if (access.kind === "unavailable") return { access, email, organization: null, organizations: null, deskLocationId: null };
-    // A full page load, so the server can set the PKCE cookie and leave for WorkOS.
     const toSignIn = () => redirect({ href: signInHref(location.href), reloadDocument: true });
 
-    // The organization loads first: when the session holds another organization,
-    // this call switches it, and the calls after it use the new session.
+    // WHY: Load organization first because it switches the active WorkOS session org before sibling loaders run.
     const organization = await getStaffOrganization({ data: { slug: params.org } });
     if (!organization.ok && organization.error.code === "signed_out") throw toSignIn();
     const [organizations, deskLocationId] = await Promise.all([
@@ -103,7 +100,6 @@ function OrganizationLayout() {
   const { org } = Route.useParams();
 
   if (access.kind === "unavailable") return <AccessUnavailable reason={access.reason} />;
-  // Paper "Sign in — Cannot open organization". One line covers a missing organization and a failure.
   if (!organization?.ok) {
     return (
       <Blocked
@@ -122,7 +118,6 @@ function OrganizationLayout() {
   return <Shell organization={organization.data} organizations={organizations} canSignOut={access.kind === "workos"} />;
 }
 
-/** The letter tile of an organization in the switcher. */
 function OrgTile({ name, current }: { name: string; current: boolean }) {
   return (
     <span className="switcher__tile" data-current={current}>
@@ -133,10 +128,6 @@ function OrgTile({ name, current }: { name: string; current: boolean }) {
 
 type OrganizationData = Extract<Awaited<ReturnType<typeof getStaffOrganization>>, { ok: true }>["data"];
 
-/**
- * Opens another organization with a full page load. The server then switches
- * the session once, before any page data loads, instead of once per loader.
- */
 function openOrganization(slug: string) {
   window.location.assign(`/${encodeURIComponent(slug)}`);
 }
@@ -147,7 +138,6 @@ function Shell({
   canSignOut,
 }: {
   organization: OrganizationData;
-  /** Every organization the signed-in person can open. Null in demo mode or when the list did not load. */
   organizations: StaffOrganizationChoice[] | null;
   canSignOut: boolean;
 }) {
@@ -157,7 +147,6 @@ function Shell({
   const routed = PAGES.find((item) => pathname.startsWith(`${base}${item.path}`));
   const atSectionRoot = routed !== undefined && trimmed === `${base}${routed.path}`;
 
-  // The desk location shows the new choice at once, while the cookie is saved.
   const router = useRouter();
   const navigate = useNavigate();
   const toast = useToast();
@@ -165,7 +154,6 @@ function Shell({
   const [pendingLocation, setPendingLocation] = useState<string | null>(null);
   const shownLocation = data.locations.find((location) => location.id === pendingLocation) ?? desk;
   const [searching, setSearching] = useState(false);
-  // Pages put their actions here, after Search (components/PageActions).
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   const modKey = useModKeyLabel();
   const [shortcuts, setShortcuts] = useState(false);
@@ -186,15 +174,12 @@ function Shell({
     }
   }
 
-  // A detail page names itself with `staticData.crumb`, for example the member's name.
   const matches = useMatches();
   const pageCrumb = matches.reduce<string | undefined>(
     (found, match) => match.staticData.crumb?.(match.loaderData) ?? found,
     undefined,
   );
 
-  // A page can belong to another section than its path, with a longer trail:
-  // a session sits under Programs › its program.
   const sectionOverride = matches.reduce<RoutedPath | undefined>((found, match) => match.staticData.section ?? found, undefined);
   const trail = matches.reduce<{ label: string; program?: string }[] | undefined>(
     (found, match) => match.staticData.trail?.(match.loaderData, data.timezone) ?? found,
@@ -202,7 +187,6 @@ function Shell({
   );
   const owner = PAGES.find((item) => item.to === sectionOverride);
 
-  // The section, then the page. On a detail page the section links back to its list.
   const section: { label: string; to?: RoutedPath } | null = owner
     ? { label: owner.label, to: owner.to }
     : routed
@@ -225,7 +209,6 @@ function Shell({
       </a>
       <div className="window">
         <AppSidebar data={data} canSignOut={canSignOut} activeTo={owner?.to} onShortcuts={() => setShortcuts(true)} />
-        {/* The main column scrolls inside the window, so the router restores its scroll. */}
         <SidebarInset data-scroll-restoration-id="main">
           <header className="topbar">
             <div className="topbar__start">
@@ -234,7 +217,6 @@ function Shell({
                 <span className="visually-hidden">Navigation menu</span>
               </SidebarTrigger>
               <div className="topbar__context">
-                {/* Demo mode has no list of organizations, so the list holds the open one. */}
                 <ContextSwitcher
                   label="Organization"
                   strong
@@ -338,7 +320,6 @@ function Shell({
               </div>
             </div>
             <div className="topbar__end">
-              {/* Search opens from here or with ⌘K. It finds members and pages. */}
               <button
                 type="button"
                 className="button button--secondary button--compact topbar__search"
@@ -379,11 +360,6 @@ function Shell({
   );
 }
 
-/**
- * The sidebar: the logo, the collapse button, the staff pages, and the account
- * menu. It lives inside the sidebar provider, so it can close the phone drawer
- * after a link is used.
- */
 function AppSidebar({
   data,
   canSignOut,
@@ -393,13 +369,11 @@ function AppSidebar({
   data: OrganizationData;
   onShortcuts: () => void;
   canSignOut: boolean;
-  /** The section that owns this page, when it is not the section in the path. */
   activeTo?: RoutedPath;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
-  // A link inside the drawer was used. Close it, so the new page shows.
   useEffect(() => {
     setOpenMobile(false);
   }, [pathname, setOpenMobile]);
@@ -435,7 +409,6 @@ function AppSidebar({
           <SidebarMenu>
           {readablePages(data.actor.permissions).map((item) => (
             <SidebarMenuItem key={item.label}>
-              {/* The router marks the active link (aria-current="page"). A section stays active on its detail pages. */}
               <SidebarMenuButton
                 tooltip={item.label}
                 render={
@@ -471,14 +444,9 @@ function AppSidebar({
   );
 }
 
-/**
- * The account menu, at the foot of the sidebar. It holds the theme choice,
- * settings, and sign-out. Sign-out submits a hidden form, so it is
- * a same-origin POST, not a script call.
- */
 function AccountMenu({
   actor,
-  slug,
+  slug: _slug,
   canSignOut,
   onNavigate,
   onShortcuts,
@@ -487,7 +455,6 @@ function AccountMenu({
   slug: string;
   canSignOut: boolean;
   onNavigate: () => void;
-  /** Opens the keyboard shortcuts sheet. */
   onShortcuts: () => void;
 }) {
   const modKey = useModKeyLabel();

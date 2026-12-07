@@ -52,7 +52,6 @@ import { PRODUCT_ICON } from "./kinds";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** The dot beside each status. The word is the fact; the dot repeats it. */
 const STATE_TONE: Record<SaleState, DotTone> = { on_sale: "good", staff_only: "info", not_sold: "neutral" };
 
 function productColumns(columns: Record<ProductColumnId, boolean>): ListColumn[] {
@@ -64,13 +63,6 @@ function productColumns(columns: Record<ProductColumnId, boolean>): ListColumn[]
   ];
 }
 
-/**
- * The products list (the Members and Sales pattern): the title and the count,
- * a filter bar with Type and Status filters, search, and Display, the list
- * table, and the page range. Rails returns every product; the list filters,
- * sorts, and pages them here. Tickets are left out: they live on their program
- * page. The URL keeps `type`, `status`, and `q`.
- */
 export function ProductsList({ products, search }: { products: Result<Product[]>; search: ProductsSearch }) {
   const can = useCan();
   const count = products.ok ? offers(products.data).length : null;
@@ -108,7 +100,6 @@ function ListHead({ count }: { count: string | null }) {
   );
 }
 
-/** A new product needs a price, and adding a price needs products:update. The list needs products:read. `shortcut` adds the N key; only the top bar action has it. */
 function NewProductLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
   const organization = useOrganization();
   const can = useCan();
@@ -129,7 +120,6 @@ function NewProductLink({ variant = "default", shortcut = false }: { variant?: "
   );
 }
 
-/** Filter, one chip per active filter, search, and Display. The chips change the URL. Without counts the Filter button is left out. */
 function Bar({ search, counts, display }: { search: ProductsSearch; counts: ReturnType<typeof productCounts> | null; display?: ReactNode }) {
   const setSearch = useSetListSearch("/$org/products", search, ["type", "type_not", "status", "status_not", "q"]);
   return (
@@ -162,7 +152,6 @@ function Loaded({ products, search }: { products: Product[]; search: ProductsSea
   const [sort, setSort] = useState<SortState>(DEFAULT_PRODUCT_SORT);
   const [columns, setColumns] = useState(DEFAULT_PRODUCT_COLUMNS);
   const [chosenPage, setPage] = useState(1);
-  // A new filter or search starts again at page 1.
   const key = `${filter.typeNot ? "!" : ""}${filter.type.join()}|${filter.statusNot ? "!" : ""}${filter.status.join()}|${q}`;
   const [lastKey, setLastKey] = useState(key);
   if (lastKey !== key) {
@@ -307,7 +296,6 @@ function DidNotLoad({ error }: { error: Parameters<typeof FailureNotice>[0]["err
   );
 }
 
-/** Keeps the list shape while products load. */
 export function ProductsLoading() {
   return (
     <div className="page products-list">

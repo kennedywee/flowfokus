@@ -22,11 +22,6 @@ const icon = {
 
 type Location = Schemas["Location"];
 
-/**
- * Locations: one row per location with its address. A row opens the edit
- * dialog. Rails stores a name and an address only, and keeps
- * every location, so there is no remove.
- */
 export function Locations() {
   const organization = useOrganization();
   const can = useCan();
@@ -52,7 +47,6 @@ export function Locations() {
                     <span className="settings-row-text__name">{location.name}</span>
                     {location.address ? <span className="settings-row-text__sub">{location.address}</span> : null}
                   </span>
-                  {/* An empty lane keeps the columns in line when the role cannot edit. */}
                   {editable ? (
                     <Icon name="chevronRight" className="settings-rows__chevron" {...icon} />
                   ) : (
@@ -91,7 +85,6 @@ export function Locations() {
   );
 }
 
-/** Paper "New location" and "Edit Bangsar": a name and an optional address. */
 function LocationDialog({
   location,
   onClose,
@@ -195,7 +188,6 @@ function LocationDialog({
   );
 }
 
-/** Paper's field error: a small red icon and one line under the field. */
 export function FieldError({ id, children }: { id: string; children: string }) {
   return (
     <p id={id} className="settings-field__error">

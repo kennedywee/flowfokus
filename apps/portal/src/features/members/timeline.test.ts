@@ -91,22 +91,20 @@ describe("horizonFor", () => {
   });
 
   test("the window is calendar days in the organization's time zone, across a clock change", () => {
-    // America/New_York: clocks go forward on 8 Mar 2026. 12 Mar 08:00 EDT is 12:00Z.
     const now = Date.parse("2026-03-12T12:00:00Z");
     const horizon = horizonOf({}, now, "America/New_York");
-    expect(iso(horizon.start)).toBe("2026-03-05T13:00:00.000Z"); // 08:00 EST, not 07:00
-    expect(iso(horizon.end)).toBe("2026-04-11T12:00:00.000Z"); // 08:00 EDT
+    expect(iso(horizon.start)).toBe("2026-03-05T13:00:00.000Z");
+    expect(iso(horizon.end)).toBe("2026-04-11T12:00:00.000Z");
     expect(horizon.ticks).toHaveLength(38);
     expect(horizon.ticks[7]).toBe(now);
     expect(horizon.ticks.filter((at) => at % HOUR === 0)).toHaveLength(38);
-    // The day that holds the change is 23 hours long.
     expect(horizon.ticks[3]! - horizon.ticks[2]!).toBe(23 * HOUR);
   });
 });
 
 describe("shiftDays", () => {
   test("keeps the wall-clock time and the milliseconds", () => {
-    const at = Date.parse("2026-11-01T05:30:15.250Z"); // 01:30:15 EDT; clocks go back that morning
+    const at = Date.parse("2026-11-01T05:30:15.250Z");
     expect(iso(shiftDays(at, 1, "America/New_York"))).toBe("2026-11-02T06:30:15.250Z");
     expect(iso(shiftDays(at, -1, "America/New_York"))).toBe("2026-10-31T05:30:15.250Z");
   });

@@ -14,7 +14,6 @@ import { GALLERY, PAPER_PAGES, groupedEntries, type GalleryEntry, type GalleryEx
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** The gallery frame: a side list of components and the page. */
 export function GalleryLayout({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
   return (
@@ -53,7 +52,6 @@ export function GalleryLayout({ children }: { children: ReactNode }) {
   );
 }
 
-/** Phones: one select instead of the long side list. */
 function PhoneJump({ path }: { path: string }) {
   const navigate = useNavigate();
   const current = path.startsWith("/components/") ? path.slice("/components/".length) : "";
@@ -85,7 +83,6 @@ function PhoneJump({ path }: { path: string }) {
   );
 }
 
-/** Light, dark or system, saved with the portal's own theme setting. */
 function ThemeChoice() {
   const router = useRouter();
   const toast = useToast();
@@ -125,7 +122,6 @@ function ThemeChoice() {
   );
 }
 
-/** The start page: every component, grouped. */
 export function GalleryIndex() {
   return (
     <article className="gallery-page">
@@ -154,7 +150,6 @@ export function GalleryIndex() {
   );
 }
 
-/** One component: summary, examples with code, props and links. */
 export function GalleryEntryPage({ entry }: { entry: GalleryEntry }) {
   const [first, ...rest] = entry.examples;
   return (
@@ -227,7 +222,6 @@ export function GalleryEntryPage({ entry }: { entry: GalleryEntry }) {
   );
 }
 
-/** A live example with Preview and Code views. */
 function ExampleBlock({ example, titled = false }: { example: GalleryExample; titled?: boolean }) {
   const [view, setView] = useState<"preview" | "code">("preview");
   const loaded = loadExample(example.file);

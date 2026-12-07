@@ -5,14 +5,6 @@ import type { SessionState } from "../schedule/facts";
 export type BlockKind = "group_class" | "appointment" | "event";
 export type Density = "full" | "compact" | "tight";
 
-/**
- * One session on the Calendar. A class is a white card with its spots, an
- * appointment a flat grey block, an event a dark one. Full is amber, an ended
- * session washes out, and a cancelled one is a dashed red outline with its name
- * struck through. The words come from the caller, which reads the Rails
- * session. With an `href` the block is a link to the session page; without
- * one (the gallery) it is a plain box.
- */
 export function CalendarBlock({
   kind,
   state,
@@ -35,12 +27,9 @@ export function CalendarBlock({
   time: string;
   name: string;
   status: string;
-  /** The spot stack of a class on the Day grid. */
   spots?: { capacity: number; booked: number };
-  /** The accessible name. Without it the visible words are the name. */
   label?: string;
   href?: { org: string; occurrenceId: string };
-  /** The id the keyboard model finds the block by. */
   navId?: string;
   active?: boolean;
   onActive?: (id: string) => void;

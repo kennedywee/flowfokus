@@ -20,11 +20,6 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils"
 
-/*
- * A menu that opens from a button. ui-sdk opens it in the top layer, positions
- * it, moves focus, handles arrow keys and typeahead, and closes it on Escape or
- * a click outside. The look comes from the `.menu` classes in styles/shell.css.
- */
 type WithClass<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & { className?: string }
 
 const DropdownMenu = Menu
@@ -41,7 +36,6 @@ function DropdownMenuContent({
   return <MenuContent className={cn("menu", className)} align={align} sideOffset={sideOffset} {...props} />
 }
 
-/** Plain content above the items, for example who is signed in. Not focusable. */
 function DropdownMenuHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="dropdown-menu-header" className={cn("menu__header", className)} {...props} />
 }
@@ -50,7 +44,6 @@ function DropdownMenuLabel({ className, ...props }: WithClass<typeof MenuGroupLa
   return <MenuGroupLabel className={cn("menu__label", className)} {...props} />
 }
 
-/** A command. `onClick` runs when it is chosen with the pointer or the keyboard. */
 function DropdownMenuItem({
   className,
   onClick,
@@ -63,7 +56,6 @@ function DropdownMenuSeparator({ className, ...props }: WithClass<typeof MenuSep
   return <MenuSeparator className={cn("menu__separator", className)} {...props} />
 }
 
-/** A choice of one value. The chosen item shows a check on its left. A pick closes the menu. */
 const DropdownMenuRadioGroup = MenuRadioGroup
 
 function DropdownMenuRadioItem({
@@ -74,7 +66,6 @@ function DropdownMenuRadioItem({
 }: Omit<WithClass<typeof MenuRadioItem>, "children"> & { children?: React.ReactNode }) {
   return (
     <MenuRadioItem className={cn("menu__item", className)} closeOnSelect={closeOnSelect} {...props}>
-      {/* The slot keeps its width when empty, so every label lines up. */}
       <span className="menu__check">
         <MenuItemIndicator render={<Icon name="check" aria-hidden="true" focusable="false" />} />
       </span>
@@ -83,10 +74,6 @@ function DropdownMenuRadioItem({
   )
 }
 
-/**
- * An on/off choice, such as one filter value. The check shows on its left.
- * It stays open after a pick by default, so staff can tick several.
- */
 function DropdownMenuCheckboxItem({
   className,
   children,
@@ -110,14 +97,13 @@ function DropdownMenuCheckboxItem({
   )
 }
 
-/** A submenu trigger. The submenu opens on hover, on Enter, or on the Right arrow key. */
 function DropdownMenuSubTrigger({ className, ...props }: WithClass<typeof MenuSubTrigger>) {
   return <MenuSubTrigger className={cn("menu__item", className)} {...props} />
 }
 
 function DropdownMenuSubContent({
   className,
-  // Measured from the trigger, which sits 7px inside the menu edge: an 8px gap.
+  // WHY: Measured from the trigger sitting 7px inside the menu edge to yield an 8px visual gap.
   sideOffset = 15,
   alignOffset = -7,
   ...props
@@ -132,7 +118,6 @@ function DropdownMenuSubContent({
   )
 }
 
-/** The right side of an item: a current value, a shortcut, or a submenu chevron. */
 function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"span">) {
   return <span data-slot="dropdown-menu-shortcut" className={cn("menu__meta", className)} {...props} />
 }

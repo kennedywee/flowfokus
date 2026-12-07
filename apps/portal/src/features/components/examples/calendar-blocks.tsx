@@ -1,6 +1,5 @@
 import { CalendarBlock } from "@/features/calendar/Block";
 
-/** Sample sessions, to show each kind and state. They are not from Rails. */
 const BLOCKS = [
   { caption: "Class", kind: "group_class", state: "open", time: "19:00 – 20:00", name: "Yoga Flow", status: "11 of 12", spots: { capacity: 12, booked: 11 } },
   { caption: "Class, full", kind: "group_class", state: "full", time: "19:00 – 20:00", name: "HIIT Express", status: "12 of 12", spots: { capacity: 12, booked: 12 } },

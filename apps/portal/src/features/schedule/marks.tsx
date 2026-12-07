@@ -1,14 +1,8 @@
 import type { Schemas } from "@flowfokus/api";
 import { sessionState, type SessionState } from "./facts";
 
-/*
- * The 14px status marks from the Paper Schedule and Session details frames.
- * Colour is only on the mark; the words beside it say the fact.
- */
-
 const box = { width: 14, height: 14, viewBox: "0 0 24 24", "aria-hidden": true, focusable: false } as const;
 
-/** A ring that fills with the share of spots booked. */
 function Pie({ share }: { share: number }) {
   const part = Math.min(1, Math.max(0, share));
   let wedge: string | null = null;
@@ -58,7 +52,6 @@ export function OccurrenceMark({ occurrence, now }: { occurrence: Schemas["Occur
   return <SessionMark state={sessionState(occurrence, now)} share={occurrence.capacity ? occurrence.spots_taken / occurrence.capacity : 0} />;
 }
 
-/** A filled green circle with a tick, as in Paper. */
 export function GrantedMark({ size = 14 }: { size?: number }) {
   return (
     <svg className="granted-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -68,7 +61,6 @@ export function GrantedMark({ size = 14 }: { size?: number }) {
   );
 }
 
-/** The attendance mark on a booking row and its band. */
 export function AttendanceMark({ status }: { status: Schemas["BookingStatus"] | "not_marked" }) {
   switch (status) {
     case "attended":
@@ -94,7 +86,8 @@ export function AttendanceMark({ status }: { status: Schemas["BookingStatus"] | 
           <path d="m9 9 6 6M15 9l-6 6" fill="none" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
-    default:
+    case "confirmed":
+    case "not_marked":
       return (
         <svg className="attendance-mark" data-state="not-marked" width={14} height={14} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
           <circle cx="8" cy="8" r="6.5" fill="none" strokeWidth="1.5" strokeDasharray="2.6 2.4" />

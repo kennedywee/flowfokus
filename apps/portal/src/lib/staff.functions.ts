@@ -1,11 +1,3 @@
-/**
- * Server functions for the staff portal. Each one maps to one fixed `/staff/*`
- * endpoint. The browser can call only these; it cannot choose an upstream path,
- * a token, or any `Flowfokus-*` header.
- *
- * Reads use GET. Writes use POST with a JSON body, checked by the request
- * middleware and the CSRF middleware in `src/start.ts`.
- */
 import { createServerFn } from "@tanstack/react-start";
 import type { Schemas } from "@flowfokus/api";
 import { toPublicAccess, type PublicAccess } from "../server/access";
@@ -77,10 +69,8 @@ import {
   type SlugInput,
 } from "./validate";
 
-/** How staff access works here, and who is signed in. Never holds a token. */
 export interface PortalSession {
   access: PublicAccess;
-  /** The signed-in WorkOS user. Null in demo mode, and when signed out. */
   user: { name: string; email: string } | null;
 }
 
@@ -95,7 +85,7 @@ export const listMyOrganizations = createServerFn({ method: "GET" }).handler(
   async (): Promise<Result<StaffOrganizationChoice[]>> => {
     const result = await staffMemberships();
     if (!result.ok) return result;
-    // Read after the call: a refresh inside it can change the session.
+    // WHY: Read session org after staffMemberships() because an internal refresh can update it.
     return { ok: true, data: toOrganizationChoices(result.data, currentOrganizationId()) };
   },
 );
@@ -114,7 +104,6 @@ export const updateOrganization = createServerFn({ method: "POST" })
     return callStaff(slug, (api) => api.PATCH("/staff/organization", { body }));
   });
 
-/** Turns a feature in Labs on or off. Needs settings:manage. */
 export const setLabsFeature = createServerFn({ method: "POST" })
   .validator((input: LabsFeatureInput) => labsFeatureInput(input))
   .handler(async ({ data }): Promise<Result<Schemas["LabsFeature"]>> =>
@@ -125,12 +114,10 @@ export const setLabsFeature = createServerFn({ method: "POST" })
 
 type DeveloperFeatures = Schemas["DeveloperFeaturesResponse"]["data"];
 
-/** Every feature with its state. Needs features:manage. */
 export const getDeveloperFeatures = createServerFn({ method: "GET" })
   .validator((input: SlugInput) => slugInput(input))
   .handler(async ({ data }): Promise<Result<DeveloperFeatures>> => callStaff(data.slug, (api) => api.GET("/staff/features")));
 
-/** Sets a feature to Off, Labs, or On. Needs features:manage. */
 export const setFeatureState = createServerFn({ method: "POST" })
   .validator((input: FeatureStateInput) => featureStateInput(input))
   .handler(async ({ data }): Promise<Result<DeveloperFeatures>> =>
@@ -139,7 +126,6 @@ export const setFeatureState = createServerFn({ method: "POST" })
     ),
   );
 
-/** Adds a location, or changes one when `id` is set. */
 export const saveLocation = createServerFn({ method: "POST" })
   .validator((input: LocationInput) => locationInput(input))
   .handler(async ({ data }): Promise<Result<Schemas["Location"]>> => {
@@ -172,7 +158,6 @@ export interface MemberRecord {
   sales: Schemas["Sale"][];
 }
 
-/** One member with their sales, fetched in parallel. */
 export const getMemberRecord = createServerFn({ method: "GET" })
   .validator((input: IdInput) => idInput(input))
   .handler(async ({ data }): Promise<Result<MemberRecord>> => {

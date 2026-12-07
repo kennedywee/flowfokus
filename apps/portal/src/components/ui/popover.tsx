@@ -10,14 +10,6 @@ import {
 } from "@ui-sdk/react/popover"
 import { cn } from "@/lib/utils"
 
-/*
- * A small panel beside its trigger, for a task that belongs to it, such as
- * the Display settings of a list. ui-sdk opens it in the top layer, places it,
- * moves focus into it, traps focus with `modal="trap-focus"`, closes it on
- * Escape or a press outside, and returns focus to the trigger. Styled by
- * `.popover` in styles/parts.css. Give it a PopoverTitle (it can be hidden)
- * so the dialog has a name.
- */
 type WithClass<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & { className?: string }
 
 const Popover = PopoverPrimitive

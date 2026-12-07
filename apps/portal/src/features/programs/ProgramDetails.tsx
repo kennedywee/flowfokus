@@ -55,25 +55,13 @@ type Open = "sessions" | "ticket" | "book" | "sell" | null;
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/**
- * Paper "Program details": the name at display size with the fill rate, the
- * chart of the last week and the next 30 days, Sessions, Ways to book, and the
- * details on the right. Book member (B) and Sell ticket (S) are in the top bar
- * with ⋯ (Publish, Edit program); Add sessions (T) is in the Sessions header.
- * Every fact comes from the Rails program and the Rails schedule. Left out,
- * because Rails cannot supply them (issue #20): the weekly pattern line, the
- * bookings per way to book with their mix bar, the activity and comments, and
- * staff hosts.
- */
 export function ProgramDetails({
   program,
   history,
   loadedAt,
 }: {
   program: Program;
-  /** The schedule from about two months ago, or null when it did not load. */
   history: Schemas["ScheduleEntry"][] | null;
-  /** When the route loaded the program. The server render and the first browser render both use it. */
   loadedAt: number;
 }) {
   const organization = useOrganization();
@@ -81,7 +69,6 @@ export function ProgramDetails({
   const publish = usePublishProgram();
   const [open, setOpen] = useState<Open>(null);
   const [publishing, setPublishing] = useState(false);
-  // Every time on the page reads this one clock. It moves to the browser's own after hydration.
   const [clock, setClock] = useState<number | null>(null);
   useEffect(() => setClock(Date.now()), [loadedAt]);
   const now = clock ?? loadedAt;
@@ -159,8 +146,6 @@ export function ProgramDetails({
   );
 }
 
-/* ---------- Sessions ---------- */
-
 const SESSION_COLUMNS: ListColumn[] = [
   { id: "day", label: "Day", width: "104px" },
   { id: "time", label: "Time" },
@@ -168,16 +153,10 @@ const SESSION_COLUMNS: ListColumn[] = [
   { id: "open", label: "Open", width: "16px", hideLabel: true },
 ];
 
-/** "Thu 5 Nov" in the gym's time zone. */
 function sessionDay(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso)).replace(",", "");
 }
 
-/**
- * The next sessions from today, four to start. "Show all sessions" opens the
- * rest in place: Upcoming and Past, each grouped by week. The earlier sessions
- * come from the schedule; when it did not load, only Upcoming shows.
- */
 function Sessions({ sessions, history, now, onAdd }: { sessions: Occurrence[]; history: boolean; now: number; onAdd?: () => void }) {
   const organization = useOrganization();
   const [expanded, setExpanded] = useState(false);
@@ -228,7 +207,6 @@ function Sessions({ sessions, history, now, onAdd }: { sessions: Occurrence[]; h
   );
 }
 
-/** Upcoming or Past: a collapsible group with its sessions, a week at a time. */
 function SessionGroup({ label, sessions, now, tz }: { label: string; sessions: Occurrence[]; now: number; tz: string }) {
   const weeks = groupByWeek(sessions, tz);
   return (
@@ -247,7 +225,6 @@ function SessionGroup({ label, sessions, now, tz }: { label: string; sessions: O
   );
 }
 
-/** A quiet label row between weeks. `ListTableBody` hands every row a `band`; a label ignores it. */
 function WeekRow({ label }: { label: string; band?: unknown }) {
   return (
     <div role="row" className="program-week">
@@ -295,8 +272,6 @@ function SessionRow({ session, now, tz }: { session: Occurrence; now: number; tz
   );
 }
 
-/* ---------- Ways to book ---------- */
-
 const WAY_COLUMNS: ListColumn[] = [
   { id: "name", label: "Name" },
   { id: "type", label: "Type", width: "128px" },
@@ -304,11 +279,6 @@ const WAY_COLUMNS: ListColumn[] = [
   { id: "menu", label: "Actions", width: "28px", hideLabel: true },
 ];
 
-/**
- * What can book this program: the memberships and passes that cover it, and
- * its ticket prices. Rails does not count bookings per way, so the table has
- * no Bookings column and no mix bar (issue #20).
- */
 function WaysToBook({ program, manage, onAddTicket }: { program: Program; manage: boolean; onAddTicket: () => void }) {
   const ways = waysToBook(program, (price) => formatMoney(price.amount_minor, price.currency));
   const add = manage ? (
@@ -356,8 +326,6 @@ function WayRow({ way, manage }: { way: Way; manage: boolean }) {
   );
 }
 
-/* ---------- The panel ---------- */
-
 function Value({ icon: name, children, empty }: { icon: Parameters<typeof Icon>[0]["name"]; children: ReactNode; empty?: boolean }) {
   return (
     <span className="program-value" data-empty={empty || undefined}>
@@ -367,11 +335,6 @@ function Value({ icon: name, children, empty }: { icon: Parameters<typeof Icon>[
   );
 }
 
-/**
- * Kind, Host (text: Rails has free-text hosts, not staff), Length, Capacity,
- * Visibility, and the location when there are several. The note is Rails'
- * description; it has no author or date, so it shows as plain text.
- */
 function Panel({ program }: { program: Program }) {
   const organization = useOrganization();
   return (
@@ -413,9 +376,6 @@ function Panel({ program }: { program: Program }) {
   );
 }
 
-/* ---------- Loading and not found ---------- */
-
-/** Keeps the page shape while the program loads, so nothing jumps. */
 export function ProgramLoading() {
   return (
     <DetailLayout record="program" className="program-details">
@@ -435,7 +395,6 @@ export function ProgramLoading() {
   );
 }
 
-/** Paper "Not found" and "Did not load": one line and one action. */
 export function ProgramDidNotLoad({ notFound, message }: { notFound: boolean; message: string }) {
   const organization = useOrganization();
   const router = useRouter();

@@ -1,36 +1,20 @@
 import type { Schemas } from "@flowfokus/api";
 import type { FilterField } from "@/components/parts/FilterBar";
 import type { ActiveFilter, SortState } from "@/lib/list-parts";
-import { PRODUCT_KIND_LABEL, currencyDigits, formatBenefitUsage, formatDuration, formatMoney, parseAmountToMinor } from "../../lib/format";
+import { PRODUCT_KIND_LABEL, currencyDigits, formatBenefitUsage, formatDuration, parseAmountToMinor } from "../../lib/format";
 import { priceState, type PriceState } from "../programs/facts";
-
-/*
- * Rules for the Products screens, kept apart from the screens so they can be
- * tested. A product has many prices. Rails never changes a price a sale may
- * use, so a new amount or length is a new price; the old one is taken off
- * sale or archived.
- */
 
 export type Product = Schemas["StaffProduct"];
 type Price = Schemas["Price"];
 
-/** Product kinds Products shows and creates. Tickets live on their program page. */
-export type ProductKind = "membership" | "pass";
+export type ProductKind = Exclude<Schemas["ProductKind"], "ticket">;
 
 export const PRODUCT_KINDS: ProductKind[] = ["membership", "pass"];
 
-/** Products as the list shows them: memberships and passes. */
 export function offers(products: Product[]): Product[] {
   return products.filter((product) => product.kind !== "ticket");
 }
 
-/* ---------- Prices ---------- */
-
-/**
- * The price the list and Sell use. The first price on sale, in Rails order
- * (amount, then age). With none on sale, the first price that is off sale;
- * then the first archived price, so a product never shows without a price it had.
- */
 export function mainPrice(product: Pick<Product, "prices">): Price | null {
   const { prices } = product;
   return (
@@ -41,18 +25,13 @@ export function mainPrice(product: Pick<Product, "prices">): Price | null {
   );
 }
 
-/** The Status column of the Prices table. */
 export const PRICE_STATUS_LABEL: Record<PriceState, string> = { on_sale: "On sale", off_sale: "Not on sale", archived: "Archived" };
 
-/** Prices on sale first, then not on sale, then archived. Within a status the Rails order stays. */
 export function sortedPrices(product: Pick<Product, "prices">): Price[] {
   const rank: Record<PriceState, number> = { on_sale: 0, off_sale: 1, archived: 2 };
   return product.prices.map((price, index) => ({ price, index })).sort((a, b) => rank[priceState(a.price)] - rank[priceState(b.price)] || a.index - b.index).map(({ price }) => price);
 }
 
-/* ---------- Sale state ---------- */
-
-/** On sale (published on the gym site), Staff only (on sale at the desk), or Not sold (no price on sale). */
 export type SaleState = "on_sale" | "staff_only" | "not_sold";
 
 export const SALE_STATE_LABEL: Record<SaleState, string> = { on_sale: "On sale", staff_only: "Staff only", not_sold: "Not sold" };
@@ -62,28 +41,17 @@ export function saleState(product: Pick<Product, "published" | "prices">): SaleS
   return product.published ? "on_sale" : "staff_only";
 }
 
-/* ---------- Terms ---------- */
-
-/** The bookings or visits a pass gives: its first benefit with a limit. */
 export function passUses(product: Pick<Product, "kind" | "benefits">): Schemas["Benefit"] | null {
   if (product.kind !== "pass") return null;
   return product.benefits.find((benefit) => benefit.usage_limit !== null) ?? null;
 }
 
-/** "30 days", or for a pass "10 bookings · 60 days". */
 export function termsText(product: Pick<Product, "kind" | "benefits" | "prices">): string {
   const price = mainPrice(product);
   const uses = passUses(product);
   return [uses ? formatBenefitUsage(uses) : null, price ? formatDuration(price.duration_days) : null].filter(Boolean).join(" · ") || "No price";
 }
 
-/* ---------- The list ---------- */
-
-/**
- * The list URL keeps the filters and the search, so Back and reload keep them.
- * `type_not` and `status_not` turn a filter into "is not"; without them the
- * values mean "is any of", as in older links.
- */
 export interface ProductsSearch {
   type?: string;
   type_not?: true;
@@ -114,7 +82,6 @@ function pick<T extends string>(value: string | undefined, allowed: readonly { v
   return allowed.map((item) => item.value).filter((item) => wanted.has(item));
 }
 
-/** `_not` counts only when its filter has values. The router reads `true` as a boolean. */
 function negation(flag: unknown, values: readonly string[]): boolean {
   return values.length > 0 && (flag === true || flag === "true" || flag === "1" || flag === 1);
 }
@@ -138,7 +105,6 @@ export function filterFromSearch(search: ProductsSearch): ProductsFilter {
   return { type, typeNot: negation(search.type_not, type), status, statusNot: negation(search.status_not, status) };
 }
 
-/** The chips for the filters in the URL, type first. */
 export function activeFilters(filter: ProductsFilter): ActiveFilter[] {
   return [
     ...(filter.type.length ? [{ field: "type", values: filter.type, negated: filter.typeNot }] : []),
@@ -146,7 +112,6 @@ export function activeFilters(filter: ProductsFilter): ActiveFilter[] {
   ];
 }
 
-/** The URL search for the chips. A flipped chip keeps its values and sets `_not`. */
 export function searchFromFilters(filters: readonly ActiveFilter[]): Pick<ProductsSearch, "type" | "type_not" | "status" | "status_not"> {
   const type = filters.find((filter) => filter.field === "type");
   const status = filters.find((filter) => filter.field === "status");
@@ -158,7 +123,6 @@ export function searchFromFilters(filters: readonly ActiveFilter[]): Pick<Produc
   };
 }
 
-/** The filter fields the bar offers, with a count per value. */
 export function productFilterFields(counts: Record<ProductKind | SaleState, number>): FilterField[] {
   return [
     { key: "type", label: "Type", options: TYPE_FILTERS.map((item) => ({ ...item, count: counts[item.value] })) },
@@ -166,7 +130,6 @@ export function productFilterFields(counts: Record<ProductKind | SaleState, numb
   ];
 }
 
-/** Products that match every chosen fact; the search matches the name. */
 export function filterProducts(products: Product[], filter: ProductsFilter, q: string): Product[] {
   const needle = q.trim().toLocaleLowerCase();
   return offers(products)
@@ -175,7 +138,6 @@ export function filterProducts(products: Product[], filter: ProductsFilter, q: s
     .filter((product) => !needle || product.name.toLocaleLowerCase().includes(needle));
 }
 
-/** How many products have each type and each status, for the Filter menu. */
 export function productCounts(products: Product[]): Record<ProductKind | SaleState, number> {
   const counts: Record<ProductKind | SaleState, number> = { membership: 0, pass: 0, on_sale: 0, staff_only: 0, not_sold: 0 };
   for (const product of offers(products)) {
@@ -185,18 +147,14 @@ export function productCounts(products: Product[]): Record<ProductKind | SaleSta
   return counts;
 }
 
-/* ---------- Display: sort and columns ---------- */
-
 export const PRODUCT_SORT_FIELDS = [
   { value: "status", label: "Status" },
   { value: "name", label: "Name" },
   { value: "price", label: "Price" },
 ] as const;
 
-/** On sale first, then by name: the order the list always had. */
 export const DEFAULT_PRODUCT_SORT: SortState = { column: "status", direction: "asc" };
 
-/** The Display popover's column chips. Product, Status, and Price always show. */
 export type ProductColumnId = "type";
 export const DEFAULT_PRODUCT_COLUMNS: Record<ProductColumnId, boolean> = { type: true };
 
@@ -204,7 +162,6 @@ export function isDefaultDisplay(sort: SortState, columns: Record<ProductColumnI
   return sort.column === DEFAULT_PRODUCT_SORT.column && sort.direction === DEFAULT_PRODUCT_SORT.direction && columns.type === DEFAULT_PRODUCT_COLUMNS.type;
 }
 
-/** The products in the chosen order. A tie falls back to the name. */
 export function sortProducts(products: readonly Product[], sort: SortState): Product[] {
   const sign = sort.direction === "asc" ? 1 : -1;
   const rank: Record<SaleState, number> = { on_sale: 0, staff_only: 0, not_sold: 1 };
@@ -217,9 +174,6 @@ export function sortProducts(products: readonly Product[], sort: SortState): Pro
   return [...products].sort((a, b) => sign * compare(a, b) || byName(a, b));
 }
 
-/* ---------- The form ---------- */
-
-/** Which programs a program benefit covers: every program, one kind, or a picked list. */
 export type Scope = "all" | Schemas["ProgramKind"] | "selected";
 
 export interface BenefitDraft {
@@ -256,18 +210,15 @@ export function benefitDraft(benefit?: Schemas["Benefit"]): BenefitDraft {
   };
 }
 
-/** A new pass starts with ten group-class bookings; a new membership with gym access. */
 export function startBenefits(kind: ProductKind): BenefitDraft[] {
   if (kind === "membership") return [benefitDraft()];
   return [{ ...benefitDraft(), kind: "program_access", name: "Group classes", usage: "10", scope: "group_class" }];
 }
 
-/** The form's first values: the product's, or a new membership. */
-export function startDraft(product: Product | undefined, currency: string): ProductDraft {
+export function startDraft(product: Product | undefined, _currency: string): ProductDraft {
   return {
     name: product?.name ?? "",
     kind: product?.kind === "pass" ? "pass" : "membership",
-    // Prices are set on a new product and added on the product page.
     amount: "",
     days: "30",
     published: product?.published ?? false,
@@ -277,14 +228,12 @@ export function startDraft(product: Product | undefined, currency: string): Prod
 }
 
 export type DraftErrors = Partial<Record<"name" | "amount" | "days" | "benefits", string>> & {
-  /** Errors per benefit, by key. */
   benefit?: Record<number, Partial<Record<"name" | "usage" | "programs", string>>>;
 };
 
 export const MAX_DAYS = 3660;
 export const MAX_BENEFITS = 10;
 
-/** Checks the draft before anything is sent. Rails checks again. */
 export function checkDraft(draft: ProductDraft, currency: string, options: { price?: boolean } = {}): DraftErrors {
   const errors: DraftErrors = {};
   if (!draft.name.trim()) errors.name = "Enter a name.";
@@ -302,7 +251,6 @@ export function checkDraft(draft: ProductDraft, currency: string, options: { pri
   return errors;
 }
 
-/** The amount and length of a price, checked before anything is sent. Rails checks again. */
 export function checkPrice(amount: string, days: string, currency: string): Partial<Record<"amount" | "days", string>> {
   const errors: Partial<Record<"amount" | "days", string>> = {};
   if (parseAmountToMinor(amount, currency) === null) {
@@ -317,7 +265,6 @@ export function hasErrors(errors: DraftErrors): boolean {
   return Boolean(errors.name || errors.amount || errors.days || errors.benefits || errors.benefit);
 }
 
-/** The fields Rails takes for a product: name, note, gym site, and benefits. */
 export function productFields(draft: ProductDraft) {
   return {
     name: draft.name.trim(),
@@ -337,25 +284,21 @@ export function productFields(draft: ProductDraft) {
   };
 }
 
-/** Did staff change anything? Benefit keys are ignored. */
 export function draftChanged(draft: ProductDraft, start: ProductDraft): boolean {
   const plain = (value: ProductDraft) => JSON.stringify({ ...value, benefits: value.benefits.map(({ key: _key, ...rest }) => rest) });
   return plain(draft) !== plain(start);
 }
 
-/** A price as Rails takes it. */
 export interface PriceSpec {
   label: string;
   amount_minor: number;
   duration_days: number;
 }
 
-/** A price label names the length, such as "30 days". Staff never type it. */
 export function priceLabel(days: number): string {
   return formatDuration(days);
 }
 
-/** The price an amount and a length make, or null when either is not valid. */
 export function priceSpec(amount: string, days: string, currency: string): PriceSpec | null {
   const minor = parseAmountToMinor(amount, currency);
   const length = Number(days.trim());

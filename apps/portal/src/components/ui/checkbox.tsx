@@ -5,11 +5,6 @@ import { Checkbox as CheckboxPrimitive, CheckboxIndicator } from "@ui-sdk/react/
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils"
 
-/*
- * A checkbox. ui-sdk gives it the checkbox role, Space, the mixed state, and
- * a hidden form input. Styled by `.checkbox` in styles/components.css to match
- * the native checkboxes. Name it with a <label htmlFor> that points at its id.
- */
 function Checkbox({
   className,
   indeterminate,
