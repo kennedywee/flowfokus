@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { refundablePayments, saleName } from "./facts";
 
@@ -501,25 +501,20 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
     >
       <Row id={payments.length > 1 ? "refund-payment" : undefined} label="Payment">
         {payments.length > 1 ? (
-          <NativeSelect
+          <Select
             id="refund-payment"
             className="sale-input"
             value={paymentId}
-            onChange={(event) => {
-              const next = payments.find((item) => item.id === event.target.value);
+            options={payments.map((item) => ({ value: item.id, label: label(item) }))}
+            onValueChange={(id) => {
+              const next = payments.find((item) => item.id === id);
               if (!next) return;
               setPaymentId(next.id);
               setAmount(minorToInput(next.amount_minor - next.refunded_minor, sale.currency));
               setLocal((errors) => ({ ...errors, amount: undefined }));
               edited();
             }}
-          >
-            {payments.map((item) => (
-              <NativeSelectOption key={item.id} value={item.id}>
-                {label(item)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          />
         ) : (
           <span className="sale-field__value">{label(payment)}</span>
         )}

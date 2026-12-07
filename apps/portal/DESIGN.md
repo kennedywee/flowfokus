@@ -174,7 +174,7 @@ live, with code, at `localhost:4001/components` (local development only; see
 | Safe action that must not fire on a stray click | `HoldButton` (`components/ui/hold-button.tsx`): `variant="secondary"`, or `"default"` for a top-bar action | Hold 600ms to confirm. See [Hold to confirm](#hold-to-confirm). |
 | Navigation styled as an action | Router `Link` with `buttonVariants()` | Keep link semantics; do not nest a button in a link. |
 | Status | `Status state={…}` with visible label | Use the current response, not the requested outcome. `Pill` defaults to neutral for other labels. |
-| Form field | `Field`, `describedBy`, `ui/input`, `ui/native-select` | Match input ID to field ID. Link hint/error IDs and set `aria-invalid`. |
+| Form field | `Field`, `describedBy`, `ui/input`, `ui/select` | Match input ID to field ID. Link hint/error IDs and set `aria-invalid`. |
 | Price or amount | `MoneyInput` (`ui/money-input`), with `MoneyInputHint` or `MoneyInputAction` at the end | Every money field uses it. It shows the currency symbol ("RM"), and the symbol, amount, and hint share one baseline. Pass `invalid` instead of `aria-invalid`. Resize with `--money-input-height`. |
 | Section | `Plate` (also exported as `Card`) | Title names the section. `flush` fits a table; `footer` holds totals or actions. |
 | Feedback | `Notice` defaults to info; `FailureNotice` displays API failures | Use `live` for changed feedback, not every static notice. Error text gives a next step. |

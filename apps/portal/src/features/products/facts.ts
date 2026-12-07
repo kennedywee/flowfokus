@@ -196,6 +196,11 @@ export interface ProductDraft {
   benefits: BenefitDraft[];
 }
 
+export const BENEFIT_KIND_OPTIONS = [
+  { value: "gym_access", label: "Gym access" },
+  { value: "program_access", label: "Program bookings" },
+];
+
 let nextKey = 1;
 
 export function benefitDraft(benefit?: Schemas["Benefit"]): BenefitDraft {

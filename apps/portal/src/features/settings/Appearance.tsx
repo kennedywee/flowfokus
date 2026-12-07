@@ -1,4 +1,4 @@
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { THEME_CHOICES, useThemeChoice } from "../../lib/use-theme-choice";
 import type { Theme } from "../../lib/validate";
 import { SettingsPage, SettingsRow, SettingsSection } from "./SettingsPage";
@@ -9,19 +9,14 @@ export function Appearance() {
     <SettingsPage title="Appearance">
       <SettingsSection title="Display">
         <SettingsRow title="Theme" description="System follows your device." htmlFor="settings-theme">
-          <NativeSelect
+          <Select
             id="settings-theme"
             className="settings-select"
             value={theme}
+            options={THEME_CHOICES}
             aria-describedby="settings-theme-description"
-            onChange={(event) => void choose(event.target.value as Theme)}
-          >
-            {THEME_CHOICES.map((choice) => (
-              <NativeSelectOption key={choice.value} value={choice.value}>
-                {choice.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            onValueChange={(choice) => void choose(choice as Theme)}
+          />
         </SettingsRow>
       </SettingsSection>
     </SettingsPage>

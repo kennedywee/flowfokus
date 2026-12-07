@@ -22,7 +22,7 @@ import { Tile } from "@/components/parts/marks";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import {
   MAX_QUANTITY,
   checkNewSale,
@@ -277,25 +277,20 @@ function NewSaleForm({
         </div>
         <div className="new-sale__select">
           <Icon name="location" {...markIcon} />
-          <NativeSelect
+          <Select
             id="sale-location"
             className="new-sale__native"
             value={locationId}
             disabled={pending}
-            onChange={(event) => {
-              setLocationId(event.target.value);
+            options={organization.locations.map((location) => ({ value: location.id, label: location.name }))}
+            onValueChange={(next) => {
+              setLocationId(next);
               setLocal((current) => ({ ...current, location: undefined }));
               edited();
             }}
             aria-invalid={locationError ? true : undefined}
             aria-describedby={describedBy("sale-location", undefined, locationError)}
-          >
-            {organization.locations.map((location) => (
-              <NativeSelectOption key={location.id} value={location.id}>
-                {location.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          />
         </div>
         <FieldError id="sale-location-error">{locationError}</FieldError>
       </div>

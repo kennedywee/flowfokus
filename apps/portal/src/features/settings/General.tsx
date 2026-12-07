@@ -5,7 +5,7 @@ import { failureMessage } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
 import { updateOrganization } from "../../lib/staff.functions";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { LockLine, SettingsPage, SettingsRow, SettingsSection } from "./SettingsPage";
 import { zoneChoices, zoneLabel } from "./facts";
 
@@ -52,21 +52,17 @@ export function General() {
           htmlFor={editable ? "org-timezone" : undefined}
         >
           {editable ? (
-            <NativeSelect
+            <Select
               id="org-timezone"
               className="settings-select"
               value={timezone}
               disabled={action.pending}
+              options={zoneChoices(organization.timezone).map((zone) => ({ value: zone, label: zoneLabel(zone) }))}
+              searchLabel="Search time zones"
               aria-describedby="org-timezone-description"
               aria-busy={action.pending || undefined}
-              onChange={(event) => void chooseZone(event.target.value)}
-            >
-              {zoneChoices(organization.timezone).map((zone) => (
-                <NativeSelectOption key={zone} value={zone}>
-                  {zoneLabel(zone)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              onValueChange={(zone) => void chooseZone(zone)}
+            />
           ) : (
             <span className="settings-row__value">{zoneLabel(organization.timezone)}</span>
           )}

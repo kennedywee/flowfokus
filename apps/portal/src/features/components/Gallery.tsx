@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/Toast";
 import { setTheme } from "@/lib/theme.functions";
 import { applyTheme } from "@/lib/theme";
@@ -60,25 +60,18 @@ function PhoneJump({ path }: { path: string }) {
       <label htmlFor="gallery-jump" className="visually-hidden">
         Component
       </label>
-      <NativeSelect
+      <Select
         id="gallery-jump"
         value={current}
-        onChange={(event) => {
-          const name = event.target.value;
+        options={[
+          { value: "", label: "All components" },
+          ...groupedEntries().map(({ group, entries }) => ({ group, options: entries.map((entry) => ({ value: entry.slug, label: entry.name })) })),
+        ]}
+        searchLabel="Search components"
+        onValueChange={(name) => {
           void (name ? navigate({ to: "/components/$name", params: { name } }) : navigate({ to: "/components" }));
         }}
-      >
-        <NativeSelectOption value="">All components</NativeSelectOption>
-        {groupedEntries().map(({ group, entries }) => (
-          <NativeSelectOptGroup key={group} label={group}>
-            {entries.map((entry) => (
-              <NativeSelectOption key={entry.slug} value={entry.slug}>
-                {entry.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelectOptGroup>
-        ))}
-      </NativeSelect>
+      />
     </div>
   );
 }
