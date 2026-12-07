@@ -39,8 +39,6 @@ Start at the top. Go down only when the level above can't catch the mistake.
 4. **Make it a failing test.** Test the behaviour, not the implementation.
 5. **Write it down.** Only for judgment calls that no check can catch. Add one short line to `AGENTS.md`.
 
-When old code already breaks a new rule, fix the existing offenses directly (or autocorrect them) instead of suppressing them inline. Inline lint disables (`# rubocop:disable`, `# rubocop:todo`, `// oxlint-disable-next-line`, `// eslint-disable`) are forbidden in Flowfokus.
-
 ## Where checks go in this repo
 
 **Ruby (`apps/server`): a RuboCop cop.**
