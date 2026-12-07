@@ -18,6 +18,7 @@ class AddSaleNumbers < ActiveRecord::Migration[8.1]
       t.integer :number_sequence, null: false
       t.string :number, null: false
       t.index %i[organization_id number_sequence], unique: true
+      t.index %i[organization_id number], unique: true
       t.check_constraint "number_sequence >= 1", name: "sales_number_sequence_positive"
     end
   end

@@ -38,6 +38,16 @@ RSpec.describe "Sale numbers" do
     expect(chainsaw.reload.next_sale_number).to eq(1006)
   end
 
+  it "skips a number that an old prefix or suffix already printed" do
+    chainsaw.update!(sale_number_suffix: "0")
+    expect(sell.number).to eq("#10010")
+
+    chainsaw.update!(sale_number_suffix: "", next_sale_number: 10_010)
+
+    expect(sell.number).to eq("#10011")
+    expect(chainsaw.reload.next_sale_number).to eq(10_012)
+  end
+
   it "refuses a sale cleanly once the last number is taken" do
     chainsaw.update!(next_sale_number: Organization::MAX_SALE_NUMBER)
 

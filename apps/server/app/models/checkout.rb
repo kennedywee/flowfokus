@@ -39,6 +39,8 @@ class Checkout < ApplicationRecord
       free = price.amount_minor.zero?
       provider = free ? nil : Flowfokus::Payments.provider!
       transaction(requires_new: true) do
+        # WHY: A free checkout also takes a sale number. Locking the organization before the occurrence keeps the order a paid completion uses, so the two cannot deadlock.
+        organization.lock! if free && occurrence
         checkout = organization.checkouts.create!(
           member:, price:, occurrence:, quantity:, attendees: list,
           amount_minor: price.amount_minor * quantity, currency: price.currency,

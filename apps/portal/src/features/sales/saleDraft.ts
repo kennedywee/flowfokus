@@ -1,5 +1,6 @@
 import type { Schemas } from "@flowfokus/api";
 import { PAYMENT_METHOD_LABEL, formatBenefitUsage, formatDuration, formatMoney } from "../../lib/format";
+import { MAX_LINES } from "../../lib/validate";
 
 export type SaleKind = Exclude<Schemas["ProductKind"], "ticket">;
 
@@ -62,6 +63,7 @@ export function stackable(option: SaleOption): boolean {
 export function unaddableReason(option: SaleOption, lines: DraftLine[]): string | undefined {
   if (lines.some((line) => line.option.price.id === option.price.id)) return "Added";
   if (option.kind === "membership" && lines.some((line) => line.option.kind === "membership")) return "One membership per sale";
+  if (lines.length >= MAX_LINES) return `${MAX_LINES} products per sale`;
   return undefined;
 }
 

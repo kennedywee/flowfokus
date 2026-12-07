@@ -142,6 +142,11 @@ describe("lines", () => {
     expect(unaddableReason(passOption, lines)).toBeUndefined();
   });
 
+  test("blocks a product once the sale holds 20", () => {
+    const full = Array.from({ length: 20 }, (_, index) => ({ option: { ...passOption, price: { ...passOption.price, id: `p-${index}` } }, quantity: 1 }));
+    expect(unaddableReason(passOption, full)).toBe("20 products per sale");
+  });
+
   test("reads a typed quantity and keeps it from 1 to 10", () => {
     expect(clampQuantity("3")).toBe(3);
     expect(clampQuantity("0")).toBe(1);

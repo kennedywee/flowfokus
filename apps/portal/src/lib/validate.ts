@@ -1,5 +1,7 @@
 import type { Schemas } from "@flowfokus/api";
 
+export const MAX_LINES = 20;
+
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYMENT_METHODS: ReadonlyArray<Schemas["ManualPaymentMethod"]> = ["cash", "bank_transfer"];
@@ -140,7 +142,7 @@ function attendeesField(input: Record<string, unknown>): Schemas["AttendeeInput"
 
 function saleLinesField(input: Record<string, unknown>): Schemas["SaleLineInput"][] {
   const list = input.lines;
-  if (!Array.isArray(list) || list.length < 1 || list.length > 20) throw new InputError("Invalid lines");
+  if (!Array.isArray(list) || list.length < 1 || list.length > MAX_LINES) throw new InputError("Invalid lines");
   return list.map((item) => {
     const line = record(item);
     return { price_id: uuidField(line, "price_id"), quantity: line.quantity === undefined ? 1 : wholeNumber(line, "quantity", 1, 10) };

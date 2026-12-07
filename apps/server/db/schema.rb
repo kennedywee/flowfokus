@@ -500,6 +500,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.index ["occurrence_id"], name: "index_sales_on_occurrence_id"
     t.index ["organization_id", "created_at"], name: "index_sales_on_organization_id_and_created_at"
     t.index ["organization_id", "idempotency_key"], name: "index_sales_on_organization_id_and_idempotency_key", unique: true
+    t.index ["organization_id", "number"], name: "index_sales_on_organization_id_and_number", unique: true
     t.index ["organization_id", "number_sequence"], name: "index_sales_on_organization_id_and_number_sequence", unique: true
     t.index ["renews_line_item_id"], name: "index_sales_on_renews_line_item_id"
     t.index ["voided_by_user_id"], name: "index_sales_on_voided_by_user_id"
