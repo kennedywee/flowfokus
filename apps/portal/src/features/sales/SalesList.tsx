@@ -38,6 +38,7 @@ import {
   filterSales,
   isDefaultDisplay,
   paymentMethods,
+  saleName,
   salesFilterFields,
   searchFromFilters,
   shortSaleDate,
@@ -53,6 +54,7 @@ const SALE_LIMIT = 100;
 
 function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
   return [
+    { id: "number", label: "Number", width: "96px" },
     { id: "member", label: "Member", sortable: true },
     { id: "product", label: "Product" },
     ...(columns.date ? [{ id: "date", label: "Date", width: "112px", sortable: true }] : []),
@@ -132,8 +134,8 @@ function Bar({ search, counts, display }: { search: SalesSearch; counts: ReturnT
       search={
         <SearchField
           id="sale-search"
-          label="Search sales by member or product"
-          placeholder="Search member or product"
+          label="Search sales by number, member, or product"
+          placeholder="Search sales"
           q={search.q ?? ""}
           onSearch={(q) => setSearch({ q: q || undefined })}
           delay={300}
@@ -203,24 +205,22 @@ function Loaded({ sales, search, loadedAt }: { sales: Schemas["Sale"][]; search:
                 const methodIcon = sale.payments[0] ? METHOD_ICON[sale.payments[0].method] : null;
                 return (
                   <ListTableRow key={sale.id}>
-                    <ListTableCell className="sales-table__member">
+                    <ListTableCell className="sales-table__number">
                       <Link
                         to="/$org/sales/$saleId"
                         params={{ org: organization.slug, saleId: sale.id }}
                         className="list-table__link"
                       >
-                        <CellStack lead={<Tile>{initials(sale.member.name)}</Tile>} title={sale.member.name} sub={sale.member.email} />
+                        {sale.number}
                       </Link>
+                    </ListTableCell>
+                    <ListTableCell className="sales-table__member">
+                      <CellStack lead={<Tile>{initials(sale.member.name)}</Tile>} title={sale.member.name} sub={sale.member.email} />
                     </ListTableCell>
                     <ListTableCell className="sales-table__product">
                       <CellStack
-                        title={
-                          <>
-                            {sale.line_item.product_name}
-                            {sale.line_item.quantity > 1 ? ` × ${sale.line_item.quantity}` : ""}
-                          </>
-                        }
-                        sub={`${sale.line_item.price_label}${sale.renewal ? " · Renewal" : ""}`}
+                        title={saleName(sale)}
+                        sub={`${sale.line_items.length > 1 ? `${sale.line_items.length} items` : sale.line_item.price_label}${sale.renewal ? " · Renewal" : ""}`}
                       />
                     </ListTableCell>
                     {columns.date ? (

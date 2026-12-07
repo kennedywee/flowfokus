@@ -34,6 +34,18 @@ describe("write inputs", () => {
     expect(Object.keys(input).sort()).toEqual(["idempotencyKey", "location_id", "member_id", "price_id", "slug"]);
   });
 
+  test("sale lines keep a UUID and a quantity from 1 to 10", () => {
+    const base = { slug: "chainsaw", idempotencyKey: id, member_id: id, location_id: id };
+    const input = createSaleInput({ ...base, lines: [{ price_id: id, quantity: 2, extra: "x" }, { price_id: id }] } as never);
+    expect(input.lines).toEqual([
+      { price_id: id, quantity: 2 },
+      { price_id: id, quantity: 1 },
+    ]);
+    expect(input.price_id).toBeUndefined();
+    expect(() => createSaleInput({ ...base, lines: [] })).toThrow();
+    expect(() => createSaleInput({ ...base, lines: [{ price_id: id, quantity: 11 }] })).toThrow();
+  });
+
   test("desk location input keeps only the slug and a UUID", () => {
     const input = deskLocationInput({ slug: "chainsaw", location_id: id.toUpperCase(), extra: "x" } as never);
     expect(input).toEqual({ slug: "chainsaw", location_id: id });

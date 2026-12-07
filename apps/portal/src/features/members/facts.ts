@@ -1,6 +1,6 @@
 import type { Schemas } from "@flowfokus/api";
 import { BOOKING_STATUS_LABEL, PAYMENT_METHOD_LABEL, formatBenefitUsage, formatMoney } from "../../lib/format";
-import { fulfillmentFact, paymentFact, type FulfillmentState, type PaymentState } from "../sales/facts";
+import { fulfillmentFact, paymentFact, saleName, type FulfillmentState, type PaymentState } from "../sales/facts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -91,7 +91,7 @@ export function memberActivity(
   const events: ActivityEvent[] = [];
 
   for (const sale of sales) {
-    const product = sale.line_item.product_name;
+    const product = saleName(sale);
     events.push({ id: `sale-${sale.id}`, at: sale.purchased_at, tone: "neutral", text: `Sold ${product} · ${formatMoney(sale.total_minor, sale.currency)}` });
     for (const payment of sale.payments) {
       events.push({
@@ -160,7 +160,7 @@ export function holdRows(
   shortDate: (iso: string) => string,
   locationName: (id: string | null) => string,
 ): HoldRow[] {
-  const productName = (saleId: string) => sales.find((sale) => sale.id === saleId)?.line_item.product_name ?? "Membership period";
+  const productName = (saleId: string) => sales.find((sale) => sale.id === saleId)?.line_items.find((line) => line.terms.kind === "membership")?.product_name ?? "Membership period";
   const { active, rest } = orderPeriods(member.membership?.periods ?? [], now);
   const period = (item: Schemas["MembershipPeriod"], live: boolean): HoldRow => {
     const { state, left } = periodState(item, now);

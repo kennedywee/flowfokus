@@ -89,6 +89,17 @@
 .sales-table .status-mark__label {
   color: var(--color-ink);
 }
+.sales-table__number {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sales-table__number .list-table__link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sales-table__date {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -158,11 +169,12 @@
 
 /*
  * Compact: the member and the amount share the first line; the product and the
- * facts wrap under. The header is gone, with its sort buttons; Display sorts.
- * The full row needs 724px for its fixed columns, and Member and Product take
- * the rest. At 1024px each has about 150px, so the compact layout starts there.
+ * facts, led by the number, wrap under. The header is gone, with its sort buttons;
+ * Display sorts. The full row needs 820px for its fixed columns, and Member and
+ * Product take the rest. At 1100px each has about 140px, so the compact layout
+ * starts there.
  */
-@container sales-table (max-width: 1024px) {
+@container sales-table (max-width: 1100px) {
   .sales-table .list-table__head {
     display: none;
   }
@@ -190,6 +202,7 @@
     order: 4;
     flex-basis: 100%;
   }
+  .sales-table .list-table__row > .sales-table__number,
   .sales-table .list-table__row > .sales-table__payment,
   .sales-table .list-table__row > .sales-table__fulfillment,
   .sales-table .list-table__row > .sales-table__method,
@@ -215,7 +228,6 @@
 .new-sale__form {
   display: grid;
   gap: 40px;
-  max-width: 756px;
 }
 .new-sale__error {
   margin-top: var(--space-1);
@@ -230,9 +242,6 @@
   margin: 0;
   color: var(--color-ink-2);
   font-size: var(--text-xs);
-}
-.member-empty[data-invalid] {
-  color: var(--color-critical);
 }
 .new-sale__lines .list-table__row {
   min-height: 56px;
@@ -379,9 +388,20 @@
   background-position: right 10px center;
   font-size: var(--text-sm);
 }
+.new-sale__quantity.input {
+  width: 56px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-compact);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
 @media (pointer: coarse) {
   .new-sale__group .combobox__input,
-  .new-sale__native.select {
+  .new-sale__native.select,
+  .new-sale__quantity.input {
     min-height: 40px;
   }
 }
@@ -453,6 +473,13 @@
 .new-sale__option:hover,
 .new-sale__option:has(input:checked) {
   background: var(--color-hover);
+}
+.new-sale__option[data-disabled] {
+  color: var(--color-ink-2);
+  cursor: default;
+}
+.new-sale__option[data-disabled]:hover {
+  background: none;
 }
 .new-sale__option input {
   flex: none;
@@ -579,6 +606,11 @@
 .sale-sum {
   margin: 0;
   border-top: 1px solid var(--color-line);
+}
+/* The empty box above already draws an edge, so the total needs no second line. */
+.empty + .sale-sum {
+  margin-top: 4px;
+  border-top: 0;
 }
 .sale-sum__row {
   display: flex;

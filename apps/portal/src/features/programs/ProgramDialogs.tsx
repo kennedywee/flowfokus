@@ -13,10 +13,10 @@ import { useOrganization } from "../../lib/organization";
 import { addTicket, archivePrice, scheduleProgram, updatePrice } from "../../lib/staff.functions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
-  MAX_WEEKS,
+  WEEK_OPTIONS,
   checkPlan,
   checkTicket,
   endClock,
@@ -120,13 +120,7 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
           />
         </DialogField>
         <DialogField id="sessions-weeks" label="Repeat weekly for" error={errors.weeks}>
-          <NativeSelect id="sessions-weeks" className="program-input" value={weeks} onChange={(event) => setWeeks(event.target.value)}>
-            {Array.from({ length: MAX_WEEKS }, (_, index) => (
-              <NativeSelectOption key={index} value={String(index + 1)}>
-                {index === 0 ? "1 week" : `${index + 1} weeks`}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Select id="sessions-weeks" className="program-input" value={weeks} options={WEEK_OPTIONS} onValueChange={setWeeks} />
         </DialogField>
       </div>
       <p className="program-form__summary" aria-live="polite">

@@ -8,6 +8,7 @@ import type { Result } from "../../lib/result";
 import { getTeam } from "../../lib/staff.functions";
 import { Appearance } from "./Appearance";
 import { General } from "./General";
+import { Sales } from "./Sales";
 import { Features } from "./Features";
 import { GymSite } from "./GymSite";
 import { Labs } from "./Labs";
@@ -107,6 +108,8 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
       return <Appearance />;
     case "general":
       return <General />;
+    case "sales":
+      return <Sales />;
     case "gym-site":
       return <GymSite />;
     case "locations":

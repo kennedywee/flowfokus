@@ -189,7 +189,17 @@ export function siteScheduleUrl(slug: string, portalHostname: string): string {
   return local ? `http://${slug}.localhost:4002/schedule` : `https://${slug}.flowfokus.com/schedule`;
 }
 
-export const MAX_WEEKS = 26;
+const MAX_WEEKS = 26;
+
+export const WEEK_OPTIONS = Array.from({ length: MAX_WEEKS }, (_, index) => ({
+  value: String(index + 1),
+  label: index === 0 ? "1 week" : `${index + 1} weeks`,
+}));
+
+export const VISIBILITY_OPTIONS = [
+  { value: "staff_only", label: "Staff only" },
+  { value: "published", label: "Published" },
+];
 
 export function todayIn(timeZone: string, now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" }).format(now);

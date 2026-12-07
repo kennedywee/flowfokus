@@ -6,7 +6,9 @@ are separate facts.
 
 ## Sub-features
 
-- `sale-build`: pick a member, a product, and a location.
+- `sale-build`: pick a member, one or more products, and a location.
+- `sale-lines`: add a membership and a pass, set the pass quantity to `2`, and see both lines on the sale
+  page. After Fulfill, the pass right has twice its uses.
 - `sale-payment`: add a cash or bank transfer payment before the sale exists.
 - `sale-create`: create the sale and open its page as `Paid` and `Unfulfilled`.
 - `sale-fulfill`: fulfill the sale and show the membership dates.
@@ -30,11 +32,13 @@ Preconditions:
 Steps:
 
 - **Open New sale.** Open `/chainsaw/sales/new` and wait for `networkidle`. The heading reads
-  `New sale`. `Record payment` is disabled until a product is added.
+  `New sale`. Products and Payment each show an empty box. Payment reads `Add a product to record a
+  payment.` and has no `Record payment` button until a product is added.
 - **Pick the member.** Run `page.getByRole('combobox', { name: 'Member' }).click()`, then
   `.fill('Chloe')`, then `page.getByRole('option', { name: /Chloe Lim/ }).click()`. The aside shows
   `Change member: Chloe Lim`.
-- **Add the product.** Run `page.getByRole('button', { name: 'Product' }).click()`. The `Add product`
+- **Add the product.** Run `page.getByRole('button', { name: 'Add product' }).click()` in the Products
+  empty box. The `Add product`
   dialog opens. Run `dialog.getByRole('radio', { name: /Monthly Unlimited/ }).click()` and
   `dialog.getByRole('button', { name: 'Add product' }).click()`. The Products region shows
   `Monthly Unlimited` and `Total RM 120.00`. Payment shows `Balance due RM 120.00`.
@@ -43,8 +47,8 @@ Steps:
   `dialog.getByRole('button', { name: 'Add payment' }).click()`. Payment shows
   `Balance due RM 0.00`. Nothing is saved yet.
 - **Create the sale.** Run `page.getByRole('button', { name: 'Create sale' }).click()`. The URL matches
-  `/chainsaw/sales/<uuid>`. The heading reads `Monthly Unlimited`, with `Paid` and `Unfulfilled`. A
-  toast reads `Sale created`.
+  `/chainsaw/sales/<uuid>`. The heading reads `Sale #1001` on a fresh database (the next number in
+  Settings, Sales), with `Paid` and `Unfulfilled`. A toast reads `Sale #1001 created`.
 - **Fulfill.** Run `page.getByRole('region', { name: 'Items' }).getByRole('button', { name: 'Fulfill' }).click()`.
   The `Fulfill` dialog says the member gets Monthly Unlimited for 30 days. Run
   `dialog.getByRole('button', { name: 'Fulfill' }).click()`. The page shows `Paid` and `Fulfilled`,
@@ -57,6 +61,12 @@ Steps:
   page, plus the psql output.
 
 ## Gotchas
+
+- After the first product, `Add product` moves to the Products section header. Use
+  `getByRole('button', { name: 'Add product' }).first()` on the page.
+- A pass with a limited use has a `Quantity of <name>` number input (role `spinbutton`). A membership has none. The Add
+  product dialog disables a price already added ("Added") and other memberships ("One membership
+  per sale").
 
 - Type in the Member combobox only after `networkidle`. Before hydration, no options appear.
 - `Fulfill` appears twice when the dialog is open: the Items button and the dialog button. Scope

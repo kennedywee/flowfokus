@@ -241,7 +241,7 @@ export const createSale = createServerFn({ method: "POST" })
           params: { header: { "Idempotency-Key": data.idempotencyKey } },
           body: {
             member_id: data.member_id,
-            price_id: data.price_id,
+            ...(data.lines ? { lines: data.lines } : { price_id: data.price_id }),
             location_id: data.location_id,
             quantity: data.quantity ?? 1,
             ...(data.occurrence_id ? { occurrence_id: data.occurrence_id } : {}),

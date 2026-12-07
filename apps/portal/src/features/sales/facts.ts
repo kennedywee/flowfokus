@@ -13,6 +13,10 @@ export function paymentFact(sale: Schemas["Sale"]): PaymentFact {
   return { state: "unpaid", label: PAYMENT_STATUS_LABEL.unpaid };
 }
 
+export function saleName(sale: Pick<Schemas["Sale"], "line_items">): string {
+  return sale.line_items.map((line) => (line.quantity > 1 ? `${line.product_name} × ${line.quantity}` : line.product_name)).join(", ");
+}
+
 export type FulfillmentState = "fulfilled" | "revoked" | "waiting" | "none";
 export type FulfillmentFact = { state: FulfillmentState; label: string };
 
@@ -119,7 +123,7 @@ export function filterSales(sales: Schemas["Sale"][], filter: SalesFilter, q = "
     if (filter.payment.length && filter.payment.includes(paymentFact(sale).state) === filter.paymentNot) return false;
     if (filter.fulfillment.length && filter.fulfillment.includes(fulfillmentFact(sale).state) === filter.fulfillmentNot) return false;
     if (!needle) return true;
-    return [sale.member.name, sale.member.email, sale.line_item.product_name, sale.line_item.price_label].some((text) =>
+    return [sale.number, sale.member.name, sale.member.email, ...sale.line_items.flatMap((line) => [line.product_name, line.price_label])].some((text) =>
       text.toLowerCase().includes(needle),
     );
   });

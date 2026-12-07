@@ -28,7 +28,7 @@ class Organization::Overview
     def unpaid_sales = @organization.sales.open.where("sales.paid_minor < sales.total_minor")
 
     def awaiting_fulfillment
-      @organization.sales.open.where("sales.paid_minor = sales.total_minor").where.missing(:fulfillment)
+      @organization.sales.open.where("sales.paid_minor = sales.total_minor").where.not(id: SaleLineItem.where(organization: @organization).joins(:fulfillment).select(:sale_id))
     end
 
     def memberships_ending_count

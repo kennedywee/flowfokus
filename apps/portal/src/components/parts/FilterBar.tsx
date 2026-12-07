@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { filterOperator, toggleOperator, withValue, type ActiveFilter, type SortState } from "@/lib/list-parts";
@@ -208,13 +208,7 @@ export function DisplayPopover({
             <label htmlFor={sortId} className="display-popover__label">
               Sort by
             </label>
-            <NativeSelect id={sortId} className="display-popover__select" value={sort.column} onChange={(event) => onSort({ ...sort, column: event.target.value })}>
-              {sortFields.map((field) => (
-                <NativeSelectOption key={field.value} value={field.value}>
-                  {field.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Select id={sortId} className="display-popover__select" value={sort.column} options={sortFields} onValueChange={(column) => onSort({ ...sort, column })} />
             <Button
               variant="secondary"
               size="icon-compact"

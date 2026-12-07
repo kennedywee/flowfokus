@@ -20,7 +20,7 @@ export const Route = createFileRoute("/$org/sales/$saleId")({
   staticData: {
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
-      return loaded?.sale.ok ? loaded.sale.data.line_item.product_name : undefined;
+      return loaded?.sale.ok ? `Sale ${loaded.sale.data.number}` : undefined;
     },
   },
   pendingComponent: SaleDetailsLoading,

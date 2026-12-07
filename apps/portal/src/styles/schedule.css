@@ -628,7 +628,7 @@ a.session-row__name:hover {
   color: var(--color-ink-3);
   pointer-events: none;
 }
-/* The native select covers the whole card, so the card is the control and keyboard and screen readers get a real select. */
+/* The select trigger covers the whole card, so the card is the control and keyboard and screen readers get a real combobox. */
 .session-card__picker.select {
   position: absolute;
   inset: 0;

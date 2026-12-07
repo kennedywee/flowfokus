@@ -8,7 +8,8 @@ class SaleLineItem < ApplicationRecord
   same_organization_as :sale, :price, :product
 
   validates :quantity, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: AttendeeList::MAX }
-  validate { errors.add(:quantity, "must be 1 for a membership or a pass") if quantity.to_i > 1 && !ticket? }
+  validate { errors.add(:quantity, "must be 1 for a membership") if quantity.to_i > 1 && membership? }
+  validate { errors.add(:quantity, "must be 1 for a pass without a use limit") if quantity.to_i > 1 && pass? && !limited? }
   validates :product_name, :price_label, presence: true
   validate :terms_shape
 
@@ -42,13 +43,15 @@ class SaleLineItem < ApplicationRecord
   def kind = terms.fetch("kind", "membership")
   def ticket? = terms.is_a?(Hash) && kind == "ticket"
   def membership? = kind == "membership"
+  def pass? = kind == "pass"
+  def limited? = terms.is_a?(Hash) && Array(terms["benefits"]).any? { _1["usage_limit"] }
   def duration = terms.fetch("duration_days").days
   def benefit_terms = terms.fetch("benefits")
 
   def as_api
     {
       id:, price_id:, product_id:, product_name:, price_label:, quantity:,
-      unit_amount_minor:, total_minor:, currency:,
+      unit_amount_minor:, total_minor:, currency:, fulfillment: fulfillment&.as_api,
       terms: { kind:, duration_days: terms["duration_days"], benefits: benefit_terms.map { _1.symbolize_keys.reverse_merge(program_ids: [], program_kind: nil) } }
     }
   end

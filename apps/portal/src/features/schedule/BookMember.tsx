@@ -12,7 +12,7 @@ import type { Failure } from "../../lib/result";
 import { createBooking, createSale, getBookingOptions, listMembers } from "../../lib/staff.functions";
 import { Command, CommandInputPrimitive, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { useMemberSearch } from "./useMemberSearch";
 import { KIND_ICON } from "../programs/kinds";
 import { SaleDialog } from "../sales/SaleDialogs";
@@ -191,22 +191,22 @@ export function BookMemberDialog({
         )}
         <SessionCard session={roster} program={program} picker={!fixed}>
           {fixed ? null : (
-            <NativeSelect
+            <Select
               id="book-session"
+              searchable
               className="session-card__picker"
               value={roster.id}
               disabled={pending}
-              onChange={(event) => {
-                setSessionId(event.target.value);
-                if (member) void choose(member, event.target.value);
+              options={sessions.map((session) => ({
+                value: session.id,
+                label: `${sessionName(session.starts_at, organization.timezone)} · ${spotsLeftText(session.spots_left)}`,
+              }))}
+              searchLabel="Search sessions"
+              onValueChange={(id) => {
+                setSessionId(id);
+                if (member) void choose(member, id);
               }}
-            >
-              {sessions.map((session) => (
-                <NativeSelectOption key={session.id} value={session.id}>
-                  {sessionName(session.starts_at, organization.timezone)} · {spotsLeftText(session.spots_left)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            />
           )}
         </SessionCard>
       </div>
@@ -280,13 +280,14 @@ export function BookMemberDialog({
                 <label className="book-dialog__count-label" htmlFor="book-tickets">
                   Tickets
                 </label>
-                <NativeSelect
+                <Select
                   id="book-tickets"
                   className="sale-input book-dialog__count"
                   value={String(count)}
                   disabled={full || pending}
-                  onChange={(event) => {
-                    const nextCount = Number(event.target.value);
+                  options={Array.from({ length: spotChoices(roster.spots_left) }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))}
+                  onValueChange={(next) => {
+                    const nextCount = Number(next);
                     setSpots((list) => resizeSpots(list, nextCount, member.id));
                     setSpotError(null);
                     const firstPrice = prices[0];
@@ -304,13 +305,7 @@ export function BookMemberDialog({
                     }
                     edited();
                   }}
-                >
-                  {Array.from({ length: spotChoices(roster.spots_left) }, (_, index) => (
-                    <NativeSelectOption key={index} value={String(index + 1)}>
-                      {index + 1}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                />
               </div>
               {spots.length > 1 ? (
                 <WhoIsComing
@@ -492,26 +487,22 @@ function WhoIsComing({
               <label className="book-spot__label" htmlFor={`${id}-who`}>
                 Spot {index + 1}
               </label>
-              <NativeSelect
+              <Select
                 id={`${id}-who`}
+                searchable
                 className="sale-input book-spot__who"
                 value={spot.kind === "guest" ? "guest" : spot.memberId}
                 disabled={disabled}
-                onChange={(event) =>
-                  onChange(
-                    index,
-                    event.target.value === "guest" ? { ...spot, kind: "guest", memberId: "" } : { ...spot, kind: "member", memberId: event.target.value },
-                  )
+                options={[
+                  { value: buyer.id, label: buyer.name },
+                  { value: "guest", label: "Guest" },
+                  ...others.map((member) => ({ value: member.id, label: member.name })),
+                ]}
+                searchLabel="Search members"
+                onValueChange={(who) =>
+                  onChange(index, who === "guest" ? { ...spot, kind: "guest", memberId: "" } : { ...spot, kind: "member", memberId: who })
                 }
-              >
-                <NativeSelectOption value={buyer.id}>{buyer.name}</NativeSelectOption>
-                <NativeSelectOption value="guest">Guest</NativeSelectOption>
-                {others.map((member) => (
-                  <NativeSelectOption key={member.id} value={member.id}>
-                    {member.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              />
               {spot.kind === "guest" ? (
                 <>
                   <Input

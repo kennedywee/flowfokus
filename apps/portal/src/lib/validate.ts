@@ -1,5 +1,7 @@
 import type { Schemas } from "@flowfokus/api";
 
+export const MAX_LINES = 20;
+
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYMENT_METHODS: ReadonlyArray<Schemas["ManualPaymentMethod"]> = ["cash", "bank_transfer"];
@@ -138,6 +140,15 @@ function attendeesField(input: Record<string, unknown>): Schemas["AttendeeInput"
   });
 }
 
+function saleLinesField(input: Record<string, unknown>): Schemas["SaleLineInput"][] {
+  const list = input.lines;
+  if (!Array.isArray(list) || list.length < 1 || list.length > MAX_LINES) throw new InputError("Invalid lines");
+  return list.map((item) => {
+    const line = record(item);
+    return { price_id: uuidField(line, "price_id"), quantity: line.quantity === undefined ? 1 : wholeNumber(line, "quantity", 1, 10) };
+  });
+}
+
 export function createSaleInput(value: unknown): CreateSaleInput {
   const input = record(value);
   const attendees = attendeesField(input);
@@ -145,7 +156,7 @@ export function createSaleInput(value: unknown): CreateSaleInput {
     slug: slugField(input),
     idempotencyKey: idempotencyKeyField(input),
     member_id: uuidField(input, "member_id"),
-    price_id: uuidField(input, "price_id"),
+    ...(input.lines === undefined ? { price_id: uuidField(input, "price_id") } : { lines: saleLinesField(input) }),
     location_id: uuidField(input, "location_id"),
     ...(input.occurrence_id === undefined ? {} : { occurrence_id: uuidField(input, "occurrence_id") }),
     ...(input.quantity === undefined ? {} : { quantity: wholeNumber(input, "quantity", 1, 10) }),
@@ -345,6 +356,9 @@ export function updateOrganizationInput(value: unknown): UpdateOrganizationInput
     slug: slugField(input),
     ...(input.timezone === undefined ? {} : { timezone: textField(input, "timezone", 64) }),
     ...(published === undefined ? {} : { published }),
+    ...(input.sale_number_prefix === undefined ? {} : { sale_number_prefix: textField(input, "sale_number_prefix", 40) }),
+    ...(input.sale_number_suffix === undefined ? {} : { sale_number_suffix: textField(input, "sale_number_suffix", 40) }),
+    ...(input.next_sale_number === undefined ? {} : { next_sale_number: wholeNumber(input, "next_sale_number", 1, 999_999_999) }),
   };
 }
 

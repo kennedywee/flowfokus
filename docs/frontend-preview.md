@@ -31,8 +31,8 @@ before it) is history. The visual rules live in
   Rails does not supply them yet ([#17](https://github.com/kennedywee/flowfokus/issues/17)).
   The member page shows the hero with paid and balance due, the Horizon,
   Holds, Recent sales, Bookings, and Activity, and Contact on the right. It
-  leaves out tags, phone, emergency contact, home location, notes, comments, the
-  sale number, and each booking's location until Rails returns them (#17).
+  leaves out tags, phone, emergency contact, home location, notes, comments,
+  and each booking's location until Rails returns them (#17).
   Staff check a member in from the member page (C) or with Ctrl K. Sell (S) needs
   purchases:create. Renew, gym site link codes, and unlink are in the page's more
   menu.
@@ -40,10 +40,10 @@ before it) is history. The visual rules live in
   Display, sortable Member, Date, and Amount, and a page range), New sale,
   and the sale page, where staff record payments, fulfill, refund, void, and end
   access. The list and sale page show only what Rails returns (the 100 newest
-  sales). They leave out sale numbers, sold by, who recorded a payment, notes,
-  comments, Send invoice, several lines in one sale, and fulfillment per line
+  sales). They leave out sold by, who recorded a payment, notes,
+  comments, Send invoice, and fulfillment per line
   ([#18](https://github.com/kennedywee/flowfokus/issues/18)). The sale page's
-  title is the product name. Record payment (P) and Fulfill items (F) are in the
+  title is the sale number alone, for example "#1058". Record payment (P) and Fulfill items (F) are in the
   page's section headers; Refund, Revoke access, and Void are in its more menu.
 - Calendar (`/calendar`, first page): the sessions at the top bar location as a
   Day grid (a column per host, program, or none) or a Week grid (a row per group,

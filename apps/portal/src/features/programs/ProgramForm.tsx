@@ -17,10 +17,11 @@ import { PROGRAM_KINDS } from "../../lib/validate";
 import { DetailHero, DetailLayout, HeroTile, PanelAddGroup } from "@/components/parts/DetailLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  MAX_WEEKS,
+  VISIBILITY_OPTIONS,
+  WEEK_OPTIONS,
   checkDraft,
   checkPlan,
   draftChanged,
@@ -246,21 +247,18 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
         <FieldBox id="program-location" label="Location" error={errors.location}>
           <span className="program-select">
             <Icon name="location" className="program-select__icon" {...icon} />
-            <NativeSelect
+            <Select
               id="program-location"
+              searchable
+              searchLabel="Search locations"
               className="program-input program-select__control"
               value={draft.locationId}
-              onChange={(event) => set("locationId", event.target.value)}
+              placeholder="No locations"
+              options={organization.locations.map((location) => ({ value: location.id, label: location.name }))}
+              onValueChange={(locationId) => set("locationId", locationId)}
               aria-invalid={errors.location ? true : undefined}
               aria-describedby={errors.location ? "program-location-error" : undefined}
-            >
-              {organization.locations.length ? null : <NativeSelectOption value="">No locations</NativeSelectOption>}
-              {organization.locations.map((location) => (
-                <NativeSelectOption key={location.id} value={location.id}>
-                  {location.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            />
           </span>
           {organization.locations.length ? null : (
             <button type="button" className="program-form__link" onClick={() => settings.open("locations")}>
@@ -273,15 +271,13 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
         <FieldBox id="program-visibility" label="Visibility">
           <span className="program-select">
             {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-            <NativeSelect
+            <Select
               id="program-visibility"
               className="program-input program-select__control"
               value={draft.published ? "published" : "staff_only"}
-              onChange={(event) => set("published", event.target.value === "published")}
-            >
-              <NativeSelectOption value="staff_only">Staff only</NativeSelectOption>
-              <NativeSelectOption value="published">Published</NativeSelectOption>
-            </NativeSelect>
+              options={VISIBILITY_OPTIONS}
+              onValueChange={(visibility) => set("published", visibility === "published")}
+            />
           </span>
         </FieldBox>
       </div>
@@ -409,20 +405,15 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
                 />
               </FieldBox>
               <FieldBox id="program-duration" label="Length" error={errors.duration}>
-                <NativeSelect
+                <Select
                   id="program-duration"
                   className="program-input"
                   value={draft.duration}
-                  onChange={(event) => set("duration", event.target.value)}
+                  options={lengths.map((minutes) => ({ value: String(minutes), label: lengthText(minutes) }))}
+                  onValueChange={(duration) => set("duration", duration)}
                   aria-invalid={errors.duration ? true : undefined}
                   aria-describedby={errors.duration ? "program-duration-error" : undefined}
-                >
-                  {lengths.map((minutes) => (
-                    <NativeSelectOption key={minutes} value={String(minutes)}>
-                      {lengthText(minutes)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                />
               </FieldBox>
               <FieldBox id="program-capacity" label="Spots" error={errors.capacity}>
                 <span className="program-input program-input--suffix" data-invalid={errors.capacity ? true : undefined}>
@@ -478,19 +469,13 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
                   />
                 </FieldBox>
                 <FieldBox id="program-weeks" label="Repeat weekly for" error={errors.weeks}>
-                  <NativeSelect
+                  <Select
                     id="program-weeks"
                     className="program-input"
                     value={plan.weeks}
-                    onChange={(event) => setPlanField("weeks", event.target.value)}
-                  >
-                    <NativeSelectOption value="0">No sessions yet</NativeSelectOption>
-                    {Array.from({ length: MAX_WEEKS }, (_, index) => (
-                      <NativeSelectOption key={index} value={String(index + 1)}>
-                        {index === 0 ? "1 week" : `${index + 1} weeks`}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                    options={[{ value: "0", label: "No sessions yet" }, ...WEEK_OPTIONS]}
+                    onValueChange={(weeks) => setPlanField("weeks", weeks)}
+                  />
                 </FieldBox>
               </div>
               <p className="program-form__summary" aria-live="polite">

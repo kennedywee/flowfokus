@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   LockLine,
@@ -29,10 +29,16 @@ export default function Example() {
         </SettingsSection>
         <SettingsSection title="Region">
           <SettingsRow title="Time zone" description="Session times and sale dates use this zone." htmlFor="example-zone">
-            <NativeSelect id="example-zone" className="settings-select" value={zone} onChange={(event) => setZone(event.target.value)}>
-              <NativeSelectOption value="Asia/Kuala_Lumpur">Kuala Lumpur (GMT+8)</NativeSelectOption>
-              <NativeSelectOption value="Asia/Singapore">Singapore (GMT+8)</NativeSelectOption>
-            </NativeSelect>
+            <Select
+              id="example-zone"
+              className="settings-select"
+              value={zone}
+              options={[
+                { value: "Asia/Kuala_Lumpur", label: "Kuala Lumpur (GMT+8)" },
+                { value: "Asia/Singapore", label: "Singapore (GMT+8)" },
+              ]}
+              onValueChange={setZone}
+            />
           </SettingsRow>
         </SettingsSection>
         <LockLine>View only. Changing these needs a role that can change settings.</LockLine>

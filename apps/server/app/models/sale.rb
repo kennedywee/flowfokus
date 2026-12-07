@@ -20,14 +20,16 @@ class Sale < ApplicationRecord
 
   belongs_to :member
   CHANNELS = %w[desk online].freeze
+  MAX_LINES = 20
 
   belongs_to :location, optional: true
   belongs_to :occurrence, optional: true
   belongs_to :created_by_user, class_name: "User", optional: true
   belongs_to :renews_line_item, class_name: "SaleLineItem", optional: true
   belongs_to :voided_by_user, class_name: "User", optional: true
-  has_one :line_item, class_name: "SaleLineItem", dependent: :restrict_with_exception
-  has_one :fulfillment, through: :line_item
+  has_many :line_items, -> { order(:created_at, :id) }, class_name: "SaleLineItem", inverse_of: :sale,
+    validate: false, dependent: :restrict_with_exception
+  has_many :fulfillments, through: :line_items
   has_one :checkout, dependent: :restrict_with_exception
   has_many :bookings, -> { order(:created_at, :id) }, dependent: :restrict_with_exception
   has_many :payments, -> { order(:received_at, :created_at) }, dependent: :restrict_with_exception
@@ -40,23 +42,26 @@ class Sale < ApplicationRecord
   validates :currency, format: { with: /\A[A-Z]{3}\z/ }
   validates :total_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :paid_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: :total_minor }
+  validate :lines_shape, on: :create
+  attr_readonly :number, :number_sequence
+  before_create { self.number_sequence, self.number = organization.take_sale_number! }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   scope :with_details, -> {
-    includes(:member, :refunds, { occurrence: :program }, payments: :refunds, line_item: { fulfillment: :membership_period })
+    includes(:member, :refunds, { occurrence: :program }, payments: :refunds, line_items: { fulfillment: :membership_period })
   }
   scope :open, -> { where(voided_at: nil) }
 
-  def self.record!(organization:, actor:, idempotency_key:, member_id:, price_id:, location_id:, occurrence_id: nil,
-    quantity: 1, attendees: nil, at: Time.current)
-    group = { quantity: quantity.to_s, attendees: Array(attendees).map { _1.respond_to?(:to_unsafe_h) ? _1.to_unsafe_h : _1.to_h }.to_json }
-    fingerprint = Idempotent.fingerprint(member_id:, price_id:, location_id:, **(occurrence_id ? { occurrence_id: } : {}),
-      **(quantity.to_i > 1 || attendees.present? ? group : {}))
+  def self.record!(organization:, actor:, idempotency_key:, member_id:, location_id:, price_id: nil, lines: nil,
+    occurrence_id: nil, quantity: 1, attendees: nil, at: Time.current)
+    requested = lines.nil? ? [ { price_id: price_id.to_s, quantity: } ] : requested_lines(lines)
+    fingerprint = record_fingerprint(member_id:, location_id:, price_id:, requested: (requested unless lines.nil?),
+      occurrence_id:, quantity:, attendees:)
 
     with_idempotency(organization.sales, key: idempotency_key, fingerprint:) do
       member = organization.members.find_by(id: member_id)
       location = organization.locations.find_by(id: location_id)
-      price = organization.prices.includes(product: :benefits).find_by(id: price_id)
+      prices = organization.prices.includes(product: :benefits).where(id: requested.pluck(:price_id)).index_by(&:id)
 
       sale = organization.sales.new(
         member:, location:, created_by_user: actor, purchased_at: at,
@@ -64,22 +69,60 @@ class Sale < ApplicationRecord
       )
       sale.errors.add(:member_id, "was not found") unless member
       sale.errors.add(:location_id, "was not found") unless location
-      sale.errors.add(:price_id, "was not found") unless price
+      if lines.nil?
+        sale.errors.add(:price_id, "was not found") unless prices[price_id.to_s]
+      elsif requested.empty?
+        sale.errors.add(:lines, "must include a product")
+      elsif requested.any? { !prices[_1[:price_id]] }
+        sale.errors.add(:lines, "include a price that was not found")
+      end
       raise ActiveRecord::RecordInvalid, sale if sale.errors.any?
-      raise PriceUnavailable unless price.sellable?
+      raise PriceUnavailable unless prices.values.all?(&:sellable?)
 
-      sale.occurrence = ticket_occurrence!(organization, price, occurrence_id, at:)
-      quantity = sale.occurrence ? attendee_count(quantity) : 1
-      raise AttendeeList::Invalid, "Only a ticket can buy several spots." if !sale.occurrence && (quantity.to_i > 1 || attendees.present?)
-      sale.attendees = sale.occurrence ? AttendeeList.build(buyer: member, quantity:, entries: attendees, other_members: true) : []
-      sale.currency = price.currency
-      sale.total_minor = price.amount_minor * quantity
-      sale.build_line_item(SaleLineItem.snapshot(price, quantity:))
+      if requested.one?
+        price = prices.fetch(requested.first[:price_id])
+        sale.occurrence = ticket_occurrence!(organization, price, occurrence_id, at:)
+      elsif occurrence_id.present?
+        raise OccurrenceRequired, "Only a ticket is sold for a time."
+      end
+      if sale.occurrence
+        quantity = attendee_count(requested.first[:quantity])
+        sale.attendees = AttendeeList.build(buyer: member, quantity:, entries: attendees, other_members: true)
+        sale.line_items.build(SaleLineItem.snapshot(price, quantity:))
+      else
+        raise AttendeeList::Invalid, "Only a ticket names who comes to each spot." if attendees.present?
+
+        sale.attendees = []
+        requested.each do |line|
+          sale.line_items.build(SaleLineItem.snapshot(prices.fetch(line[:price_id]), quantity: line_quantity(line[:quantity])))
+        end
+      end
+      sale.currency = sale.line_items.first.currency
+      sale.total_minor = sale.line_items.sum(&:total_minor)
 
       transaction(requires_new: true) { sale.save! }
       sale
     end
   end
+
+  def self.requested_lines(lines)
+    return [] unless lines.is_a?(Array)
+
+    lines.first(MAX_LINES + 1).map do |line|
+      line = line.respond_to?(:to_unsafe_h) ? line.to_unsafe_h : line.to_h
+      line = line.symbolize_keys
+      { price_id: line[:price_id].to_s, quantity: line.fetch(:quantity, 1) }
+    end
+  end
+
+  def self.record_fingerprint(member_id:, location_id:, price_id:, requested:, occurrence_id:, quantity:, attendees:)
+    group = { quantity: quantity.to_s, attendees: Array(attendees).map { _1.respond_to?(:to_unsafe_h) ? _1.to_unsafe_h : _1.to_h }.to_json }
+    shape = requested ? { lines: requested.map { [ _1[:price_id], _1[:quantity].to_s ] }.to_json } : { price_id: }
+    Idempotent.fingerprint(member_id:, location_id:, **shape, **(occurrence_id ? { occurrence_id: } : {}),
+      **(quantity.to_i > 1 || attendees.present? ? group : {}))
+  end
+
+  def self.line_quantity(quantity) = Integer(quantity || 1, exception: false) || 0
 
   def self.attendee_count(quantity)
     Integer(quantity || 1, exception: false) || raise(AttendeeList::Invalid, "Choose from 1 to #{AttendeeList::MAX} spots.")
@@ -93,7 +136,7 @@ class Sale < ApplicationRecord
       paid_minor: 0, currency: price.currency, total_minor: price.amount_minor * checkout.quantity,
       attendees: checkout.attendees
     )
-    sale.build_line_item(SaleLineItem.snapshot(price, quantity: checkout.quantity))
+    sale.line_items.build(SaleLineItem.snapshot(price, quantity: checkout.quantity))
     sale.save!
     sale
   end
@@ -136,12 +179,16 @@ class Sale < ApplicationRecord
       sale.renews_line_item = agreed
       sale.currency = agreed.currency
       sale.total_minor = agreed.total_minor
-      sale.build_line_item(agreed.renewal_snapshot)
+      sale.line_items.build(agreed.renewal_snapshot)
 
       transaction(requires_new: true) { sale.save! }
       sale
     end
   end
+
+  # WHY: Online checkouts, tickets, and renewals sell one line, and older API readers expect one line.
+  def line_item = line_items.first
+  def fulfillment = line_item&.fulfillment
 
   def renewal? = renews_line_item_id.present?
   def online? = channel == "online"
@@ -154,7 +201,7 @@ class Sale < ApplicationRecord
     transaction do
       lock!
       next [ self, false ] if voided?
-      raise NotVoidable, "A fulfilled sale cannot be void. Revoke its access instead." if fulfilled?
+      raise NotVoidable, "A fulfilled sale cannot be void. Revoke its access instead." if line_items.any?(&:fulfillment)
       raise NotVoidable, "Refund the #{kept_minor} kept on this sale before you void it." if kept_minor.positive?
 
       update!(voided_at: at, voided_by_user: actor, void_reason: reason.to_s.strip.presence)
@@ -164,7 +211,7 @@ class Sale < ApplicationRecord
 
   def balance_minor = total_minor - paid_minor
   def paid_in_full? = balance_minor.zero?
-  def fulfilled? = fulfillment.present?
+  def fulfilled? = line_items.any? && line_items.all?(&:fulfillment)
 
   def payment_status
     if voided? then "void"
@@ -175,12 +222,23 @@ class Sale < ApplicationRecord
   end
 
   def record_payment!(**) = Payment.record!(sale: self, **)
-  def fulfill!(actor: nil, at: Time.current, early_reason: nil) = Fulfillment.deliver!(line_item, actor:, at:, early_reason:)
-  def revoke!(**) = (fulfillment || raise(Fulfillment::NotDelivered)).revoke!(**)
+  def fulfill!(actor: nil, at: Time.current, early_reason: nil)
+    transaction(requires_new: true) do
+      delivered = line_items.map { Fulfillment.deliver!(_1, actor:, at:, early_reason:) }
+      [ delivered.first.first, delivered.any?(&:last) ]
+    end
+  end
+
+  def revoke!(**)
+    delivered = line_items.filter_map(&:fulfillment)
+    raise Fulfillment::NotDelivered if delivered.empty?
+
+    transaction { delivered.map { _1.revoke!(**) }.first }
+  end
 
   def as_member_api
     {
-      id:, product_name: line_item.product_name, price_label: line_item.price_label, currency:, channel:,
+      id:, number:, product_name: line_items.map(&:product_name).join(", "), price_label: line_item.price_label, currency:, channel:,
       total_minor:, paid_minor:, balance_minor:, refunded_minor:, fulfilled: fulfilled?, purchased_at: api_time(purchased_at)
     }
   end
@@ -188,6 +246,7 @@ class Sale < ApplicationRecord
   def as_api
     {
       id:,
+      number:,
       member: member.as_summary_api,
       location_id:,
       channel:,
@@ -211,8 +270,22 @@ class Sale < ApplicationRecord
       refunds: refunds.map(&:as_api),
       purchased_at: api_time(purchased_at),
       line_item: line_item.as_api,
+      line_items: line_items.map(&:as_api),
       payments: payments.map(&:as_api),
       fulfillment: fulfillment&.as_api
     }
   end
+
+  private
+    def lines_shape
+      errors.add(:lines, "must include a product") if line_items.empty?
+      errors.add(:lines, "can hold up to #{MAX_LINES} products") if line_items.size > MAX_LINES
+      errors.add(:lines, "can hold one membership") if line_items.count(&:membership?) > 1
+      errors.add(:lines, "list each price once. Change its quantity instead.") if line_items.map(&:price_id).uniq.size < line_items.size
+      errors.add(:lines, "can hold a ticket only on its own") if line_items.many? && line_items.any?(&:ticket?)
+      errors.add(:lines, "must share one currency") if line_items.map(&:currency).uniq.many?
+      line_items.reject(&:valid?).each do |line|
+        line.errors.each { errors.add(:lines, "#{line.product_name}: #{_1.full_message.downcase_first}") }
+      end
+    end
 end

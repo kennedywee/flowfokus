@@ -2,13 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { formatMoney, type Schemas } from "@flowfokus/api";
 import {
   checkNewSale,
+  clampQuantity,
   createdText,
   discardText,
   draftBalance,
+  paymentsWithin,
+  draftTotal,
   filterOptions,
   optionFacts,
   optionTitle,
   saleOptions,
+  stackable,
+  unaddableReason,
+  type SaleOption,
 } from "./saleDraft";
 
 function price(overrides: Partial<Schemas["Price"]> = {}): Schemas["Price"] {
@@ -87,12 +93,12 @@ describe("filterOptions", () => {
 
 describe("checkNewSale", () => {
   test("names each missing choice", () => {
-    expect(checkNewSale({ memberId: "", priceId: "", locationId: "" })).toEqual({
+    expect(checkNewSale({ memberId: "", lineCount: 0, locationId: "" })).toEqual({
       member: "Choose a member to create the sale.",
       product: "Add a product to create the sale.",
       location: "Choose where the sale happens.",
     });
-    expect(checkNewSale({ memberId: "m", priceId: "p", locationId: "l" })).toEqual({
+    expect(checkNewSale({ memberId: "m", lineCount: 2, locationId: "l" })).toEqual({
       member: undefined,
       product: undefined,
       location: undefined,
@@ -100,22 +106,72 @@ describe("checkNewSale", () => {
   });
 });
 
+const cash = (amount_minor: number, key = `k-${amount_minor}`) => ({ key, method: "cash" as const, amount_minor, reference: "" });
+
 describe("draftBalance", () => {
   test("subtracts the draft payment", () => {
-    expect(draftBalance(53000, null)).toBe(53000);
-    expect(draftBalance(53000, { method: "cash", amount_minor: 30000, reference: "" })).toBe(23000);
-    expect(draftBalance(53000, { method: "cash", amount_minor: 53000, reference: "" })).toBe(0);
+    expect(draftBalance(53000, [])).toBe(53000);
+    expect(draftBalance(53000, [cash(30000)])).toBe(23000);
+    expect(draftBalance(53000, [cash(30000), cash(23000)])).toBe(0);
+  });
+
+  test("keeps the payments that still fit a smaller total, oldest first", () => {
+    const payments = [cash(10000), cash(20000), cash(5000)];
+    expect(paymentsWithin(payments, 35000)).toEqual(payments);
+    expect(paymentsWithin(payments, 30000)).toEqual(payments.slice(0, 2));
+    expect(paymentsWithin(payments, 5000)).toEqual([]);
+  });
+});
+
+const membership: SaleOption = { product: product(), price: price(), kind: "membership" };
+const passOption: SaleOption = { product: pass, price: price({ id: "price-2", amount_minor: 28000 }), kind: "pass" };
+
+describe("lines", () => {
+  const other: SaleOption = { ...membership, price: price({ id: "price-3" }) };
+
+  test("lets only a pass with limited uses take a quantity", () => {
+    expect(stackable(passOption)).toBe(true);
+    expect(stackable(membership)).toBe(false);
+    expect(stackable({ ...passOption, product: { ...pass, benefits: [] } })).toBe(false);
+  });
+
+  test("blocks a price already added and a second membership", () => {
+    const lines = [{ option: membership, quantity: 1 }];
+    expect(unaddableReason(membership, lines)).toBe("Added");
+    expect(unaddableReason(other, lines)).toBe("One membership per sale");
+    expect(unaddableReason(passOption, lines)).toBeUndefined();
+  });
+
+  test("blocks a product once the sale holds 20", () => {
+    const full = Array.from({ length: 20 }, (_, index) => ({ option: { ...passOption, price: { ...passOption.price, id: `p-${index}` } }, quantity: 1 }));
+    expect(unaddableReason(passOption, full)).toBe("20 products per sale");
+  });
+
+  test("reads a typed quantity and keeps it from 1 to 10", () => {
+    expect(clampQuantity("3")).toBe(3);
+    expect(clampQuantity("0")).toBe(1);
+    expect(clampQuantity("25")).toBe(10);
+    expect(clampQuantity("")).toBeNull();
+  });
+
+  test("totals each price times its quantity", () => {
+    expect(draftTotal([])).toBe(0);
+    expect(draftTotal([{ option: membership, quantity: 1 }, { option: passOption, quantity: 2 }])).toBe(22000 + 2 * 28000);
   });
 });
 
 describe("discardText", () => {
-  const [option] = saleOptions([product()]);
-  test("names the line and the payment", () => {
-    expect(discardText(option, { method: "cash", amount_minor: 22000, reference: "" }, "MYR")).toBe(
+  const option = membership;
+  test("names the lines and the payment", () => {
+    expect(discardText([{ option, quantity: 1 }], [cash(22000)], "MYR")).toBe(
       `The Monthly unlimited and the ${formatMoney(22000, "MYR")} cash payment you added will be lost.`,
     );
-    expect(discardText(option, null, "MYR")).toBe("The Monthly unlimited you added will be lost.");
-    expect(discardText(undefined, null, "MYR")).toBe("The member you chose will be cleared.");
+    expect(discardText([{ option, quantity: 1 }], [], "MYR")).toBe("The Monthly unlimited you added will be lost.");
+    expect(discardText([{ option, quantity: 1 }, { option: passOption, quantity: 2 }], [], "MYR")).toBe("The 2 products you added will be lost.");
+    expect(discardText([{ option, quantity: 1 }], [cash(10000), cash(12000)], "MYR")).toBe(
+      "The Monthly unlimited and the 2 payments you added will be lost.",
+    );
+    expect(discardText([], [], "MYR")).toBe("The member you chose will be cleared.");
   });
 });
 

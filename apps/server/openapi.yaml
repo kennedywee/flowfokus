@@ -178,7 +178,7 @@ paths:
     patch:
       tags: [staff]
       operationId: updateStaffOrganization
-      summary: Change the time zone or gym site publication. Needs settings:manage.
+      summary: Change the time zone, gym site publication, or sale numbering. Needs settings:manage.
       description: |
         The name comes from WorkOS and cannot change here. The currency is fixed, because
         prices and sales are recorded in it. Unpublishing hides the gym site and its offers.
@@ -1107,9 +1107,10 @@ paths:
     post:
       tags: [staff]
       operationId: createStaffSale
-      summary: Record a membership sale with one line, quantity one. Needs purchases:create.
+      summary: Record a desk sale of memberships and passes, or of one ticket. Needs purchases:create.
       description: |
-        The line snapshots the product name, price, and benefit terms.
+        Send `lines` for memberships and passes, or `price_id` for one line. A ticket is sold on its own with `price_id`.
+        Each line snapshots the product name, price, and benefit terms.
         A retry with the same Idempotency-Key and body returns the first sale with status 200.
         The same key with a different body returns 409.
       security:
@@ -2665,7 +2666,7 @@ components:
     StaffOrganization:
       type: object
       additionalProperties: false
-      required: [id, slug, name, timezone, currency, published, locations, features, labs, actor]
+      required: [id, slug, name, timezone, currency, published, sale_number_prefix, sale_number_suffix, next_sale_number, locations, features, labs, actor]
       properties:
         id:
           type: string
@@ -2681,6 +2682,13 @@ components:
         published:
           type: boolean
           description: True when the gym site is public.
+        sale_number_prefix:
+          type: string
+        sale_number_suffix:
+          type: string
+        next_sale_number:
+          type: integer
+          description: The running number the next sale takes.
         locations:
           type: array
           items:
@@ -3293,7 +3301,8 @@ components:
     SaleInput:
       type: object
       additionalProperties: false
-      required: [member_id, price_id, location_id]
+      required: [member_id, location_id]
+      description: Send `lines`, or `price_id` for one line.
       properties:
         member_id:
           type: string
@@ -3301,6 +3310,16 @@ components:
         price_id:
           type: string
           format: uuid
+          description: One product to sell. Use `lines` for several.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: |
+            Memberships and passes to sell, each price once. A sale holds at most one membership.
+            A membership line is quantity 1. A pass line above 1 multiplies its limited uses.
+          items:
+            $ref: "#/components/schemas/SaleLineInput"
         location_id:
           type: string
           format: uuid
@@ -3314,7 +3333,7 @@ components:
           minimum: 1
           maximum: 10
           default: 1
-          description: Spots to buy. Above 1 for a ticket only.
+          description: How many to buy. Above 1 for a ticket, or for a pass with a use limit.
         attendees:
           type: array
           maxItems: 10
@@ -3323,6 +3342,20 @@ components:
             The buyer holds the right that pays for every spot.
           items:
             $ref: "#/components/schemas/AttendeeInput"
+
+    SaleLineInput:
+      type: object
+      additionalProperties: false
+      required: [price_id]
+      properties:
+        price_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 1
 
     AttendeeInput:
       type: object
@@ -3450,6 +3483,7 @@ components:
         - total_minor
         - currency
         - terms
+        - fulfillment
       properties:
         id:
           type: string
@@ -3468,7 +3502,7 @@ components:
           type: integer
           minimum: 1
           maximum: 10
-          description: Spots on a ticket line. Always 1 for a membership or a pass.
+          description: Spots on a ticket line, or passes on a pass line. Always 1 for a membership.
         unit_amount_minor:
           type: integer
         total_minor:
@@ -3477,6 +3511,11 @@ components:
           type: string
         terms:
           $ref: "#/components/schemas/SaleLineItemTerms"
+        fulfillment:
+          allOf:
+            - $ref: "#/components/schemas/Fulfillment"
+          nullable: true
+          description: This line's delivery.
 
     Payment:
       type: object
@@ -3555,6 +3594,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - number
         - member
         - location_id
         - channel
@@ -3575,12 +3615,16 @@ components:
         - refunds
         - purchased_at
         - line_item
+        - line_items
         - payments
         - fulfillment
       properties:
         id:
           type: string
           format: uuid
+        number:
+          type: string
+          description: The sale number, fixed when the sale was created, for example `#1058`.
         member:
           $ref: "#/components/schemas/MemberSummary"
         location_id:
@@ -3645,6 +3689,12 @@ components:
           format: date-time
         line_item:
           $ref: "#/components/schemas/SaleLineItem"
+        line_items:
+          type: array
+          minItems: 1
+          description: Every line, in the order sold.
+          items:
+            $ref: "#/components/schemas/SaleLineItem"
         payments:
           type: array
           description: Oldest first.
@@ -3654,6 +3704,7 @@ components:
           allOf:
             - $ref: "#/components/schemas/Fulfillment"
           nullable: true
+          description: The first line's delivery. Each line in `line_items` has its own.
 
     SaleResponse:
       type: object
@@ -3878,6 +3929,21 @@ components:
         published:
           type: boolean
           description: Shows the gym site and its published offers.
+        sale_number_prefix:
+          type: string
+          maxLength: 12
+          pattern: "^[A-Za-z0-9#/._-]*$"
+          description: Goes before the running number of new sales. Existing sales keep their numbers.
+        sale_number_suffix:
+          type: string
+          maxLength: 12
+          pattern: "^[A-Za-z0-9#/._-]*$"
+          description: Goes after the running number of new sales.
+        next_sale_number:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+          description: The number the next sale takes. It can only go up.
 
     StaffOrganizationResponse:
       type: object
@@ -4066,13 +4132,15 @@ components:
     MemberSale:
       type: object
       additionalProperties: false
-      required: [id, product_name, price_label, currency, channel, total_minor, paid_minor, balance_minor, refunded_minor, fulfilled, purchased_at]
+      required: [id, number, product_name, price_label, currency, channel, total_minor, paid_minor, balance_minor, refunded_minor, fulfilled, purchased_at]
       properties:
         channel:
           $ref: "#/components/schemas/SaleChannel"
         id:
           type: string
           format: uuid
+        number:
+          type: string
         product_name:
           type: string
         price_label:

@@ -16,7 +16,7 @@ module Staff
       require_permission! "purchases:create"
       sale, created = Sale.record!(
         organization: current_organization, actor: Current.user, idempotency_key: idempotency_key!,
-        member_id: params[:member_id], price_id: params[:price_id], location_id: params[:location_id],
+        member_id: params[:member_id], price_id: params[:price_id], lines: line_params, location_id: params[:location_id],
         occurrence_id: params[:occurrence_id].presence, quantity: params.fetch(:quantity, 1), attendees: attendee_params
       )
       render_data find_sale(sale.id).as_api, status: created_or_replayed(created)
@@ -31,12 +31,14 @@ module Staff
 
     def revoke
       require_permission! "memberships:revoke"
-      sale = current_organization.sales.includes(line_item: :fulfillment).find(params[:id])
+      sale = current_organization.sales.includes(line_items: :fulfillment).find(params[:id])
       sale.revoke!(actor: Current.user, reason: params.require(:reason))
       render_data find_sale(sale.id).as_api
     end
 
     private
+      def line_params = params.key?(:lines) ? params.permit(lines: %i[price_id quantity]).fetch(:lines, []) : nil
+
       def attendee_params = params.permit(attendees: %i[member_id guest_name guest_email]).fetch(:attendees, nil)
 
       def find_sale(id = params[:id]) = current_organization.sales.with_details.find(id)

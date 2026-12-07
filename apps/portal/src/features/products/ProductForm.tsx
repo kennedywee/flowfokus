@@ -20,9 +20,10 @@ import { PROGRAM_KINDS } from "../../lib/validate";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  BENEFIT_KIND_OPTIONS,
   MAX_BENEFITS,
   benefitDraft,
   checkDraft,
@@ -41,6 +42,7 @@ import {
 } from "./facts";
 import { PRODUCT_ICON } from "./kinds";
 import { onlySettingsChanged } from "../settings/sections";
+import { VISIBILITY_OPTIONS } from "../programs/facts";
 
 const sendNew = (input: Parameters<typeof createProduct>[0]["data"]) => createProduct({ data: input });
 const sendEdit = (input: Parameters<typeof updateProduct>[0]["data"]) => updateProduct({ data: input });
@@ -234,15 +236,13 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
         <FieldBox id="product-visibility" label="Gym site">
           <span className="program-select">
             {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-            <NativeSelect
+            <Select
               id="product-visibility"
               className="program-input program-select__control"
               value={draft.published ? "published" : "staff_only"}
-              onChange={(event) => set("published", event.target.value === "published")}
-            >
-              <NativeSelectOption value="staff_only">Staff only</NativeSelectOption>
-              <NativeSelectOption value="published">Published</NativeSelectOption>
-            </NativeSelect>
+              options={VISIBILITY_OPTIONS}
+              onValueChange={(visibility) => set("published", visibility === "published")}
+            />
           </span>
         </FieldBox>
       </PanelGroup>
@@ -458,15 +458,13 @@ function BenefitsFields({
                   />
                 </FieldBox>
                 <FieldBox id={id("kind")} label="Gives">
-                  <NativeSelect
+                  <Select
                     id={id("kind")}
                     className="program-input"
                     value={benefit.kind}
-                    onChange={(event) => onChange(benefit.key, { kind: event.target.value as Schemas["BenefitKind"] })}
-                  >
-                    <NativeSelectOption value="gym_access">Gym access</NativeSelectOption>
-                    <NativeSelectOption value="program_access">Program bookings</NativeSelectOption>
-                  </NativeSelect>
+                    options={BENEFIT_KIND_OPTIONS}
+                    onValueChange={(kind) => onChange(benefit.key, { kind: kind as Schemas["BenefitKind"] })}
+                  />
                 </FieldBox>
               </div>
               <div className="product-benefit-fields__row product-benefit-fields__row--three">
@@ -483,40 +481,31 @@ function BenefitsFields({
                   />
                 </FieldBox>
                 <FieldBox id={id("location")} label="Location">
-                  <NativeSelect
+                  <Select
                     id={id("location")}
+                    searchable
+                    searchLabel="Search locations"
                     className="program-input"
                     value={benefit.locationId}
-                    onChange={(event) => onChange(benefit.key, { locationId: event.target.value })}
-                  >
-                    <NativeSelectOption value="">All locations</NativeSelectOption>
-                    {organization.locations.map((location) => (
-                      <NativeSelectOption key={location.id} value={location.id}>
-                        {location.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                    options={[{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))]}
+                    onValueChange={(locationId) => onChange(benefit.key, { locationId })}
+                  />
                 </FieldBox>
                 {benefit.kind === "program_access" ? (
                   <FieldBox id={id("scope")} label="Programs" error={found.programs}>
-                    <NativeSelect
+                    <Select
                       id={id("scope")}
                       className="program-input"
                       value={benefit.scope}
-                      onChange={(event) => onChange(benefit.key, { scope: event.target.value as Scope })}
+                      options={[
+                        { value: "all", label: "Every program" },
+                        ...PROGRAM_KINDS.map((value) => ({ value, label: `All ${PROGRAM_KIND_PLURAL[value]}` })),
+                        { value: "selected", label: "Selected programs", disabled: !programs.length && benefit.scope !== "selected" },
+                      ]}
+                      onValueChange={(scope) => onChange(benefit.key, { scope: scope as Scope })}
                       aria-invalid={found.programs ? true : undefined}
                       aria-describedby={found.programs ? `${id("scope")}-error` : undefined}
-                    >
-                      <NativeSelectOption value="all">Every program</NativeSelectOption>
-                      {PROGRAM_KINDS.map((value) => (
-                        <NativeSelectOption key={value} value={value}>
-                          All {PROGRAM_KIND_PLURAL[value]}
-                        </NativeSelectOption>
-                      ))}
-                      <NativeSelectOption value="selected" disabled={!programs.length && benefit.scope !== "selected"}>
-                        Selected programs
-                      </NativeSelectOption>
-                    </NativeSelect>
+                    />
                   </FieldBox>
                 ) : null}
               </div>
