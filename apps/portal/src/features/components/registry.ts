@@ -150,6 +150,14 @@ export const GALLERY: readonly GalleryEntry[] = [
     ],
   },
   {
+    slug: "money-input",
+    name: "Money input",
+    group: "Core",
+    summary: "An amount of money: the currency symbol, the amount, and an optional hint or Full button. Every price and amount field uses it. The symbol, amount, and hint share one baseline.",
+    source: ["components/ui/money-input.tsx"],
+    examples: [{ file: "money-input-basic", title: "Plain, with Full, with a hint, and invalid" }],
+  },
+  {
     slug: "field",
     name: "Field",
     group: "Core",

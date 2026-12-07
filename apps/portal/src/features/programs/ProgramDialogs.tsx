@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { MoneyInput } from "@/components/ui/money-input";
 import { useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -164,7 +165,6 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
   const server = action.error?.code === "validation_failed" ? action.error.details : undefined;
   const labelError = local.label ?? serverField(server?.label, "Name");
   const amountError = local.amount ?? serverField(server?.amount_minor, "Price");
-  const symbol = new Intl.NumberFormat("en-MY", { style: "currency", currency }).formatToParts(0).find((part) => part.type === "currency")?.value ?? currency;
 
   async function submit() {
     const amountMinor = parseAmountToMinor(amount, currency);
@@ -212,20 +212,15 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
           />
         </DialogField>
         <DialogField id="ticket-amount" label="Price" error={amountError}>
-          <span className="program-input program-input--suffix" data-invalid={amountError ? true : undefined}>
-            <span className="program-input__unit">{symbol}</span>
-            <input
-              id="ticket-amount"
-              className="program-input__bare"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={currencyDigits(currency) > 0 ? "0.00" : "0"}
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              aria-invalid={amountError ? true : undefined}
-              aria-describedby={amountError ? "ticket-amount-error" : undefined}
-            />
-          </span>
+          <MoneyInput
+            id="ticket-amount"
+            currency={currency}
+            placeholder={currencyDigits(currency) > 0 ? "0.00" : "0"}
+            value={amount}
+            invalid={Boolean(amountError)}
+            onChange={(event) => setAmount(event.target.value)}
+            aria-describedby={amountError ? "ticket-amount-error" : undefined}
+          />
         </DialogField>
       </div>
       <p className="program-dialog__note">Each ticket buys a spot in one session. The price is fixed once saved.</p>

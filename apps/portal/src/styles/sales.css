@@ -832,80 +832,9 @@
   font-weight: var(--font-weight-regular);
 }
 
-/* Money: currency, the amount, and a hint or the Full button, in one field. */
-.sale-money {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding-inline: 10px 6px;
-  border: 1px solid var(--color-field-line);
-  border-radius: var(--radius-compact);
-  background: var(--color-control);
-  transition: border-color var(--duration-hover) var(--ease-out);
-}
-.sale-dialog--wide .sale-money {
-  min-height: 36px;
-}
-.sale-money:hover {
-  border-color: var(--color-ink-3);
-}
-.sale-money:has(input:focus-visible) {
-  border-color: var(--color-ink);
-}
-.sale-money[data-invalid] {
-  border-color: var(--color-critical);
-}
-/*
- * The currency and the hint are smaller than the amount. Centred boxes would
- * leave their text sitting higher than the amount, so they share its baseline.
- * The input fills the field's height, so the amount stays in the middle.
- */
-.sale-money__currency,
-.sale-money__input,
-.sale-money__hint {
-  align-self: baseline;
-}
-.sale-money__currency {
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-}
-.sale-money__input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  caret-color: var(--color-accent);
-}
-.sale-money__input:focus-visible {
-  outline: none;
-}
-.sale-money__hint {
-  padding-right: 4px;
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-.sale-money__full {
-  height: 22px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--color-hover);
-  color: var(--color-ink-2);
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-.sale-money__full[aria-pressed="true"] {
-  color: var(--color-good);
+/* The wide dialog's fields are 36px, money included. */
+.sale-dialog--wide .money-input {
+  --money-input-height: 36px;
 }
 
 /* Method: one card per way the desk records money. */

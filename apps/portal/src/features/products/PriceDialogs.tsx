@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MoneyInput } from "@/components/ui/money-input";
 import { useRouter } from "@tanstack/react-router";
 import { useToast } from "../../components/Toast";
 import { Field, SubmitButton, describedBy } from "../../components/ui";
@@ -69,25 +70,18 @@ export function AddPriceDialog({ product, onClose }: { product: Product; onClose
       )}
     >
       <Field id="price-amount" label="Price" error={amountError}>
-        <span className="program-input program-input--suffix" data-invalid={amountError ? true : undefined}>
-          <span className="program-input__unit" aria-hidden="true">
-            {currency === "MYR" ? "RM" : currency}
-          </span>
-          <input
-            id="price-amount"
-            className="program-input__bare"
-            inputMode="decimal"
-            autoComplete="off"
-            autoFocus
-            value={amount}
-            onChange={(event) => {
-              setAmount(event.target.value);
-              setErrors((current) => ({ ...current, amount: undefined }));
-            }}
-            aria-invalid={amountError ? true : undefined}
-            aria-describedby={describedBy("price-amount", undefined, amountError)}
-          />
-        </span>
+        <MoneyInput
+          id="price-amount"
+          currency={currency}
+          autoFocus
+          value={amount}
+          invalid={Boolean(amountError)}
+          onChange={(event) => {
+            setAmount(event.target.value);
+            setErrors((current) => ({ ...current, amount: undefined }));
+          }}
+          aria-describedby={describedBy("price-amount", undefined, amountError)}
+        />
       </Field>
       <Field id="price-days" label={product.kind === "pass" ? "Valid for" : "Length"} error={daysError}>
         <span className="program-input program-input--suffix" data-invalid={daysError ? true : undefined}>
