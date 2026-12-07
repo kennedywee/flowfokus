@@ -38,6 +38,7 @@ import {
   filterSales,
   isDefaultDisplay,
   paymentMethods,
+  saleName,
   salesFilterFields,
   searchFromFilters,
   shortSaleDate,
@@ -214,13 +215,8 @@ function Loaded({ sales, search, loadedAt }: { sales: Schemas["Sale"][]; search:
                     </ListTableCell>
                     <ListTableCell className="sales-table__product">
                       <CellStack
-                        title={
-                          <>
-                            {sale.line_item.product_name}
-                            {sale.line_item.quantity > 1 ? ` × ${sale.line_item.quantity}` : ""}
-                          </>
-                        }
-                        sub={`${sale.line_item.price_label}${sale.renewal ? " · Renewal" : ""}`}
+                        title={saleName(sale)}
+                        sub={`${sale.line_items.length > 1 ? `${sale.line_items.length} items` : sale.line_item.price_label}${sale.renewal ? " · Renewal" : ""}`}
                       />
                     </ListTableCell>
                     {columns.date ? (

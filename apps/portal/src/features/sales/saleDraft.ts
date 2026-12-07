@@ -42,6 +42,27 @@ export function filterOptions(options: SaleOption[], query: string, kind: SaleKi
   );
 }
 
+export interface DraftLine {
+  option: SaleOption;
+  quantity: number;
+}
+
+export const MAX_QUANTITY = 10;
+
+export function stackable(option: SaleOption): boolean {
+  return option.kind === "pass" && option.product.benefits.some((benefit) => benefit.usage_limit !== null);
+}
+
+export function unaddableReason(option: SaleOption, lines: DraftLine[]): string | undefined {
+  if (lines.some((line) => line.option.price.id === option.price.id)) return "Added";
+  if (option.kind === "membership" && lines.some((line) => line.option.kind === "membership")) return "One membership per sale";
+  return undefined;
+}
+
+export function draftTotal(lines: DraftLine[]): number {
+  return lines.reduce((sum, line) => sum + line.option.price.amount_minor * line.quantity, 0);
+}
+
 export interface DraftPayment {
   method: Schemas["ManualPaymentMethod"];
   amount_minor: number;
@@ -54,10 +75,10 @@ export interface NewSaleErrors {
   location?: string;
 }
 
-export function checkNewSale(draft: { memberId: string; priceId: string; locationId: string }): NewSaleErrors {
+export function checkNewSale(draft: { memberId: string; lineCount: number; locationId: string }): NewSaleErrors {
   return {
     member: draft.memberId ? undefined : "Choose a member to create the sale.",
-    product: draft.priceId ? undefined : "Add a product to create the sale.",
+    product: draft.lineCount > 0 ? undefined : "Add a product to create the sale.",
     location: draft.locationId ? undefined : "Choose where the sale happens.",
   };
 }
@@ -66,9 +87,10 @@ export function draftBalance(total: number, payment: DraftPayment | null): numbe
   return Math.max(0, total - (payment?.amount_minor ?? 0));
 }
 
-export function discardText(option: SaleOption | undefined, payment: DraftPayment | null, currency: string): string {
+export function discardText(lines: DraftLine[], payment: DraftPayment | null, currency: string): string {
+  const products = lines.length === 1 ? `the ${lines[0]?.option.product.name}` : `the ${lines.length} products`;
   const parts = [
-    option ? `the ${option.product.name}` : null,
+    lines.length ? products : null,
     payment ? `the ${formatMoney(payment.amount_minor, currency)} ${PAYMENT_METHOD_LABEL[payment.method].toLowerCase()} payment` : null,
   ].filter(Boolean);
   return parts.length ? `${capitalise(parts.join(" and "))} you added will be lost.` : "The member you chose will be cleared.";

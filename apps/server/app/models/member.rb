@@ -68,7 +68,7 @@ class Member < ApplicationRecord
 
   def as_account_api(at: Time.current)
     as_detail_api(at:).except(:renewal, :linked_email).merge(
-      sales: sales.open.newest_first.includes(:line_item).limit(20).map(&:as_member_api),
+      sales: sales.open.newest_first.includes(:line_items).limit(20).map(&:as_member_api),
       bookings: recent_bookings(at:).map { _1.as_member_api(at:) }
     )
   end

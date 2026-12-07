@@ -7,6 +7,15 @@ import { state } from "./test-mocks";
 const { SaleDetails } = await import("./SaleDetails");
 
 function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
+  const line = {
+      product_name: "Monthly unlimited",
+      price_label: "Monthly",
+      quantity: 1,
+      unit_amount_minor: 22000,
+      total_minor: 22000,
+      currency: "MYR",
+      terms: { kind: "membership", duration_days: 30, benefits: [] },
+    } as unknown as Schemas["SaleLineItem"];
   return {
     id: "sale-1",
     member: { id: "member-1", name: "Hafiz Rahman", email: "hafiz@example.com" },
@@ -28,15 +37,8 @@ function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
     void_reason: null,
     refunds: [],
     purchased_at: "2026-11-20T10:00:00Z",
-    line_item: {
-      product_name: "Monthly unlimited",
-      price_label: "Monthly",
-      quantity: 1,
-      unit_amount_minor: 22000,
-      total_minor: 22000,
-      currency: "MYR",
-      terms: { kind: "membership", duration_days: 30, benefits: [] },
-    } as unknown as Schemas["SaleLineItem"],
+    line_item: line,
+    line_items: [overrides.line_item ?? line],
     payments: [{ id: "p1", amount_minor: 12000, currency: "MYR", method: "cash", provider: null, reference: null, received_at: "2026-11-20T10:05:00Z", refunded_minor: 0 }],
     fulfillment: null,
     ...overrides,
@@ -67,6 +69,25 @@ describe("SaleDetails", () => {
     expect(html).toContain("Membership · 30 days · Monthly");
     const same = sale({ line_item: { ...sale().line_item, price_label: "30 days" } });
     expect(render(same)).toContain("Membership · 30 days</span>");
+  });
+
+  test("a sale with several lines lists each line and names them all in the title", () => {
+    const first = sale().line_item;
+    const pass = {
+      ...first,
+      id: "line-2",
+      product_name: "10 classes",
+      price_label: "Pack",
+      quantity: 2,
+      unit_amount_minor: 15000,
+      total_minor: 30000,
+      terms: { kind: "pass", duration_days: 60, benefits: [] },
+    } as unknown as Schemas["SaleLineItem"];
+    const html = render(sale({ line_items: [first, pass], total_minor: 52000 }));
+    expect(html).toContain("Monthly unlimited, 10 classes × 2");
+    expect(html).toContain("Pass · 60 days · Pack");
+    expect(html).toContain("RM 150.00 × 2");
+    expect(html).toContain("RM 520.00");
   });
 
   test("a renewal shows as the sale's type in Details, not under the title", () => {

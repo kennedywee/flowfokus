@@ -7,6 +7,7 @@ import { state } from "./test-mocks";
 const { SalesList } = await import("./SalesList");
 
 function sale(n: number, overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
+  const line = { product_name: "Monthly unlimited", price_label: "Monthly", quantity: 1 } as Schemas["SaleLineItem"];
   return {
     id: `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`,
     member: { id: "m1", name: `Buyer ${String(n).padStart(2, "0")}`, email: `buyer${n}@example.com` },
@@ -28,7 +29,8 @@ function sale(n: number, overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sal
     void_reason: null,
     refunds: [],
     purchased_at: "2026-11-20T10:00:00Z",
-    line_item: { product_name: "Monthly unlimited", price_label: "Monthly", quantity: 1 } as Schemas["SaleLineItem"],
+    line_item: line,
+    line_items: [overrides.line_item ?? line],
     payments: [{ id: "p1", amount_minor: 22000, currency: "MYR", method: "cash", provider: null, reference: null, received_at: "2026-11-20T10:00:00Z", refunded_minor: 0 }],
     fulfillment: null,
     ...overrides,
@@ -53,6 +55,14 @@ describe("SalesList", () => {
     expect(html).toContain(">Filter<");
     expect(html).toContain("Display");
     expect(html).toContain('placeholder="Search member or product"');
+  });
+
+  test("names every product of a sale with several lines", () => {
+    const first = sale(1).line_item;
+    const pass = { ...first, product_name: "10 classes", quantity: 2 };
+    const html = render({ ok: true, data: [sale(1, { line_items: [first, pass] })] });
+    expect(html).toContain("Monthly unlimited, 10 classes × 2");
+    expect(html).toContain("2 items");
   });
 
   test("shows the balance due under the total, and the refund when nothing is due", () => {

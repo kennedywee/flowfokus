@@ -30,7 +30,7 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { refundablePayments } from "./facts";
+import { refundablePayments, saleName } from "./facts";
 
 const sendPayment = (input: Parameters<typeof recordPayment>[0]["data"]) => recordPayment({ data: input });
 const sendFulfill = (input: Parameters<typeof fulfillSale>[0]["data"]) => fulfillSale({ data: input });
@@ -331,6 +331,7 @@ export function checkPaymentAmount(amount: string, balance_minor: number, curren
 
 function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string {
   const kind = PRODUCT_KIND_LABEL[sale.line_item.terms.kind].toLowerCase();
+  if (sale.line_items.length > 1) return `${sale.member.name} gets every item above. This creates their access rights.`;
   if (sale.occurrence) {
     const spots = sale.attendees.length > 1 ? `${sale.attendees.length} people get spots` : `${sale.attendees[0]?.name ?? sale.member.name} gets a spot`;
     return `${spots} in ${sale.occurrence.program_name} on ${formatDateTime(sale.occurrence.starts_at, timeZone)}. This books ${
@@ -349,9 +350,7 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
-  const line = sale.line_item;
-  const kindIcon = KIND_ICON[line.terms.kind];
-  const kindLabel = PRODUCT_KIND_LABEL[line.terms.kind];
+  const kindLabel = sale.line_items.length > 1 ? "Items" : PRODUCT_KIND_LABEL[sale.line_item.terms.kind];
 
   async function submit() {
     if (early && !reason.trim()) {
@@ -362,7 +361,7 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
     setReasonError(undefined);
     const result = await action.run({ slug: organization.slug, saleId: sale.id, ...(early ? { early_reason: reason.trim() } : {}) });
     if (result.ok) {
-      const period = result.data.fulfillment?.membership_period;
+      const period = result.data.line_items.find((line) => line.fulfillment?.membership_period)?.fulfillment?.membership_period;
       toast.show({
         tone: "success",
         title: `${kindLabel} fulfilled`,
@@ -389,19 +388,24 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
         </SubmitButton>
       )}
     >
-      <div className="sale-item-card">
-        <Tile square>
-          <Icon name={kindIcon} {...icon} />
-        </Tile>
-        <span className="sale-item-card__text">
-          <span className="sale-item-card__name">{line.product_name}</span>
-          <span className="sale-item-card__sub">
-            {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
-              `${kindLabel} · ${formatDuration(line.terms.duration_days)}`}
+      {sale.line_items.map((line) => (
+        <div key={line.id} className="sale-item-card">
+          <Tile square>
+            <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
+          </Tile>
+          <span className="sale-item-card__text">
+            <span className="sale-item-card__name">
+              {line.product_name}
+              {line.quantity > 1 ? ` × ${line.quantity}` : ""}
+            </span>
+            <span className="sale-item-card__sub">
+              {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
+                `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
+            </span>
           </span>
-        </span>
-        <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
-      </div>
+          <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
+        </div>
+      ))}
       <p className="sale-dialog__text">{fulfillmentConsequence(sale, organization.timezone)}</p>
       {early ? (
         <>
@@ -599,7 +603,7 @@ export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; k
     const input = { slug: organization.slug, saleId: sale.id, reason: reason.trim() };
     const result = kind === "void" ? await voiding.run(input) : await revoking.run(input);
     if (result.ok) {
-      toast.show({ tone: "success", title: copy.done, body: `${sale.line_item.product_name} · ${sale.member.name}` });
+      toast.show({ tone: "success", title: copy.done, body: `${saleName(sale)} · ${sale.member.name}` });
       void router.invalidate();
       onClose();
     }

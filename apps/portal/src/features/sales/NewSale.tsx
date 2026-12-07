@@ -22,14 +22,19 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
+  MAX_QUANTITY,
   checkNewSale,
   createdText,
   discardText,
   draftBalance,
+  draftTotal,
   filterOptions,
   optionFacts,
   optionTitle,
   saleOptions,
+  stackable,
+  unaddableReason,
+  type DraftLine,
   type DraftPayment,
   type NewSaleErrors,
   type SaleKind,
@@ -37,6 +42,7 @@ import {
 } from "./saleDraft";
 import { KIND_ICON, PaymentFields, SaleDialog, checkPaymentAmount } from "./SaleDialogs";
 import { onlySettingsChanged } from "../settings/sections";
+import { saleName } from "./facts";
 
 const sendSale = (input: Parameters<typeof createSale>[0]["data"]) => createSale({ data: input });
 const sendPayment = (input: Parameters<typeof recordPayment>[0]["data"]) => recordPayment({ data: input });
@@ -119,8 +125,8 @@ function NewSaleForm({
 
   const preselected = members.some((member) => member.id === initialMemberId) ? initialMemberId! : "";
   const [memberId, setMemberId] = useState(preselected);
-  const preselectedPrice = options.some((item) => item.price.id === initialPriceId) ? initialPriceId! : "";
-  const [priceId, setPriceId] = useState(preselectedPrice);
+  const preselectedOption = options.find((item) => item.price.id === initialPriceId);
+  const [lines, setLines] = useState<DraftLine[]>(() => (preselectedOption ? [{ option: preselectedOption, quantity: 1 }] : []));
   const [payment, setPayment] = useState<DraftPayment | null>(null);
   const deskLocationId = useDeskLocation()?.id ?? "";
   const [locationId, setLocationId] = useState(deskLocationId);
@@ -136,10 +142,12 @@ function NewSaleForm({
   };
 
   const member = members.find((item) => item.id === memberId);
-  const option = options.find((item) => item.price.id === priceId);
   const canPay = can("payments:create");
 
-  const dirty = Boolean(priceId !== preselectedPrice || payment || memberId !== preselected);
+  const untouchedLines = preselectedOption
+    ? lines.length === 1 && lines[0]?.option === preselectedOption && lines[0]?.quantity === 1
+    : lines.length === 0;
+  const dirty = Boolean(!untouchedLines || payment || memberId !== preselected);
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => dirty && !saved.current && !onlySettingsChanged(current, next),
     enableBeforeUnload: () => dirty && !saved.current,
@@ -155,7 +163,10 @@ function NewSaleForm({
   const server = error?.code === "validation_failed" ? error.details : undefined;
   const memberError = local.member ?? server?.member_id?.join(" ");
   const productError =
-    local.product ?? server?.price_id?.join(" ") ?? (error?.code === "price_unavailable" ? error.message : undefined);
+    local.product ??
+    server?.lines?.join(" ") ??
+    server?.price_id?.join(" ") ??
+    (error?.code === "price_unavailable" ? error.message : undefined);
   const locationError = local.location ?? server?.location_id?.join(" ");
   const fieldError = Boolean(memberError || productError || locationError);
 
@@ -166,10 +177,9 @@ function NewSaleForm({
     }
   }
 
-  function choosePrice(next: string) {
-    setPriceId(next);
-    const total = options.find((item) => item.price.id === next)?.price.amount_minor ?? 0;
-    if (payment && payment.amount_minor > total) setPayment(null);
+  function changeLines(next: DraftLine[]) {
+    setLines(next);
+    if (payment && payment.amount_minor > draftTotal(next)) setPayment(null);
     setLocal((current) => ({ ...current, product: undefined }));
     edited();
   }
@@ -177,7 +187,7 @@ function NewSaleForm({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const errors = checkNewSale({ memberId, priceId, locationId });
+    const errors = checkNewSale({ memberId, lineCount: lines.length, locationId });
     setLocal(errors);
     if (errors.member || errors.product || errors.location) {
       focusField(errors.member ? "sale-member" : errors.product ? "sale-add-product" : "sale-location");
@@ -188,7 +198,7 @@ function NewSaleForm({
       slug: organization.slug,
       idempotencyKey: saleKey,
       member_id: memberId,
-      price_id: priceId,
+      lines: lines.map((line) => ({ price_id: line.option.price.id, quantity: line.quantity })),
       location_id: locationId,
     });
     if (!created.ok) {
@@ -223,7 +233,7 @@ function NewSaleForm({
       tone: "success",
       title: "Sale created",
       body: createdText({
-        productName: sale.line_item.product_name,
+        productName: saleName(sale),
         memberName: sale.member.name,
         balance_minor: sale.balance_minor,
         currency: sale.currency,
@@ -232,8 +242,8 @@ function NewSaleForm({
     void navigate({ to: "/$org/sales/$saleId", params: { org: organization.slug, saleId: sale.id }, replace: true });
   }
 
-  const total = option?.price.amount_minor ?? 0;
-  const currency = option?.price.currency ?? "";
+  const total = draftTotal(lines);
+  const currency = lines[0]?.option.price.currency ?? "";
   const balance = draftBalance(total, payment);
 
   const panel = (
@@ -321,35 +331,29 @@ function NewSaleForm({
           id="products"
           title="Products"
           action={
-            option ? (
-              <Button type="button" variant="secondary" size="compact" onClick={() => setDialog("product")}>
-                Change
+            lines.length ? (
+              <Button id="sale-add-product" type="button" variant="secondary" size="compact" disabled={pending} onClick={() => setDialog("product")}>
+                <Icon name="plus" size={14} {...markIcon} />
+                Add product
               </Button>
             ) : null
           }
         >
-          {option ? (
-            <ListTable label="Products" density="two-line" className="list-table--bare new-sale__lines" columns={LINE_COLUMNS}>
+          {lines.length ? (
+            <ListTable label="Products" density="two-line" className="list-table--bare new-sale__lines" columns={PRODUCT_COLUMNS}>
               <ListTableBody>
-                <ListTableRow>
-                  <ListTableCell>
-                    <CellStack
-                      lead={
-                        <Tile square>
-                          <ProductIcon kind={option.kind} />
-                        </Tile>
-                      }
-                      title={optionTitle(option, options)}
-                      sub={`${PRODUCT_KIND_LABEL[option.kind]} · ${optionFacts(option)}`}
-                    />
-                  </ListTableCell>
-                  <ListTableCell align="end" className="cell-figure">
-                    {formatMoney(option.price.amount_minor, option.price.currency)}
-                  </ListTableCell>
-                  <ListTableCell align="end">
-                    <RemoveButton label={`Remove ${option.product.name}`} disabled={pending} onClick={() => choosePrice("")} />
-                  </ListTableCell>
-                </ListTableRow>
+                {lines.map((line) => (
+                  <ProductRow
+                    key={line.option.price.id}
+                    line={line}
+                    options={options}
+                    disabled={pending}
+                    onQuantity={(quantity) =>
+                      changeLines(lines.map((item) => (item.option === line.option ? { ...item, quantity } : item)))
+                    }
+                    onRemove={() => changeLines(lines.filter((item) => item.option !== line.option))}
+                  />
+                ))}
               </ListTableBody>
             </ListTable>
           ) : options.length === 0 ? (
@@ -378,7 +382,7 @@ function NewSaleForm({
           <FieldError id="sale-add-product-error" className="new-sale__error">
             {productError}
           </FieldError>
-          {option ? (
+          {lines.length ? (
             <dl className="sale-sum">
               <div className="sale-sum__row">
                 <dt>Total</dt>
@@ -392,7 +396,7 @@ function NewSaleForm({
           id="payment"
           title="Payment"
         >
-          {!option ? (
+          {!lines.length ? (
             <Empty title="No payment yet" icon="payments">
               <p>Add a product to record a payment.</p>
             </Empty>
@@ -412,7 +416,7 @@ function NewSaleForm({
               ) : null}
             </Empty>
           )}
-          {option ? (
+          {lines.length ? (
             <dl className="sale-sum" data-state={balance > 0 ? "due" : undefined}>
               <div className="sale-sum__row">
                 <dt>Balance due</dt>
@@ -426,15 +430,15 @@ function NewSaleForm({
       {dialog === "product" ? (
         <AddProductDialog
           options={options}
-          initial={priceId}
+          lines={lines}
           onClose={() => setDialog(null)}
           onAdd={(next) => {
-            choosePrice(next);
+            changeLines([...lines, { option: next, quantity: 1 }]);
             setDialog(null);
           }}
         />
       ) : null}
-      {dialog === "payment" && option ? (
+      {dialog === "payment" && lines.length ? (
         <DraftPaymentDialog
           total={total}
           currency={currency}
@@ -455,7 +459,7 @@ function NewSaleForm({
         onConfirm={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
       >
-        <p>{discardText(option, payment, currency)}</p>
+        <p>{discardText(lines, payment, currency)}</p>
       </ConfirmDialog>
     </NewSaleLayout>
   );
@@ -535,6 +539,68 @@ function MemberPanel({
   );
 }
 
+const PRODUCT_COLUMNS: ListColumn[] = [
+  { id: "line", label: "Product" },
+  { id: "quantity", label: "Quantity", width: "72px", align: "end", hideLabel: true },
+  { id: "amount", label: "Amount", width: "112px", align: "end" },
+  { id: "remove", label: "Remove", width: "32px", align: "end", hideLabel: true },
+];
+
+function ProductRow({
+  line,
+  options,
+  disabled,
+  onQuantity,
+  onRemove,
+}: {
+  line: DraftLine;
+  options: SaleOption[];
+  disabled: boolean;
+  onQuantity: (quantity: number) => void;
+  onRemove: () => void;
+}) {
+  const { option, quantity } = line;
+  const name = optionTitle(option, options);
+  return (
+    <ListTableRow>
+      <ListTableCell>
+        <CellStack
+          lead={
+            <Tile square>
+              <ProductIcon kind={option.kind} />
+            </Tile>
+          }
+          title={name}
+          sub={`${PRODUCT_KIND_LABEL[option.kind]} · ${optionFacts(option)}`}
+        />
+      </ListTableCell>
+      <ListTableCell align="end">
+        {stackable(option) ? (
+          <NativeSelect
+            className="new-sale__quantity"
+            aria-label={`Quantity of ${name}`}
+            value={String(quantity)}
+            disabled={disabled}
+            onChange={(event) => onQuantity(Number(event.target.value))}
+          >
+            {Array.from({ length: MAX_QUANTITY }, (_, index) => (
+              <NativeSelectOption key={index} value={String(index + 1)}>
+                × {index + 1}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        ) : null}
+      </ListTableCell>
+      <ListTableCell align="end" className="cell-figure">
+        {formatMoney(option.price.amount_minor * quantity, option.price.currency)}
+      </ListTableCell>
+      <ListTableCell align="end">
+        <RemoveButton label={`Remove ${option.product.name}`} disabled={disabled} onClick={onRemove} />
+      </ListTableCell>
+    </ListTableRow>
+  );
+}
+
 function ProductIcon({ kind }: { kind: SaleKind }) {
   const iconName = KIND_ICON[kind];
   return <Icon name={iconName} {...markIcon} />;
@@ -584,19 +650,19 @@ const KIND_TABS: { value: SaleKind | "all"; label: string }[] = [
 
 function AddProductDialog({
   options,
-  initial,
+  lines,
   onClose,
   onAdd,
 }: {
   options: SaleOption[];
-  initial: string;
+  lines: DraftLine[];
   onClose: () => void;
-  onAdd: (priceId: string) => void;
+  onAdd: (option: SaleOption) => void;
 }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<SaleKind | "all">("all");
-  const [chosen, setChosen] = useState(initial);
+  const [chosen, setChosen] = useState("");
   const [error, setError] = useState<string | undefined>();
   const shown = useMemo(() => filterOptions(options, query, kind), [options, query, kind]);
   const kinds = new Set(options.map((option) => option.kind));
@@ -613,11 +679,12 @@ function AddProductDialog({
       onClose={onClose}
       initialFocus={searchRef}
       onSubmit={() => {
-        if (!options.some((option) => option.price.id === chosen)) {
+        const option = options.find((item) => item.price.id === chosen);
+        if (!option || unaddableReason(option, lines)) {
           setError("Choose a product.");
           return;
         }
-        onAdd(chosen);
+        onAdd(option);
       }}
       submit={(kbd) => (
         <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">
@@ -662,23 +729,27 @@ function AddProductDialog({
             <p className="new-sale__option-kind" aria-hidden="true">
               {group.kind === "membership" ? "Memberships" : "Passes"}
             </p>
-            {group.items.map((option) => (
-              <label key={option.price.id} className="new-sale__option">
-                <input
-                  type="radio"
-                  name="sale-product"
-                  value={option.price.id}
-                  checked={chosen === option.price.id}
-                  onChange={() => {
-                    setChosen(option.price.id);
-                    setError(undefined);
-                  }}
-                />
-                <span className="new-sale__option-name">{optionTitle(option, options)}</span>
-                <span className="new-sale__option-facts">{optionFacts(option)}</span>
-                <span className="new-sale__option-amount">{formatMoney(option.price.amount_minor, option.price.currency)}</span>
-              </label>
-            ))}
+            {group.items.map((option) => {
+              const blocked = unaddableReason(option, lines);
+              return (
+                <label key={option.price.id} className="new-sale__option" data-disabled={blocked ? true : undefined}>
+                  <input
+                    type="radio"
+                    name="sale-product"
+                    value={option.price.id}
+                    checked={chosen === option.price.id}
+                    disabled={Boolean(blocked)}
+                    onChange={() => {
+                      setChosen(option.price.id);
+                      setError(undefined);
+                    }}
+                  />
+                  <span className="new-sale__option-name">{optionTitle(option, options)}</span>
+                  <span className="new-sale__option-facts">{blocked ?? optionFacts(option)}</span>
+                  <span className="new-sale__option-amount">{formatMoney(option.price.amount_minor, option.price.currency)}</span>
+                </label>
+              );
+            })}
           </div>
         ))}
       </fieldset>

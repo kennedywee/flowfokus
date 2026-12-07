@@ -1107,9 +1107,10 @@ paths:
     post:
       tags: [staff]
       operationId: createStaffSale
-      summary: Record a membership sale with one line, quantity one. Needs purchases:create.
+      summary: Record a desk sale of memberships and passes, or of one ticket. Needs purchases:create.
       description: |
-        The line snapshots the product name, price, and benefit terms.
+        Send `lines` for memberships and passes, or `price_id` for one line. A ticket is sold on its own with `price_id`.
+        Each line snapshots the product name, price, and benefit terms.
         A retry with the same Idempotency-Key and body returns the first sale with status 200.
         The same key with a different body returns 409.
       security:
@@ -3293,7 +3294,8 @@ components:
     SaleInput:
       type: object
       additionalProperties: false
-      required: [member_id, price_id, location_id]
+      required: [member_id, location_id]
+      description: Send `lines`, or `price_id` for one line.
       properties:
         member_id:
           type: string
@@ -3301,6 +3303,16 @@ components:
         price_id:
           type: string
           format: uuid
+          description: One product to sell. Use `lines` for several.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: |
+            Memberships and passes to sell, each price once. A sale holds at most one membership.
+            A membership line is quantity 1. A pass line above 1 multiplies its limited uses.
+          items:
+            $ref: "#/components/schemas/SaleLineInput"
         location_id:
           type: string
           format: uuid
@@ -3323,6 +3335,20 @@ components:
             The buyer holds the right that pays for every spot.
           items:
             $ref: "#/components/schemas/AttendeeInput"
+
+    SaleLineInput:
+      type: object
+      additionalProperties: false
+      required: [price_id]
+      properties:
+        price_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 1
 
     AttendeeInput:
       type: object
@@ -3450,6 +3476,7 @@ components:
         - total_minor
         - currency
         - terms
+        - fulfillment
       properties:
         id:
           type: string
@@ -3468,7 +3495,7 @@ components:
           type: integer
           minimum: 1
           maximum: 10
-          description: Spots on a ticket line. Always 1 for a membership or a pass.
+          description: Spots on a ticket line, or passes on a pass line. Always 1 for a membership.
         unit_amount_minor:
           type: integer
         total_minor:
@@ -3477,6 +3504,11 @@ components:
           type: string
         terms:
           $ref: "#/components/schemas/SaleLineItemTerms"
+        fulfillment:
+          allOf:
+            - $ref: "#/components/schemas/Fulfillment"
+          nullable: true
+          description: This line's delivery.
 
     Payment:
       type: object
@@ -3575,6 +3607,7 @@ components:
         - refunds
         - purchased_at
         - line_item
+        - line_items
         - payments
         - fulfillment
       properties:
@@ -3645,6 +3678,12 @@ components:
           format: date-time
         line_item:
           $ref: "#/components/schemas/SaleLineItem"
+        line_items:
+          type: array
+          minItems: 1
+          description: Every line, in the order sold.
+          items:
+            $ref: "#/components/schemas/SaleLineItem"
         payments:
           type: array
           description: Oldest first.
@@ -3654,6 +3693,7 @@ components:
           allOf:
             - $ref: "#/components/schemas/Fulfillment"
           nullable: true
+          description: The first line's delivery. Each line in `line_items` has its own.
 
     SaleResponse:
       type: object

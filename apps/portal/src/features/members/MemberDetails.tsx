@@ -37,7 +37,7 @@ import {
 import { Horizon } from "./Horizon";
 import { Empty, Section } from "./Section";
 import { horizonFor } from "./timeline";
-import { paymentFact, paymentMethods } from "../sales/facts";
+import { paymentFact, paymentMethods, saleName } from "../sales/facts";
 import { METHOD_ICON } from "../sales/SaleFacts";
 import { ActivityFeed, type FeedItem } from "@/components/parts/Activity";
 import { DetailHero, DetailLayout, HeroTile, PanelGroup, PanelRow, PanelRows } from "@/components/parts/DetailLayout";
@@ -296,7 +296,7 @@ const HOLD_COLUMNS: ListColumn[] = [
 
 function HorizonSection({ member, sales, now }: { member: Schemas["MemberDetail"]; sales: Schemas["Sale"][]; now: number }) {
   const { timezone } = useOrganization();
-  const productName = (saleId: string) => sales.find((sale) => sale.id === saleId)?.line_item.product_name ?? "Membership period";
+  const productName = (saleId: string) => sales.find((sale) => sale.id === saleId)?.line_items.find((line) => line.terms.kind === "membership")?.product_name ?? "Membership period";
   const horizon = horizonFor(member, productName, now, timezone);
   if (horizon.events.length < 2) return null;
   return <Horizon horizon={horizon} timezone={timezone} />;
@@ -394,7 +394,7 @@ function RecentSales({ sales, memberId, now }: { sales: Schemas["Sale"][]; membe
                     <CellStack
                       title={
                         <Link to="/$org/sales/$saleId" params={{ org: organization.slug, saleId: sale.id }} className="list-table__link">
-                          {sale.line_item.product_name}
+                          {saleName(sale)}
                         </Link>
                       }
                       sub={`Sold ${shortDate(sale.purchased_at)}`}

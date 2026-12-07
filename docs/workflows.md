@@ -12,12 +12,14 @@ Past sales keep their original prices and terms.
 
 ## Purchase and fulfill
 
-1. Select a member, product, and price.
+1. Select a member, then one or more prices.
 2. Create the sale and line items. Save the purchased terms.
 3. Record payments. Partial payment and pay later are allowed.
 4. Fulfill after full payment. Staff with permission can fulfill earlier; the sale keeps its balance and the authorization is recorded.
 5. Create the membership and first period, or add a period to the existing membership.
 6. Create the period's grants and entitlements.
+
+A desk sale can hold up to 20 lines of memberships and passes, each price once. It holds at most one membership, at quantity 1. A pass line can take a quantity from 1 to 10 when the pass has a limited use; delivery multiplies its limited uses and keeps the pass's days. A ticket is sold on its own, for one time. Payments and refunds belong to the whole sale, not to a line. Fulfill, revoke, and void act on every line of the sale together.
 
 Early delivery sends an `early_reason` and needs `purchases:fulfill_unpaid`. The fulfillment keeps the reason, the actor, and the balance due at that moment. A database check requires a reason whenever a balance was due. The sale keeps its balance and still accepts payments.
 

@@ -376,9 +376,20 @@
   background-position: right 10px center;
   font-size: var(--text-sm);
 }
+.new-sale__quantity.select {
+  width: 64px;
+  min-height: 28px;
+  padding-left: 8px;
+  padding-right: 24px;
+  border-radius: var(--radius-compact);
+  background-position: right 6px center;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
 @media (pointer: coarse) {
   .new-sale__group .combobox__input,
-  .new-sale__native.select {
+  .new-sale__native.select,
+  .new-sale__quantity.select {
     min-height: 40px;
   }
 }
@@ -450,6 +461,13 @@
 .new-sale__option:hover,
 .new-sale__option:has(input:checked) {
   background: var(--color-hover);
+}
+.new-sale__option[data-disabled] {
+  color: var(--color-ink-2);
+  cursor: default;
+}
+.new-sale__option[data-disabled]:hover {
+  background: none;
 }
 .new-sale__option input {
   flex: none;

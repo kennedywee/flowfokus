@@ -138,6 +138,15 @@ function attendeesField(input: Record<string, unknown>): Schemas["AttendeeInput"
   });
 }
 
+function saleLinesField(input: Record<string, unknown>): Schemas["SaleLineInput"][] {
+  const list = input.lines;
+  if (!Array.isArray(list) || list.length < 1 || list.length > 20) throw new InputError("Invalid lines");
+  return list.map((item) => {
+    const line = record(item);
+    return { price_id: uuidField(line, "price_id"), quantity: line.quantity === undefined ? 1 : wholeNumber(line, "quantity", 1, 10) };
+  });
+}
+
 export function createSaleInput(value: unknown): CreateSaleInput {
   const input = record(value);
   const attendees = attendeesField(input);
@@ -145,7 +154,7 @@ export function createSaleInput(value: unknown): CreateSaleInput {
     slug: slugField(input),
     idempotencyKey: idempotencyKeyField(input),
     member_id: uuidField(input, "member_id"),
-    price_id: uuidField(input, "price_id"),
+    ...(input.lines === undefined ? { price_id: uuidField(input, "price_id") } : { lines: saleLinesField(input) }),
     location_id: uuidField(input, "location_id"),
     ...(input.occurrence_id === undefined ? {} : { occurrence_id: uuidField(input, "occurrence_id") }),
     ...(input.quantity === undefined ? {} : { quantity: wholeNumber(input, "quantity", 1, 10) }),

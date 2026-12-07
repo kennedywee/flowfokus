@@ -616,11 +616,11 @@ member (#89) with the sale page's rows.
 - Sale details: `DetailLayout` with the ring-grid pattern. The title and the pills are
   cut out of the pattern with a page-colored box as wide as the text, so no rule
   crosses a letter (also on New sale). The hero has the receipt
-  tile, the item as the title, and two pills: payment, then fulfillment, in the words
-  Rails returns (#14 is open). Rails has no sale number, so the title is the
-  product name; "Renewal" is the line under it for a renewal. Items: one group
-  (Fulfilled, Unfulfilled, or Access revoked, with a count of one), and its row
-  with the icon tile, the name, the terms line (dates once fulfilled, then the
+  tile, the items as the title, and two pills: payment, then fulfillment, in the words
+  Rails returns (#14 is open). Rails has no sale number, so the title names every
+  product, with "× 2" after a quantity; "Renewal" is the line under it for a renewal. Items: one group
+  (Fulfilled, Unfulfilled, or Access revoked, with the line count, because every
+  line is fulfilled or revoked together), and one row per line with the icon tile, the name, the terms line (dates once fulfilled, then the
   price that was sold, unless the line already says it), the rights, the guests of
   a ticket (they wrap onto more lines), the unit price and quantity, and the line total, then
   Total. The row keeps 9px free above and below its text, so a row with rights or
@@ -654,13 +654,15 @@ member (#89) with the sale page's rows.
   Payment are `Section`s on the left; Member and Location are in the right panel
   from 1100px. Narrower screens put them between the title and the sections, and
   Create sale at the end. The page moves the panel and the action in the document
-  itself, not with CSS `order`, so Tab follows the screen. Products holds one line, because Rails sells one line,
-  quantity one, at the price's current amount. An empty Products or Payment
-  section is the boxed `Empty` state, with its one action inside the box: "Add
-  product", or "Record payment" once a product is chosen. Add product (and Change)
-  opens Add product: search, then All, Memberships, and Passes when both are on sale, then
-  one choice. Tickets are left out: they are sold for a session time from the
-  schedule. Record payment adds Cash or Bank transfer before the sale exists;
+  itself, not with CSS `order`, so Tab follows the screen. Products lists one row
+  per price at its current amount, with Add product in the section header. A pass
+  with a limited use has a quantity select (× 1 to × 10) on its row; a membership has
+  none. An empty Products or Payment section is the boxed `Empty` state, with its one
+  action inside the box: "Add product", or "Record payment" once a product is chosen.
+  Add product opens a dialog: search, then All, Memberships, and Passes when both are
+  on sale, then one choice. A price already on the sale reads "Added", and other
+  memberships read "One membership per sale"; both are disabled. Tickets are left
+  out: they are sold for a session time from the schedule. Record payment adds Cash or Bank transfer before the sale exists;
   nothing is sent until Create sale, then Rails records the sale, then the payment.
   Balance due turns warning-coloured while money is due. Member is a search of name
   and email; a chosen member shows the name and email with a button to change.
@@ -674,9 +676,8 @@ member (#89) with the sale page's rows.
 - Not shown, because Rails has no data for them (issue #18): sale numbers, sold
   by, who recorded each payment, who fulfilled, refunded, or voided, sale notes,
   comments, Send invoice, receipts, Renew from the sale page (Renew is on the
-  member page), several lines in one sale, fulfillment per line (so one group, not
-  a Fulfilled and an Unfulfilled group), custom items, quantity and more than
-  one line on New sale, card or e-wallet payments, member numbers and phones, "Add
+  member page), fulfillment per line (so one group, not
+  a Fulfilled and an Unfulfilled group), custom items, card or e-wallet payments, member numbers and phones, "Add
   new member" from the search, and server-side filters and paging for the list.
 
 Walk-in gym check-in is not in the portal. The member page and ⌘K have no

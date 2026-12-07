@@ -5,10 +5,14 @@ import {
   createdText,
   discardText,
   draftBalance,
+  draftTotal,
   filterOptions,
   optionFacts,
   optionTitle,
   saleOptions,
+  stackable,
+  unaddableReason,
+  type SaleOption,
 } from "./saleDraft";
 
 function price(overrides: Partial<Schemas["Price"]> = {}): Schemas["Price"] {
@@ -87,12 +91,12 @@ describe("filterOptions", () => {
 
 describe("checkNewSale", () => {
   test("names each missing choice", () => {
-    expect(checkNewSale({ memberId: "", priceId: "", locationId: "" })).toEqual({
+    expect(checkNewSale({ memberId: "", lineCount: 0, locationId: "" })).toEqual({
       member: "Choose a member to create the sale.",
       product: "Add a product to create the sale.",
       location: "Choose where the sale happens.",
     });
-    expect(checkNewSale({ memberId: "m", priceId: "p", locationId: "l" })).toEqual({
+    expect(checkNewSale({ memberId: "m", lineCount: 2, locationId: "l" })).toEqual({
       member: undefined,
       product: undefined,
       location: undefined,
@@ -108,14 +112,40 @@ describe("draftBalance", () => {
   });
 });
 
+const membership: SaleOption = { product: product(), price: price(), kind: "membership" };
+const passOption: SaleOption = { product: pass, price: price({ id: "price-2", amount_minor: 28000 }), kind: "pass" };
+
+describe("lines", () => {
+  const other: SaleOption = { ...membership, price: price({ id: "price-3" }) };
+
+  test("lets only a pass with limited uses take a quantity", () => {
+    expect(stackable(passOption)).toBe(true);
+    expect(stackable(membership)).toBe(false);
+    expect(stackable({ ...passOption, product: { ...pass, benefits: [] } })).toBe(false);
+  });
+
+  test("blocks a price already added and a second membership", () => {
+    const lines = [{ option: membership, quantity: 1 }];
+    expect(unaddableReason(membership, lines)).toBe("Added");
+    expect(unaddableReason(other, lines)).toBe("One membership per sale");
+    expect(unaddableReason(passOption, lines)).toBeUndefined();
+  });
+
+  test("totals each price times its quantity", () => {
+    expect(draftTotal([])).toBe(0);
+    expect(draftTotal([{ option: membership, quantity: 1 }, { option: passOption, quantity: 2 }])).toBe(22000 + 2 * 28000);
+  });
+});
+
 describe("discardText", () => {
-  const [option] = saleOptions([product()]);
-  test("names the line and the payment", () => {
-    expect(discardText(option, { method: "cash", amount_minor: 22000, reference: "" }, "MYR")).toBe(
+  const option = membership;
+  test("names the lines and the payment", () => {
+    expect(discardText([{ option, quantity: 1 }], { method: "cash", amount_minor: 22000, reference: "" }, "MYR")).toBe(
       `The Monthly unlimited and the ${formatMoney(22000, "MYR")} cash payment you added will be lost.`,
     );
-    expect(discardText(option, null, "MYR")).toBe("The Monthly unlimited you added will be lost.");
-    expect(discardText(undefined, null, "MYR")).toBe("The member you chose will be cleared.");
+    expect(discardText([{ option, quantity: 1 }], null, "MYR")).toBe("The Monthly unlimited you added will be lost.");
+    expect(discardText([{ option, quantity: 1 }, { option: passOption, quantity: 2 }], null, "MYR")).toBe("The 2 products you added will be lost.");
+    expect(discardText([], null, "MYR")).toBe("The member you chose will be cleared.");
   });
 });
 

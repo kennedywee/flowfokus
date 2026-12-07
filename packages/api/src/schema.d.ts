@@ -540,8 +540,9 @@ export interface paths {
         get: operations["listStaffSales"];
         put?: never;
         /**
-         * Record a membership sale with one line, quantity one. Needs purchases:create.
-         * @description The line snapshots the product name, price, and benefit terms.
+         * Record a desk sale of memberships and passes, or of one ticket. Needs purchases:create.
+         * @description Send `lines` for memberships and passes, or `price_id` for one line. A ticket is sold on its own with `price_id`.
+         *     Each line snapshots the product name, price, and benefit terms.
          *     A retry with the same Idempotency-Key and body returns the first sale with status 200.
          *     The same key with a different body returns 409.
          */
@@ -1538,11 +1539,20 @@ export interface components {
             benefits: components["schemas"]["Benefit"][];
             prices: components["schemas"]["Price"][];
         };
+        /** @description Send `lines`, or `price_id` for one line. */
         SaleInput: {
             /** Format: uuid */
             member_id: string;
-            /** Format: uuid */
-            price_id: string;
+            /**
+             * Format: uuid
+             * @description One product to sell. Use `lines` for several.
+             */
+            price_id?: string;
+            /**
+             * @description Memberships and passes to sell, each price once. A sale holds at most one membership.
+             *     A membership line is quantity 1. A pass line above 1 multiplies its limited uses.
+             */
+            lines?: components["schemas"]["SaleLineInput"][];
             /**
              * Format: uuid
              * @description Where the sale happened.
@@ -1563,6 +1573,12 @@ export interface components {
              *     The buyer holds the right that pays for every spot.
              */
             attendees?: components["schemas"]["AttendeeInput"][];
+        };
+        SaleLineInput: {
+            /** Format: uuid */
+            price_id: string;
+            /** @default 1 */
+            quantity: number;
         };
         /** @description A member of this gym, or a guest by name. */
         AttendeeInput: {
@@ -1620,12 +1636,14 @@ export interface components {
             product_id: string;
             product_name: string;
             price_label: string;
-            /** @description Spots on a ticket line. Always 1 for a membership or a pass. */
+            /** @description Spots on a ticket line, or passes on a pass line. Always 1 for a membership. */
             quantity: number;
             unit_amount_minor: number;
             total_minor: number;
             currency: string;
             terms: components["schemas"]["SaleLineItemTerms"];
+            /** @description This line's delivery. */
+            fulfillment: components["schemas"]["Fulfillment"] | null;
         };
         Payment: {
             /** @description The payment provider for an online payment, for example `test`. */
@@ -1703,8 +1721,11 @@ export interface components {
             /** Format: date-time */
             purchased_at: string;
             line_item: components["schemas"]["SaleLineItem"];
+            /** @description Every line, in the order sold. */
+            line_items: components["schemas"]["SaleLineItem"][];
             /** @description Oldest first. */
             payments: components["schemas"]["Payment"][];
+            /** @description The first line's delivery. Each line in `line_items` has its own. */
             fulfillment: components["schemas"]["Fulfillment"] | null;
         };
         SaleResponse: {

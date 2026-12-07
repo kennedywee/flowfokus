@@ -18,7 +18,7 @@ class BenefitGrant < ApplicationRecord
     fulfillment.sale_line_item.benefit_terms.each do |benefit|
       program_access = benefit.fetch("kind") == "program_access"
       usage_limit = benefit["usage_limit"]
-      usage_limit *= line.quantity if usage_limit && occurrence && program_access
+      usage_limit *= line.quantity if usage_limit && ((occurrence && program_access) || line.pass?)
       grant.entitlements.create!(
         organization: grant.organization, member: grant.member,
         kind: benefit.fetch("kind"), name: benefit.fetch("name"),

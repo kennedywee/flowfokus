@@ -39,7 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { fulfillmentFact, saleActions, saleActivity, type SaleActions } from "./facts";
+import { fulfillmentFact, saleActions, saleActivity, saleName, type SaleActions } from "./facts";
 import { FulfillDialog, KIND_ICON, ReasonDialog, RecordPaymentDialog, RefundDialog } from "./SaleDialogs";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
@@ -82,7 +82,7 @@ function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
   return (
     <DetailHero
       tile={<HeroTile icon="sales" />}
-      title={sale.line_item.product_name}
+      title={saleName(sale)}
     >
       <StatusMark boxed kind={marks.payment.kind} tone={marks.payment.tone}>
         {marks.payment.label}
@@ -158,18 +158,18 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
   const organization = useOrganization();
   const locationName = useLocationName();
   const shortDate = useShortDate(now);
-  const line = sale.line_item;
-  const fulfillment = sale.fulfillment;
-  const period = fulfillment?.membership_period;
   const fact = fulfillmentFact(sale);
   const mark = GROUP_MARK[fact.state];
 
-  const sold = sale.occurrence
-    ? `${sale.occurrence.program_name} · ${formatDateTime(sale.occurrence.starts_at, organization.timezone)}`
-    : period
-      ? `${shortDate(period.starts_at)} – ${shortDate(period.ends_at)}`
-      : `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`;
-  const terms = line.price_label && !sold.toLowerCase().includes(line.price_label.toLowerCase()) ? `${sold} · ${line.price_label}` : sold;
+  const termsOf = (line: Schemas["SaleLineItem"]) => {
+    const period = line.fulfillment?.membership_period;
+    const sold = sale.occurrence
+      ? `${sale.occurrence.program_name} · ${formatDateTime(sale.occurrence.starts_at, organization.timezone)}`
+      : period
+        ? `${shortDate(period.starts_at)} – ${shortDate(period.ends_at)}`
+        : `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`;
+    return line.price_label && !sold.toLowerCase().includes(line.price_label.toLowerCase()) ? `${sold} · ${line.price_label}` : sold;
+  };
   const canFulfill = actions.fulfill === "ready" || actions.fulfill === "early";
 
   return (
@@ -188,8 +188,8 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
       <ListTable label="Items" density="two-line" className="list-table--bare sale-items" columns={ITEM_COLUMNS}>
         <ListGroup
           label={fact.label}
-          count={1}
-          total={formatMoney(line.total_minor, line.currency)}
+          count={sale.line_items.length}
+          total={formatMoney(sale.total_minor, sale.currency)}
           mark={
             <span className="status-mark" data-tone={mark.tone}>
               <Icon name={mark.name} size={14} {...icon} />
@@ -197,40 +197,42 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
           }
         >
           <ListTableBody>
-            <ListTableRow>
-              <ListTableCell>
-                <span className="cell-stack">
-                  <Tile square>
-                    <Icon name={KIND_ICON[line.terms.kind]} size={16} {...icon} />
-                  </Tile>
-                  <span className="cell-stack__text">
-                    <span className="cell-stack__title">
-                      <span>{line.product_name}</span>
-                    </span>
-                    <span className="cell-stack__sub" suppressHydrationWarning>
-                      {terms}
-                      {sale.renewal ? " · Agreed price" : ""}
-                    </span>
-                    {line.terms.benefits.map((benefit, index) => (
-                      <span key={index} className="cell-stack__sub">
-                        {benefit.name} · {formatBenefitUsage(benefit)} · {locationName(benefit.location_id)}
+            {sale.line_items.map((line) => (
+              <ListTableRow key={line.id}>
+                <ListTableCell>
+                  <span className="cell-stack">
+                    <Tile square>
+                      <Icon name={KIND_ICON[line.terms.kind]} size={16} {...icon} />
+                    </Tile>
+                    <span className="cell-stack__text">
+                      <span className="cell-stack__title">
+                        <span>{line.product_name}</span>
                       </span>
-                    ))}
-                    {sale.attendees.length ? (
-                      <span className="cell-stack__sub" data-wrap>
-                        {sale.attendees.map((person) => (person.guest ? `${person.name} (guest)` : person.name)).join(", ")}
+                      <span className="cell-stack__sub" suppressHydrationWarning>
+                        {termsOf(line)}
+                        {sale.renewal ? " · Agreed price" : ""}
                       </span>
-                    ) : null}
+                      {line.terms.benefits.map((benefit, index) => (
+                        <span key={index} className="cell-stack__sub">
+                          {benefit.name} · {formatBenefitUsage(benefit)} · {locationName(benefit.location_id)}
+                        </span>
+                      ))}
+                      {sale.attendees.length ? (
+                        <span className="cell-stack__sub" data-wrap>
+                          {sale.attendees.map((person) => (person.guest ? `${person.name} (guest)` : person.name)).join(", ")}
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                </span>
-              </ListTableCell>
-              <ListTableCell align="end" className="cell-muted sale-items__unit">
-                {formatMoney(line.unit_amount_minor, line.currency)} × {line.quantity}
-              </ListTableCell>
-              <ListTableCell align="end" className="cell-figure sale-items__total">
-                {formatMoney(line.total_minor, line.currency)}
-              </ListTableCell>
-            </ListTableRow>
+                </ListTableCell>
+                <ListTableCell align="end" className="cell-muted sale-items__unit">
+                  {formatMoney(line.unit_amount_minor, line.currency)} × {line.quantity}
+                </ListTableCell>
+                <ListTableCell align="end" className="cell-figure sale-items__total">
+                  {formatMoney(line.total_minor, line.currency)}
+                </ListTableCell>
+              </ListTableRow>
+            ))}
           </ListTableBody>
         </ListGroup>
       </ListTable>

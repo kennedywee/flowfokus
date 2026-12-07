@@ -41,9 +41,9 @@ before it) is history. The visual rules live in
   and the sale page, where staff record payments, fulfill, refund, void, and end
   access. The list and sale page show only what Rails returns (the 100 newest
   sales). They leave out sale numbers, sold by, who recorded a payment, notes,
-  comments, Send invoice, several lines in one sale, and fulfillment per line
+  comments, Send invoice, and fulfillment per line
   ([#18](https://github.com/kennedywee/flowfokus/issues/18)). The sale page's
-  title is the product name. Record payment (P) and Fulfill items (F) are in the
+  title names every product on the sale. Record payment (P) and Fulfill items (F) are in the
   page's section headers; Refund, Revoke access, and Void are in its more menu.
 - Calendar (`/calendar`, first page): the sessions at the top bar location as a
   Day grid (a column per host, program, or none) or a Week grid (a row per group,
