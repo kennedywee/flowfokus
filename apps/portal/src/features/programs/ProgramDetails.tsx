@@ -139,8 +139,8 @@ export function ProgramDetails({
 
       {open === "sessions" ? <AddSessionsDialog program={program} onClose={() => setOpen(null)} /> : null}
       {open === "ticket" ? <NewTicketDialog program={program} onClose={() => setOpen(null)} /> : null}
-      {open === "book" && canBook ? <BookMemberDialog sessions={bookable} onClose={() => setOpen(null)} /> : null}
-      {open === "sell" && canSell ? <BookMemberDialog sessions={bookable} mode="sell" onClose={() => setOpen(null)} /> : null}
+      {open === "book" && canBook ? <BookMemberDialog program={program} sessions={bookable} onClose={() => setOpen(null)} /> : null}
+      {open === "sell" && canSell ? <BookMemberDialog program={program} sessions={bookable} mode="sell" onClose={() => setOpen(null)} /> : null}
     </DetailLayout>
   );
 }

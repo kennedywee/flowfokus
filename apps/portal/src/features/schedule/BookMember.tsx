@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
-import { Tile } from "@/components/parts/marks";
+import { SpotRow, Tile } from "@/components/parts/marks";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "../../components/Toast";
 import { SubmitButton, initials } from "../../components/ui";
@@ -14,8 +14,11 @@ import { Command, CommandInputPrimitive, CommandItem, CommandList } from "@/comp
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useMemberSearch } from "./useMemberSearch";
+import { KIND_ICON } from "../programs/kinds";
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
+  clockRange,
+  lengthLabel,
   missingSpot,
   resizeSpots,
   rightDetail,
@@ -37,14 +40,17 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 
 type Choice = { kind: "right"; id: string } | { kind: "price"; id: string };
 
-export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "spots_left">;
+export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "ends_at" | "capacity" | "spots_taken" | "spots_left">;
+type BookingProgram = Pick<Schemas["Program"], "name" | "kind"> & { location_name: string };
 
 export function BookMemberDialog({
+  program,
   roster: fixed,
   sessions = [],
   mode = "book",
   onClose,
 }: {
+  program: BookingProgram;
   roster?: BookingSession;
   sessions?: BookingSession[];
   mode?: "book" | "sell";
@@ -73,6 +79,7 @@ export function BookMemberDialog({
   const attempt = useRef<SaleAttempt | null>(null);
   const changeRef = useRef<HTMLButtonElement>(null);
   const choicesRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const full = roster.spots_left === 0;
   const loaded = options.data;
@@ -93,7 +100,10 @@ export function BookMemberDialog({
     booking.reset();
     sale.reset();
     options.reset();
-    if (!next) return;
+    if (!next) {
+      requestAnimationFrame(() => searchRef.current?.focus());
+      return;
+    }
     requestAnimationFrame(() => changeRef.current?.focus());
     const result = await options.run({ slug: organization.slug, id: occurrenceId, memberId: next.id });
     if (!result.ok) return;
@@ -154,15 +164,7 @@ export function BookMemberDialog({
       title={mode === "sell" ? "Sell ticket" : "Book member"}
       wide
       className="book-dialog"
-      meta={
-        fixed ? (
-        <span className="book-dialog__meta" data-full={full || undefined}>
-          {full ? <span className="book-dialog__dot" aria-hidden="true" /> : null}
-          {sessionName(roster.starts_at, organization.timezone)} ·{" "}
-          {full ? "Full" : roster.spots_left === 1 ? "1 spot left" : `${roster.spots_left} spots left`}
-        </span>
-        ) : undefined
-      }
+      initialFocus={searchRef}
       pending={pending}
       onClose={onClose}
       onSubmit={() => void submit()}
@@ -179,29 +181,35 @@ export function BookMemberDialog({
         </SubmitButton>
       )}
     >
-      {fixed ? null : (
-        <div className="book-dialog__group">
+      <div className="book-dialog__group">
+        {fixed ? (
+          <span className="book-dialog__label">Session</span>
+        ) : (
           <label className="book-dialog__label" htmlFor="book-session">
             Session
           </label>
-          <NativeSelect
-            id="book-session"
-            className="sale-input"
-            value={roster.id}
-            disabled={pending}
-            onChange={(event) => {
-              setSessionId(event.target.value);
-              if (member) void choose(member, event.target.value);
-            }}
-          >
-            {sessions.map((session) => (
-              <NativeSelectOption key={session.id} value={session.id}>
-                {sessionName(session.starts_at, organization.timezone)} · {spotsLeftText(session.spots_left)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-      )}
+        )}
+        <SessionCard session={roster} program={program} picker={!fixed}>
+          {fixed ? null : (
+            <NativeSelect
+              id="book-session"
+              className="session-card__picker"
+              value={roster.id}
+              disabled={pending}
+              onChange={(event) => {
+                setSessionId(event.target.value);
+                if (member) void choose(member, event.target.value);
+              }}
+            >
+              {sessions.map((session) => (
+                <NativeSelectOption key={session.id} value={session.id}>
+                  {sessionName(session.starts_at, organization.timezone)} · {spotsLeftText(session.spots_left)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </SessionCard>
+      </div>
       <div className="book-dialog__group">
         <span className="book-dialog__label" id="book-member-label">
           Member
@@ -216,7 +224,7 @@ export function BookMemberDialog({
             </button>
           </div>
         ) : (
-          <MemberSearch onPick={(picked) => void choose(picked)} />
+          <MemberSearch inputRef={searchRef} onPick={(picked) => void choose(picked)} />
         )}
         {options.error ? (
           <Line tone="critical">Their passes did not load. Choose the member again to retry.</Line>
@@ -354,15 +362,59 @@ export function BookMemberDialog({
   );
 }
 
+function SessionCard({
+  session,
+  program,
+  picker,
+  children,
+}: {
+  session: BookingSession;
+  program: BookingProgram;
+  picker: boolean;
+  children: ReactNode;
+}) {
+  const organization = useOrganization();
+  const tz = organization.timezone;
+  const start = new Date(session.starts_at);
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, ...options }).format(start);
+  const full = session.spots_left === 0;
+  return (
+    <div className="session-card" data-picker={picker || undefined}>
+      <span className="session-card__date" aria-hidden="true">
+        <span className="session-card__month">{part({ month: "short" })}</span>
+        <span className="session-card__day">{part({ day: "numeric" })}</span>
+      </span>
+      <span className="session-card__body">
+        <span className="session-card__name">
+          <Icon name={KIND_ICON[program.kind]} size={14} {...icon} />
+          {program.name}
+        </span>
+        <span className="session-card__meta">
+          {part({ weekday: "long" })}
+          <span className="visually-hidden"> {part({ day: "numeric", month: "long" })}</span> · {clockRange(session.starts_at, session.ends_at, tz)} ·{" "}
+          {lengthLabel(session.starts_at, session.ends_at)}
+          {organization.locations.length > 1 ? ` · ${program.location_name}` : null}
+        </span>
+      </span>
+      <span className="session-card__spots" data-full={full || undefined}>
+        <SpotRow capacity={session.capacity} booked={session.spots_taken} />
+        <span>{spotsLeftText(session.spots_left)}</span>
+      </span>
+      {picker ? <Icon name="chevronDown" size={14} className="session-card__chevron" {...icon} /> : null}
+      {children}
+    </div>
+  );
+}
+
 function spotsLeftText(left: number): string {
   if (left === 0) return "Full";
   return left === 1 ? "1 spot left" : `${left} spots left`;
 }
 
-function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void }) {
+function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputElement | null>; onPick: (member: Schemas["Member"]) => void }) {
   const [query, setQuery] = useState("");
-  const { search, onQueryChange, cleanupRef } = useMemberSearch();
-  const members = search.state === "done" ? search.members : [];
+  const { search, onQueryChange, showAll, cleanupRef } = useMemberSearch();
+  const members = search.state === "done" ? search.members : search.state === "loading" ? (search.members ?? []) : [];
   return (
     <Command
       filter={false}
@@ -378,8 +430,10 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
         <CommandInputPrimitive
           className="book-search__input"
           placeholder="Search by name or email"
+          ref={inputRef}
           aria-labelledby="book-member-label"
-          autoFocus
+          onFocus={showAll}
+          onClick={showAll}
         />
       </div>
       <div className="book-search__list" ref={cleanupRef} hidden={search.state === "idle"}>
@@ -392,9 +446,9 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
             </CommandItem>
           ))}
         </CommandList>
-          {search.state === "loading" ? (
+          {search.state === "loading" && !members.length ? (
             <p className="book-search__status" role="status">
-              Searching members…
+              {search.q ? "Searching members…" : "Loading members…"}
             </p>
           ) : search.state === "failed" ? (
             <p className="book-search__status" role="alert">
@@ -402,7 +456,7 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
             </p>
           ) : search.state === "done" && !members.length ? (
             <p className="book-search__status" role="status">
-              No members match “{search.q}”
+              {search.q ? `No members match “${search.q}”` : "No members yet"}
             </p>
           ) : null}
       </div>

@@ -48,7 +48,6 @@ export const KIND_ICON: Record<Schemas["ProductKind"], IconName> = {
 
 export function SaleDialog({
   title,
-  meta,
   wide = false,
   className,
   pending,
@@ -59,7 +58,6 @@ export function SaleDialog({
   children,
 }: {
   title: string;
-  meta?: ReactNode;
   wide?: boolean;
   className?: string;
   pending: boolean;
@@ -94,7 +92,6 @@ export function SaleDialog({
         >
           <div className="sale-dialog__head">
             <DialogTitle className="sale-dialog__title">{title}</DialogTitle>
-            {meta ? <span className="sale-dialog__meta">{meta}</span> : null}
             <button type="button" className="sale-dialog__close" onClick={close} disabled={pending}>
               <Icon name="close" {...icon} />
               <span className="visually-hidden">Close</span>
@@ -381,7 +378,6 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
   return (
     <SaleDialog
       title={early ? "Fulfill before full payment" : "Fulfill"}
-      meta={sale.member.name}
       pending={action.pending}
       onClose={onClose}
       onSubmit={() => void submit()}
@@ -490,7 +486,6 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
   return (
     <SaleDialog
       title="Refund"
-      meta={sale.member.name}
       pending={action.pending}
       onClose={onClose}
       onSubmit={() => void submit()}
@@ -613,7 +608,6 @@ export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; k
   return (
     <SaleDialog
       title={copy.title}
-      meta={sale.member.name}
       pending={action.pending}
       onClose={onClose}
       onSubmit={() => void submit()}

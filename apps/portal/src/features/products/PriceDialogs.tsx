@@ -51,7 +51,6 @@ export function AddPriceDialog({ product, onClose }: { product: Product; onClose
   return (
     <SaleDialog
       title="Add price"
-      meta={product.name}
       wide
       pending={action.pending}
       onClose={onClose}

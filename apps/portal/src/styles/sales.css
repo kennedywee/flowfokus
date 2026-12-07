@@ -678,14 +678,6 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-normal);
 }
-.sale-dialog__meta {
-  overflow: hidden;
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .sale-dialog__close {
   flex: none;
   display: inline-flex;
