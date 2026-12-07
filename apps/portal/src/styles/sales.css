@@ -568,21 +568,13 @@
 .sale-payments__refund {
   color: var(--color-critical);
 }
-/* A line under the rows: why access ended, or what blocks fulfillment. */
+/* A line under the rows: what blocks fulfillment. */
 .sale-note {
   margin: 0;
   padding-block: var(--space-1);
   color: var(--color-ink-2);
   font-size: var(--text-xs);
   line-height: 16px;
-}
-.sale-note[data-tone="critical"] {
-  color: var(--color-critical);
-}
-.sale-note a {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 /* Total and Balance due: a hairline, a grey label, and the figure at the right edge. */
 .sale-sum {

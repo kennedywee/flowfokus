@@ -261,15 +261,6 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
           </ListTableBody>
         </ListGroup>
       </ListTable>
-      {fact.state === "revoked" && fulfillment?.revoked_at ? (
-        <p className="sale-note" data-tone="critical">
-          Access revoked{" "}
-          <time dateTime={fulfillment.revoked_at} suppressHydrationWarning>
-            {formatWhen(fulfillment.revoked_at, organization.timezone)}
-          </time>
-          {fulfillment.revoke_reason ? ` · ${fulfillment.revoke_reason}` : ""}
-        </p>
-      ) : null}
       {actions.fulfill === "blocked" ? (
         <p className="sale-note">Fulfillment opens when the sale is paid in full. {formatMoney(sale.balance_minor, sale.currency)} is still due.</p>
       ) : null}
