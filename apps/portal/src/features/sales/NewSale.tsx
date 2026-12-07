@@ -21,10 +21,12 @@ import { CellStack, ListTable, ListTableBody, ListTableCell, ListTableLoading, L
 import { Tile } from "@/components/parts/marks";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   MAX_QUANTITY,
   checkNewSale,
+  clampQuantity,
   createdText,
   discardText,
   draftBalance,
@@ -579,6 +581,7 @@ function ProductRow({
 }) {
   const { option, quantity } = line;
   const name = optionTitle(option, options);
+  const [typed, setTyped] = useState(String(quantity));
   return (
     <ListTableRow>
       <ListTableCell>
@@ -594,19 +597,27 @@ function ProductRow({
       </ListTableCell>
       <ListTableCell align="end">
         {stackable(option) ? (
-          <NativeSelect
+          <Input
+            type="number"
+            inputMode="numeric"
             className="new-sale__quantity"
             aria-label={`Quantity of ${name}`}
-            value={String(quantity)}
+            min={1}
+            max={MAX_QUANTITY}
+            step={1}
+            value={typed}
             disabled={disabled}
-            onChange={(event) => onQuantity(Number(event.target.value))}
-          >
-            {Array.from({ length: MAX_QUANTITY }, (_, index) => (
-              <NativeSelectOption key={index} value={String(index + 1)}>
-                × {index + 1}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            onChange={(event) => {
+              setTyped(event.target.value);
+              const next = clampQuantity(event.target.value);
+              if (next !== null && String(next) === event.target.value) onQuantity(next);
+            }}
+            onBlur={() => {
+              const next = clampQuantity(typed) ?? quantity;
+              setTyped(String(next));
+              onQuantity(next);
+            }}
+          />
         ) : null}
       </ListTableCell>
       <ListTableCell align="end" className="cell-figure">

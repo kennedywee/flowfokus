@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { formatMoney, type Schemas } from "@flowfokus/api";
 import {
   checkNewSale,
+  clampQuantity,
   createdText,
   discardText,
   draftBalance,
@@ -139,6 +140,13 @@ describe("lines", () => {
     expect(unaddableReason(membership, lines)).toBe("Added");
     expect(unaddableReason(other, lines)).toBe("One membership per sale");
     expect(unaddableReason(passOption, lines)).toBeUndefined();
+  });
+
+  test("reads a typed quantity and keeps it from 1 to 10", () => {
+    expect(clampQuantity("3")).toBe(3);
+    expect(clampQuantity("0")).toBe(1);
+    expect(clampQuantity("25")).toBe(10);
+    expect(clampQuantity("")).toBeNull();
   });
 
   test("totals each price times its quantity", () => {

@@ -49,6 +49,12 @@ export interface DraftLine {
 
 export const MAX_QUANTITY = 10;
 
+export function clampQuantity(text: string): number | null {
+  const value = Number.parseInt(text, 10);
+  if (Number.isNaN(value)) return null;
+  return Math.min(MAX_QUANTITY, Math.max(1, value));
+}
+
 export function stackable(option: SaleOption): boolean {
   return option.kind === "pass" && option.product.benefits.some((benefit) => benefit.usage_limit !== null);
 }

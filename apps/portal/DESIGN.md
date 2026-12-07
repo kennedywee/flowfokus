@@ -656,7 +656,7 @@ member (#89) with the sale page's rows.
   Create sale at the end. The page moves the panel and the action in the document
   itself, not with CSS `order`, so Tab follows the screen. Products lists one row
   per price at its current amount, with Add product in the section header. A pass
-  with a limited use has a quantity select (× 1 to × 10) on its row; a membership has
+  with a limited use has a quantity number input (1 to 10) on its row; a value outside that range snaps back on blur; a membership has
   none. An empty Products or Payment section is the boxed `Empty` state, with its one
   action inside the box: "Add product", or "Record payment" once a product is chosen.
   Add product opens a dialog: search, then All, Memberships, and Passes when both are

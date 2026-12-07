@@ -7,7 +7,7 @@ are separate facts.
 ## Sub-features
 
 - `sale-build`: pick a member, one or more products, and a location.
-- `sale-lines`: add a membership and a pass, set the pass to `× 2`, and see both lines on the sale
+- `sale-lines`: add a membership and a pass, set the pass quantity to `2`, and see both lines on the sale
   page. After Fulfill, the pass right has twice its uses.
 - `sale-payment`: add a cash or bank transfer payment before the sale exists.
 - `sale-create`: create the sale and open its page as `Paid` and `Unfulfilled`.
@@ -64,7 +64,7 @@ Steps:
 
 - After the first product, `Add product` moves to the Products section header. Use
   `getByRole('button', { name: 'Add product' }).first()` on the page.
-- A pass with a limited use has a `Quantity of <name>` select. A membership has none. The Add
+- A pass with a limited use has a `Quantity of <name>` number input (role `spinbutton`). A membership has none. The Add
   product dialog disables a price already added ("Added") and other memberships ("One membership
   per sale").
 
