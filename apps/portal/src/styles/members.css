@@ -4,11 +4,11 @@
 /*
  * Paper "Members": the title with the member count on the right, the filter
  * bar (search and Display), the list table (styles/parts.css), and the page
- * range. Faint glyph dots sit behind the header.
+ * range. The faint dot grid sits behind the header.
  */
 
 .members-list {
-  max-width: 1280px;
+  max-width: var(--page-max-width);
   /* Paper: 32px from the title to the toolbar, 20px to the table, 24px to the pager. */
   gap: var(--space-5);
   font-size: var(--text-sm);
@@ -59,7 +59,7 @@
 
 /* ---------- New member ---------- */
 /*
- * The record frame of a member page: glyph dots, a hero with an icon tile and
+ * The record frame of a member page: the dot grid, a hero with an icon tile and
  * the title, and a Profile section with two fields per row. The fields use the
  * shared Field and Input; the form is sized to the Paper type scale (12px
  * labels, 13px values, 32px fields).
@@ -123,7 +123,7 @@
   display: grid;
   min-width: 0;
 }
-/* Paper "Header": 32px, a 12px medium title, and no gap before the rows. */
+/* Paper "Header": 32px and a 12px medium title. The rows start 6px under it (the list body's own padding), so a hovered row stays clear of the header's button. */
 .member-section__head {
   display: flex;
   align-items: center;
@@ -173,9 +173,6 @@
   border: 0;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.list-table--bare .list-table__body {
-  padding-top: 0;
 }
 .member-status {
   justify-content: flex-end;

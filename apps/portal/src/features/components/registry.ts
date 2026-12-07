@@ -150,6 +150,14 @@ export const GALLERY: readonly GalleryEntry[] = [
     ],
   },
   {
+    slug: "money-input",
+    name: "Money input",
+    group: "Core",
+    summary: "An amount of money: the currency symbol, the amount, and an optional hint or Full button. Every price and amount field uses it. The symbol, amount, and hint share one baseline.",
+    source: ["components/ui/money-input.tsx"],
+    examples: [{ file: "money-input-basic", title: "Plain, with Full, with a hint, and invalid" }],
+  },
+  {
     slug: "field",
     name: "Field",
     group: "Core",
@@ -471,7 +479,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     examples: [
       { file: "list-table-members", title: "Two-line rows with sort and footer", note: "Rows are 56px. The footer is ListPager. A row that opens a record puts one Link with class list-table__link in its first cell; the link covers the row." },
       { file: "list-table-selection", title: "Row selection", note: "Adjacent chosen rows merge into one band. Shift-click chooses a range. The bar is announced as you choose. A row that no bulk action covers is `unselectable`: it keeps the checkbox column and shows no box." },
-      { file: "list-table-groups", title: "Collapsible groups", note: "One-line rows are 44px, for a detail page." },
+      { file: "list-table-groups", title: "Collapsible groups", note: "One-line rows are 44px, for a detail page. Pass total to show the group's sum at the right of the heading while it is closed." },
       { file: "list-table-states", title: "States", note: "Default, hover, focus, selected, loading, and empty." },
       { file: "list-table-load-more", title: "Load more on scroll", note: "For a list inside a detail page." },
     ],
@@ -659,7 +667,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     name: "Record section",
     group: "Blocks",
     summary:
-      "A section of a record page: a 32px header with a 12px medium title, an optional button (Record payment, Fulfill items) or View all on the right when the list has more rows, then flush list rows with no label row on screen (the list table keeps it for assistive technology with the list-table--bare class). Member details uses it for Holds, Recent sales, and Bookings; New member for Profile; Sale details for Items and Payments; New sale for Products and Payment; Product details for Prices and Benefits.",
+      "A section of a record page: a 32px header with a 12px medium title, an optional button (Record payment, Fulfill items) or View all on the right when the list has more rows, then, 6px below, flush list rows with no label row on screen (the list table keeps it for assistive technology with the list-table--bare class). Member details uses it for Holds, Recent sales, and Bookings; New member for Profile; Sale details for Items and Payments; New sale for Products and Payment; Product details for Prices and Benefits.",
     source: ["features/members/Section.tsx", "components/parts/ListTable.tsx", "styles/members.css"],
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Light" },
     examples: [{ file: "record-section", title: "Holds with View all, and an empty section", note: "Sample data." }],

@@ -84,7 +84,7 @@ export function NewSale({ data, memberId, priceId }: { data: NewSaleData; member
 }
 
 /**
- * The page frame of a sale: ledger rules behind a hero, then the content, with
+ * The page frame of a sale: the ring grid behind a hero, then the content, with
  * an optional right panel. Below 1100px the panel moves into the page after the
  * hero, so the document order is the order on screen: Member and Location, the
  * form, then the action. `actions` goes last for that reason.
@@ -742,7 +742,6 @@ function DraftPaymentDialog({
   return (
     <SaleDialog
       title="Record payment"
-      meta={`${formatMoney(total, currency)} due`}
       wide
       className="new-sale-dialog"
       pending={false}
@@ -777,10 +776,7 @@ function DraftPaymentDialog({
         }}
         onReference={setReference}
       />
-      <p className="sale-dialog__note">
-        Records money the desk already received. Flowfokus does not charge cards or move money. It is saved when you create
-        the sale.
-      </p>
+      <p className="sale-dialog__note">It is saved when you create the sale.</p>
     </SaleDialog>
   );
 }

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { MoneyInput, MoneyInputAction, MoneyInputHint } from "@/components/ui/money-input";
 import { useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Tile } from "@/components/parts/marks";
@@ -174,7 +175,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
   const [method, setMethod] = useState<Schemas["ManualPaymentMethod"]>("cash");
   const [reference, setReference] = useState("");
   const [localError, setLocalError] = useState<string | undefined>();
-  const due = formatMoney(sale.balance_minor, sale.currency);
 
   const server = action.error?.code === "validation_failed" ? action.error.details : undefined;
   const amountError =
@@ -223,7 +223,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
   return (
     <SaleDialog
       title="Record payment"
-      meta={`${due} due`}
       wide
       pending={action.pending}
       onClose={onClose}
@@ -256,7 +255,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
           edited();
         }}
       />
-      <p className="sale-dialog__note">Records money the desk already received. Flowfokus does not charge cards or move money.</p>
       <DialogFailure title="The payment was not recorded" error={otherError} next="Nothing was saved. Check the details and try again." />
     </SaleDialog>
   );
@@ -303,6 +301,7 @@ export function PaymentFields({
                 checked={method === value}
                 onChange={() => onMethod(value)}
               />
+              <span className="sale-method__radio" aria-hidden="true" />
               <Icon name={iconName} {...icon} />
               {PAYMENT_METHOD_LABEL[value]}
             </label>
@@ -314,27 +313,19 @@ export function PaymentFields({
           <label className="sale-stack__label" htmlFor="payment-amount">
             Amount
           </label>
-          <div className="sale-money" data-invalid={amountError ? true : undefined}>
-            <span className="sale-money__currency">{currency}</span>
-            <input
-              id="payment-amount"
-              className="sale-money__input"
-              inputMode="decimal"
-              autoComplete="off"
-              value={amount}
-              aria-invalid={amountError ? true : undefined}
-              aria-describedby={describedBy("payment-amount", undefined, amountError)}
-              onChange={(event) => onAmount(event.target.value)}
-            />
-            <button
-              type="button"
-              className="sale-money__full"
-              aria-pressed={typed === balance_minor}
-              onClick={() => onAmount(minorToInput(balance_minor, currency))}
-            >
-              Full
-            </button>
-          </div>
+          <MoneyInput
+            id="payment-amount"
+            currency={currency}
+            value={amount}
+            invalid={Boolean(amountError)}
+            aria-describedby={describedBy("payment-amount", undefined, amountError)}
+            onChange={(event) => onAmount(event.target.value)}
+            end={
+              <MoneyInputAction aria-pressed={typed === balance_minor} onClick={() => onAmount(minorToInput(balance_minor, currency))}>
+                Full
+              </MoneyInputAction>
+            }
+          />
           <FieldError id="payment-amount-error">{amountError}</FieldError>
         </div>
         <div className="sale-stack">
@@ -571,26 +562,19 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
         )}
       </Row>
       <Row id="refund-amount" label="Amount" error={amountError}>
-        <div className="sale-money" data-invalid={amountError ? true : undefined}>
-          <span className="sale-money__currency">{sale.currency}</span>
-          <input
-            id="refund-amount"
-            className="sale-money__input"
-            inputMode="decimal"
-            autoComplete="off"
-            value={amount}
-            aria-invalid={amountError ? true : undefined}
-            aria-describedby={["refund-amount-limit", amountError ? "refund-amount-error" : null].filter(Boolean).join(" ")}
-            onChange={(event) => {
-              setAmount(event.target.value);
-              setLocal((errors) => ({ ...errors, amount: undefined }));
-              edited();
-            }}
-          />
-          <span className="sale-money__hint" id="refund-amount-limit">
-            Up to {formatMoney(left, sale.currency)}
-          </span>
-        </div>
+        <MoneyInput
+          id="refund-amount"
+          currency={sale.currency}
+          value={amount}
+          invalid={Boolean(amountError)}
+          aria-describedby={["refund-amount-limit", amountError ? "refund-amount-error" : null].filter(Boolean).join(" ")}
+          onChange={(event) => {
+            setAmount(event.target.value);
+            setLocal((errors) => ({ ...errors, amount: undefined }));
+            edited();
+          }}
+          end={<MoneyInputHint id="refund-amount-limit">Up to {formatMoney(left, sale.currency)}</MoneyInputHint>}
+        />
       </Row>
       <Row id="refund-reason" label="Reason" error={reasonError} top>
         <Textarea

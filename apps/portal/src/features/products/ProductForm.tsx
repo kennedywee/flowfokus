@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { MoneyInput } from "@/components/ui/money-input";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -361,21 +362,14 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
             <div className="product-form__fields">
               <div className="product-form__row">
                 <FieldBox id="product-amount" label="Price" error={errors.amount}>
-                  <span className="program-input program-input--suffix" data-invalid={errors.amount ? true : undefined}>
-                    <span className="program-input__unit" aria-hidden="true">
-                      {currency === "MYR" ? "RM" : currency}
-                    </span>
-                    <input
-                      id="product-amount"
-                      className="program-input__bare"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={draft.amount}
-                      onChange={(event) => set("amount", event.target.value)}
-                      aria-invalid={errors.amount ? true : undefined}
-                      aria-describedby={errors.amount ? "product-amount-error" : undefined}
-                    />
-                  </span>
+                  <MoneyInput
+                    id="product-amount"
+                    currency={currency}
+                    value={draft.amount}
+                    invalid={Boolean(errors.amount)}
+                    onChange={(event) => set("amount", event.target.value)}
+                    aria-describedby={errors.amount ? "product-amount-error" : undefined}
+                  />
                 </FieldBox>
                 <FieldBox id="product-days" label={draft.kind === "pass" ? "Valid for" : "Length"} error={errors.days}>
                   <span className="program-input program-input--suffix" data-invalid={errors.days ? true : undefined}>

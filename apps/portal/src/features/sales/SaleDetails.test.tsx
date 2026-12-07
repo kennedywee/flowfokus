@@ -57,7 +57,7 @@ describe("SaleDetails", () => {
     expect(html).toContain("Monthly unlimited");
     expect(html).toContain("RM 220.00");
     expect(html).toContain('<dl class="sale-sum" data-state="due"><div class="sale-sum__row"><dt>Balance due</dt><dd>RM 100.00</dd>');
-    // The ledger pattern, and the panel with the member link, location, and date.
+    // The ring-grid pattern, and the panel with the member link, location, and date.
     expect(html).toContain('data-record="sale"');
     expect(html).toContain("Hafiz Rahman");
     expect(html).toContain("Bangsar");
@@ -69,6 +69,13 @@ describe("SaleDetails", () => {
     // A price label the line already says is not repeated.
     const same = sale({ line_item: { ...sale().line_item, price_label: "30 days" } });
     expect(render(same)).toContain("Membership · 30 days</span>");
+  });
+
+  test("a renewal shows as the sale's type in Details, not under the title", () => {
+    const html = render(sale({ renewal: true }));
+    expect(html).toContain(">Type<");
+    expect(html).not.toContain("hero__line");
+    expect(render(sale())).not.toContain(">Type<");
   });
 
   test("guest names wrap in the item row", () => {
@@ -98,7 +105,7 @@ describe("SaleDetails", () => {
     expect(html).not.toContain('data-state="due"');
   });
 
-  test("a fulfilled sale shows the Fulfilled group and the link to the member's access, and no Fulfill", () => {
+  test("a fulfilled sale shows the Fulfilled group with its total, and no Fulfill", () => {
     const html = render(
       sale({
         payment_status: "paid",
@@ -109,7 +116,8 @@ describe("SaleDetails", () => {
       }),
     );
     expect(html).toContain("Fulfilled");
-    expect(html).toContain("See Hafiz Rahman&#x27;s access");
+    expect(html).toContain('<span class="list-group__total">RM 220.00</span>');
+    expect(html).not.toContain("access</a>");
     expect(html).not.toContain("Fulfill items");
   });
 

@@ -51,7 +51,7 @@ const RECENT = 5;
 /**
  * One page per sale (Paper "Sale details"): the hero with the payment and
  * fulfillment facts, Items, Payments, and Activity on the left; Details on the
- * right, on the ledger-rule pattern. Record payment (P) and Fulfill (F) sit in
+ * right, on the ring-grid pattern. Record payment (P) and Fulfill (F) sit in
  * their section headers; Refund, Revoke access, and Void are in the top bar's
  * more menu. Every action opens a dialog that states its consequence; Rails
  * decides whether it is allowed. It shows only what Rails returns: no sale
@@ -98,7 +98,6 @@ function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
     <DetailHero
       tile={<HeroTile icon="sales" />}
       title={sale.line_item.product_name}
-      line={sale.renewal ? "Renewal" : undefined}
     >
       <StatusMark boxed kind={marks.payment.kind} tone={marks.payment.tone}>
         {marks.payment.label}
@@ -216,6 +215,7 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
         <ListGroup
           label={fact.label}
           count={1}
+          total={formatMoney(line.total_minor, line.currency)}
           mark={
             <span className="status-mark" data-tone={mark.tone}>
               <Icon name={mark.name} size={14} {...icon} />
@@ -260,36 +260,8 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
           </ListTableBody>
         </ListGroup>
       </ListTable>
-      {fulfillment?.early ? (
-        <p className="sale-note" data-tone="warning">
-          Fulfilled before full payment. {formatMoney(fulfillment.unpaid_minor, sale.currency)} was due
-          {fulfillment.early_reason ? ` · ${fulfillment.early_reason}` : ""}
-        </p>
-      ) : null}
-      {fact.state === "revoked" && fulfillment?.revoked_at ? (
-        <p className="sale-note" data-tone="critical">
-          Access revoked{" "}
-          <time dateTime={fulfillment.revoked_at} suppressHydrationWarning>
-            {formatWhen(fulfillment.revoked_at, organization.timezone)}
-          </time>
-          {fulfillment.revoke_reason ? ` · ${fulfillment.revoke_reason}` : ""}
-        </p>
-      ) : null}
       {actions.fulfill === "blocked" ? (
         <p className="sale-note">Fulfillment opens when the sale is paid in full. {formatMoney(sale.balance_minor, sale.currency)} is still due.</p>
-      ) : null}
-      {fulfillment && !fulfillment.revoked_at && !sale.voided_at ? (
-        <p className="sale-note">
-          {sale.occurrence ? (
-            <Link to="/$org/calendar/$occurrenceId" params={{ org: organization.slug, occurrenceId: sale.occurrence.id }}>
-              Open the roster
-            </Link>
-          ) : (
-            <Link to="/$org/members/$memberId" params={{ org: organization.slug, memberId: sale.member.id }}>
-              See {sale.member.name}'s access
-            </Link>
-          )}
-        </p>
       ) : null}
       <dl className="sale-sum">
         <div className="sale-sum__row">
@@ -449,6 +421,7 @@ function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
             {formatDateTime(sale.purchased_at, organization.timezone)}
           </time>
         </PanelRow>
+        {sale.renewal && <PanelRow label="Type">Renewal</PanelRow>}
       </PanelRows>
     </PanelGroup>
   );

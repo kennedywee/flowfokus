@@ -175,6 +175,7 @@ live, with code, at `localhost:4001/components` (local development only; see
 | Navigation styled as an action | Router `Link` with `buttonVariants()` | Keep link semantics; do not nest a button in a link. |
 | Status | `Status state={…}` with visible label | Use the current response, not the requested outcome. `Pill` defaults to neutral for other labels. |
 | Form field | `Field`, `describedBy`, `ui/input`, `ui/native-select` | Match input ID to field ID. Link hint/error IDs and set `aria-invalid`. |
+| Price or amount | `MoneyInput` (`ui/money-input`), with `MoneyInputHint` or `MoneyInputAction` at the end | Every money field uses it. It shows the currency symbol ("RM"), and the symbol, amount, and hint share one baseline. Pass `invalid` instead of `aria-invalid`. Resize with `--money-input-height`. |
 | Section | `Plate` (also exported as `Card`) | Title names the section. `flush` fits a table; `footer` holds totals or actions. |
 | Feedback | `Notice` defaults to info; `FailureNotice` displays API failures | Use `live` for changed feedback, not every static notice. Error text gives a next step. |
 | Collection state | `LoadingState`, `Empty`, `ErrorState` | Loading reserves space; empty describes no records; error describes a failed load. |
@@ -417,16 +418,16 @@ and `lib/paging.ts`, styles in `styles/parts.css`.
 
 | Part | Rule |
 | --- | --- |
-| List table (`ListTable`, `ListTableBody`, `ListTableRow`, `ListTableCell`) | Table roles on a grid. Column labels are 12px muted text on a 30px header with one hairline. Rows sit flush with the content edge: no grey band, no row dividers, no inset. Two-line rows are 56px (a list page); one-line rows are 44px (a detail page). A sortable header is a button; its `columnheader` has `aria-sort`, and only the sorted column has one. The count and pager under a list page are the existing `ListPager`. A list inside a detail page loads more on scroll (`LoadMore`, with a button for keyboard users; `loaded` re-arms the trigger after each append, and Show more is free again when the promise `onLoadMore` returns settles, also on failure). Loading is skeleton rows in the same columns (`ListTableLoading`); empty is `ListTableEmpty` under the labels. A row that no bulk action covers is `unselectable`: it keeps the checkbox column and shows no box, so the columns line up (Session details uses it for members already checked in). A row takes `onKeyDown` and `onContextMenu` for a row shortcut and a row menu. |
+| List table (`ListTable`, `ListTableBody`, `ListTableRow`, `ListTableCell`) | Table roles on a grid. Column labels are 12px muted text on a 30px header with one hairline. Row content sits flush with the content edge: no grey band, no row dividers, no inset. The row box reaches 8px past the edge on each side and pads it back, so the hover fill, focus ring, and selection never touch the content. Two-line rows are 56px (a list page); one-line rows are 44px (a detail page). A sortable header is a button; its `columnheader` has `aria-sort`, and only the sorted column has one. The count and pager under a list page are the existing `ListPager`. A list inside a detail page loads more on scroll (`LoadMore`, with a button for keyboard users; `loaded` re-arms the trigger after each append, and Show more is free again when the promise `onLoadMore` returns settles, also on failure). Loading is skeleton rows in the same columns (`ListTableLoading`); empty is `ListTableEmpty` under the labels. A row that no bulk action covers is `unselectable`: it keeps the checkbox column and shows no box, so the columns line up (Session details uses it for members already checked in). A row takes `onKeyDown` and `onContextMenu` for a row shortcut and a row menu. |
 | Row selection | `ListTable selection` adds a checkbox column and a header box (none, mixed, all). Chosen rows get `--color-selected`. Adjacent chosen rows merge into one band: `bandPositions` gives each row first, middle, last, or alone, so only the outer corners round (8px). Shift-click chooses a range. `SelectionBar` floats at the bottom with "2 selected" and the bulk actions; a live region announces the count, and Escape in the bar clears it. |
-| Collapsible groups (`ListGroup`) | A 36px heading button with a chevron, a mark, a label, and a count: "Here 2", "To arrive 9", "Fulfilled 1". It has no side padding, so the label starts 44px in, in line with the row titles. The group is a ui-sdk Collapsible, so the button has `aria-expanded`. |
+| Collapsible groups (`ListGroup`) | A 36px heading button with a chevron, a mark, a label, and a count: "Here 2", "To arrive 9", "Fulfilled 1". The label starts 44px in, in line with the row titles. Like a list row, the button reaches 8px past the column and pads it back, so its hover fill does not touch the chevron. An optional `total` (the group's sum) shows at the right of the heading while the group is closed. The group is a ui-sdk Collapsible, so the button has `aria-expanded`. |
 | Filter bar (`FilterBar`) | A Filter button, then a chip per filter, then search (`SearchField`, with its "/" hint) and Display on the right. A chip reads field, operator, value, remove. A click on the operator flips "is" and "is not", or "is any of" and "is none of" (`filterOperator`, `toggleOperator`); there is no operator menu. The value opens the same checkbox list as the Filter menu. The filter state is `ActiveFilter[]` ({ field, values, negated }). With no `fields`, the Filter button is left out and search and Display remain (the Members list, until Rails has member filters). |
 | Display popover (`DisplayPopover`) | Sort by with a direction button, one toggle, column chips (`aria-pressed`), and "Reset to default" (dimmed and inert at the default, but still focusable). A ui-sdk Popover with `modal="trap-focus"`: focus moves in, Escape closes, and focus returns to the Display button. |
 | Segmented control (`ui/segmented-control`) | Two to four views where one is chosen: All, Comments, Activity. One tab stop, arrow keys between items. |
-| Detail layout (`DetailLayout`) | A main column (28px top, 36px sides, 40px between sections) and a 296px right panel. Below 1100px the panel sits under the main column. The panel holds `PanelGroup` (a grey 12px title) with `PanelRow` label and value rows (96px label), and `PanelAddGroup` for Tags and Notes with a "+" button. Leave the button out when the person cannot add. |
+| Detail layout (`DetailLayout`) | A main column (28px top, 36px sides, 40px between sections) and a 296px right panel. The layout is centred, and its content is as wide as a list page's: `--page-max-width`, which is 1280px up to a 1920px window, then grows to 1680px at a 2560px window. Below 1100px the panel sits under the main column. The panel holds `PanelGroup` (a grey 12px title) with `PanelRow` label and value rows (96px label), and `PanelAddGroup` for Tags and Notes with a "+" button. Leave the button out when the person cannot add. |
 | Hero (`DetailHero`) | A 44px tile (`HeroTile`: initials or an icon), the title (24px, or `size="display"` for a program or session at 36px), one muted line, and up to two stats on the right. Pills sit 6px under the title. A figure is 18px on a 24px line. A stat with `above` puts its label over the figure ("Starts in" over "20 min"); with a display title, a lone stat is 28px on 32px, 4px from its label. A display hero has 12px more above it, so the title sits 40px under the top bar, and its stat sits on the title's last line. `HeroStats` is the stats alone: the Members list shows its count with it. |
 | Activity (`ActivityFeed`) | A comment box (`CommentComposer`, ⌘↵), the All, Comments, Activity control, event rows with a coloured dot, comment rows with a 24px avatar, and "Show N earlier events". Rails has no comments yet, so a screen leaves the composer out and shows events only; the control then hides too. |
-| Background pattern (`RecordBackdrop`, via `DetailLayout record`) | One faint pattern per record: glyph dots (member), ledger rules (sale), orbit dots (program), clock ticks (session), plus-mark grid (product). Drawn from the Paper "Atmosphere" frames in `--color-pattern`. The 864 × 560 drawing is pinned to the top right of its page and the box spans the page, so the strong part stays in view at every width; a left fade hides the cropped edge. When the detail panel sits beside the main column (1100px and up), the pattern stays behind the main column and leaves the panel clear. A list page (`.page`) shows a 176px band that has faded out where the first row starts. Decoration: `aria-hidden`, no pointer events, hidden under `prefers-contrast: more`. |
+| Background pattern (`RecordBackdrop`, via `DetailLayout record`) | One faint pattern per record: dot grid (member), ring grid (sale), orbit dots (program), clock ticks (session), plus-mark grid (product). Drawn from the Paper "Atmosphere" frames in `--color-pattern`. The 864 × 560 drawing is pinned to the top right of its page and the box spans the page, so the strong part stays in view at every width; a left fade hides the cropped edge, and the right end fades clear so no mark runs behind a hero's figures. Member, sale, and product share one corner grid (dots, rings, plus marks) that fades out above the first section. When the detail panel sits beside the main column (1100px and up), the pattern stays behind the main column and leaves the panel clear. A list page (`.page`) shows a 176px band that has faded out where the first row starts, and clears on the right so no mark runs behind the count. Decoration: `aria-hidden`, no pointer events, hidden under `prefers-contrast: more`. |
 | Status marks (`StatusMark`, `TimeMark`) | A ring or pie with its label: Paid, Partly paid, Unpaid, Fulfilled, Partly fulfilled, Unfulfilled (the icon set), and Renews or Ends (a pie of the time left). The label is the word Rails returns (#14 is open). Payment, fulfillment, and access stay separate marks. `boxed` is the pill of a hero. |
 | Credit ring (`CreditRing`) | "7 of 10 left" with a ring. Amber at two or fewer left, and at none. |
 | Spot stack (`SpotColumn`, `SpotRow`, `SpotKey`) | One slanted segment per spot: booked is ink, open is faint, full is amber, past is grey, and a cancelled session is a red cross in the chart and a flat faint line in a row. Chart size is a 10px column per session (16 spots at most); row size is 72 x 10 for twelve spots, a 3.72px mark every 6px (20 at most). A larger session is drawn smaller: it never shows full unless it is, and never shows empty with a booking. Put the count beside it as text. |
@@ -552,7 +553,7 @@ The members list and New member are redesigned screens
   rows Rails returned, in the page; the URL keeps only `q`. Display has Sort by
   (Name or Member since; newest first is the start) and the chips Member
   since and Email (the line under the name), with Reset to default. The page
-  shows the faint glyph-dot pattern behind the header.
+  shows the faint dot grid behind the header.
   Left out, because Rails cannot supply them (issue #17): the Filter button
   and its fields (Status, Product, Tag, Home location, Ends, Balance), Show
   ended members, the balance due stat, the Holds, Spent, and Balance due
@@ -563,7 +564,7 @@ The members list and New member are redesigned screens
   row, one line, and New member. Loading: skeleton rows in the same columns.
   A load error: the label row and the failure notice.
 - New member: a page, not a dialog, on the same record frame as Member details
-  (glyph dots, `DetailHero` with an icon tile, and a `Section`). Create member
+  (dot grid, `DetailHero` with an icon tile, and a `Section`). Create member
   (⌘↵) in the top bar, then the Profile section with Full name and Email, two
   fields per row (12px labels, 13px values, 32px fields).
   Email is required because Rails requires it. Errors show on the fields, with
@@ -595,7 +596,7 @@ member (#89) with the sale page's rows.
   in amber or red, or the refund, under it; a void total is struck through).
   Member, Date, and Amount sort from the header. Display has Sort by (Date, Member,
   Amount; newest first is the start) and the chips Date, Fulfillment, and Method.
-  Each row opens the sale. The faint ledger rules sit behind the header. Rows
+  Each row opens the sale. The faint ring grid sits behind the header. Rows
   switch to the phone layout (member and amount first) when the table is 1024px wide or less; the
   table's own width decides, through a container query, not the viewport. The
   header, with its sort buttons, is `display: none` there, so Tab and screen
@@ -612,8 +613,8 @@ member (#89) with the sale page's rows.
   the page, and at 100 it says "sales shown" and "100+". No sales: one line and
   New sale. No match: one line and Clear filters or Clear search. Phones put the
   member and amount on the first line, then the product, then the facts.
-- Sale details: `DetailLayout` with the ledger pattern. The title and the pills are
-  cut out of the rules with a page-colored box as wide as the text, so no rule
+- Sale details: `DetailLayout` with the ring-grid pattern. The title and the pills are
+  cut out of the pattern with a page-colored box as wide as the text, so no rule
   crosses a letter (also on New sale). The hero has the receipt
   tile, the item as the title, and two pills: payment, then fulfillment, in the words
   Rails returns (#14 is open). Rails has no sale number, so the title is the
@@ -627,9 +628,10 @@ member (#89) with the sale page's rows.
   Total and Balance due are 44px with their hairline. These sizes, and the medium
   weight of a payment amount, were read from the Paper frame (#130). "Fulfill items" (F) is in the section header while the sale can be
   fulfilled, "Fulfill early" when staff may fulfill it before payment
-  (purchases:fulfill_unpaid). Notes under the row say when it was fulfilled early,
-  why access ended, or that fulfillment waits for payment, with the link to the
-  member's access or the roster. Payments: each payment (method, reference, when,
+  (purchases:fulfill_unpaid). A note under the row says when fulfillment waits for
+  payment. An early fulfillment and a revoke, each with its reason, are in
+  Activity only. The Items group shows
+  the item total at its right while it is closed. Payments: each payment (method, reference, when,
   refunded part) and each refund (a negative amount), oldest first, then Balance
   due in the warning colour while money is owed. "Record payment" (P,
   payments:create) is in the header while a balance is due. Activity is the
@@ -641,12 +643,13 @@ member (#89) with the sale page's rows.
   there is no ⋯. Fulfill and Record payment are not in it any more: they are in the
   section headers. F and P work only while their button shows. A void sale shows one
   bordered notice with the reason. Dialogs follow the Paper "Dialogs and menu"
-  frame and keep their rules: Record payment offers Cash and Bank transfer and says
-  it does not move money. Fulfill states what it creates; with money due it
+  frame and keep their rules: Record payment offers Cash and Bank transfer as a
+  radio list (32px rows with no box or dividers; the chosen row has a dot and
+  ink text), then Amount and Reference. Fulfill states what it creates; with money due it
   becomes Fulfill early and needs a reason. Refund chooses the payment and says
   access stays. Void and revoke need a reason. Phones put the ⋯ on the title's line,
   the unit price and total under the item, and the panel under the page.
-- New sale: a page on the same record frame (ledger rules, `DetailHero` with the
+- New sale: a page on the same record frame (ring grid, `DetailHero` with the
   receipt tile and "New sale"), with Create sale (⌘↵) in the top bar. Products and
   Payment are `Section`s on the left; Member and Location are in the right panel
   from 1100px. Narrower screens put them between the title and the sections, and

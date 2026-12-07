@@ -134,6 +134,11 @@ export function currencyDigits(currency: string): number {
   return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
+/** The symbol money is shown with, as `formatMoney` shows it: "RM" for MYR. */
+export function currencySymbol(currency: string): string {
+  return new Intl.NumberFormat(LOCALE, { style: "currency", currency }).formatToParts(0).find((part) => part.type === "currency")?.value ?? currency;
+}
+
 /**
  * Reads an amount typed by staff, such as `120` or `120.50`, as integer minor
  * units. Returns `null` for anything that is not a plain positive amount.

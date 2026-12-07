@@ -100,6 +100,16 @@
   color: var(--color-ink);
   font-size: var(--text-sm);
 }
+/*
+ * A row's content lines up with the column, so the row has no side padding.
+ * To keep the hover fill, the focus ring, and the selection off the content,
+ * the row reaches 8px past the column on each side and pads it back. A
+ * selectable table pads its rows inside the column instead.
+ */
+.list-table:not([data-selectable]) .list-table__row {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
 .list-table[data-density="one-line"] .list-table__row {
   min-height: 44px;
 }
@@ -236,7 +246,10 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Collapsible groups: a status mark, a label, and a count. */
+/* Collapsible groups: a status mark, a label, and a count. A first group keeps the 6px a list body leaves under the head, so its hover fill stays clear of a section's button. */
+.list-table__head + .list-group {
+  margin-top: 6px;
+}
 .list-group__head {
   display: block;
 }
@@ -247,10 +260,11 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 100%;
   height: 36px;
-  /* No side padding: the label starts at 44px, in line with the row titles (Paper "Group header"). */
-  padding: 4px 0 0;
+  /* The label starts at 44px, in line with the row titles (Paper "Group header"). Like a row, the button reaches 8px past the column and pads it back, so its hover fill has room around the chevron. */
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -287,6 +301,18 @@
   color: var(--color-ink-3);
   font-variant-numeric: tabular-nums;
   line-height: 20px;
+}
+/* A closed group shows its sum where the rows' last column ends. An open group shows the rows instead. */
+.list-group__total {
+  display: none;
+  margin-left: auto;
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.list-group__trigger[data-closed] .list-group__total {
+  display: inline;
 }
 .list-group__panel {
   display: flex;
@@ -896,16 +922,21 @@
   display: flex;
   min-width: 0;
   min-height: 0;
-  background: radial-gradient(circle farthest-corner at 50% 0% in oklab, color-mix(in srgb, var(--color-ink) 3%, transparent), transparent);
 }
-/* A record page fills the main column; the layout pads its own sides. */
+/* A record page fills the main column; the layout pads its own sides. It has the list pages' plain background. */
 .main:has(> .detail) {
   display: flex;
   padding-inline: 0;
   padding-top: 0;
 }
+/*
+ * A record page is as wide as a list page, centred. The main column and the
+ * panel keep their 36px sides, so the box is 72px wider than the content.
+ */
 .main > .detail {
   flex: 1 1 0;
+  max-width: calc(var(--page-max-width) + 72px);
+  margin-inline: auto;
 }
 .detail__main {
   position: relative;
@@ -1391,6 +1422,8 @@
  */
 .backdrop {
   --backdrop-fade: linear-gradient(to right, transparent, var(--color-ink) 160px);
+  /* The right end stays clear, so no mark runs behind a hero's figures or a list's count. */
+  --backdrop-clear: linear-gradient(to left, transparent 200px, var(--color-ink) 340px);
   position: absolute;
   top: 0;
   right: 0;
@@ -1400,7 +1433,8 @@
   color: var(--color-pattern);
   pointer-events: none;
   user-select: none;
-  mask-image: var(--backdrop-fade);
+  mask-image: var(--backdrop-fade), var(--backdrop-clear);
+  mask-composite: intersect;
 }
 .backdrop svg {
   position: absolute;
@@ -1410,7 +1444,11 @@
   width: 864px;
   height: 560px;
 }
-/* A list page: the content paints over the pattern, which is a band behind the header. It is 176px tall, so it has faded out where the first row starts. */
+/*
+ * A list page: the content paints over the pattern, which is a band behind the
+ * header. It is 176px tall, so it has faded out where the first row starts. Its
+ * right end clears sooner, as the count is narrower than a hero's figures.
+ */
 .page:has(> .backdrop) {
   position: relative;
 }
@@ -1419,7 +1457,8 @@
 }
 .page > .backdrop {
   height: 176px;
-  mask-image: var(--backdrop-fade), linear-gradient(var(--color-ink) 35%, transparent);
+  --backdrop-clear: linear-gradient(to left, transparent 120px, var(--color-ink) 280px);
+  mask-image: var(--backdrop-fade), var(--backdrop-clear), linear-gradient(var(--color-ink) 35%, transparent);
   mask-composite: intersect;
 }
 .backdrop[data-record="program"],

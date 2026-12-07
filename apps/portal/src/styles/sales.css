@@ -6,31 +6,30 @@
  *   .sale-details ... sale detail
  */
 
-/* ---------- Ledger rules behind a sale hero ---------- */
+/* ---------- Pattern behind a sale hero ---------- */
 /*
- * The rules run behind the hero, so a rule would cross the title and the
- * status pills. The text blocks are cut out of the rules with the page color
- * (plus the 3% shade the detail background adds at the top), so no rule touches
- * a letter. The tile and the pills are solid already.
+ * The pattern runs behind the hero, so a mark could cross the title and the
+ * status pills. The text blocks are cut out of it with the page color, so no
+ * mark touches a letter. The tile and the pills are solid already.
  */
 :is(.sale-details, .new-sale) .hero :is(.hero__title, .hero__facts, .hero__line) {
   width: fit-content;
   max-width: calc(100% + 8px);
   margin-inline: -4px;
   padding-inline: 4px;
-  background: color-mix(in srgb, var(--color-ink) 2.5%, var(--color-page));
+  background: var(--color-page);
 }
 
 /* ---------- Sales list ---------- */
 /*
  * The Members list pattern with the Recent sales columns: the title with the
  * sale count, the filter bar (Filter, chips, search, Display), the list table
- * (styles/parts.css), and the page range. Faint ledger rules sit behind the
+ * (styles/parts.css), and the page range. The faint ring grid sits behind the
  * header.
  */
 
 .sales-list {
-  max-width: 1280px;
+  max-width: var(--page-max-width);
   /* Paper: 32px from the title to the toolbar, 20px to the table, 24px to the pager. */
   gap: var(--space-5);
   font-size: var(--text-sm);
@@ -201,7 +200,7 @@
 
 /* ---------- New sale ---------- */
 /*
- * Paper's record frame, as New member: ledger rules behind a hero with the
+ * Paper's record frame, as New member: the ring grid behind a hero with the
  * title, then Products and Payment as sections, with Member and Location in
  * the right panel from 1100px. Narrower screens put Member and Location
  * between the title and the sections, because the member is the first choice,
@@ -508,7 +507,7 @@
 
 /* ---------- Sale details ---------- */
 /*
- * Paper "Sale details" on the shared DetailLayout (ledger rules): the hero
+ * Paper "Sale details" on the shared DetailLayout (ring grid): the hero
  * with the payment and fulfillment pills, then Items, Payments, and Activity
  * as sections with flush rows. Colour only on status marks and the balance due.
  * The panel sits under the main column below 1100px.
@@ -568,24 +567,13 @@
 .sale-payments__refund {
   color: var(--color-critical);
 }
-/* A line under the rows: when it was fulfilled early, why access ended, or what blocks fulfillment. */
+/* A line under the rows: what blocks fulfillment. */
 .sale-note {
   margin: 0;
   padding-block: var(--space-1);
   color: var(--color-ink-2);
   font-size: var(--text-xs);
   line-height: 16px;
-}
-.sale-note[data-tone="warning"] {
-  color: var(--color-warning);
-}
-.sale-note[data-tone="critical"] {
-  color: var(--color-critical);
-}
-.sale-note a {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 /* Total and Balance due: a hairline, a grey label, and the figure at the right edge. */
 .sale-sum {
@@ -835,70 +823,9 @@
   font-weight: var(--font-weight-regular);
 }
 
-/* Money: currency, the amount, and a hint or the Full button, in one field. */
-.sale-money {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding-inline: 10px 6px;
-  border: 1px solid var(--color-field-line);
-  border-radius: var(--radius-compact);
-  background: var(--color-control);
-  transition: border-color var(--duration-hover) var(--ease-out);
-}
-.sale-dialog--wide .sale-money {
-  min-height: 36px;
-}
-.sale-money:hover {
-  border-color: var(--color-ink-3);
-}
-.sale-money:has(input:focus-visible) {
-  border-color: var(--color-ink);
-}
-.sale-money[data-invalid] {
-  border-color: var(--color-critical);
-}
-.sale-money__currency {
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-}
-.sale-money__input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  caret-color: var(--color-accent);
-}
-.sale-money__input:focus-visible {
-  outline: none;
-}
-.sale-money__hint {
-  padding-right: 4px;
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-.sale-money__full {
-  height: 22px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--color-hover);
-  color: var(--color-ink-2);
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-.sale-money__full[aria-pressed="true"] {
-  color: var(--color-good);
+/* The wide dialog's fields are 36px, money included. */
+.sale-dialog--wide .money-input {
+  --money-input-height: 36px;
 }
 
 /* Method: one card per way the desk records money. */
@@ -910,43 +837,76 @@
   padding: 0;
   border: 0;
 }
+/* A legend sits outside the fieldset's grid, so the grid gap does not reach it: the margin gives it the 6px a field label has. */
+.sale-methods > legend {
+  margin-bottom: 6px;
+}
+/*
+ * One row per method, each with a radio. No box and no dividers: the rows line
+ * up with the fields below, and like list rows they reach 8px past the column
+ * so the hover fill has room.
+ */
 .sale-methods__options {
   display: flex;
-  gap: var(--space-2);
+  flex-direction: column;
+  margin-inline: -8px;
 }
 .sale-method {
-  flex: 1 1 0;
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--color-field-line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 8px;
   border-radius: var(--radius-compact);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: 16px;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 20px;
   cursor: pointer;
 }
 .sale-method svg {
+  flex: none;
   width: 16px;
   height: 16px;
-  color: var(--color-ink-2);
+  color: var(--color-ink-3);
 }
 .sale-method:hover {
-  border-color: var(--color-ink-3);
+  background: var(--color-hover);
 }
 .sale-method:has(input:checked) {
-  border-color: var(--color-ink);
-  background: var(--color-well);
-  box-shadow: inset 0 0 0 0.5px var(--color-ink);
+  color: var(--color-ink);
 }
 .sale-method:has(input:checked) svg {
-  color: var(--color-ink);
+  color: var(--color-ink-2);
 }
 .sale-method:has(input:focus-visible) {
   outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
+  outline-offset: -2px;
+}
+/* The radio: a thin ring; when chosen, the ring darkens and a dot fills its middle. */
+.sale-method__radio {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--color-field-line);
+  border-radius: 50%;
+  background: var(--color-control);
+}
+.sale-method__radio::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  transform: scale(0);
+  transition: transform var(--duration-hover) var(--ease-out);
+}
+.sale-method:has(input:checked) .sale-method__radio {
+  border-color: var(--color-ink);
+}
+.sale-method:has(input:checked) .sale-method__radio::after {
+  transform: scale(1);
 }
 
 /* The item in the fulfill dialog. */

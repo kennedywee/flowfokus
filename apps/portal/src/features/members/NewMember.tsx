@@ -43,7 +43,7 @@ export function NewMember() {
   return <NewMemberForm />;
 }
 
-/** The page frame of a record: glyph dots behind a hero, then the content. */
+/** The page frame of a record: the dot grid behind a hero, then the content. */
 function NewMemberLayout({ children }: { children: ReactNode }) {
   return (
     <DetailLayout record="member" className="new-member">

@@ -37,7 +37,7 @@
  */
 
 .programs-list {
-  max-width: 1280px;
+  max-width: var(--page-max-width);
   /* Paper: 32px from the title to the toolbar, 20px to the table, 24px to the pager. */
   gap: var(--space-5);
   font-size: var(--text-sm);
@@ -594,7 +594,7 @@ a.programs-row:focus-visible {
  */
 
 .program-page {
-  max-width: 1280px;
+  max-width: var(--page-max-width);
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "head" "props" "sessions";
   gap: var(--space-6);
