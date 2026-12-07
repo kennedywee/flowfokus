@@ -19,7 +19,7 @@
 /* ---------- Products list ---------- */
 
 .products-list {
-  max-width: 1280px;
+  max-width: var(--page-max-width);
   /* Paper: 32px from the title to the toolbar, 20px to the table, 24px to the pager. */
   gap: var(--space-5);
   font-size: var(--text-sm);

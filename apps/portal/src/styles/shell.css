@@ -62,6 +62,11 @@
   min-width: 0;
   /* Paper: 36px at the sides, as the top bar's right edge and a detail page. */
   padding: var(--space-5) 36px 64px;
+  /*
+   * The content width of list and record pages. It is 1280px up to a 1920px
+   * window, grows with the window, and stops at 1680px from a 2560px window.
+   */
+  --page-max-width: clamp(1280px, 62.5vw + 80px, 1680px);
 }
 
 /* ---------- Sidebar ---------- */

@@ -930,12 +930,12 @@
   padding-top: 0;
 }
 /*
- * A record page is as wide as a list page: 1280px of content, centred. The
- * main column and the panel keep their 36px sides, so the box is 1352px.
+ * A record page is as wide as a list page, centred. The main column and the
+ * panel keep their 36px sides, so the box is 72px wider than the content.
  */
 .main > .detail {
   flex: 1 1 0;
-  max-width: 1352px;
+  max-width: calc(var(--page-max-width) + 72px);
   margin-inline: auto;
 }
 .detail__main {
