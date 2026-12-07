@@ -636,11 +636,16 @@ a.session-row__name:hover {
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
+  /* A thin scrollbar with no track, so it sits against the box edge instead of a 15px grey bar with arrows. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
   border-top: 1px solid var(--color-line);
-  padding: 0 4px;
+  /* The right gap lives on each row, so the scrollbar meets the border with no gap. */
+  padding: 0 0 0 4px;
 }
 .book-search__item {
   scroll-snap-align: start;
+  margin-right: 4px;
   display: flex;
   align-items: center;
   gap: var(--space-2);
