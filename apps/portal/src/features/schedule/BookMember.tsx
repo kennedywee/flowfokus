@@ -362,8 +362,8 @@ function spotsLeftText(left: number): string {
 
 function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputElement | null>; onPick: (member: Schemas["Member"]) => void }) {
   const [query, setQuery] = useState("");
-  const { search, onQueryChange, cleanupRef } = useMemberSearch();
-  const members = search.state === "done" ? search.members : [];
+  const { search, onQueryChange, showAll, cleanupRef } = useMemberSearch();
+  const members = search.state === "done" ? search.members : search.state === "loading" ? (search.members ?? []) : [];
   return (
     <Command
       filter={false}
@@ -381,6 +381,8 @@ function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputEleme
           placeholder="Search by name or email"
           ref={inputRef}
           aria-labelledby="book-member-label"
+          onFocus={showAll}
+          onClick={showAll}
         />
       </div>
       <div className="book-search__list" ref={cleanupRef} hidden={search.state === "idle"}>
@@ -393,9 +395,9 @@ function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputEleme
             </CommandItem>
           ))}
         </CommandList>
-          {search.state === "loading" ? (
+          {search.state === "loading" && !members.length ? (
             <p className="book-search__status" role="status">
-              Searching members…
+              {search.q ? "Searching members…" : "Loading members…"}
             </p>
           ) : search.state === "failed" ? (
             <p className="book-search__status" role="alert">
@@ -403,7 +405,7 @@ function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputEleme
             </p>
           ) : search.state === "done" && !members.length ? (
             <p className="book-search__status" role="status">
-              No members match “{search.q}”
+              {search.q ? `No members match “${search.q}”` : "No members yet"}
             </p>
           ) : null}
       </div>

@@ -5,11 +5,11 @@ import { listMembers } from "../../lib/staff.functions";
 
 export type MemberSearch =
   | { state: "idle" }
-  | { state: "loading"; q: string }
+  | { state: "loading"; q: string; members?: Schemas["Member"][] }
   | { state: "done"; q: string; members: Schemas["Member"][] }
   | { state: "failed"; q: string };
 
-const RESULTS = 8;
+const DEBOUNCE_MS = 250;
 
 export function useMemberSearch() {
   const organization = useOrganization();
@@ -30,29 +30,33 @@ export function useMemberSearch() {
     [cancel],
   );
 
-  const onQueryChange = useCallback(
-    (raw: string) => {
-      const q = raw.trim();
-      if (!q) {
-        cancel();
-        setSearch({ state: "idle" });
-        return;
-      }
+  const run = useCallback(
+    (q: string, delay: number) => {
       window.clearTimeout(timer.current);
       const id = ++requestId.current;
-      setSearch({ state: "loading", q });
+      // WHY: Keep the last results on screen while the next query loads, so the list does not flash.
+      setSearch((previous) => ({ state: "loading", q, members: previous.state === "done" || previous.state === "loading" ? previous.members : undefined }));
       timer.current = window.setTimeout(async () => {
         try {
           const result = await listMembers({ data: { slug: organization.slug, q } });
           if (requestId.current !== id) return;
-          setSearch(result.ok ? { state: "done", q, members: result.data.slice(0, RESULTS) } : { state: "failed", q });
+          setSearch(result.ok ? { state: "done", q, members: result.data } : { state: "failed", q });
         } catch {
           if (requestId.current === id) setSearch({ state: "failed", q });
         }
-      }, 200);
+      }, delay);
     },
-    [cancel, organization.slug],
+    [organization.slug],
   );
 
-  return { search, onQueryChange, cleanupRef };
+  const onQueryChange = useCallback((raw: string) => {
+    const q = raw.trim();
+    run(q, q ? DEBOUNCE_MS : 0);
+  }, [run]);
+
+  const showAll = useCallback(() => {
+    if (search.state === "idle") run("", 0);
+  }, [run, search.state]);
+
+  return { search, onQueryChange, showAll, cleanupRef };
 }
