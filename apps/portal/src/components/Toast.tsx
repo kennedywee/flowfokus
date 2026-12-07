@@ -10,9 +10,9 @@ import {
   toast as uiToast,
 } from "@ui-sdk/react/toast";
 
-export type ToastTone = "success" | "error" | "info";
+type ToastTone = "success" | "error" | "info";
 
-export type ToastInput = {
+type ToastInput = {
   tone: ToastTone;
   title: string;
   body?: string;

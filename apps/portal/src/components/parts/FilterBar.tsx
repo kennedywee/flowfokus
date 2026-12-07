@@ -21,7 +21,7 @@ import { Dot, type DotTone } from "./marks";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
   dot?: DotTone;

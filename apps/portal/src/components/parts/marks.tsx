@@ -185,7 +185,7 @@ export function MixBar({ counts, label }: { counts: readonly number[]; label?: s
   );
 }
 
-export const MAX_ALLOWANCE_SEGMENTS = 20;
+const MAX_ALLOWANCE_SEGMENTS = 20;
 
 export function AllowanceBar({ limit, label }: { limit: number | null; label: string }) {
   const segments = limit !== null && limit <= MAX_ALLOWANCE_SEGMENTS ? limit : 0;

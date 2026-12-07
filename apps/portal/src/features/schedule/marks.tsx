@@ -21,7 +21,7 @@ function Pie({ share }: { share: number }) {
   );
 }
 
-export function SessionMark({ state, share }: { state: SessionState; share: number }) {
+function SessionMark({ state, share }: { state: SessionState; share: number }) {
   switch (state) {
     case "cancelled":
       return (
@@ -52,7 +52,7 @@ export function OccurrenceMark({ occurrence, now }: { occurrence: Schemas["Occur
   return <SessionMark state={sessionState(occurrence, now)} share={occurrence.capacity ? occurrence.spots_taken / occurrence.capacity : 0} />;
 }
 
-export function GrantedMark({ size = 14 }: { size?: number }) {
+function GrantedMark({ size = 14 }: { size?: number }) {
   return (
     <svg className="granted-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <circle cx="12" cy="12" r="10" />

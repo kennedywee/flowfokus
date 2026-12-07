@@ -18,7 +18,7 @@ import {
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
   count: number;
@@ -86,10 +86,6 @@ export function FilterMenu<K extends string>({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
-
-export function withCounts(items: readonly { value: string; label: string; icon?: ReactNode }[], counts: Record<string, number>): FilterOption[] {
-  return items.map((item) => ({ ...item, count: counts[item.value] ?? 0 }));
 }
 
 export function toggledValues(group: FilterGroup, value: string, on: boolean): string[] {
@@ -191,21 +187,6 @@ export function SearchField({
       />
       <Kbd>/</Kbd>
     </form>
-  );
-}
-
-export function ListToolbarLoading({ filter = true }: { filter?: boolean }) {
-  return (
-    <div className="list-toolbar" aria-hidden="true">
-      {filter ? (
-        <div className="list-toolbar__filter">
-          <span className="skeleton-block list-toolbar__skeleton-button" />
-        </div>
-      ) : null}
-      <div className="list-toolbar__search">
-        <span className="list-search skeleton-block" />
-      </div>
-    </div>
   );
 }
 

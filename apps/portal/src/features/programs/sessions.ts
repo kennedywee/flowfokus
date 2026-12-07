@@ -4,9 +4,9 @@ import { dayKey, shiftDay } from "../schedule/facts";
 type Occurrence = Schemas["Occurrence"];
 type Entry = Schemas["ScheduleEntry"];
 
-export const CHART_PAST_DAYS = 7;
-export const CHART_AHEAD_DAYS = 30;
-export const FILL_DAYS = 28;
+const CHART_PAST_DAYS = 7;
+const CHART_AHEAD_DAYS = 30;
+const FILL_DAYS = 28;
 export const HISTORY_DAYS = 62;
 export const SESSION_PREVIEW = 4;
 
@@ -80,12 +80,12 @@ export function fillRate(sessions: readonly Occurrence[], now: number, timeZone:
   return { percent: Math.round((taken / offered) * 100), sessions: counted.length };
 }
 
-export interface ChartDay {
+interface ChartDay {
   day: string;
   sessions: Occurrence[];
 }
 
-export interface ChartTick {
+interface ChartTick {
   index: number;
   label: string;
 }
@@ -123,7 +123,7 @@ export function chartFor(sessions: readonly Occurrence[], now: number, timeZone:
   };
 }
 
-export type WayType = "Membership" | "Pass" | "Ticket";
+type WayType = "Membership" | "Pass" | "Ticket";
 
 export interface Way {
   id: string;

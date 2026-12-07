@@ -21,7 +21,7 @@ export const PAPER_PAGES = {
   "Flowfokus Redesign — Experimental — Hold to confirm": `${REDESIGN_FILE}/p-13-0`,
 } as const;
 
-export type PaperPage = keyof typeof PAPER_PAGES;
+type PaperPage = keyof typeof PAPER_PAGES;
 
 export interface GalleryExample {
   file: string;
@@ -29,7 +29,7 @@ export interface GalleryExample {
   note?: string;
 }
 
-export interface GalleryProp {
+interface GalleryProp {
   name: string;
   type: string;
   default?: string;

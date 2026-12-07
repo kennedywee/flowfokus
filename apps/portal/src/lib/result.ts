@@ -1,6 +1,6 @@
 import type { ErrorCode } from "@flowfokus/api";
 
-export type FailureCode =
+type FailureCode =
   | ErrorCode
   | "access_unavailable"
   | "api_not_configured"

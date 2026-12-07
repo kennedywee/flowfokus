@@ -28,7 +28,7 @@ export function formatDuration(days: number | null): string {
   return days === 1 ? "1 day" : `${days} days`;
 }
 
-export function formatUsage(limit: number | null): string {
+function formatUsage(limit: number | null): string {
   if (limit === null) return "Unlimited visits";
   return limit === 1 ? "1 visit per period" : `${limit} visits per period`;
 }

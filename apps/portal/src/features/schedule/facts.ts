@@ -10,7 +10,7 @@ type Occurrence = Schemas["Occurrence"];
 type Entry = Schemas["ScheduleEntry"];
 type Booking = Schemas["Booking"];
 
-export const MAX_SPOTS = 10;
+const MAX_SPOTS = 10;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -77,7 +77,7 @@ export function sessionState(occurrence: Occurrence, now: Date = new Date()): Se
   return "open";
 }
 
-export function bookedText(occurrence: Pick<Occurrence, "spots_taken" | "capacity">): string {
+function bookedText(occurrence: Pick<Occurrence, "spots_taken" | "capacity">): string {
   return `${occurrence.spots_taken} of ${occurrence.capacity} booked`;
 }
 

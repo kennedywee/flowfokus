@@ -7,7 +7,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
 import { SubmitButton } from "../../components/ui";
-import { currencyDigits, failureMessage, formatMoney, parseAmountToMinor } from "../../lib/format";
+import { currencyDigits, failureMessage, parseAmountToMinor } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { addTicket, archivePrice, scheduleProgram, updatePrice } from "../../lib/staff.functions";
@@ -17,7 +17,6 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
   MAX_WEEKS,
-  PRICE_STATE_LABEL,
   checkPlan,
   checkTicket,
   endClock,
@@ -281,22 +280,5 @@ export function TicketMenu({ price }: { price: Schemas["Price"] }) {
         <p>It can never go back on sale. Past sales keep this price.</p>
       </ConfirmDialog>
     </>
-  );
-}
-
-export function TicketPriceRow({ price, manage }: { price: Schemas["Price"]; manage: boolean }) {
-  const state = priceState(price);
-  return (
-    <li className="program-ticket" data-state={state}>
-      <span className="program-ticket__name">{price.label}</span>
-      {state === "on_sale" ? null : (
-        <span className="program-ticket__state">
-          {state === "archived" ? <Icon name="visibility" {...icon} /> : <Icon name="close" {...icon} />}
-          {PRICE_STATE_LABEL[state]}
-        </span>
-      )}
-      <span className="program-ticket__amount">{formatMoney(price.amount_minor, price.currency)}</span>
-      {manage && state !== "archived" ? <TicketMenu price={price} /> : <span className="program-ticket__more-slot" aria-hidden="true" />}
-    </li>
   );
 }

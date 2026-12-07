@@ -9,7 +9,7 @@ type Price = Schemas["Price"];
 
 export type ProductKind = Exclude<Schemas["ProductKind"], "ticket">;
 
-export const PRODUCT_KINDS: ProductKind[] = ["membership", "pass"];
+const PRODUCT_KINDS: ProductKind[] = ["membership", "pass"];
 
 export function offers(products: Product[]): Product[] {
   return products.filter((product) => product.kind !== "ticket");
@@ -41,7 +41,7 @@ export function saleState(product: Pick<Product, "published" | "prices">): SaleS
   return product.published ? "on_sale" : "staff_only";
 }
 
-export function passUses(product: Pick<Product, "kind" | "benefits">): Schemas["Benefit"] | null {
+function passUses(product: Pick<Product, "kind" | "benefits">): Schemas["Benefit"] | null {
   if (product.kind !== "pass") return null;
   return product.benefits.find((benefit) => benefit.usage_limit !== null) ?? null;
 }
@@ -60,8 +60,8 @@ export interface ProductsSearch {
   q?: string;
 }
 
-export const TYPE_FILTERS: { value: ProductKind; label: string }[] = PRODUCT_KINDS.map((value) => ({ value, label: PRODUCT_KIND_LABEL[value] }));
-export const STATUS_FILTERS: { value: SaleState; label: string }[] = (["on_sale", "staff_only", "not_sold"] as const).map((value) => ({
+const TYPE_FILTERS: { value: ProductKind; label: string }[] = PRODUCT_KINDS.map((value) => ({ value, label: PRODUCT_KIND_LABEL[value] }));
+const STATUS_FILTERS: { value: SaleState; label: string }[] = (["on_sale", "staff_only", "not_sold"] as const).map((value) => ({
   value,
   label: SALE_STATE_LABEL[value],
 }));
@@ -231,7 +231,7 @@ export type DraftErrors = Partial<Record<"name" | "amount" | "days" | "benefits"
   benefit?: Record<number, Partial<Record<"name" | "usage" | "programs", string>>>;
 };
 
-export const MAX_DAYS = 3660;
+const MAX_DAYS = 3660;
 export const MAX_BENEFITS = 10;
 
 export function checkDraft(draft: ProductDraft, currency: string, options: { price?: boolean } = {}): DraftErrors {

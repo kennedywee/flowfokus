@@ -13,13 +13,13 @@ import { DidNotLoad } from "./Staff";
 type DeveloperFeatures = Schemas["DeveloperFeaturesResponse"]["data"];
 type FeatureState = Schemas["FeatureState"];
 
-export const FEATURE_STATES: readonly { value: FeatureState; label: string }[] = [
+const FEATURE_STATES: readonly { value: FeatureState; label: string }[] = [
   { value: "off", label: "Off" },
   { value: "labs", label: "Labs" },
   { value: "on", label: "On" },
 ];
 
-export function featureStateLabel(state: FeatureState): string {
+function featureStateLabel(state: FeatureState): string {
   return FEATURE_STATES.find((choice) => choice.value === state)?.label ?? state;
 }
 

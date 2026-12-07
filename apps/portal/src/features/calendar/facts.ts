@@ -1,5 +1,5 @@
 import type { Schemas } from "@flowfokus/api";
-import { clockTime, dayKey, filterPrograms, readPrograms, sessionState, shiftDay, type SessionState } from "../schedule/facts";
+import { clockTime, dayKey, filterPrograms, readPrograms, sessionState, shiftDay } from "../schedule/facts";
 
 type Entry = Schemas["ScheduleEntry"];
 type Kind = Schemas["ProgramKind"];
@@ -7,8 +7,8 @@ type Kind = Schemas["ProgramKind"];
 export type CalendarView = "day" | "week";
 export type CalendarGroup = "none" | "program" | "host";
 
-export const DEFAULT_VIEW: CalendarView = "day";
-export const DEFAULT_GROUP: CalendarGroup = "host";
+const DEFAULT_VIEW: CalendarView = "day";
+const DEFAULT_GROUP: CalendarGroup = "host";
 
 export const KINDS: readonly { kind: Kind; slug: string; label: string; icon: "groupClass" | "appointment" | "event" }[] = [
   { kind: "group_class", slug: "class", label: "Classes", icon: "groupClass" },
@@ -89,7 +89,7 @@ function dayParts(day: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(new Date(`${day}T00:00:00Z`));
 }
 
-export function shortDate(day: string): string {
+function shortDate(day: string): string {
   return dayParts(day, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 }
 
@@ -122,7 +122,7 @@ export function kindCounts(entries: readonly Entry[]): Record<Kind, number> {
   return counts;
 }
 
-export function filterKinds(entries: readonly Entry[], hidden: readonly Kind[]): Entry[] {
+function filterKinds(entries: readonly Entry[], hidden: readonly Kind[]): Entry[] {
   return hidden.length ? entries.filter((entry) => !hidden.includes(entry.program.kind)) : [...entries];
 }
 
@@ -137,7 +137,7 @@ export interface CalendarGroupData {
   entries: Entry[];
 }
 
-export const NO_HOST = "No host";
+const NO_HOST = "No host";
 const NO_HOST_KEY = "";
 
 function hostKey(entry: Entry): string {
@@ -167,13 +167,13 @@ export function onDay(entries: readonly Entry[], day: string, timeZone: string):
   return entries.filter((entry) => dayKey(entry.starts_at, timeZone) === day).sort(byStart);
 }
 
-export function byStart(a: Entry, b: Entry): number {
+function byStart(a: Entry, b: Entry): number {
   return Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id);
 }
 
-export const AXIS_START = 6;
-export const AXIS_END = 22;
-export const MIN_MINUTES = 30;
+const AXIS_START = 6;
+const AXIS_END = 22;
+const MIN_MINUTES = 30;
 
 export function minutesOfDay(iso: string, timeZone: string): number {
   const [hours = 0, minutes = 0] = clockTime(iso, timeZone).split(":").map(Number);
@@ -240,8 +240,6 @@ export function nowGeometry(nowAt: number | null, axis: { start: number; end: nu
   return { wash: Math.min(Math.max(top, 0), height), line: top >= 0 && top <= height ? top : null };
 }
 
-export type BlockTone = "class" | "appointment" | "event";
-
 export function blockStatus(entry: Entry, now: Date): string {
   const state = sessionState(entry, now);
   const { kind } = entry.program;
@@ -266,8 +264,6 @@ export function blockLabel(entry: Entry, timeZone: string, kindLabel: string, no
   if (state === "ended") parts.push("ended");
   return parts.join(", ");
 }
-
-export type { SessionState };
 
 export interface NavItem {
   id: string;

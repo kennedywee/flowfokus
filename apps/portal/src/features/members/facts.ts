@@ -75,7 +75,7 @@ export function isUpcoming(booking: Schemas["Booking"], now: number): boolean {
   return (booking.status === "confirmed" || booking.status === "held") && Date.parse(booking.starts_at) > now;
 }
 
-export type ActivityTone = "good" | "critical" | "neutral";
+type ActivityTone = "good" | "critical" | "neutral";
 
 export interface ActivityEvent {
   id: string;
@@ -137,9 +137,9 @@ export function memberActivity(
   return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-export type HoldTone = "good" | "warning" | "critical" | "neutral";
+type HoldTone = "good" | "warning" | "critical" | "neutral";
 
-export type HoldStatus =
+type HoldStatus =
   | { kind: "time"; tone: HoldTone; fraction: number; text: string }
   | { kind: "credit"; left: number; total: number }
   | { kind: "text"; text: string };

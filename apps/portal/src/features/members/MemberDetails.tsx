@@ -237,7 +237,7 @@ function LinkCodeDialog({ member, code, onClose }: { member: Schemas["MemberDeta
   );
 }
 
-export function RenewDialog({
+function RenewDialog({
   member,
   renewal,
   open,

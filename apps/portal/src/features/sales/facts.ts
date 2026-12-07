@@ -28,14 +28,14 @@ export function paymentMethods(sale: Schemas["Sale"]): string | null {
   return methods.length ? methods.join(" + ") : null;
 }
 
-export const PAYMENT_FILTERS: { value: PaymentState; label: string }[] = [
+const PAYMENT_FILTERS: { value: PaymentState; label: string }[] = [
   { value: "unpaid", label: PAYMENT_STATUS_LABEL.unpaid },
   { value: "partial", label: PAYMENT_STATUS_LABEL.partially_paid },
   { value: "paid", label: PAYMENT_STATUS_LABEL.paid },
   { value: "void", label: PAYMENT_STATUS_LABEL.void },
 ];
 
-export const FULFILLMENT_FILTERS: { value: Exclude<FulfillmentState, "none">; label: string }[] = [
+const FULFILLMENT_FILTERS: { value: Exclude<FulfillmentState, "none">; label: string }[] = [
   { value: "waiting", label: "Unfulfilled" },
   { value: "fulfilled", label: "Fulfilled" },
   { value: "revoked", label: "Access revoked" },
@@ -214,7 +214,7 @@ export function refundablePayments(sale: Schemas["Sale"]): Schemas["Payment"][] 
   return sale.payments.filter((payment) => payment.amount_minor > payment.refunded_minor);
 }
 
-export type FulfillAction = "ready" | "early" | "blocked";
+type FulfillAction = "ready" | "early" | "blocked";
 
 export interface SaleActions {
   pay: boolean;
@@ -240,7 +240,7 @@ export function saleActions(sale: Schemas["Sale"], can: (permission: Permission)
   };
 }
 
-export type SaleEventTone = "good" | "critical" | "neutral";
+type SaleEventTone = "good" | "critical" | "neutral";
 
 export interface SaleEvent {
   id: string;

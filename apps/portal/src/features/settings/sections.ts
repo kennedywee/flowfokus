@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/icon";
 
-export const SETTINGS_SLUGS = ["appearance", "general", "gym-site", "locations", "labs", "staff", "roles", "features"] as const;
+const SETTINGS_SLUGS = ["appearance", "general", "gym-site", "locations", "labs", "staff", "roles", "features"] as const;
 export type SettingsSlug = (typeof SETTINGS_SLUGS)[number];
 
 export type SettingsGroup = "You" | "Gym" | "Team" | "Developer";
@@ -51,12 +51,8 @@ export function settingsPagesFor(reach: SettingsReach): SettingsPageInfo[] {
   });
 }
 
-export function isSettingsSlug(value: unknown): value is SettingsSlug {
+function isSettingsSlug(value: unknown): value is SettingsSlug {
   return typeof value === "string" && (SETTINGS_SLUGS as readonly string[]).includes(value);
-}
-
-export function settingsPage(slug: SettingsSlug): SettingsPageInfo {
-  return SETTINGS_PAGES.find((page) => page.slug === slug)!;
 }
 
 export function readSettingsSearch(search: Record<string, unknown>): { settings?: SettingsSlug } {

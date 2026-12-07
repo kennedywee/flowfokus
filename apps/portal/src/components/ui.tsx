@@ -316,5 +316,3 @@ export function Kbd({ children }: { children: ReactNode }) {
     </kbd>
   );
 }
-
-export { formatDateTime };

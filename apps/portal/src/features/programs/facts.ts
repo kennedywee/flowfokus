@@ -17,8 +17,8 @@ export interface ProgramsSearch {
 
 export type Visibility = "published" | "staff_only";
 
-export const KIND_FILTERS: { value: Kind; label: string }[] = PROGRAM_KINDS.map((value) => ({ value, label: PROGRAM_KIND_LABEL[value] }));
-export const VISIBILITY_FILTERS: { value: Visibility; label: string }[] = [
+const KIND_FILTERS: { value: Kind; label: string }[] = PROGRAM_KINDS.map((value) => ({ value, label: PROGRAM_KIND_LABEL[value] }));
+const VISIBILITY_FILTERS: { value: Visibility; label: string }[] = [
   { value: "published", label: "Published" },
   { value: "staff_only", label: "Staff only" },
 ];
@@ -82,7 +82,7 @@ export function searchFromFilters(filters: readonly ActiveFilter[]): Pick<Progra
   };
 }
 
-export function visibilityOf(program: Pick<ListItem, "published">): Visibility {
+function visibilityOf(program: Pick<ListItem, "published">): Visibility {
   return program.published ? "published" : "staff_only";
 }
 
@@ -218,7 +218,7 @@ export function dayLabel(day: string): string {
     .replace(",", "");
 }
 
-export function weekdays(day: string): string {
+function weekdays(day: string): string {
   return `${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long" }).format(dateAt(day))}s`;
 }
 
@@ -266,7 +266,7 @@ export interface ProgramDraft {
 
 export type DraftErrors = Partial<Record<"name" | "location" | "duration" | "capacity", string>>;
 
-export const LENGTHS = [15, 30, 45, 60, 75, 90, 120, 180, 240];
+const LENGTHS = [15, 30, 45, 60, 75, 90, 120, 180, 240];
 
 export function lengthChoices(current: number): number[] {
   return LENGTHS.includes(current) || !Number.isInteger(current) || current < 1 ? LENGTHS : [...LENGTHS, current].sort((a, b) => a - b);

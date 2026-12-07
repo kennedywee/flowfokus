@@ -4,7 +4,7 @@ const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYMENT_METHODS: ReadonlyArray<Schemas["ManualPaymentMethod"]> = ["cash", "bank_transfer"];
 
-export class InputError extends Error {
+class InputError extends Error {
   override name = "InputError";
 }
 
@@ -57,7 +57,7 @@ export function deskLocationInput(value: unknown): DeskLocationInput {
   return { slug: slugField(input), location_id: uuidField(input, "location_id") };
 }
 
-export const THEMES = ["system", "light", "dark"] as const;
+const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export function isTheme(value: unknown): value is Theme {

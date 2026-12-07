@@ -1,8 +1,8 @@
 import type { Schemas } from "@flowfokus/api";
 
 const MINUTE = 60_000;
-export const PAST_DAYS = 7;
-export const AHEAD_DAYS = 30;
+const PAST_DAYS = 7;
+const AHEAD_DAYS = 30;
 
 const wallClock = (at: number, timeZone: string) => {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -28,7 +28,7 @@ export function shiftDays(at: number, days: number, timeZone: string): number {
   return wall - offsetAt(guess) + ms;
 }
 
-export type HorizonTone = "neutral" | "warning" | "critical";
+type HorizonTone = "neutral" | "warning" | "critical";
 
 export interface HorizonEvent {
   id: string;

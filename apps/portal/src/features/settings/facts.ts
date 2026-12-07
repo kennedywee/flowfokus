@@ -1,4 +1,4 @@
-export const TIME_ZONES = [
+const TIME_ZONES = [
   "Asia/Kuala_Lumpur",
   "Asia/Singapore",
   "Asia/Jakarta",
