@@ -215,7 +215,6 @@
 .new-sale__form {
   display: grid;
   gap: 40px;
-  max-width: 756px;
 }
 .new-sale__error {
   margin-top: var(--space-1);
