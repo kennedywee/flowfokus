@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import type { Schemas } from "@flowfokus/api";
 import { initials } from "../../components/ui";
 import { useOrganization } from "../../lib/organization";
@@ -23,17 +23,18 @@ export function ArrivalRibbon({ roster, now }: { roster: Roster; now: number }) 
     () => true,
     () => false,
   );
-  const plot = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
-  useEffect(() => {
-    const element = plot.current;
-    if (!element || !mounted) return;
-    const measure = () => setWidth(Math.round(element.getBoundingClientRect().width) || 720);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [mounted]);
+  const plotRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element || !mounted) return;
+      const measure = () => setWidth(Math.round(element.getBoundingClientRect().width) || 720);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      return () => observer.disconnect();
+    },
+    [mounted],
+  );
 
   const placed = placeAvatars(
     here.map((arrival) => ({ id: arrival.id, x: axisPosition(arrival.at, axis) * width })),
@@ -63,7 +64,7 @@ export function ArrivalRibbon({ roster, now }: { roster: Roster; now: number }) 
           </span>
         ) : null}
       </p>
-      <div className="ribbon__plot" ref={plot} aria-hidden="true" style={{ ["--lanes" as string]: lanes }}>
+      <div className="ribbon__plot" ref={plotRef} aria-hidden="true" style={{ ["--lanes" as string]: lanes }}>
         <span className="ribbon__line" />
         <span className="ribbon__session" style={{ left: pct(startsAt), right: `${100 - axisPosition(Date.parse(roster.ends_at), axis) * 100}%` }} />
         {axis.ticks.map((tick, index) => {

@@ -36,6 +36,8 @@ export default defineConfig({
     'typescript/no-unsafe-return': 'error',
     'typescript/switch-exhaustiveness-check': 'error',
     'flowfokus/no-comments': 'error',
+    'flowfokus/no-inline-disable': 'error',
+    'flowfokus/no-use-effect': 'error',
 
     'react/react-in-jsx-scope': 'off',
     'curly': 'off',

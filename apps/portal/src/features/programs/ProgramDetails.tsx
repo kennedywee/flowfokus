@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -19,6 +19,7 @@ import { Kbd } from "../../components/ui";
 import { PROGRAM_KIND_LABEL, formatMoney } from "../../lib/format";
 import { useCan, useOrganization } from "../../lib/organization";
 import { useShortcut } from "../../lib/shortcuts";
+import { useNow } from "../../lib/use-now";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -69,9 +70,7 @@ export function ProgramDetails({
   const publish = usePublishProgram();
   const [open, setOpen] = useState<Open>(null);
   const [publishing, setPublishing] = useState(false);
-  const [clock, setClock] = useState<number | null>(null);
-  useEffect(() => setClock(Date.now()), [loadedAt]);
-  const now = clock ?? loadedAt;
+  const now = useNow(loadedAt);
   const tz = organization.timezone;
   const manage = can("programs:manage");
   const sessions = useMemo(() => programSessions(program.occurrences, history, program.id), [program.occurrences, history, program.id]);

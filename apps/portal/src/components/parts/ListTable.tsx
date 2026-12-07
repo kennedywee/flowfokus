@@ -3,8 +3,8 @@ import {
   cloneElement,
   createContext,
   isValidElement,
+  useCallback,
   useContext,
-  useEffect,
   useRef,
   type KeyboardEvent,
   type KeyboardEventHandler,
@@ -288,17 +288,14 @@ export function LoadMore({
   done?: boolean;
   label?: string;
 }) {
-  const sentinel = useRef<HTMLDivElement>(null);
   const latest = useRef(onLoadMore);
-  latest.current = onLoadMore;
-  // WHY: Track `asked` and `pending` separately so scroll triggers and Load more never double-fetch while failed requests still re-enable retry.
-  const asked = useRef(false);
+  // WHY: Track `askedFor` and `pending` separately so scroll triggers and Load more never double-fetch while failed requests still re-enable retry.
+  const askedFor = useRef<number | null>(null);
   const pending = useRef(false);
   const focusTable = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    asked.current = false;
-    pending.current = false;
-  }, [loaded]);
+  const buttonRef = (el: HTMLButtonElement | null) => {
+    if (el) latest.current = onLoadMore;
+  };
   const ask = (load: () => void | Promise<unknown>) => {
     pending.current = true;
     try {
@@ -312,29 +309,37 @@ export function LoadMore({
       throw error;
     }
   };
-  useEffect(() => {
-    if (!done || !focusTable.current) return;
-    const table = focusTable.current;
-    focusTable.current = null;
-    if (document.activeElement && document.activeElement !== document.body) return;
-    if (!table.hasAttribute("tabindex")) table.setAttribute("tabindex", "-1");
-    table.focus();
-  }, [done]);
-  useEffect(() => {
-    const node = sentinel.current;
-    if (!node || done || loading || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => {
-      if (asked.current || pending.current || !entries.some((entry) => entry.isIntersecting)) return;
-      asked.current = true;
-      ask(latest.current);
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [done, loading, loaded]);
+  const sentinelRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node || done || loading) return;
+      const observer =
+        typeof IntersectionObserver === "undefined"
+          ? null
+          : new IntersectionObserver((entries) => {
+              if (askedFor.current === loaded || pending.current || !entries.some((entry) => entry.isIntersecting)) return;
+              askedFor.current = loaded;
+              ask(latest.current);
+            });
+      observer?.observe(node);
+      return () => {
+        observer?.disconnect();
+        queueMicrotask(() => {
+          if (node.isConnected || !focusTable.current) return;
+          const table = focusTable.current;
+          focusTable.current = null;
+          if (document.activeElement && document.activeElement !== document.body) return;
+          if (!table.hasAttribute("tabindex")) table.setAttribute("tabindex", "-1");
+          table.focus();
+        });
+      };
+    },
+    [done, loading, loaded],
+  );
   if (done) return null;
   return (
-    <div ref={sentinel} className="list-table__more">
+    <div ref={sentinelRef} className="list-table__more">
       <button
+        ref={buttonRef}
         type="button"
         className="list-table__more-button"
         disabled={loading}
@@ -347,7 +352,7 @@ export function LoadMore({
         }}
         onClick={() => {
           if (pending.current) return;
-          asked.current = true;
+          askedFor.current = loaded;
           ask(onLoadMore);
         }}
       >
@@ -364,13 +369,20 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
   const bar = useRef<HTMLDivElement>(null);
   // WHY: Remember the nearest table header checkbox so closing the selection bar restores focus even after async bulk actions.
   const restore = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (open || !restore.current) return;
-    const target = restore.current;
-    restore.current = null;
-    const active = document.activeElement;
-    if (target.isConnected && (!active || active === document.body)) target.focus();
-  }, [open]);
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    bar.current = el;
+    if (!el) return;
+    return () => {
+      bar.current = null;
+      queueMicrotask(() => {
+        if (bar.current || !restore.current) return;
+        const target = restore.current;
+        restore.current = null;
+        const active = document.activeElement;
+        if (target.isConnected && (!active || active === document.body)) target.focus();
+      });
+    };
+  }, []);
   const inside = (run: () => void) => () => run();
   return (
     <>
@@ -380,7 +392,7 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
       {open ? (
         <BarContext.Provider value={inside}>
           <div
-            ref={bar}
+            ref={barRef}
             role="group"
             aria-label="Bulk actions"
             className="selection-bar"

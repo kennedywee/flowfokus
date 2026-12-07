@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -6,14 +6,16 @@ import { Icon } from "@/components/ui/icon";
 export function SettingsPage({
   title,
   action,
+  containerRef,
   children,
 }: {
   title: string;
   action?: ReactNode;
+  containerRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   return (
-    <div className="settings-page">
+    <div className="settings-page" ref={containerRef}>
       <header className="settings-page__head">
         <h2 className="settings-page__title">{title}</h2>
         {action}

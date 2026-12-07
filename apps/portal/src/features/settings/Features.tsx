@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
@@ -26,20 +26,33 @@ function featureStateLabel(state: FeatureState): string {
 export function Features() {
   const organization = useOrganization();
   const [features, setFeatures] = useState<Result<DeveloperFeatures> | null>(null);
-  const load = useCallback(async () => {
+  const fetchFeatures = useCallback(async () => {
     try {
-      setFeatures(await getDeveloperFeatures({ data: { slug: organization.slug } }));
+      return await getDeveloperFeatures({ data: { slug: organization.slug } });
     } catch {
-      setFeatures({ ok: false, error: { status: 0, code: "invalid_input", message: "" } });
+      return { ok: false, error: { status: 0, code: "invalid_input", message: "" } } as const;
     }
   }, [organization.slug]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(async () => {
+    setFeatures(await fetchFeatures());
+  }, [fetchFeatures]);
+  const loaderRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) return;
+      let active = true;
+      void fetchFeatures().then((next) => {
+        if (active) setFeatures(next);
+      });
+      return () => {
+        active = false;
+      };
+    },
+    [fetchFeatures],
+  );
 
   if (!features) {
     return (
-      <SettingsPage title="Features">
+      <SettingsPage title="Features" containerRef={loaderRef}>
         <p className="settings-state" role="status">
           Loading features…
         </p>
@@ -48,13 +61,13 @@ export function Features() {
   }
   if (!features.ok) {
     return (
-      <SettingsPage title="Features">
+      <SettingsPage title="Features" containerRef={loaderRef}>
         <DidNotLoad what="Features" reload={load} />
       </SettingsPage>
     );
   }
   return (
-    <SettingsPage title="Features">
+    <SettingsPage title="Features" containerRef={loaderRef}>
       <SettingsSection title="Organization">
         <SettingsRow title="WorkOS organization ID" description="Find this organization in WorkOS.">
           <span className="settings-row__value settings-row__value--code">
@@ -81,28 +94,28 @@ function FeatureRow({
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
-  const [state, setState] = useState(feature.state);
+  const [override, setOverride] = useState<{ base: FeatureState; value: FeatureState } | null>(null);
+  const state = override && override.base === feature.state ? override.value : feature.state;
   const [pending, setPending] = useState(false);
-  useEffect(() => setState(feature.state), [feature.state]);
   const titleId = `feature-${feature.key}-title`;
 
   async function choose(next: FeatureState) {
     if (next === state || pending) return;
-    const before = state;
     setPending(true);
-    setState(next);
+    setOverride({ base: feature.state, value: next });
     try {
       const result = await setFeatureState({ data: { slug: organization.slug, key: feature.key, state: next } });
       if (result.ok) {
         onSaved(result.data);
+        setOverride(null);
         toast.show({ tone: "success", title: `${feature.name} · ${featureStateLabel(next)}` });
         void router.invalidate();
       } else {
-        setState(before);
+        setOverride(null);
         toast.show({ tone: "error", title: `${feature.name} not changed`, body: failureMessage(result.error) });
       }
     } catch {
-      setState(before);
+      setOverride(null);
       toast.show({ tone: "error", title: `${feature.name} not changed` });
     } finally {
       setPending(false);

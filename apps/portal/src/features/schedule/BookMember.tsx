@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Tile } from "@/components/parts/marks";
@@ -67,6 +67,8 @@ export function BookMemberDialog({
   const [member, setMember] = useState<Schemas["Member"] | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
+  const [otherMembers, setOtherMembers] = useState<Schemas["Member"][]>([]);
+  const loadedOthersFor = useRef<string | null>(null);
   const [spotError, setSpotError] = useState<string | null>(null);
   const attempt = useRef<SaleAttempt | null>(null);
   const changeRef = useRef<HTMLButtonElement>(null);
@@ -276,10 +278,22 @@ export function BookMemberDialog({
                   value={String(count)}
                   disabled={full || pending}
                   onChange={(event) => {
-                    setSpots((list) => resizeSpots(list, Number(event.target.value), member.id));
+                    const nextCount = Number(event.target.value);
+                    setSpots((list) => resizeSpots(list, nextCount, member.id));
                     setSpotError(null);
                     const firstPrice = prices[0];
                     if (choice?.kind !== "price" && firstPrice) setChoice({ kind: "price", id: firstPrice.id });
+                    if (nextCount > 1 && loadedOthersFor.current !== organization.slug) {
+                      loadedOthersFor.current = organization.slug;
+                      listMembers({ data: { slug: organization.slug } })
+                        .then((result) => {
+                          if (result.ok) setOtherMembers(result.data);
+                          else loadedOthersFor.current = null;
+                        })
+                        .catch(() => {
+                          loadedOthersFor.current = null;
+                        });
+                    }
                     edited();
                   }}
                 >
@@ -293,6 +307,7 @@ export function BookMemberDialog({
               {spots.length > 1 ? (
                 <WhoIsComing
                   buyer={member}
+                  others={otherMembers.filter((item) => item.id !== member.id)}
                   spots={spots}
                   error={spotError}
                   disabled={pending}
@@ -346,11 +361,18 @@ function spotsLeftText(left: number): string {
 
 function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void }) {
   const [query, setQuery] = useState("");
-  const q = query.trim();
-  const search = useMemberSearch(q, true);
+  const { search, onQueryChange, cleanupRef } = useMemberSearch();
   const members = search.state === "done" ? search.members : [];
   return (
-    <Command filter={false} query={query} onQueryChange={setQuery} className="book-search">
+    <Command
+      filter={false}
+      query={query}
+      onQueryChange={(next) => {
+        setQuery(next);
+        onQueryChange(next);
+      }}
+      className="book-search"
+    >
       <div className="book-search__field">
         <Icon name="search" className="book-search__icon" {...icon} />
         <CommandInputPrimitive
@@ -360,7 +382,7 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
           autoFocus
         />
       </div>
-      <div className="book-search__list" hidden={search.state === "idle"}>
+      <div className="book-search__list" ref={cleanupRef} hidden={search.state === "idle"}>
         <CommandList className="command__items">
           {members.map((member) => (
             <CommandItem key={member.id} value={member.id} className="book-search__item" onSelect={() => onPick(member)}>
@@ -390,18 +412,19 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
 
 function WhoIsComing({
   buyer,
+  others,
   spots,
   error,
   disabled,
   onChange,
 }: {
   buyer: Schemas["Member"];
+  others: Schemas["Member"][];
   spots: Spot[];
   error: string | null;
   disabled: boolean;
   onChange: (index: number, spot: Spot) => void;
 }) {
-  const others = useOtherMembers(buyer.id);
   const missing = missingSpot(spots);
   return (
     <div className="book-spots">
@@ -474,23 +497,6 @@ function WhoIsComing({
       ) : null}
     </div>
   );
-}
-
-function useOtherMembers(buyerId: string): Schemas["Member"][] {
-  const organization = useOrganization();
-  const [members, setMembers] = useState<Schemas["Member"][]>([]);
-  useEffect(() => {
-    let current = true;
-    listMembers({ data: { slug: organization.slug } })
-      .then((result) => {
-        if (current && result.ok) setMembers(result.data);
-      })
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [organization.slug]);
-  return members.filter((member) => member.id !== buyerId);
 }
 
 function Line({ tone, children }: { tone: "critical" | "warning" | "info"; children: string }) {

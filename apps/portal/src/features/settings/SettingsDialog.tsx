@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Link, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -68,15 +68,17 @@ export function SettingsDialog() {
   const shown: SettingsSlug | undefined =
     settings === undefined ? undefined : pages.some((page) => page.slug === settings) ? settings : "general";
   const team = useTeam(organization.slug, shown === "staff" || shown === "roles");
-  const main = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (settings && shown !== settings) open("general", { replace: true });
-  }, [settings, shown, open]);
-
-  useEffect(() => {
-    main.current?.scrollTo({ top: 0 });
-  }, [shown]);
+  const mainRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) return;
+      if (settings && shown !== settings) {
+        open("general", { replace: true });
+        return;
+      }
+      el.scrollTo({ top: 0 });
+    },
+    [settings, shown, open],
+  );
 
   return (
     <Dialog open={settings !== undefined} onOpenChange={(next) => !next && close()}>
@@ -85,8 +87,8 @@ export function SettingsDialog() {
           <DialogTitle className="settings-dialog__title">Settings</DialogTitle>
           {shown ? <SettingsNav pages={pages} current={shown} onOpen={(slug) => open(slug, { replace: true })} /> : null}
         </aside>
-        <div className="settings-dialog__main" ref={main}>
-          <div className="settings-dialog__column">
+        <div className="settings-dialog__main" ref={mainRef}>
+          <div className="settings-dialog__column" ref={team.loaderRef}>
             {shown ? <SettingsContent slug={shown} team={team} /> : null}
           </div>
         </div>
@@ -131,10 +133,9 @@ function SettingsNav({
 }) {
   const [query, setQuery] = useState("");
   const pages = matchSettingsPages(query, available);
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [current]);
+  const activeLinkRef = useCallback((el: HTMLAnchorElement | null) => {
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, []);
   return (
     <>
       <div className="settings-dialog__search">
@@ -155,7 +156,7 @@ function SettingsNav({
           }}
         />
       </div>
-      <nav className="settings-dialog__nav" aria-label="Settings pages" ref={nav}>
+      <nav className="settings-dialog__nav" aria-label="Settings pages">
         {pages.length === 0 ? <p className="settings-dialog__none">No settings match.</p> : null}
         {SETTINGS_GROUPS.map((group) => {
           const items = pages.filter((page) => page.group === group);
@@ -173,6 +174,7 @@ function SettingsNav({
                       search={((prev: Search) => ({ ...prev, settings: page.slug })) as never}
                       replace
                       resetScroll={false}
+                      ref={page.slug === current ? activeLinkRef : undefined}
                       className="settings-dialog__item"
                       aria-current={page.slug === current ? "page" : undefined}
                     >
@@ -190,20 +192,37 @@ function SettingsNav({
   );
 }
 
-type TeamState = { data: Result<Schemas["Team"]> | null; reload: () => Promise<void> };
+type TeamState = {
+  data: Result<Schemas["Team"]> | null;
+  reload: () => Promise<void>;
+  loaderRef: (el: HTMLDivElement | null) => (() => void) | void;
+};
 
 function useTeam(slug: string, needed: boolean): TeamState {
   const [data, setData] = useState<Result<Schemas["Team"]> | null>(null);
-  const reload = useCallback(async () => {
+  const fetchTeam = useCallback(async () => {
     try {
-      setData(await getTeam({ data: { slug } }));
+      return await getTeam({ data: { slug } });
     } catch {
-      setData({ ok: false, error: { status: 0, code: "invalid_input", message: "" } });
+      return { ok: false, error: { status: 0, code: "invalid_input", message: "" } } as const;
     }
   }, [slug]);
-  useEffect(() => {
-    if (needed) void reload();
-  }, [needed, reload]);
-  return { data, reload };
+  const reload = useCallback(async () => {
+    setData(await fetchTeam());
+  }, [fetchTeam]);
+  const loaderRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || !needed) return;
+      let active = true;
+      void fetchTeam().then((next) => {
+        if (active) setData(next);
+      });
+      return () => {
+        active = false;
+      };
+    },
+    [needed, fetchTeam],
+  );
+  return { data, reload, loaderRef };
 }
 

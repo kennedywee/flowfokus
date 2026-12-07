@@ -71,6 +71,7 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 - Give each screen one clear purpose. Use layout and action names to explain it.
 - Cut taglines, instructional subtitles, routine helper text, and repeated secondary labels. Keep field labels, record facts, errors, and consequences needed for a decision.
 - Prefer changes that make the app easier to use, the code easier to change, and the next agent's work easier to understand. Remove indirection instead of adding a framework.
-- Keep Ruby, JS, and TS self-explanatory. Write no comments except machine directives (`frozen_string_literal`, `rubocop:`, `oxlint-disable`, `@ts-expect-error`) and `WHY:` comments explaining non-obvious reasons. Do not suppress `no-comments` or `Flowfokus/NoComments` inline.
+- Keep Ruby, JS, and TS self-explanatory. Write no comments except non-suppression machine directives (`frozen_string_literal`, `@ts-expect-error`) and `WHY:` comments explaining non-obvious reasons. Inline lint disables (`rubocop:disable`, `rubocop:todo`, `oxlint-disable`, `eslint-disable`) are forbidden; fix offenses instead.
+- Do not use `useEffect`. Compute derived values during render, handle side effects in event handlers or route loaders, use `useSyncExternalStore` for external subscriptions, or use React 19 ref cleanup callbacks for DOM bindings.
 - Put live features in their domain folders. Keep sample data and simulated actions in `features/preview`.
 - Use the existing stack and business rules. Simplicity must preserve permissions, tenant boundaries, accessibility, validation, and working features.

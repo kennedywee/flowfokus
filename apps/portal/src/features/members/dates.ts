@@ -5,7 +5,7 @@ export function useMonthYear() {
   return (iso: string) => new Intl.DateTimeFormat("en-MY", { timeZone: timezone, month: "short", year: "numeric" }).format(new Date(iso));
 }
 
-export function useShortDate(now: number = Date.now()) {
+export function useShortDate(now: number) {
   const { timezone } = useOrganization();
   const year = new Intl.DateTimeFormat("en-MY", { timeZone: timezone, year: "numeric" }).format(now);
   return (iso: string) => {

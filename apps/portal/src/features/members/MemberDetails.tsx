@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import type { Schemas } from "@flowfokus/api";
@@ -18,6 +18,7 @@ import {
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useLocationName, useOrganization } from "../../lib/organization";
 import { useShortcut } from "../../lib/shortcuts";
+import { useNow } from "../../lib/use-now";
 import { useMonthYear, useShortDate } from "./dates";
 import type { MemberRecord } from "../../lib/staff.functions";
 import { createLinkCode, renewMembership, unlinkMember } from "../../lib/staff.functions";
@@ -70,9 +71,7 @@ const SALES_LIMIT = 100;
 
 export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loadedAt: number }) {
   const { member, sales } = record;
-  const [clock, setClock] = useState<number | null>(null);
-  useEffect(() => setClock(Date.now()), [loadedAt]);
-  const now = clock ?? loadedAt;
+  const now = useNow(loadedAt);
   return (
     <DetailLayout record="member" className="member-details" panel={<Contact member={member} />}>
       <MemberHero record={record} />

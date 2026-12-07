@@ -13,7 +13,7 @@ export function SessionsChart({ chart, now }: { chart: Chart; now: number }) {
   const count = chart.days.length;
   const tallest = Math.min(COLUMN_ROWS, Math.max(...chart.days.flatMap((day) => day.sessions.map((session) => session.capacity)), 1));
   const lastDay = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" })
-    .format(chart.last ? new Date(chart.last.starts_at) : new Date())
+    .format(new Date(chart.last ? chart.last.starts_at : now))
     .replace(",", "");
   return (
     <section className="program-chart" aria-labelledby="program-chart-title">

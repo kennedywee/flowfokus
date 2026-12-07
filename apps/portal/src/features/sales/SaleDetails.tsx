@@ -15,6 +15,7 @@ import {
 } from "../../lib/format";
 import { useCan, useLocationName, useOrganization } from "../../lib/organization";
 import { useShortcut } from "../../lib/shortcuts";
+import { useNow } from "../../lib/use-now";
 import { useShortDate } from "../members/dates";
 import { saleMarks } from "../members/facts";
 import { Empty, Section } from "../members/Section";
@@ -47,10 +48,11 @@ type Open = "pay" | "fulfill" | "refund" | "void" | "revoke" | null;
 
 const RECENT = 5;
 
-export function SaleDetails({ sale }: { sale: Schemas["Sale"] }) {
+export function SaleDetails({ sale, loadedAt = 0 }: { sale: Schemas["Sale"]; loadedAt?: number }) {
   const can = useCan();
   const actions = saleActions(sale, can);
   const [open, setOpen] = useState<Open>(null);
+  const now = useNow(loadedAt);
   const canFulfill = actions.fulfill === "ready" || actions.fulfill === "early";
   useShortcut("p", () => setOpen("pay"), { enabled: actions.pay });
   useShortcut("f", () => setOpen("fulfill"), { enabled: canFulfill });
@@ -61,7 +63,7 @@ export function SaleDetails({ sale }: { sale: Schemas["Sale"] }) {
         <SaleHero sale={sale} />
         <SaleMenu actions={actions} onOpen={setOpen} />
         {sale.voided_at ? <VoidNotice sale={sale} /> : null}
-        <ItemsSection sale={sale} actions={actions} onFulfill={() => setOpen("fulfill")} />
+        <ItemsSection sale={sale} actions={actions} now={now} onFulfill={() => setOpen("fulfill")} />
         <PaymentsSection sale={sale} canPay={actions.pay} onPay={() => setOpen("pay")} />
         <SaleActivity sale={sale} />
       </DetailLayout>
@@ -152,10 +154,10 @@ const GROUP_MARK = {
   none: { name: "unfulfilled", tone: "neutral" },
 } as const;
 
-function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; actions: SaleActions; onFulfill: () => void }) {
+function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]; actions: SaleActions; now: number; onFulfill: () => void }) {
   const organization = useOrganization();
   const locationName = useLocationName();
-  const shortDate = useShortDate();
+  const shortDate = useShortDate(now);
   const line = sale.line_item;
   const fulfillment = sale.fulfillment;
   const period = fulfillment?.membership_period;

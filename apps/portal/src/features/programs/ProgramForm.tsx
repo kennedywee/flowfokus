@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -147,11 +147,10 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
   };
 
   const firstLocation = organization.locations[0]?.id;
-  useEffect(() => {
-    if (!firstLocation || start.locationId !== "") return;
+  if (firstLocation && start.locationId === "") {
     setStart((current) => ({ ...current, locationId: firstLocation }));
     setDraft((current) => (current.locationId === "" ? { ...current, locationId: firstLocation } : current));
-  }, [firstLocation, start.locationId]);
+  }
 
   const dirty = draftChanged(draft, start, planTouched);
   const blocker = useBlocker({

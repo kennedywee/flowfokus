@@ -24,6 +24,7 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Result } from "../../lib/result";
 import { useShortcut } from "../../lib/shortcuts";
+import { useNow } from "../../lib/use-now";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ActiveFilter, SortState } from "@/lib/list-parts";
 import { saleMarks } from "../members/facts";
@@ -62,7 +63,7 @@ function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
   ];
 }
 
-export function SalesList({ sales, search }: { sales: Result<Schemas["Sale"][]>; search: SalesSearch }) {
+export function SalesList({ sales, search, loadedAt = 0 }: { sales: Result<Schemas["Sale"][]>; search: SalesSearch; loadedAt?: number }) {
   const q = search.q ?? "";
   const filtered = Boolean(search.payment || search.fulfillment || q);
   return (
@@ -70,7 +71,7 @@ export function SalesList({ sales, search }: { sales: Result<Schemas["Sale"][]>;
       <RecordBackdrop record="sale" />
       <ListHead count={sales.ok && !filtered ? countLabel(sales.data.length) : null} />
       {sales.ok ? (
-        <Loaded sales={sales.data} search={search} />
+        <Loaded sales={sales.data} search={search} loadedAt={loadedAt} />
       ) : (
         <>
           <Bar search={search} counts={null} />
@@ -143,7 +144,7 @@ function Bar({ search, counts, display }: { search: SalesSearch; counts: ReturnT
   );
 }
 
-function Loaded({ sales, search }: { sales: Schemas["Sale"][]; search: SalesSearch }) {
+function Loaded({ sales, search, loadedAt }: { sales: Schemas["Sale"][]; search: SalesSearch; loadedAt: number }) {
   const organization = useOrganization();
   const filter = filterFromSearch(search);
   const q = search.q ?? "";
@@ -157,11 +158,14 @@ function Loaded({ sales, search }: { sales: Schemas["Sale"][]; search: SalesSear
     setPage(1);
   }
   const requested = lastKey === key ? chosenPage : 1;
-  const shown = useMemo(() => sortSales(filterSales(sales, filter, q), sort), [sales, key, sort]);
+  const shown = useMemo(
+    () => sortSales(filterSales(sales, filterFromSearch(search), search.q ?? ""), sort),
+    [sales, search, sort],
+  );
   const { from, to, pages } = pageRange(requested, PAGE_SIZE, shown.length);
   const page = Math.min(requested, pages);
   const rows = shown.slice(Math.max(from - 1, 0), to);
-  const now = new Date();
+  const now = new Date(useNow(loadedAt));
   const set = (next: SortState) => {
     setSort(next);
     setPage(1);

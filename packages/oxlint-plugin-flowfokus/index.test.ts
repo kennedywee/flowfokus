@@ -132,7 +132,7 @@ describe('@flowfokus/oxlint-plugin', () => {
     expect(good).toHaveLength(0)
   })
 
-  test('no-comments flags regular comments and TODO while allowing WHY: and machine directives', () => {
+  test('no-comments flags regular comments and TODO while allowing WHY: and TypeScript directives', () => {
     const bad = lintSnippet(
       'no-comments',
       'src/lib/view.ts',
@@ -141,18 +141,50 @@ describe('@flowfokus/oxlint-plugin', () => {
     const good = lintSnippet(
       'no-comments',
       'src/lib/view.ts',
-      `// WHY: Safari drops focus on detached popovers unless deferred one frame\n// @ts-expect-error intentional check\n// oxlint-disable-next-line typescript/no-explicit-any\nexport const x = 1`,
+      `// WHY: Safari drops focus on detached popovers unless deferred one frame\n// @ts-expect-error intentional check\nexport const x = 1`,
     )
     expect(bad).toHaveLength(3)
     expect(bad[0].message).toContain('WHY:')
     expect(good).toHaveLength(0)
   })
 
-  test('client-calls-bff flags fetch, direct Rails clients, server runtime imports, and Rails URLs in client files', () => {
+  test('no-inline-disable flags inline lint suppressions while allowing WHY: and @ts-expect-error', () => {
+    const bad = lintSnippet(
+      'no-inline-disable',
+      'src/lib/view.ts',
+      `// oxlint-disable-next-line typescript/no-explicit-any\n// eslint-disable-next-line typescript/no-explicit-any\n// biome-ignore lint/suspicious/noExplicitAny: legacy\nexport const x = 1`,
+    )
+    const good = lintSnippet(
+      'no-inline-disable',
+      'src/lib/view.ts',
+      `// WHY: Safari drops focus unless deferred one frame\n// @ts-expect-error intentional check\nexport const x = 1`,
+    )
+    expect(bad).toHaveLength(3)
+    expect(bad[0].message).toContain('Fix the underlying lint issue instead')
+    expect(good).toHaveLength(0)
+  })
+
+  test('no-use-effect flags React useEffect imports and calls while allowing external stores and ref callbacks', () => {
+    const bad = lintSnippet(
+      'no-use-effect',
+      'src/components/View.tsx',
+      `import * as React from 'react'\nimport { useEffect } from 'react'\nexport function View() { useEffect(() => {}, []); React.useEffect(() => {}, []); return null }`,
+    )
+    const good = lintSnippet(
+      'no-use-effect',
+      'src/components/View.tsx',
+      `import { useSyncExternalStore } from 'react'\nexport function View() { useSyncExternalStore(() => () => {}, () => true, () => false); return <div ref={(el) => () => void el} /> }`,
+    )
+    expect(bad).toHaveLength(3)
+    expect(bad[0].message).toContain('useEffect')
+    expect(good).toHaveLength(0)
+  })
+
+  test('client-calls-bff flags fetch, direct Rails clients, server runtime imports, re-exports, and Rails URLs in client files', () => {
     const bad = lintSnippet(
       'client-calls-bff',
       'src/features/sales/SalesList.tsx',
-      `import { createFlowfokusClient } from '@flowfokus/api'\nimport { callStaff } from '../../server/rails'\nexport async function load() { void callStaff; void createFlowfokusClient; return fetch('http://127.0.0.1:4000/staff/sales') }`,
+      `import { createFlowfokusClient } from '@flowfokus/api'\nimport { callStaff } from '../../server/rails'\nexport { callStaff as leakedStaff } from '../../server/rails'\nexport * from '../../server/rails'\nexport { createFlowfokusClient as leakedClient } from '@flowfokus/api'\nexport async function load() { void callStaff; void createFlowfokusClient; return fetch('http://127.0.0.1:4000/staff/sales') }`,
     )
     const goodServerFn = lintSnippet(
       'client-calls-bff',
@@ -162,9 +194,9 @@ describe('@flowfokus/oxlint-plugin', () => {
     const goodTypeImport = lintSnippet(
       'client-calls-bff',
       'src/components/AccessUnavailable.tsx',
-      `import type { UnavailableReason } from '../server/access'\nexport type { UnavailableReason }`,
+      `import type { UnavailableReason } from '../server/access'\nexport type { UnavailableReason }\nexport type { OtherReason } from '../server/access'\nexport type * from '../server/access'`,
     )
-    expect(bad).toHaveLength(4)
+    expect(bad).toHaveLength(7)
     expect(goodServerFn).toHaveLength(0)
     expect(goodTypeImport).toHaveLength(0)
   })

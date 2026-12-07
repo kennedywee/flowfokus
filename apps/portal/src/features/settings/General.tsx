@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useToast } from "../../components/Toast";
 import { failureMessage } from "../../lib/format";
@@ -18,20 +18,19 @@ export function General() {
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendOrganization);
-  const [timezone, setTimezone] = useState(organization.timezone);
-  useEffect(() => setTimezone(organization.timezone), [organization.timezone]);
+  const [override, setOverride] = useState<{ base: string; value: string } | null>(null);
+  const timezone = override && override.base === organization.timezone ? override.value : organization.timezone;
 
   async function chooseZone(next: string) {
     if (next === timezone || action.pending) return;
-    const before = timezone;
-    setTimezone(next);
+    setOverride({ base: organization.timezone, value: next });
     const result = await action.run({ slug: organization.slug, timezone: next });
     if (result.ok) {
-      setTimezone(result.data.timezone);
+      setOverride({ base: organization.timezone, value: result.data.timezone });
       toast.show({ tone: "success", title: `Time zone saved · ${zoneLabel(result.data.timezone)}` });
       void router.invalidate();
     } else {
-      setTimezone(before);
+      setOverride(null);
       toast.show({ tone: "error", title: "Time zone not saved", body: failureMessage(result.error) });
     }
   }

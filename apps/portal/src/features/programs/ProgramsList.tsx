@@ -149,7 +149,10 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
     setPage(1);
   }
   const requested = lastKey === key ? chosenPage : 1;
-  const shown = useMemo(() => sortPrograms(filterPrograms(programs, filter, q), sort), [programs, key, sort]);
+  const shown = useMemo(
+    () => sortPrograms(filterPrograms(programs, filterFromSearch(search), search.q ?? ""), sort),
+    [programs, search, sort],
+  );
   const { from, to, pages } = pageRange(requested, PAGE_SIZE, shown.length);
   const page = Math.min(requested, pages);
   const rows = shown.slice(Math.max(from - 1, 0), to);

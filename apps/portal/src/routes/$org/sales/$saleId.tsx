@@ -4,19 +4,23 @@ import { SaleDetails, SaleDetailsLoading } from "../../../features/sales/SaleDet
 import { getSale } from "../../../lib/staff.functions";
 import { isUuid } from "../../../lib/validate";
 
-type Loaded = Awaited<ReturnType<typeof getSale>>;
+type Loaded = { sale: Awaited<ReturnType<typeof getSale>>; loadedAt: number };
 
 export const Route = createFileRoute("/$org/sales/$saleId")({
-  loader: ({ params }): Promise<Loaded> => {
+  loader: async ({ params }): Promise<Loaded> => {
+    const loadedAt = Date.now();
     if (!isUuid(params.saleId)) {
-      return Promise.resolve({ ok: false as const, error: { status: 404, code: "not_found" as const, message: "Sale not found" } });
+      return {
+        sale: { ok: false as const, error: { status: 404, code: "not_found" as const, message: "Sale not found" } },
+        loadedAt,
+      };
     }
-    return getSale({ data: { slug: params.org, id: params.saleId } });
+    return { sale: await getSale({ data: { slug: params.org, id: params.saleId } }), loadedAt };
   },
   staticData: {
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
-      return loaded?.ok ? loaded.data.line_item.product_name : undefined;
+      return loaded?.sale.ok ? loaded.sale.data.line_item.product_name : undefined;
     },
   },
   pendingComponent: SaleDetailsLoading,
@@ -24,7 +28,7 @@ export const Route = createFileRoute("/$org/sales/$saleId")({
 });
 
 function SalePage() {
-  const sale = Route.useLoaderData();
+  const { sale, loadedAt } = Route.useLoaderData();
   if (!sale.ok) {
     return (
       <div className="page">
@@ -32,5 +36,5 @@ function SalePage() {
       </div>
     );
   }
-  return <SaleDetails sale={sale.data} />;
+  return <SaleDetails sale={sale.data} loadedAt={loadedAt} />;
 }

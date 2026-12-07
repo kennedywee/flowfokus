@@ -50,3 +50,6 @@ Rails/Output:
   Include:
     - "app/**/*.rb"
     - "lib/**/*.rb"
+
+Style/DisableCopsWithinSourceCodeDirective:
+  Enabled: true

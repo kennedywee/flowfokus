@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -10,16 +10,15 @@ export function overlayOpen(): boolean {
   return document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
 }
 
+const noSnapshot = () => null;
+
 export function useShortcut(
   key: string,
   handler: () => void,
   { mod = false, shift = false, enabled = true }: { mod?: boolean; shift?: boolean; enabled?: boolean } = {},
 ) {
-  const latest = useRef(handler);
-  latest.current = handler;
-
-  useEffect(() => {
-    if (!enabled) return;
+  const subscribe = useCallback(() => {
+    if (!enabled) return () => {};
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.key.toLowerCase() !== key.toLowerCase()) return;
       const modPressed = event.metaKey || event.ctrlKey;
@@ -31,11 +30,13 @@ export function useShortcut(
         if (isEditable(event.target) || overlayOpen()) return;
       }
       event.preventDefault();
-      latest.current();
+      handler();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [key, mod, shift, enabled]);
+  }, [key, mod, shift, enabled, handler]);
+
+  useSyncExternalStore(subscribe, noSnapshot, noSnapshot);
 }
 
 const noSubscribe = () => () => {};

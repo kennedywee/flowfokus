@@ -8,12 +8,12 @@ import { getAccountPage, submitBookingCancel, submitLinkCode } from "../lib/site
 
 export const Route = createFileRoute("/account")({
   head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
-  loader: () => getAccountPage(),
+  loader: async () => ({ page: await getAccountPage(), loadedAt: Date.now() }),
   component: Account,
 });
 
 function Account() {
-  const page = Route.useLoaderData();
+  const { page, loadedAt } = Route.useLoaderData();
   const { organization } = useGym();
 
   if (page.kind === "off") {
@@ -55,7 +55,7 @@ function Account() {
     );
   }
 
-  return <AccountView person={page.person} account={page.account} />;
+  return <AccountView person={page.person} account={page.account} loadedAt={loadedAt} />;
 }
 
 function Shell({ title, signedInAs, children }: { title: string; signedInAs?: string; children: React.ReactNode }) {
@@ -216,12 +216,12 @@ function Bookings({ bookings }: { bookings: Schemas["MemberBooking"][] }) {
   );
 }
 
-function AccountView({ person, account }: { person: { name: string; email: string }; account: Schemas["MemberAccount"] }) {
+function AccountView({ person, account, loadedAt }: { person: { name: string; email: string }; account: Schemas["MemberAccount"]; loadedAt: number }) {
   const { organization } = useGym();
   const { date } = useDates();
   const current = account.current_period;
   const rights = account.entitlements.filter((right) => right.occurrence_id === null);
-  const upcoming = (account.membership?.periods ?? []).filter((period) => !period.revoked_at && Date.parse(period.starts_at) > Date.now());
+  const upcoming = (account.membership?.periods ?? []).filter((period) => !period.revoked_at && Date.parse(period.starts_at) > loadedAt);
 
   return (
     <section className="account" aria-labelledby="account-heading">

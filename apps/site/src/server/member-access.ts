@@ -1,3 +1,5 @@
+import type { env } from "cloudflare:workers";
+
 const MIN_COOKIE_PASSWORD_LENGTH = 32;
 
 // WHY: Browsers accept __Host- cookies only with Secure, so plain-HTTP dev uses the bare cookie name.
@@ -6,20 +8,7 @@ export const LOCAL_SESSION_COOKIE = "hf_session";
 
 export const CALLBACK_PATH = "/callback";
 
-export interface SiteEnv {
-  API_BASE_URL?: string;
-  SITE_BASE_DOMAINS?: string;
-  WORKER_SECRET?: string;
-  WORKOS_CLIENT_ID?: string;
-  WORKOS_API_KEY?: string;
-  WORKOS_REDIRECT_URI?: string;
-  WORKOS_COOKIE_PASSWORD?: string;
-  WORKOS_VERIFIED?: string;
-  WORKOS_API_HOSTNAME?: string;
-  WORKOS_API_PORT?: string;
-  WORKOS_API_HTTPS?: string;
-  WORKOS_BROWSER_URL?: string;
-}
+export type SiteEnv = typeof env;
 
 export type SignInOffReason = "sign_in_not_configured" | "sign_in_misconfigured" | "sign_in_not_verified";
 

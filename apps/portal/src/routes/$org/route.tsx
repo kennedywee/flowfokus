@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Link,
   Outlet,
@@ -203,7 +203,7 @@ function Shell({
   ];
 
   return (
-    <SidebarProvider>
+    <SidebarProvider closeOnKey={pathname}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -371,12 +371,8 @@ function AppSidebar({
   canSignOut: boolean;
   activeTo?: RoutedPath;
 }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
-  useEffect(() => {
-    setOpenMobile(false);
-  }, [pathname, setOpenMobile]);
 
   return (
     <Sidebar id="app-sidebar">

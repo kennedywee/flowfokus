@@ -159,7 +159,10 @@ function Loaded({ products, search }: { products: Product[]; search: ProductsSea
     setPage(1);
   }
   const requested = lastKey === key ? chosenPage : 1;
-  const shown = useMemo(() => sortProducts(filterProducts(products, filter, q), sort), [products, key, sort]);
+  const shown = useMemo(
+    () => sortProducts(filterProducts(products, filterFromSearch(search), search.q ?? ""), sort),
+    [products, search, sort],
+  );
   const { from, to, pages } = pageRange(requested, PAGE_SIZE, shown.length);
   const page = Math.min(requested, pages);
   const rows = shown.slice(Math.max(from - 1, 0), to);

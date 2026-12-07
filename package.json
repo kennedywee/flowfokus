@@ -25,7 +25,7 @@
     "test:web": "bun run --cwd apps/portal test && bun run --cwd apps/site test",
     "test:tooling": "node --test scripts/*.test.mjs",
     "test:lint": "bun run --cwd packages/oxlint-plugin-flowfokus test",
-    "lint": "oxlint --quiet",
+    "lint": "oxlint --deny-warnings",
     "lint:all": "oxlint",
     "knip": "knip",
     "pre-commit": "lint-staged",
@@ -44,7 +44,7 @@
     "typescript": "5.9.3"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --quiet --no-error-on-unmatched-pattern",
+    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --deny-warnings --no-error-on-unmatched-pattern",
     "apps/server/**/*.rb": "scripts/rubocop-staged.sh"
   }
 }

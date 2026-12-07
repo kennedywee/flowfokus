@@ -68,7 +68,13 @@ function useRestoreFocus() {
   const [opener] = React.useState(() =>
     typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null),
   )
-  React.useEffect(() => () => opener?.focus(), [opener])
+  return React.useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return
+      return () => opener?.focus()
+    },
+    [opener],
+  )
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import { Kbd } from "./ui";
@@ -136,22 +136,35 @@ export function SearchField({
   onSearch: (q: string) => void;
   delay?: number;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  const timer = useRef<number | undefined>(undefined);
   const [value, setValue] = useState(q);
+  const [prevQ, setPrevQ] = useState(q);
+  if (prevQ !== q) {
+    setPrevQ(q);
+    if (value.trim() !== q) setValue(q);
+  }
   useShortcut("/", () => input.current?.focus());
-
-  useEffect(() => {
-    setValue((current) => (current.trim() === q ? current : q));
-  }, [q]);
 
   const search = (next: string) => {
     if (next.trim() !== q) onSearch(next.trim());
   };
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => search(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value]);
+  const scheduleSearch = (next: string) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => search(next), delay);
+  };
+
+  const submitNow = (next: string) => {
+    window.clearTimeout(timer.current);
+    search(next);
+  };
+
+  const inputRef = (el: HTMLInputElement | null) => {
+    input.current = el;
+    if (!el) return;
+    return () => window.clearTimeout(timer.current);
+  };
 
   return (
     <form
@@ -159,7 +172,7 @@ export function SearchField({
       className="list-search"
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        search(value);
+        submitNow(value);
       }}
     >
       <label htmlFor={id} className="visually-hidden">
@@ -167,7 +180,7 @@ export function SearchField({
       </label>
       <Icon name="search" className="list-search__icon" {...icon} />
       <input
-        ref={input}
+        ref={inputRef}
         id={id}
         className="list-search__input"
         type="search"
@@ -176,12 +189,16 @@ export function SearchField({
         maxLength={200}
         aria-keyshortcuts="/"
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          setValue(next);
+          scheduleSearch(next);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && value) {
             event.preventDefault();
             setValue("");
-            search("");
+            submitNow("");
           }
         }}
       />

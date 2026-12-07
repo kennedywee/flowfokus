@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Icon } from "@/components/ui/icon";
 import { formatTime } from "../../lib/format";
@@ -15,17 +15,18 @@ export function Horizon({ horizon, timezone }: { horizon: HorizonData;  timezone
     () => true,
     () => false,
   );
-  const track = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(760);
-  useEffect(() => {
-    const element = track.current;
-    if (!element || !mounted) return;
-    const measure = () => setWidth(Math.round(element.getBoundingClientRect().width) || 760);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [mounted]);
+  const trackRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element || !mounted) return;
+      const measure = () => setWidth(Math.round(element.getBoundingClientRect().width) || 760);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      return () => observer.disconnect();
+    },
+    [mounted],
+  );
 
   const day = useMemo(
     () => new Intl.DateTimeFormat("en-MY", { timeZone: timezone, weekday: "short", day: "numeric", month: "short" }),
@@ -60,7 +61,7 @@ export function Horizon({ horizon, timezone }: { horizon: HorizonData;  timezone
         </span>
       </div>
       {mounted && !omitted ? <ol className="visually-hidden">{listed}</ol> : null}
-      <div className="horizon__plot" ref={track} aria-hidden="true">
+      <div className="horizon__plot" ref={trackRef} aria-hidden="true">
         {mounted ? (
           <>
             <span className="horizon__line" />

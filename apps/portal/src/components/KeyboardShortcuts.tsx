@@ -28,9 +28,7 @@ export function shortcutGroups(mod: string, can: (permission: Permission) => boo
     },
     {
       title: "Member page",
-      items: [
-        ...(can("purchases:create") ? [{ keys: ["S"], label: "Sell" }] : []),
-      ],
+      items: can("purchases:create") ? [{ keys: ["S"], label: "Sell" }] : [],
     },
     {
       title: "Members list",

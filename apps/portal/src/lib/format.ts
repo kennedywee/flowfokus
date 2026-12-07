@@ -146,6 +146,7 @@ export function failureMessage(error: Failure): string {
     case "unexpected_response":
       return error.message;
   }
+  return error.message;
 }
 
 export function currencyDigits(currency: string): number {

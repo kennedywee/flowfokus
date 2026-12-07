@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -124,15 +124,16 @@ function NewSaleForm({
   const [payment, setPayment] = useState<DraftPayment | null>(null);
   const deskLocationId = useDeskLocation()?.id ?? "";
   const [locationId, setLocationId] = useState(deskLocationId);
-  useEffect(() => setLocationId(deskLocationId), [deskLocationId]);
+  const [prevDesk, setPrevDesk] = useState(deskLocationId);
+  if (prevDesk !== deskLocationId) {
+    setPrevDesk(deskLocationId);
+    setLocationId(deskLocationId);
+  }
   const [local, setLocal] = useState<NewSaleErrors>({});
   const [dialog, setDialog] = useState<"product" | "payment" | null>(null);
-  const moveFocus = useRef(false);
-  useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    document.getElementById("sale-member")?.focus();
-  }, [memberId]);
+  const focusMemberField = () => {
+    requestAnimationFrame(() => document.getElementById("sale-member")?.focus());
+  };
 
   const member = members.find((item) => item.id === memberId);
   const option = options.find((item) => item.price.id === priceId);
@@ -243,13 +244,13 @@ function NewSaleForm({
         error={memberError}
         pending={pending}
         onChoose={(value) => {
-          moveFocus.current = true;
+          focusMemberField();
           setMemberId(value);
           setLocal((current) => ({ ...current, member: undefined }));
           edited();
         }}
         onClear={() => {
-          moveFocus.current = true;
+          focusMemberField();
           setMemberId("");
           edited();
         }}

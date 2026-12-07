@@ -230,6 +230,12 @@ function isTypeOnlyImport(node) {
   return specifiers.length > 0 && specifiers.every((spec) => spec.importKind === 'type')
 }
 
+function isTypeOnlyExport(node) {
+  if (node.exportKind === 'type') return true
+  const specifiers = node.specifiers ?? []
+  return specifiers.length > 0 && specifiers.every((spec) => spec.exportKind === 'type')
+}
+
 function astReferencesIdentifier(node, allowedNames) {
   if (!node || typeof node !== 'object') return false
   if (node.type === 'Identifier' && allowedNames.has(node.name)) return true
@@ -250,13 +256,13 @@ function astReferencesIdentifier(node, allowedNames) {
 
 const DERIVED_TYPE_ROOTS = new Set(['Schemas', 'components', 'operations', 'paths', 'Awaited', 'ReturnType', 'Parameters'])
 
+const INLINE_DISABLE_PATTERN = /^\s*(?:(?:oxlint|eslint)-(?:disable|enable)(?:-next-line|-line)?|biome-ignore)\b/i
+
 const ALLOWED_COMMENT_PATTERNS = [
   /^\s*WHY:\s*\S/,
-  /^\s*(?:oxlint|eslint)-(?:disable|enable)(?:-next-line|-line)?\b/i,
   /^\s*@ts-(?:expect-error|ignore|nocheck|check)\b/,
   /^\s*\/\s*<reference\b/,
   /^\s*(?:v8|c8|istanbul)\s+ignore\b/i,
-  /^\s*biome-ignore\b/i,
 ]
 
 const plugin = {
@@ -423,6 +429,7 @@ const plugin = {
             for (const comment of comments) {
               if (comment.type === 'Shebang') continue
               const value = comment.value ?? ''
+              if (INLINE_DISABLE_PATTERN.test(value)) continue
               if (ALLOWED_COMMENT_PATTERNS.some((pattern) => pattern.test(value))) continue
 
               context.report({
@@ -430,6 +437,63 @@ const plugin = {
                 message: 'Do not write comments in code. Express intent through naming or commit/PR messages. Only machine directives and `WHY:` comments are allowed.',
               })
             }
+          },
+        }
+      },
+    },
+
+    'no-inline-disable': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Disallow inline lint disable directives.' },
+        schema: [],
+      },
+      create(context) {
+        return {
+          Program() {
+            const comments = context.sourceCode?.getAllComments?.() ?? []
+            for (const comment of comments) {
+              if (comment.type === 'Shebang') continue
+              const value = comment.value ?? ''
+              if (!INLINE_DISABLE_PATTERN.test(value)) continue
+
+              context.report({
+                loc: comment.loc,
+                message: 'Do not disable lint rules inline. Fix the underlying lint issue instead.',
+              })
+            }
+          },
+        }
+      },
+    },
+
+    'no-use-effect': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Disallow useEffect in favour of render derivation, event handlers, useSyncExternalStore, or ref cleanups.' },
+        schema: [],
+      },
+      create(context) {
+        const message =
+          'Do not use `useEffect`. Compute derived values during render, handle side effects in event handlers or route loaders, use `useSyncExternalStore` for external subscriptions, or use React 19 ref cleanup callbacks for DOM bindings.'
+        return {
+          ImportDeclaration(node) {
+            if (node.source?.value !== 'react') return
+            for (const spec of node.specifiers ?? []) {
+              if (spec.type === 'ImportSpecifier' && spec.imported?.name === 'useEffect') {
+                context.report({ node: spec, message })
+              }
+            }
+          },
+          CallExpression(node) {
+            const callee = node.callee
+            const isUseEffect =
+              (callee?.type === 'Identifier' && callee.name === 'useEffect') ||
+              (callee?.type === 'MemberExpression' &&
+                !callee.computed &&
+                callee.property?.type === 'Identifier' &&
+                callee.property.name === 'useEffect')
+            if (isUseEffect) context.report({ node, message })
           },
         }
       },
@@ -444,6 +508,39 @@ const plugin = {
       create(context) {
         const filename = normalizePath(context.filename)
         const allowServerImport = isAllowedServerBridgeFile(filename)
+
+        function checkServerSource(node, source, { isTypeOnly, isNamedExport = false, isExportAll = false } = {}) {
+          if (typeof source !== 'string') return
+          if (source === 'openapi-fetch') {
+            context.report({
+              node,
+              message: 'Do not create a Rails API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
+            })
+            return
+          }
+          if (source === '@flowfokus/api' && !isTypeOnly) {
+            const createsClient = isExportAll
+              ? true
+              : (node.specifiers ?? []).some((spec) =>
+                  isNamedExport
+                    ? spec.type === 'ExportSpecifier' && spec.exportKind !== 'type' && spec.local?.name === 'createFlowfokusClient'
+                    : spec.type === 'ImportSpecifier' && spec.importKind !== 'type' && spec.imported?.name === 'createFlowfokusClient',
+                )
+            if (createsClient) {
+              context.report({
+                node,
+                message: 'Do not create a Rails API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
+              })
+              return
+            }
+          }
+          if (!allowServerImport && !isTypeOnly && isServerModuleSource(source, filename)) {
+            context.report({
+              node,
+              message: `Do not import server module \`${source}\` into client code. Call a BFF server function in \`src/lib/*.functions.ts\` instead (\`import type\` is allowed).`,
+            })
+          }
+        }
 
         return {
           CallExpression(node) {
@@ -464,32 +561,15 @@ const plugin = {
             }
           },
           ImportDeclaration(node) {
-            const source = node.source?.value
-            if (source === 'openapi-fetch') {
-              context.report({
-                node,
-                message: 'Do not create a Rails API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
-              })
-              return
-            }
-            if (source === '@flowfokus/api' && !isTypeOnlyImport(node)) {
-              const createsClient = (node.specifiers ?? []).some(
-                (spec) => spec.type === 'ImportSpecifier' && spec.importKind !== 'type' && spec.imported?.name === 'createFlowfokusClient',
-              )
-              if (createsClient) {
-                context.report({
-                  node,
-                  message: 'Do not create a Rails API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
-                })
-                return
-              }
-            }
-            if (!allowServerImport && !isTypeOnlyImport(node) && isServerModuleSource(source, filename)) {
-              context.report({
-                node,
-                message: `Do not import server module \`${source}\` into client code. Call a BFF server function in \`src/lib/*.functions.ts\` instead (\`import type\` is allowed).`,
-              })
-            }
+            checkServerSource(node, node.source?.value, { isTypeOnly: isTypeOnlyImport(node) })
+          },
+          ExportNamedDeclaration(node) {
+            if (!node.source) return
+            checkServerSource(node, node.source.value, { isTypeOnly: isTypeOnlyExport(node), isNamedExport: true })
+          },
+          ExportAllDeclaration(node) {
+            if (!node.source) return
+            checkServerSource(node, node.source.value, { isTypeOnly: node.exportKind === 'type', isExportAll: true })
           },
           ImportExpression(node) {
             const source = node.source?.type === 'Literal' ? node.source.value : null

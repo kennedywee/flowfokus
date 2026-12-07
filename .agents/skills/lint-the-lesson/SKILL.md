@@ -39,7 +39,7 @@ Start at the top. Go down only when the level above can't catch the mistake.
 4. **Make it a failing test.** Test the behaviour, not the implementation.
 5. **Write it down.** Only for judgment calls that no check can catch. Add one short line to `AGENTS.md`.
 
-When old code already breaks a new rule, don't fix everything by hand. Autocorrect what you can and mark the rest (see below), so only new code must follow the rule. Never suppress `Flowfokus/NoComments` or `flowfokus/no-comments` inline.
+When old code already breaks a new rule, fix the existing offenses directly (or autocorrect them) instead of suppressing them inline. Inline lint disables (`# rubocop:disable`, `# rubocop:todo`, `// oxlint-disable-next-line`, `// eslint-disable`) are forbidden in Flowfokus.
 
 ## Where checks go in this repo
 
@@ -49,13 +49,13 @@ When old code already breaks a new rule, don't fix everything by hand. Autocorre
 - Require it in `apps/server/lib/rubocop/flowfokus.rb` and enable it in `apps/server/.rubocop.yml`.
 - Add `extend AutoCorrector` when the fix is mechanical.
 - Add a `describe` block to `apps/server/spec/rubocop/cop/flowfokus_spec.rb`: the real mistake as the offense, its correction, and what stays allowed.
-- For old code: `bundle exec rubocop -a --only Flowfokus/<Name>`, committed on its own. Then `--disable-uncorrectable` marks what is left with `# rubocop:todo`.
+- For old code: `bundle exec rubocop -a --only Flowfokus/<Name>`, and fix any remaining offenses directly. Never add `# rubocop:todo` or `# rubocop:disable`.
 
 **TypeScript (portal, site, and packages): an Oxlint rule.**
 
 - Add it to `packages/oxlint-plugin-flowfokus/index.js`, with a failing and passing test in `packages/oxlint-plugin-flowfokus/index.test.ts`.
 - Turn it on in `oxlint.config.ts` as `flowfokus/<name>`. Use `overrides` when it applies to one app only.
-- For old code: `// oxlint-disable-next-line flowfokus/<name>` on the line before.
+- For old code: fix all existing offenses instead of adding inline disable directives.
 
 **CSS tokens and styles:**
 

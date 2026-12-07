@@ -88,17 +88,27 @@ RSpec.describe "Flowfokus RuboCop cops" do
       RUBY
     end
 
+    it "flags inline rubocop directives" do
+      expect_offense(<<~RUBY)
+        # rubocop:disable Metrics/MethodLength
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Flowfokus/NoComments: Do not disable RuboCop inline. Fix the offense or adjust apps/server/.rubocop.yml instead.
+        def sync
+          # rubocop:todo Rails/SkipsModelValidations
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Flowfokus/NoComments: Do not disable RuboCop inline. Fix the offense or adjust apps/server/.rubocop.yml instead.
+          true
+        end
+      RUBY
+    end
+
     it "allows machine directives and WHY comments" do
       expect_no_offenses(<<~RUBY)
         #!/usr/bin/env ruby
         # frozen_string_literal: true
 
         # WHY: WorkOS omits email on deleted tombstones
-        # rubocop:disable Metrics/MethodLength
         def sync
           true
         end
-        # rubocop:enable Metrics/MethodLength
       RUBY
     end
   end

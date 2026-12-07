@@ -3,6 +3,7 @@
 import * as React from "react"
 import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useShortcut } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -49,6 +50,7 @@ function SidebarProvider({
   defaultOpen = true,
   open: openProp,
   onOpenChange,
+  closeOnKey,
   className,
   children,
   ...props
@@ -56,12 +58,20 @@ function SidebarProvider({
   defaultOpen?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  closeOnKey?: string
 }) {
   const isMobile = useIsMobile()
   const isTablet = useMediaQuery(RAIL_QUERY)
   const [openMobile, setOpenMobile] = React.useState(false)
   const [localOpen, setLocalOpen] = React.useState(defaultOpen)
+  const [prevCloseKey, setPrevCloseKey] = React.useState(closeOnKey)
   const open = openProp ?? localOpen
+
+  if (prevCloseKey !== closeOnKey) {
+    setPrevCloseKey(closeOnKey)
+    if (openMobile) setOpenMobile(false)
+  }
+  if (!isMobile && openMobile) setOpenMobile(false)
 
   const setOpen = React.useCallback(
     (value: boolean) => {
@@ -76,20 +86,7 @@ function SidebarProvider({
     else setOpen(!open)
   }, [isMobile, open, setOpen])
 
-  React.useEffect(() => {
-    if (!isMobile) setOpenMobile(false)
-  }, [isMobile])
-
-  React.useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault()
-        toggleSidebar()
-      }
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [toggleSidebar])
+  useShortcut(SIDEBAR_KEYBOARD_SHORTCUT, toggleSidebar, { mod: true })
 
   const isRail = !isMobile && (isTablet || !open)
   const context = React.useMemo<SidebarContextProps>(

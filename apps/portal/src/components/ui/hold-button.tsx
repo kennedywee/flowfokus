@@ -73,21 +73,23 @@ function HoldButton({
   // WHY: A short Space or Enter press fires a synthetic click that must not confirm the hold.
   const skipClick = React.useRef(false)
 
-  const state = React.useRef({ confirmed, disabled, onConfirm })
-  state.current = { confirmed, disabled, onConfirm }
+  const latest = React.useRef({ confirmed, disabled, onConfirm })
+  const syncLatestRef = (el: Element | null) => {
+    if (el) latest.current = { confirmed, disabled, onConfirm }
+  }
 
   const confirm = React.useCallback(async () => {
-    if (state.current.confirmed || state.current.disabled) return
+    if (latest.current.confirmed || latest.current.disabled) return
     setHint(false)
     setConfirmed(true)
-    state.current.confirmed = true
+    latest.current.confirmed = true
     try {
-      await state.current.onConfirm()
+      await latest.current.onConfirm()
     } catch (error) {
       // WHY: onConfirm owns its own error feedback; swallow escaped rejections without an unhandled rejection.
       reportError(error)
     } finally {
-      state.current.confirmed = false
+      latest.current.confirmed = false
       setConfirmed(false)
     }
   }, [])
@@ -98,96 +100,99 @@ function HoldButton({
     hintTimer.current = setTimeout(() => setHint(false), HINT_MS)
   }, [])
 
-  React.useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const bind = () =>
-      bindHold(el, {
-        delay: HOLD_MS,
-        disabled: () => Boolean(state.current.confirmed || state.current.disabled),
-        onPress: () => {
-          clearTimeout(hintTimer.current)
-          setHint(false)
-          setHover(false)
-        },
-        onHold: () => {
-          void confirm()
-        },
-        onEnd: ({ held, canceled, input }) => {
-          if (held) return
-          if (input === "keyboard" && !canceled) skipClick.current = true
-          drain(el)
-          showHint()
-        },
-      })
-    let unbind = bind()
-    const onLeave = () => {
-      if (!el.hasAttribute("data-holding") || el.hasAttribute("data-held")) return
-      unbind()
-      unbind = bind()
-      drain(el)
-      showHint()
-    }
-    // WHY: Touch and pen keep sending pointermove after leaving the button, so check bounds explicitly.
-    const onMove = (event: PointerEvent) => {
-      // WHY: Ignore secondary fingers while the primary pointer holds.
-      if (!event.isPrimary) return
-      const box = el.getBoundingClientRect()
-      const { clientX: x, clientY: y } = event
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) onLeave()
-    }
-    // WHY: Ignore secondary fingers leaving while the primary pointer holds.
-    const onPointerLeave = (event: PointerEvent) => event.isPrimary && onLeave()
-    el.addEventListener("pointerleave", onPointerLeave)
-    el.addEventListener("pointermove", onMove)
+  const bindRef = React.useCallback(
+    (el: HTMLButtonElement | null) => {
+      ref.current = el
+      if (!el) return
+      const bind = () =>
+        bindHold(el, {
+          delay: HOLD_MS,
+          disabled: () => Boolean(latest.current.confirmed || latest.current.disabled),
+          onPress: () => {
+            clearTimeout(hintTimer.current)
+            setHint(false)
+            setHover(false)
+          },
+          onHold: () => {
+            void confirm()
+          },
+          onEnd: ({ held, canceled, input }) => {
+            if (held) return
+            if (input === "keyboard" && !canceled) skipClick.current = true
+            drain(el)
+            showHint()
+          },
+        })
+      let unbind = bind()
+      const onLeave = () => {
+        if (!el.hasAttribute("data-holding") || el.hasAttribute("data-held")) return
+        unbind()
+        unbind = bind()
+        drain(el)
+        showHint()
+      }
+      // WHY: Touch and pen keep sending pointermove after leaving the button, so check bounds explicitly.
+      const onMove = (event: PointerEvent) => {
+        // WHY: Ignore secondary fingers while the primary pointer holds.
+        if (!event.isPrimary) return
+        const box = el.getBoundingClientRect()
+        const { clientX: x, clientY: y } = event
+        if (x < box.left || x > box.right || y < box.top || y > box.bottom) onLeave()
+      }
+      // WHY: Ignore secondary fingers leaving while the primary pointer holds.
+      const onPointerLeave = (event: PointerEvent) => event.isPrimary && onLeave()
+      el.addEventListener("pointerleave", onPointerLeave)
+      el.addEventListener("pointermove", onMove)
 
-    let keyTimer: ReturnType<typeof setTimeout> | undefined
-    let keyHolding = false
-    const isShortcut = (event: KeyboardEvent) => Boolean(shortcut) && event.key.toLowerCase() === shortcut!.toLowerCase()
-    const onKeyDown = (event: KeyboardEvent) => {
-      // WHY: Escape must cancel a shortcut hold just like a pointer or Space hold.
-      if (event.key === "Escape" && keyTimer) return releaseKey()
-      if (!isShortcut(event) || event.repeat || event.defaultPrevented) return
-      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-      if (isEditable(event.target) || overlayOpen() || el.hasAttribute("data-holding")) return
-      if (state.current.confirmed || state.current.disabled) return
-      event.preventDefault()
-      clearTimeout(hintTimer.current)
-      setHint(false)
-      keyHolding = true
-      el.setAttribute("data-holding", "")
-      keyTimer = setTimeout(() => {
+      let keyTimer: ReturnType<typeof setTimeout> | undefined
+      let keyHolding = false
+      const isShortcut = (event: KeyboardEvent) => Boolean(shortcut) && event.key.toLowerCase() === shortcut!.toLowerCase()
+      const onKeyDown = (event: KeyboardEvent) => {
+        // WHY: Escape must cancel a shortcut hold just like a pointer or Space hold.
+        if (event.key === "Escape" && keyTimer) return releaseKey()
+        if (!isShortcut(event) || event.repeat || event.defaultPrevented) return
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+        if (isEditable(event.target) || overlayOpen() || el.hasAttribute("data-holding")) return
+        if (latest.current.confirmed || latest.current.disabled) return
+        event.preventDefault()
+        clearTimeout(hintTimer.current)
+        setHint(false)
+        keyHolding = true
+        el.setAttribute("data-holding", "")
+        keyTimer = setTimeout(() => {
+          keyTimer = undefined
+          void confirm()
+        }, HOLD_MS)
+      }
+      const releaseKey = () => {
+        if (!keyHolding) return
+        keyHolding = false
+        el.removeAttribute("data-holding")
+        if (!keyTimer) return
+        clearTimeout(keyTimer)
         keyTimer = undefined
-        void confirm()
-      }, HOLD_MS)
-    }
-    const releaseKey = () => {
-      if (!keyHolding) return
-      keyHolding = false
-      el.removeAttribute("data-holding")
-      if (!keyTimer) return
-      clearTimeout(keyTimer)
-      keyTimer = undefined
-      drain(el)
-      showHint()
-    }
-    const onKeyUp = (event: KeyboardEvent) => isShortcut(event) && releaseKey()
-    if (shortcut) {
-      window.addEventListener("keydown", onKeyDown)
-      window.addEventListener("keyup", onKeyUp)
-      window.addEventListener("blur", releaseKey)
-    }
-    return () => {
-      el.removeEventListener("pointerleave", onPointerLeave)
-      el.removeEventListener("pointermove", onMove)
-      window.removeEventListener("keydown", onKeyDown)
-      window.removeEventListener("keyup", onKeyUp)
-      window.removeEventListener("blur", releaseKey)
-      clearTimeout(keyTimer)
-      unbind()
-      clearTimeout(hintTimer.current)
-    }
-  }, [confirm, showHint, shortcut])
+        drain(el)
+        showHint()
+      }
+      const onKeyUp = (event: KeyboardEvent) => isShortcut(event) && releaseKey()
+      if (shortcut) {
+        window.addEventListener("keydown", onKeyDown)
+        window.addEventListener("keyup", onKeyUp)
+        window.addEventListener("blur", releaseKey)
+      }
+      return () => {
+        el.removeEventListener("pointerleave", onPointerLeave)
+        el.removeEventListener("pointermove", onMove)
+        window.removeEventListener("keydown", onKeyDown)
+        window.removeEventListener("keyup", onKeyUp)
+        window.removeEventListener("blur", releaseKey)
+        clearTimeout(keyTimer)
+        unbind()
+        clearTimeout(hintTimer.current)
+      }
+    },
+    [confirm, showHint, shortcut],
+  )
 
   const onClick = (event: React.MouseEvent<HTMLElement>) => {
     if (skipClick.current) {
@@ -209,7 +214,7 @@ function HoldButton({
       <TooltipTrigger
         render={
           <Button
-            ref={ref}
+            ref={bindRef}
             variant={variant}
             size={fill === "ring" ? "icon-sm" : undefined}
             className={cn("hold-button", fill !== "sweep" && `hold-button--${fill}`, className)}
@@ -223,11 +228,11 @@ function HoldButton({
         }
       >
         {fill === "ring" ? (
-          <svg className="hold-button__ring" viewBox="0 0 32 32" aria-hidden="true">
+          <svg ref={syncLatestRef} className="hold-button__ring" viewBox="0 0 32 32" aria-hidden="true">
             <circle className="hold-button__fill" cx="16" cy="16" r="15" pathLength={100} />
           </svg>
         ) : (
-          <span className="hold-button__fill" aria-hidden="true" />
+          <span ref={syncLatestRef} className="hold-button__fill" aria-hidden="true" />
         )}
         {confirmed ? (
           <>

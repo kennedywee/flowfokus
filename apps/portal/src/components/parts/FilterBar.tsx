@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -51,12 +51,6 @@ export function FilterBar({
   className?: string;
 }) {
   const filterButton = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
-  useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    filterButton.current?.focus();
-  }, [filters]);
   const setFilter = (field: string, next: ActiveFilter | null) => {
     const exists = filters.some((filter) => filter.field === field);
     if (!next) onChange(filters.filter((filter) => filter.field !== field));
@@ -99,7 +93,7 @@ export function FilterBar({
             field={field}
             filter={filter}
             onChange={(next) => {
-              if (!next) refocus.current = true;
+              if (!next) requestAnimationFrame(() => filterButton.current?.focus());
               setFilter(filter.field, next);
             }}
           />
