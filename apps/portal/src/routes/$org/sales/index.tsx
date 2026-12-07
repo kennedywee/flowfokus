@@ -5,13 +5,16 @@ import { listSales } from "../../../lib/staff.functions";
 
 export const Route = createFileRoute("/$org/sales/")({
   validateSearch: (search: Record<string, unknown>): SalesSearch => readSalesSearch(search),
-  loader: ({ params }) => listSales({ data: { slug: params.org } }),
+  loader: async ({ params }) => ({
+    sales: await listSales({ data: { slug: params.org } }),
+    loadedAt: Date.now(),
+  }),
   pendingComponent: SalesListLoading,
   component: SalesPage,
 });
 
 function SalesPage() {
-  const sales = Route.useLoaderData();
+  const { sales, loadedAt } = Route.useLoaderData();
   const search = Route.useSearch();
-  return <SalesList sales={sales} search={search} />;
+  return <SalesList sales={sales} search={search} loadedAt={loadedAt} />;
 }

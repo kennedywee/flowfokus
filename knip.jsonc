@@ -1,0 +1,32 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.{mjs,js}"],
+      "project": ["scripts/*.{mjs,js}"]
+    },
+    "apps/portal": {
+      "entry": [
+        "src/routes/**/*.{ts,tsx}",
+        "src/server/**/*.ts",
+        "src/components/ui/*.tsx"
+      ],
+      "project": ["src/**/*.{ts,tsx,css}"]
+    },
+    "apps/site": {
+      "entry": [
+        "src/routes/**/*.{ts,tsx}",
+        "src/server/**/*.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/api": {
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["openapi-typescript"],
+      "ignoreBinaries": ["diff"]
+    },
+    "packages/oxlint-plugin-flowfokus": {
+      "project": ["*.{js,ts}"]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { Schemas } from "@flowfokus/api";
@@ -13,7 +13,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 
-/** What staff can do with the first member found. Each is present only when the role allows it. */
 export interface CommandMemberActions {
   sell?: (member: Schemas["Member"]) => void;
 }
@@ -32,11 +31,6 @@ type MemberSearch =
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/**
- * Search, opened with ⌘K or the top bar button. It finds members by name or
- * email through the same Rails search as the members page, and opens pages.
- * Rails decides which members the staff member can see.
- */
 export function CommandMenu({
   slug,
   open,
@@ -55,38 +49,58 @@ export function CommandMenu({
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<MemberSearch>({ state: "idle" });
+  const timer = useRef<number | undefined>(undefined);
+  const requestId = useRef(0);
   const q = query.trim();
 
-  // Each new search starts after a short pause in typing. A later search wins.
-  useEffect(() => {
-    if (!open || !canSearchMembers || q.length < 2) {
+  const cancelSearch = useCallback(() => {
+    window.clearTimeout(timer.current);
+    requestId.current += 1;
+  }, []);
+
+  const listRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) return;
+      return cancelSearch;
+    },
+    [cancelSearch],
+  );
+
+  function handleQueryChange(next: string) {
+    setQuery(next);
+    const trimmed = next.trim();
+    if (!open || !canSearchMembers || trimmed.length < 2) {
+      cancelSearch();
       setSearch({ state: "idle" });
       return;
     }
-    let current = true;
-    setSearch({ state: "loading", q });
-    const timer = window.setTimeout(async () => {
+    window.clearTimeout(timer.current);
+    const id = ++requestId.current;
+    setSearch({ state: "loading", q: trimmed });
+    timer.current = window.setTimeout(async () => {
       try {
-        const result = await listMembers({ data: { slug, q } });
-        if (!current) return;
+        const result = await listMembers({ data: { slug, q: trimmed } });
+        if (requestId.current !== id) return;
         setSearch(
           result.ok
-            ? { state: "done", q, members: result.data.slice(0, 8) }
-            : { state: "failed", q, message: failureMessage(result.error) },
+            ? { state: "done", q: trimmed, members: result.data.slice(0, 8) }
+            : { state: "failed", q: trimmed, message: failureMessage(result.error) },
         );
       } catch {
-        if (current) setSearch({ state: "failed", q, message: "The search did not run. Try again." });
+        if (requestId.current === id) setSearch({ state: "failed", q: trimmed, message: "The search did not run. Try again." });
       }
     }, 200);
-    return () => {
-      current = false;
-      window.clearTimeout(timer);
-    };
-  }, [open, canSearchMembers, q, slug]);
+  }
+
+  function reset() {
+    cancelSearch();
+    setQuery("");
+    setSearch({ state: "idle" });
+  }
 
   function close() {
     onOpenChange(false);
-    setQuery("");
+    reset();
   }
 
   const lower = q.toLowerCase();
@@ -98,18 +112,17 @@ export function CommandMenu({
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (!next) setQuery("");
+        if (!next) reset();
       }}
       title="Search"
       description="Find a member or open a page."
     >
-      {/* Rails filters members, and the pages are filtered here, so the list shows items as they are. */}
-      <Command filter={false} query={query} onQueryChange={setQuery}>
+      <Command filter={false} query={query} onQueryChange={handleQueryChange}>
       <CommandInput
         placeholder={canSearchMembers ? "Search members and pages…" : "Search pages…"}
         aria-label="Search"
       />
-      <div className="command__list">
+      <div className="command__list" ref={listRef}>
       <CommandList className="command__items">
         {members.length ? (
           <CommandGroup heading="Members">
@@ -129,7 +142,6 @@ export function CommandMenu({
             ))}
           </CommandGroup>
         ) : null}
-        {/* Paper's Actions group: sell to the first member found. */}
         {members[0] && actions.sell ? (
           <CommandGroup heading="Actions">
             {actions.sell ? (

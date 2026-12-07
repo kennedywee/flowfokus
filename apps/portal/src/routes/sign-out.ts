@@ -1,11 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/**
- * Signs out. Accepts POST only, from a same-origin form: the request
- * middleware rejects other methods and the CSRF check rejects other origins.
- * Clears the session cookie, then sends the browser to WorkOS to end the
- * WorkOS session. WorkOS returns the browser to the portal start page.
- */
 export const Route = createFileRoute("/sign-out")({
   server: {
     handlers: {

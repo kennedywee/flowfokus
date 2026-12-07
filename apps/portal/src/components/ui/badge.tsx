@@ -2,10 +2,6 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
-/*
- * Badges, styled by `.pill`, `.tag`, and `.demo-tag` in styles/components.css.
- * A pill always shows an icon and a label, never colour alone.
- */
 const badgeVariants = cva("", {
   variants: {
     variant: {

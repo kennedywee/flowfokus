@@ -60,15 +60,8 @@ const icon = {
 } as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Reloads the staff list after a change. The Settings dialog owns the list. */
 const ReloadTeam = createContext<() => Promise<void>>(async () => {});
 
-/**
- * Staff. WorkOS holds staff access: every change goes through Rails, which
- * refuses escalation and keeps someone who can manage staff. Rows show only
- * what Rails returns: name, email, role, and status. `team` is null while it
- * loads.
- */
 export function Staff({ team, reload }: { team: Result<Schemas["Team"]> | null; reload: () => Promise<void> }) {
   const [inviting, setInviting] = useState(false);
 
@@ -125,7 +118,6 @@ export function Staff({ team, reload }: { team: Result<Schemas["Team"]> | null; 
   );
 }
 
-/** The list did not load: say so, with Reload. Roles uses it too. */
 export function DidNotLoad({ what, reload }: { what: string; reload: () => Promise<void> }) {
   const [retrying, setRetrying] = useState(false);
   return (
@@ -149,7 +141,6 @@ export function DidNotLoad({ what, reload }: { what: string; reload: () => Promi
   );
 }
 
-/** Paper's status style for a member who is not active: a coloured icon with grey text. */
 function StatusMark({ member }: { member: TeamMember }) {
   const status = memberStatus(member.status);
   if (!status) return <span className="settings-status">Active</span>;
@@ -226,7 +217,6 @@ function MemberRow({
         <span className="settings-row-text">
           <span className="settings-row-text__name">{member.name}</span>
           <span className="settings-row-text__sub">{member.email}</span>
-          {/* Phones: role and status on line 3, as in "Phone — Settings · Staff". */}
           <span className="settings-row-text__phone">
             {roleLabel}
             {member.status === "active"
@@ -314,7 +304,6 @@ function InvitationRow({
   const action = useAction(sendRevoke);
   const role = roles.find((item) => item.slug === invitation.role);
   const name = roleName(roles, invitation.role);
-  // Rails lets staff revoke only an invitation for a role they could grant.
   const revocable = role?.grantable ?? true;
   const line = invitationLine(invitation.expires_at, organization.timezone);
 
@@ -392,7 +381,6 @@ function InvitationRow({
   );
 }
 
-/** Invite staff: an email and one role card. Only roles the viewer may grant. */
 function InviteDialog({
   roles,
   onClose,

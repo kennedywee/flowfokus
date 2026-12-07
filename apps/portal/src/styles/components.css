@@ -1771,12 +1771,6 @@ a.counter:hover .counter__label {
 .list-toolbar__search {
   margin-left: auto;
 }
-.list-toolbar__skeleton-button {
-  display: block;
-  width: 72px;
-  height: var(--control-height-compact);
-  border-radius: var(--radius-compact);
-}
 .list-toolbar .list-search.skeleton-block {
   border-color: transparent;
 }
@@ -1798,8 +1792,7 @@ a.counter:hover .counter__label {
     flex: 1 1 100%;
     margin-left: 0;
   }
-  .list-toolbar__filter > button,
-  .list-toolbar__skeleton-button {
+  .list-toolbar__filter > button {
     width: 100%;
   }
   .list-toolbar__search {

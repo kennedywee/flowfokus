@@ -62,7 +62,6 @@ const sendAttend = (input: Parameters<typeof attendBooking>[0]["data"]) => atten
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** The clock moves every 30 seconds, so "Starts in 20 min" and the Now pin stay close to true. */
 const TICK = 30_000;
 
 const COLUMNS: ListColumn[] = [
@@ -72,16 +71,6 @@ const COLUMNS: ListColumn[] = [
   { id: "menu", label: "Actions", width: "28px", hideLabel: true },
 ];
 
-/**
- * One session, on the shared detail layout (Paper "Session details"): the
- * date and time at display size with the "Starts in" stat, the arrival ribbon,
- * the bookings in three groups, and the details on the right. Book member (B)
- * and ⋯ (Open program, Cancel session…) are in the top bar. Check in works
- * from a row (the status mark, A, or the ⋯ menu) or from the floating bar on
- * chosen rows. Every fact comes from the Rails roster. Left out, because Rails
- * cannot supply them (issue #20): No-show, arrival times before check-in, the
- * unpaid state of a sale on a booking, staff hosts, notes, and activity.
- */
 export function SessionDetails({ roster, loadedAt }: { roster: Roster; loadedAt: number }) {
   const organization = useOrganization();
   const can = useCan();
@@ -139,15 +128,6 @@ export function SessionDetails({ roster, loadedAt }: { roster: Roster; loadedAt:
   );
 }
 
-/* ---------- Bookings ---------- */
-
-/**
- * Here (checked in, in the order they arrived), To arrive (booked or held, not
- * checked in), and Cancelled (cancelled or expired; folded unless it is all
- * there is). The checkbox on a To arrive row chooses it for Check in. A held
- * spot waits for payment, and a member checked in or cancelled needs no
- * action, so those rows have no checkbox.
- */
 function Bookings({ roster, now, canBook, onBook }: { roster: Roster; now: number; canBook: boolean; onBook: () => void }) {
   const router = useRouter();
   const toast = useToast();
@@ -164,9 +144,8 @@ function Bookings({ roster, now, canBook, onBook }: { roster: Roster; now: numbe
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
   const [bulk, setBulk] = useState(false);
-  // The live lock: a Try again from an older toast must not run beside a batch.
+  // WHY: Lock prevents a toast Try again action from overlapping an active check-in batch.
   const running = useRef(false);
-  // Rows that left To arrive (checked in, cancelled) drop out of the selection by themselves.
   const chosen = useMemo(() => new Set(order.filter((id) => picked.has(id))), [order, picked]);
 
   function choose(id: string, on: boolean, range: boolean) {
@@ -179,8 +158,7 @@ function Bookings({ roster, now, canBook, onBook }: { roster: Roster; now: numbe
     }
   }
 
-  // Rails marks one booking per call and ignores a booking that is already checked in, so a retry is safe.
-  // `retry` holds the ids that failed last time, so Try again never resends the ones that worked.
+  // WHY: Attending an already-checked-in row is a no-op in Rails; retain only failed IDs so retry skips succeeded rows.
   async function checkInChosen(retry?: readonly string[]) {
     const ids = retry ? [...retry] : order.filter((id) => chosen.has(id));
     if (running.current || !ids.length) return;
@@ -288,10 +266,6 @@ function Bookings({ roster, now, canBook, onBook }: { roster: Roster; now: numbe
   );
 }
 
-/**
- * One booking. `ListTableBody` hands a row its `band`; this passes it on.
- * The mark of a To arrive row checks the member in, as the ⋯ menu and A do.
- */
 function BookingRow({
   booking,
   roster,
@@ -318,7 +292,6 @@ function BookingRow({
   const [cancelling, setCancelling] = useState(false);
   const tz = organization.timezone;
   const name = booking.attendee_name;
-  // Rails checks a booked spot in and cancels a booked spot. A held spot waits for payment.
   const live = booking.status === "confirmed";
   const manage = can("bookings:manage") && live && !roster.cancelled_at;
   const held = booking.status === "held";
@@ -344,7 +317,6 @@ function BookingRow({
     }
   }
 
-  // A checks in the focused row, as in Paper.
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key.toLowerCase() !== "a" || event.metaKey || event.ctrlKey || event.altKey || isEditable(event.target)) return;
     if (!manage) return;
@@ -352,7 +324,6 @@ function BookingRow({
     void checkIn();
   }
 
-  // Right-click opens the row menu. The ⋯ button opens it too.
   function onContextMenu(event: MouseEvent<HTMLDivElement>) {
     if (!rowActions) return;
     event.preventDefault();
@@ -454,7 +425,6 @@ function BookingRow({
   );
 }
 
-/** The time on the right of a row: when a member arrived, or the day the spot was booked or cancelled. */
 function bookingWhen(booking: Booking, now: number, timeZone: string): string {
   if (booking.status === "attended" && booking.attended_at) return arrivedText(booking.attended_at, timeZone, now);
   const day = bookingDay(booking);
@@ -471,12 +441,10 @@ function statusWords(booking: Booking): string {
       return "Cancelled";
     case "expired":
       return "Hold expired";
-    default:
+    case "confirmed":
       return "Not checked in";
   }
 }
-
-/* ---------- The panel ---------- */
 
 function Value({ icon: name, children }: { icon: Parameters<typeof Icon>[0]["name"]; children: ReactNode }) {
   return (
@@ -487,7 +455,6 @@ function Value({ icon: name, children }: { icon: Parameters<typeof Icon>[0]["nam
   );
 }
 
-/** Program (a link), Host (text: Rails has free-text hosts), Location when there are several, Time, and Status. */
 function Panel({ roster, now }: { roster: Roster; now: number }) {
   const organization = useOrganization();
   const state = sessionState(roster, new Date(now));
@@ -523,9 +490,6 @@ function Panel({ roster, now }: { roster: Roster; now: number }) {
   );
 }
 
-/* ---------- Loading and not found ---------- */
-
-/** Keeps the page shape while the session loads, so nothing jumps. */
 export function SessionLoading() {
   return (
     <DetailLayout record="session" className="session-details">
@@ -545,7 +509,6 @@ export function SessionLoading() {
   );
 }
 
-/** Paper "Did not load": one line and the way back. A network error offers Try again. */
 export function SessionDidNotLoad({ notFound, message }: { notFound: boolean; message: string }) {
   const organization = useOrganization();
   const router = useRouter();

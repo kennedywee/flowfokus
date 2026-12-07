@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useToast } from "../../components/Toast";
 import { failureMessage } from "../../lib/format";
@@ -11,10 +11,6 @@ import { zoneChoices, zoneLabel } from "./facts";
 
 const sendOrganization = (input: Parameters<typeof updateOrganization>[0]["data"]) => updateOrganization({ data: input });
 
-/**
- * General: the name and currency, which Rails does not let staff change, and
- * the time zone. A new time zone saves when it is chosen.
- */
 export function General() {
   const organization = useOrganization();
   const can = useCan();
@@ -22,21 +18,19 @@ export function General() {
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendOrganization);
-  // The choice shows at once, while Rails saves it, and stays until the organization reloads.
-  const [timezone, setTimezone] = useState(organization.timezone);
-  useEffect(() => setTimezone(organization.timezone), [organization.timezone]);
+  const [override, setOverride] = useState<{ base: string; value: string } | null>(null);
+  const timezone = override && override.base === organization.timezone ? override.value : organization.timezone;
 
   async function chooseZone(next: string) {
     if (next === timezone || action.pending) return;
-    const before = timezone;
-    setTimezone(next);
+    setOverride({ base: organization.timezone, value: next });
     const result = await action.run({ slug: organization.slug, timezone: next });
     if (result.ok) {
-      setTimezone(result.data.timezone);
+      setOverride({ base: organization.timezone, value: result.data.timezone });
       toast.show({ tone: "success", title: `Time zone saved · ${zoneLabel(result.data.timezone)}` });
       void router.invalidate();
     } else {
-      setTimezone(before);
+      setOverride(null);
       toast.show({ tone: "error", title: "Time zone not saved", body: failureMessage(result.error) });
     }
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import { Kbd } from "./ui";
@@ -18,15 +18,13 @@ import {
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** One value in a filter group, with the number of rows that have it. */
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
   count: number;
   icon?: ReactNode;
 }
 
-/** One fact staff can filter by, such as Payment, and the values chosen now. */
 export interface FilterGroup<K extends string = string> {
   key: K;
   title: string;
@@ -34,10 +32,6 @@ export interface FilterGroup<K extends string = string> {
   chosen: readonly string[];
 }
 
-/**
- * Paper "Table toolbar": Filter and the active chips on the left, search on
- * the right. Phones put Filter on its own row, then search, then the chips.
- */
 export function ListToolbar({ filter, chips, search }: { filter?: ReactNode; chips?: ReactNode; search?: ReactNode }) {
   return (
     <div className="list-toolbar">
@@ -52,7 +46,6 @@ export function ListToolbar({ filter, chips, search }: { filter?: ReactNode; chi
   );
 }
 
-/** Filter: one submenu per group, with a count per value. `onChange` gets the new values in menu order. */
 export function FilterMenu<K extends string>({
   groups,
   onChange,
@@ -95,16 +88,6 @@ export function FilterMenu<K extends string>({
   );
 }
 
-/** Adds the row count to each filter value. */
-export function withCounts(items: readonly { value: string; label: string; icon?: ReactNode }[], counts: Record<string, number>): FilterOption[] {
-  return items.map((item) => ({ ...item, count: counts[item.value] ?? 0 }));
-}
-
-/**
- * The chosen values after one value is checked or unchecked, in menu order.
- * Chosen values missing from the menu stay, such as a Schedule program with
- * no sessions in the weeks shown.
- */
 export function toggledValues(group: FilterGroup, value: string, on: boolean): string[] {
   const next = new Set(group.chosen);
   if (on) next.add(value);
@@ -113,7 +96,6 @@ export function toggledValues(group: FilterGroup, value: string, on: boolean): s
   return [...shown.filter((item) => next.has(item)), ...group.chosen.filter((item) => !shown.includes(item) && next.has(item))];
 }
 
-/** A chip for each group with chosen values. */
 export function FilterChips<K extends string>({ groups, onClear }: { groups: readonly FilterGroup<K>[]; onClear: (key: K) => void }) {
   return groups.map((group) => (
     <FilterChip
@@ -125,7 +107,6 @@ export function FilterChips<K extends string>({ groups, onClear }: { groups: rea
   ));
 }
 
-/** One active filter: "Payment · is any of · Unpaid, Part paid", and a button that clears it. */
 export function FilterChip({ name, values, onClear }: { name: string; values: readonly string[]; onClear: () => void }) {
   if (!values.length) return null;
   return (
@@ -140,10 +121,6 @@ export function FilterChip({ name, values, onClear }: { name: string; values: re
   );
 }
 
-/**
- * Searches as staff type, after a short pause, and at once on Enter. "/"
- * focuses it; Escape clears it.
- */
 export function SearchField({
   id,
   label,
@@ -153,31 +130,41 @@ export function SearchField({
   delay = 250,
 }: {
   id: string;
-  /** Names the field for assistive technology, for example "Search sales by member or item". */
   label: string;
   placeholder: string;
   q: string;
   onSearch: (q: string) => void;
   delay?: number;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  const timer = useRef<number | undefined>(undefined);
   const [value, setValue] = useState(q);
+  const [prevQ, setPrevQ] = useState(q);
+  if (prevQ !== q) {
+    setPrevQ(q);
+    if (value.trim() !== q) setValue(q);
+  }
   useShortcut("/", () => input.current?.focus());
-
-  // A search from elsewhere, such as "Clear search", replaces the typed text.
-  useEffect(() => {
-    setValue((current) => (current.trim() === q ? current : q));
-  }, [q]);
 
   const search = (next: string) => {
     if (next.trim() !== q) onSearch(next.trim());
   };
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => search(value), delay);
-    return () => window.clearTimeout(timer);
-    // Only typing restarts the pause.
-  }, [value]);
+  const scheduleSearch = (next: string) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => search(next), delay);
+  };
+
+  const submitNow = (next: string) => {
+    window.clearTimeout(timer.current);
+    search(next);
+  };
+
+  const inputRef = (el: HTMLInputElement | null) => {
+    input.current = el;
+    if (!el) return;
+    return () => window.clearTimeout(timer.current);
+  };
 
   return (
     <form
@@ -185,7 +172,7 @@ export function SearchField({
       className="list-search"
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        search(value);
+        submitNow(value);
       }}
     >
       <label htmlFor={id} className="visually-hidden">
@@ -193,7 +180,7 @@ export function SearchField({
       </label>
       <Icon name="search" className="list-search__icon" {...icon} />
       <input
-        ref={input}
+        ref={inputRef}
         id={id}
         className="list-search__input"
         type="search"
@@ -202,12 +189,16 @@ export function SearchField({
         maxLength={200}
         aria-keyshortcuts="/"
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          setValue(next);
+          scheduleSearch(next);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && value) {
             event.preventDefault();
             setValue("");
-            search("");
+            submitNow("");
           }
         }}
       />
@@ -216,29 +207,8 @@ export function SearchField({
   );
 }
 
-/** The loading shape of the toolbar: a Filter button and a search field. */
-export function ListToolbarLoading({ filter = true }: { filter?: boolean }) {
-  return (
-    <div className="list-toolbar" aria-hidden="true">
-      {filter ? (
-        <div className="list-toolbar__filter">
-          <span className="skeleton-block list-toolbar__skeleton-button" />
-        </div>
-      ) : null}
-      <div className="list-toolbar__search">
-        <span className="list-search skeleton-block" />
-      </div>
-    </div>
-  );
-}
-
 type ListRoute = "/$org/members" | "/$org/sales" | "/$org/programs" | "/$org/products" | "/$org/calendar";
 
-/**
- * Updates a list URL. The URL holds filters and search, so Back and reload
- * keep them. Only `keys` stay, so old link params leave on the first change.
- * Empty values leave the URL.
- */
 export function useSetListSearch<S extends object>(to: ListRoute, current: S, keys: readonly (keyof S & string)[]) {
   const organization = useOrganization();
   const navigate = useNavigate();
@@ -247,7 +217,6 @@ export function useSetListSearch<S extends object>(to: ListRoute, current: S, ke
   };
 }
 
-/** The next list search: `current` with `next` applied, keeping only `keys` with a value. */
 export function nextListSearch<S extends object>(current: S, next: Partial<S>, keys: readonly (keyof S & string)[]): Partial<S> {
   const merged: Partial<S> = { ...current, ...next };
   return Object.fromEntries(keys.filter((key) => merged[key]).map((key) => [key, merged[key]])) as Partial<S>;

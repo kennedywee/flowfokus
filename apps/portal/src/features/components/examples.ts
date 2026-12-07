@@ -1,11 +1,6 @@
 import type { ComponentType } from "react";
 
-/*
- * Every example in ./examples, twice: as a component to render and as its
- * source text for the Code tab. Both come from the same file, so the preview
- * and the code always match.
- */
-// The gallery is local only, so production builds leave the examples out.
+// WHY: Excluded in production builds so gallery examples never ship.
 const modules = import.meta.env.DEV
   ? import.meta.glob<{ default: ComponentType }>("./examples/*.tsx", { eager: true })
   : {};

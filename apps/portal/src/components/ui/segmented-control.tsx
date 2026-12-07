@@ -8,13 +8,6 @@ import {
 } from "@ui-sdk/react/segmented-control"
 import { cn } from "@/lib/utils"
 
-/*
- * A row of two to four views where one is chosen, with an indicator that
- * slides to it, such as All, Comments, Activity. ui-sdk gives it one tab
- * stop, arrow-key movement, and the radio-group semantics. Name it with
- * `aria-label`. Styled by `.segmented-control` in styles/parts.css. For a
- * set of independent toggles, use ToggleGroup.
- */
 function SegmentedControl({
   className,
   children,

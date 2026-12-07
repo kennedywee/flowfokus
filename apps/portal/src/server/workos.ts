@@ -1,14 +1,3 @@
-/**
- * WorkOS AuthKit for the staff portal. Server code only.
- *
- * Uses the official SDK (`@workos/authkit-tanstack-react-start`) for the
- * session cookie, PKCE sign-in, callback, refresh, organization switch, and
- * sign-out. Import this module only from server code: `src/start.ts`, server
- * route handlers, and server function handlers (through dynamic import or
- * `rails.ts`). Never import the SDK from a component or a route loader: its
- * package also defines server functions that return the access token, and
- * those must never become reachable from the browser.
- */
 import { env } from "cloudflare:workers";
 import { configure } from "@workos/authkit-session";
 import { authkitMiddleware, getAuthkit, getAuthKitContextOrNull } from "@workos/authkit-tanstack-react-start";
@@ -34,18 +23,15 @@ function portalEnv(): PortalEnv {
 }
 
 export function currentStaffAccess(): StaffAccess {
-  // `import.meta.env.DEV` is a build-time constant. Production bundles keep
-  // only the second branch, so demo and emulator access cannot exist there.
+  // WHY: import.meta.env.DEV is statically replaced at build time so production bundles tree-shake demo and emulator branches out.
   if (import.meta.env.DEV) return resolveStaffAccess({ dev: true, env: portalEnv() });
   return resolveProductionAccess(portalEnv());
 }
 
-/** The callback, start page, and emulator address for this request. See `resolveAuthOrigins`. */
 function authOrigins(request: Request): AuthOrigins {
   return resolveAuthOrigins(request, { dev, env: portalEnv() });
 }
 
-/** Keeps a redirect to this request's Boat link on HTTPS. See `toLinkUrl`. */
 export function linkRedirect(response: Response, request: Request): Response {
   const location = response.headers.get("Location");
   if (!location) return response;
@@ -56,7 +42,6 @@ export function linkRedirect(response: Response, request: Request): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-/** Extra CSP `form-action` origins: the WorkOS sign-out page, when WorkOS sign-in is on. */
 export function formTargets(request: Request): string[] {
   if (currentStaffAccess().kind !== "workos") return [];
   return [workosBrowserOrigin({ dev, env: portalEnv() }, authOrigins(request).browserUrl)];
@@ -64,7 +49,6 @@ export function formTargets(request: Request): string[] {
 
 let configured = false;
 
-/** Points the SDK at the filtered Worker settings. Runs once per isolate. */
 function configureWorkos() {
   if (configured) return;
   configure((name: string) => workosSetting(name, { dev, env: portalEnv() }));
@@ -74,14 +58,7 @@ function configureWorkos() {
 const sdkMiddleware = authkitMiddleware();
 type SdkServer = (args: unknown) => Promise<unknown>;
 
-/**
- * The body of the WorkOS request middleware in `src/start.ts`. Runs the SDK
- * middleware only when WorkOS sign-in is on. It reads the session cookie,
- * refreshes an expired access token, and saves the new cookie.
- *
- * Sign-out skips it: a refresh there would write the session cookie again
- * after sign-out cleared it.
- */
+// WHY: Sign-out skips AuthKit refresh middleware because a refresh would re-write the cookie right after sign-out clears it.
 export function runWorkosMiddleware<T extends { request: Request; next: () => unknown }>(args: T): ReturnType<T["next"]> {
   if (currentStaffAccess().kind !== "workos" || new URL(args.request.url).pathname === SIGN_OUT_PATH) {
     return args.next() as ReturnType<T["next"]>;
@@ -90,7 +67,6 @@ export function runWorkosMiddleware<T extends { request: Request; next: () => un
   return (sdkMiddleware.options.server as unknown as SdkServer)(args) as ReturnType<T["next"]>;
 }
 
-/** The signed-in staff user, as safe display data. Never holds a token. */
 export interface StaffUser {
   name: string;
   email: string;
@@ -104,7 +80,6 @@ interface SessionTokens {
   impersonator: Parameters<Awaited<ReturnType<typeof getAuthkit>>["refreshSession"]>[0]["impersonator"];
 }
 
-/** Per-request session state, so parallel loaders share one organization switch. */
 const requestSessions = new WeakMap<Request, { tokens: SessionTokens | null; switching: Map<string, Promise<boolean>> }>();
 
 function requestSession() {
@@ -137,16 +112,10 @@ export function signedInUser(): StaffUser | null {
   return { name, email };
 }
 
-/** The access token for Rails. Server only; never return it from a server function. */
 export function currentAccessToken(): string | null {
   return requestSession()?.tokens?.accessToken ?? null;
 }
 
-/**
- * Refreshes the session, for another organization or for the same one.
- * WorkOS issues the new token only for an active membership. Saves the new
- * session cookie on this response. Returns false when WorkOS refuses.
- */
 export function refreshFor(organizationId: string): Promise<boolean> {
   const state = requestSession();
   if (!state?.tokens) return Promise.resolve(false);
@@ -183,11 +152,6 @@ export function currentOrganizationId(): string | null {
   return requestSession()?.tokens?.organizationId ?? null;
 }
 
-/**
- * Starts sign-in: sets the PKCE verifier cookie and returns the AuthKit URL,
- * or `null` when development sign-in is not allowed from this host. The callback address is chosen per request and passed to the SDK, which
- * seals it into the PKCE state. Nothing global changes.
- */
 export async function signInUrl(request: Request, returnTo: string | null): Promise<string | null> {
   const origins = authOrigins(request);
   if (!origins.allowed) return null;
@@ -211,11 +175,6 @@ function sessionIdFrom(accessToken: string): string | null {
   }
 }
 
-/**
- * Ends the session: clears the cookie and returns where to send the browser.
- * With a session, that is the WorkOS logout URL, which ends the WorkOS session
- * and returns to the portal start page. Without one, it is the start page.
- */
 export async function signOut(request: Request): Promise<{ location: string; cookies: string[] }> {
   configureWorkos();
   const origins = authOrigins(request);

@@ -6,14 +6,6 @@ import { Dot, type DotTone } from "./marks";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/*
- * Activity (Paper "Section · Activity"): a comment box, an All / Comments /
- * Activity control, event rows with a coloured dot, comment rows with an
- * avatar, and "Show N earlier events". Rails has no comments yet, so a screen
- * that cannot save one leaves the comment box out (`composer` is optional)
- * and shows only events.
- */
-
 export type FeedItem =
   | { kind: "event"; id: string; tone?: DotTone; time: string; children: ReactNode }
   | { kind: "comment"; id: string; author: string; initials: string; time: string; children: ReactNode };
@@ -26,9 +18,7 @@ export function ActivityFeed({
   loading = false,
 }: {
   items: readonly FeedItem[];
-  /** The comment box. Leave it out when comments cannot be saved. */
   composer?: ReactNode;
-  /** How many items show before "Show N earlier events". */
   visible?: number;
   empty?: string;
   loading?: boolean;
@@ -111,18 +101,10 @@ export function ActivityFeed({
   );
 }
 
-/** Highlights the subject of an event row, as in "Kennedy fulfilled Monthly unlimited". */
 export function Subject({ children }: { children: ReactNode }) {
   return <span className="activity__subject">{children}</span>;
 }
 
-/**
- * The comment box: a 32px avatar and a bordered box with a text area and a
- * Comment button. ⌘↵ submits. The caller owns saving. While a save is pending
- * the button is off and a second submit does nothing, but the text area stays
- * open for typing. A save that works clears the text it saved (text typed
- * since stays). A save that fails keeps the text and shows an error.
- */
 export function CommentComposer({
   initials,
   onSubmit,

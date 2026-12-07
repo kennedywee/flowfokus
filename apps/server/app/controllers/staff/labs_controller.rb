@@ -1,5 +1,4 @@
 module Staff
-  # Settings, Labs: staff with settings:manage turn a feature in Labs on or off.
   class LabsController < BaseController
     before_action { require_permission! "settings:manage" }
 

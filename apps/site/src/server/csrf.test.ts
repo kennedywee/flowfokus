@@ -1,7 +1,3 @@
-/**
- * The request chain from `src/start.ts`, run with the real SDK CSRF check:
- * our method and content-type guard first, then `createCsrfMiddleware(csrfOptions)`.
- */
 import { describe, expect, test } from "bun:test";
 import { isCsrfRequestAllowed } from "@tanstack/react-start";
 import { csrfOptions, rejectUnsafeRequest, type HandlerType } from "./boundary";

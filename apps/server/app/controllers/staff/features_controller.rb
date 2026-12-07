@@ -1,7 +1,4 @@
 module Staff
-  # Developer features: the state of every feature for this organization.
-  # Only the Developer role holds features:manage, so a gym cannot turn its
-  # own features On.
   class FeaturesController < BaseController
     before_action { require_permission! "features:manage" }
 

@@ -1,40 +1,32 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Icon } from "@/components/ui/icon";
 import { formatTime } from "../../lib/format";
 import { placeLabels, position, type Horizon as HorizonData, type HorizonEvent } from "./timeline";
 
-/** A 7px-wide estimate of one character, for placing labels before they paint. */
 const CHAR = 6.4;
 const MAX_LABEL = 168;
 
-/**
- * The Horizon (Paper "Member details"): a line of the last week and the next
- * 30 days. Today is a ringed dot, coming bookings are rings, earlier ones are
- * small dots, and a membership or pass that ends is an amber ring. Labels sit
- * above and below the line. A label that would overlap is left out; then
- * "Show all" lists every mark with its date. The marks come from the member
- * record Rails returned (bookings, periods, and rights).
- */
-export function Horizon({ horizon, timezone }: { horizon: HorizonData; /** The organization's time zone. */ timezone: string }) {
+export function Horizon({ horizon, timezone }: { horizon: HorizonData;  timezone: string }) {
   const { start, end, ticks, events } = horizon;
-  // The marks come from the clock, so the server and the browser would place them differently. They draw after hydration.
+  // WHY: Now-relative markers render only after hydration so SSR and client clocks do not drift.
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-  const track = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(760);
-  useEffect(() => {
-    const element = track.current;
-    if (!element || !mounted) return;
-    const measure = () => setWidth(Math.round(element.getBoundingClientRect().width) || 760);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [mounted]);
+  const trackRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element || !mounted) return;
+      const measure = () => setWidth(Math.round(element.getBoundingClientRect().width) || 760);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      return () => observer.disconnect();
+    },
+    [mounted],
+  );
 
   const day = useMemo(
     () => new Intl.DateTimeFormat("en-MY", { timeZone: timezone, weekday: "short", day: "numeric", month: "short" }),
@@ -69,7 +61,7 @@ export function Horizon({ horizon, timezone }: { horizon: HorizonData; /** The o
         </span>
       </div>
       {mounted && !omitted ? <ol className="visually-hidden">{listed}</ol> : null}
-      <div className="horizon__plot" ref={track} aria-hidden="true">
+      <div className="horizon__plot" ref={trackRef} aria-hidden="true">
         {mounted ? (
           <>
             <span className="horizon__line" />

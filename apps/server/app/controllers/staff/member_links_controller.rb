@@ -1,5 +1,4 @@
 module Staff
-  # A one-time code that lets a member link their sign-in to this record.
   class MemberLinksController < BaseController
     before_action { require_permission! "members:link" }
 

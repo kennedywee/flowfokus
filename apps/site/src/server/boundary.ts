@@ -1,36 +1,14 @@
-/**
- * Request rules and security headers for the gym site Worker.
- *
- * Pure functions, used by the request middleware in `src/start.ts`.
- */
-
 import type { CsrfMiddlewareOptions } from "@tanstack/react-start";
 
 export type HandlerType = "serverFn" | "router";
 
-/** The one page address that accepts POST: the sign-out form. */
 export const SIGN_OUT_PATH = "/sign-out";
 
-/**
- * Options for `createCsrfMiddleware()`. Server function calls and the
- * sign-out form must be same-origin (`Sec-Fetch-Site`, then `Origin`, then
- * `Referer`). Page loads are never checked, so a typed address or a link from
- * another site still opens a page.
- */
 export const csrfOptions = {
   filter: ({ handlerType, pathname }: { handlerType: HandlerType; pathname: string }) =>
     handlerType === "serverFn" || pathname === SIGN_OUT_PATH,
 } satisfies CsrfMiddlewareOptions;
 
-/**
- * Checks the method and content type before Start handles a request.
- * Returns a response to send instead, or `null` to continue.
- *
- * - Pages accept only GET and HEAD. The sign-out form also accepts POST.
- * - Server functions accept GET (reads) and POST (writes). Every POST must
- *   send `application/json`.
- * - Server functions outside the site's own files are refused.
- */
 export function rejectUnsafeRequest(request: Request, handlerType: HandlerType, dev = false): Response | null {
   const method = request.method.toUpperCase();
 
@@ -52,30 +30,13 @@ export function rejectUnsafeRequest(request: Request, handlerType: HandlerType, 
   return null;
 }
 
-/** Where Start serves server function calls. */
 export const SERVER_FN_BASE = "/_serverFn/";
 
-/**
- * Site server functions live in `src/lib/<name>.functions.ts`. Development
- * IDs name that file; nothing else may be called.
- */
 const DEV_SERVER_FN_FILE = /^\/src\/lib\/[a-z][a-z-]*\.functions\.ts\?tss-serverfn-split$/;
 const DEV_SERVER_FN_EXPORT = /^[A-Za-z][A-Za-z0-9]*_createServerFn_handler$/;
 const SERVER_FN_ID = /^[A-Za-z0-9_-]+$/;
 
-/**
- * True when a server function call may reach Start. Fails closed.
- *
- * The WorkOS SDK package defines its own server functions, and some return the
- * access token. Production builds never register them, because the portal
- * does not reference them, and Start looks production IDs up in the build
- * manifest only. The development server, though, names a server function by
- * file path and compiles any file it is asked for. So in development, the ID
- * must be canonical base64url JSON that names a site `*.functions.ts` file.
- * Everything else, including package files, `/@fs/` paths, and
- * percent-encoded IDs, is refused. The ID is read the same way Start reads
- * it: the first path segment after `/_serverFn/`.
- */
+// WHY: In dev Start accepts raw file paths under /_serverFn/; require canonical base64url JSON naming site *.functions.ts to block WorkOS token server functions.
 export function isAllowedServerFn(pathname: string, dev: boolean): boolean {
   if (!pathname.startsWith(SERVER_FN_BASE)) return false;
   const id = pathname.slice(SERVER_FN_BASE.length).split("/")[0] ?? "";
@@ -84,7 +45,7 @@ export function isAllowedServerFn(pathname: string, dev: boolean): boolean {
   try {
     const base64 = id.replace(/-/g, "+").replace(/_/g, "/");
     const text = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
-    // Refuse IDs that do not round-trip, so no lenient decoder reads them another way.
+    // WHY: Reject non-canonical base64url IDs so lenient decoders cannot smuggle another path.
     const canonical = btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     if (canonical !== id) return false;
     const decoded = JSON.parse(new TextDecoder().decode(Uint8Array.from(text, (c) => c.charCodeAt(0)))) as Record<string, unknown>;
@@ -101,7 +62,6 @@ export function isAllowedServerFn(pathname: string, dev: boolean): boolean {
   }
 }
 
-/** A fresh value for the Content Security Policy `nonce-` source. */
 export function createNonce(): string {
   const bytes = new Uint8Array(16);
   globalThis.crypto.getRandomValues(bytes);
@@ -110,11 +70,6 @@ export function createNonce(): string {
   return btoa(text);
 }
 
-/**
- * Content Security Policy. Production allows only same-origin assets and
- * scripts that carry this response's nonce. Development relaxes scripts for
- * the Vite client and hot reload.
- */
 export function contentSecurityPolicy(nonce: string, dev: boolean, formTargets: readonly string[] = []): string {
   const script = dev ? "'self' 'unsafe-inline' 'unsafe-eval'" : `'self' 'nonce-${nonce}'`;
   const connect = dev ? "'self' ws: wss:" : "'self'";
@@ -132,7 +87,6 @@ export function contentSecurityPolicy(nonce: string, dev: boolean, formTargets: 
   ].join("; ");
 }
 
-/** Headers added to every site response. Pages are rendered per request and not stored. */
 export function securityHeaders(nonce: string, dev: boolean, formTargets: readonly string[] = []): Record<string, string> {
   return {
     "Content-Security-Policy": contentSecurityPolicy(nonce, dev, formTargets),
@@ -145,7 +99,6 @@ export function securityHeaders(nonce: string, dev: boolean, formTargets: readon
   };
 }
 
-/** Copies a response and sets the given headers. Works on immutable responses. */
 export function withHeaders(response: Response, headers: Record<string, string>): Response {
   const next = new Response(response.body, response);
   for (const [name, value] of Object.entries(headers)) next.headers.set(name, value);

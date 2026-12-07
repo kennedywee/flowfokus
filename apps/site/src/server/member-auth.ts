@@ -1,15 +1,3 @@
-/**
- * WorkOS AuthKit for gym site members. Server code only.
- *
- * Uses the official SDK for the session cookie, PKCE sign-in, callback,
- * refresh, and sign-out. Import this module only from server code:
- * `src/start.ts`, server route handlers, and server function handlers through
- * `site.ts`. Never import the SDK from a component or a route loader: the
- * package also defines server functions that return the access token.
- *
- * Each gym host has its own host-only cookie. A member session never reaches
- * the staff portal, and the site calls only `/member/*` and `/public/*`.
- */
 import { env } from "cloudflare:workers";
 import { configure } from "@workos/authkit-session";
 import { authkitMiddleware, getAuthkit, getAuthKitContextOrNull } from "@workos/authkit-tanstack-react-start";
@@ -36,7 +24,6 @@ export function currentMemberAccess(): MemberAccess {
   return resolveMemberAccess({ dev, env: siteEnv() });
 }
 
-/** True when the request host names a gym. Sign-in never starts on other hosts. */
 function isGymHost(request: Request): boolean {
   const host = resolveSiteHost(new URL(request.url).host, {
     baseDomains: parseBaseDomains(siteEnv().SITE_BASE_DOMAINS),
@@ -45,7 +32,6 @@ function isGymHost(request: Request): boolean {
   return host.kind === "gym";
 }
 
-/** Extra CSP `form-action` origins: the WorkOS sign-out page, when sign-in is on. */
 export function formTargets(): string[] {
   return currentMemberAccess().kind === "workos" ? [workosBrowserOrigin({ dev, env: siteEnv() })] : [];
 }
@@ -61,11 +47,7 @@ function configureWorkos() {
 const sdkMiddleware = authkitMiddleware();
 type SdkServer = (args: unknown) => Promise<unknown>;
 
-/**
- * The body of the WorkOS request middleware. Runs the SDK middleware only on
- * a gym host with sign-in on. Sign-out skips it, so a refresh cannot write
- * the cookie again after sign-out cleared it.
- */
+// WHY: Sign-out skips AuthKit refresh middleware because a refresh would re-write the cookie right after sign-out clears it.
 export function runWorkosMiddleware<T extends { request: Request; next: () => unknown }>(args: T): ReturnType<T["next"]> {
   if (currentMemberAccess().kind !== "workos" || !isGymHost(args.request) || new URL(args.request.url).pathname === SIGN_OUT_PATH) {
     return args.next() as ReturnType<T["next"]>;
@@ -74,7 +56,6 @@ export function runWorkosMiddleware<T extends { request: Request; next: () => un
   return (sdkMiddleware.options.server as unknown as SdkServer)(args) as ReturnType<T["next"]>;
 }
 
-/** The signed-in person, as safe display data. Never holds a token. */
 export interface SignedInPerson {
   name: string;
   email: string;
@@ -94,12 +75,10 @@ export function signedInPerson(): SignedInPerson | null {
   return { name: [firstName, lastName].filter(Boolean).join(" ") || email, email };
 }
 
-/** The access token for Rails. Server only; never return it from a server function. */
 export function currentAccessToken(): string | null {
   return auth()?.accessToken ?? null;
 }
 
-/** Starts sign-in on this gym host. `null` when sign-in cannot start here. */
 export async function signInUrl(request: Request, returnTo: string | null): Promise<string | null> {
   if (!isGymHost(request)) return null;
   const origins = gymAuthOrigins(request.url, { dev, env: siteEnv() });
@@ -124,7 +103,6 @@ function sessionIdFrom(accessToken: string): string | null {
   }
 }
 
-/** Clears the cookie and returns where to send the browser: WorkOS logout, then this gym's home page. */
 export async function signOut(request: Request): Promise<{ location: string; cookies: string[] }> {
   configureWorkos();
   const home = gymAuthOrigins(request.url, { dev, env: siteEnv() })?.home ?? "/";

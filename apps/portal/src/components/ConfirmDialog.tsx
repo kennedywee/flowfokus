@@ -12,29 +12,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-/*
- * A confirm dialog: one short decision, built on the ui-sdk alert dialog. It
- * traps focus, makes the page inert, and returns focus to the button that
- * opened it.
- *
- *   <ConfirmDialog
- *     open={confirming}
- *     title="Record RM 180.00?"
- *     confirmLabel="Record RM 180.00"
- *     pendingLabel="Recording…"
- *     pending={action.pending}
- *     onConfirm={save}
- *     onCancel={() => setConfirming(false)}
- *   >
- *     <p>Cash from Marcus Ang. The balance becomes zero.</p>
- *   </ConfirmDialog>
- *
- * The parent owns `open`. Escape and the Cancel button call `onCancel`; a
- * click outside does nothing, so the person must choose. While `pending` is
- * true, both are ignored. Repeat the action and the amount in `confirmLabel`.
- * Use tone="critical" for actions that cannot be undone: focus then starts on
- * Cancel.
- */
 export function ConfirmDialog({
   open,
   title,

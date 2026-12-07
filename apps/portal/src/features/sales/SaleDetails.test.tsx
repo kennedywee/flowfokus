@@ -57,7 +57,6 @@ describe("SaleDetails", () => {
     expect(html).toContain("Monthly unlimited");
     expect(html).toContain("RM 220.00");
     expect(html).toContain('<dl class="sale-sum" data-state="due"><div class="sale-sum__row"><dt>Balance due</dt><dd>RM 100.00</dd>');
-    // The ring-grid pattern, and the panel with the member link, location, and date.
     expect(html).toContain('data-record="sale"');
     expect(html).toContain("Hafiz Rahman");
     expect(html).toContain("Bangsar");
@@ -66,7 +65,6 @@ describe("SaleDetails", () => {
   test("the item's terms line names the price that was sold", () => {
     const html = render(sale());
     expect(html).toContain("Membership · 30 days · Monthly");
-    // A price label the line already says is not repeated.
     const same = sale({ line_item: { ...sale().line_item, price_label: "30 days" } });
     expect(render(same)).toContain("Membership · 30 days</span>");
   });

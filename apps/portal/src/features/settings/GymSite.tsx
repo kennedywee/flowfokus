@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "../../components/Toast";
@@ -11,7 +11,6 @@ import { gymSiteAddress } from "./facts";
 
 const sendOrganization = (input: Parameters<typeof updateOrganization>[0]["data"]) => updateOrganization({ data: input });
 
-/** Gym site: its address and whether it is public. The switch saves at once. */
 export function GymSite() {
   const organization = useOrganization();
   const can = useCan();
@@ -19,21 +18,19 @@ export function GymSite() {
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendOrganization);
-  // The switch moves at once, while Rails saves it, and stays until the organization reloads.
-  const [published, setPublished] = useState(organization.published);
-  useEffect(() => setPublished(organization.published), [organization.published]);
+  const [override, setOverride] = useState<{ base: boolean; value: boolean } | null>(null);
+  const published = override && override.base === organization.published ? override.value : organization.published;
 
   async function publish(next: boolean) {
     if (action.pending) return;
-    const before = published;
-    setPublished(next);
+    setOverride({ base: organization.published, value: next });
     const result = await action.run({ slug: organization.slug, published: next });
     if (result.ok) {
-      setPublished(result.data.published);
+      setOverride({ base: organization.published, value: result.data.published });
       toast.show({ tone: "success", title: result.data.published ? "The gym site is public" : "The gym site is hidden" });
       void router.invalidate();
     } else {
-      setPublished(before);
+      setOverride(null);
       toast.show({ tone: "error", title: "Gym site not changed", body: failureMessage(result.error) });
     }
   }

@@ -1,12 +1,3 @@
-# Figures for the staff Home screen, for one organization. "Today" starts at
-# midnight in the organization's time zone.
-#
-# - Sales today: sales recorded today, at their total. Void sales are left out.
-# - Collected today: payments recorded today. Refunds are not taken off.
-# - Due: the balance on open sales that are not fully paid.
-# - Memberships ending: access that ends within ENDING_WITHIN, with no later period.
-#
-# Money is included only for staff who can read sales.
 class Organization::Overview
   ENDING_WITHIN = 7.days
   AWAITING_FULFILLMENT_LIMIT = 3

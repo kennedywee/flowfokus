@@ -1,6 +1,4 @@
 module MemberArea
-  # GET /member/occurrences/:id: one time of a published program, and how the
-  # signed-in member could book it.
   class OccurrencesController < BaseController
     def show
       occurrence = Current.organization.occurrences.includes(program: :location)

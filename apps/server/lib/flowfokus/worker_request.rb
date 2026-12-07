@@ -1,18 +1,7 @@
 require "ipaddr"
 
 module Flowfokus
-  # Rack middleware. Decides which client IP Rails may trust.
-  #
-  # Every web request reaches Rails through a portal or site Worker, so the
-  # connection IP is Cloudflare's. The Worker sends the browser's IP in
-  # Flowfokus-Client-IP, with Flowfokus-Worker-Secret to prove that it sent it.
-  #
-  # - A valid secret: trust Flowfokus-Client-IP when it is a valid IP address.
-  # - Anything else: ignore that header and use the connection IP. Mobile
-  #   requests take this path.
-  #
-  # The secret never authenticates a user. The Bearer token still decides that.
-  # WORKER_SECRET_PREVIOUS keeps the old value valid for one deploy during rotation.
+  # WHY: Every web request arrives through Cloudflare Workers, so trust Flowfokus-Client-IP only when accompanied by a valid Worker secret (supporting WORKER_SECRET_PREVIOUS during rotation).
   class WorkerRequest
     SECRET_HEADER = "HTTP_FLOWFOKUS_WORKER_SECRET".freeze
     CLIENT_IP_HEADER = "HTTP_FLOWFOKUS_CLIENT_IP".freeze

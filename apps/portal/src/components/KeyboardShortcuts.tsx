@@ -9,11 +9,6 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 type Shortcut = { keys: string[]; label: string };
 export type ShortcutGroup = { title: string; items: Shortcut[] };
 
-/**
- * The shortcuts that work for this role, grouped by where they work. Keep this
- * list in step with the `useShortcut` calls and their `enabled` checks: a key
- * listed here must work where it says. Empty groups are left out.
- */
 export function shortcutGroups(mod: string, can: (permission: Permission) => boolean): ShortcutGroup[] {
   const lists = [
     can("members:read") ? "Members" : null,
@@ -33,9 +28,7 @@ export function shortcutGroups(mod: string, can: (permission: Permission) => boo
     },
     {
       title: "Member page",
-      items: [
-        ...(can("purchases:create") ? [{ keys: ["S"], label: "Sell" }] : []),
-      ],
+      items: can("purchases:create") ? [{ keys: ["S"], label: "Sell" }] : [],
     },
     {
       title: "Members list",

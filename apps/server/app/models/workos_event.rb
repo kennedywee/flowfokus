@@ -1,28 +1,10 @@
-# The ledger of accepted WorkOS webhook events.
-#
-# The webhook endpoint saves each verified event here before any processing,
-# then answers 200. WorkosEventJob applies it later. The ledger makes sync:
-#
-# - Idempotent: the WorkOS event ID is unique. A redelivery finds the saved row.
-# - Order-safe: each record keeps the remote `updated_at` it last applied, and
-#   deletions are terminal. A stale or delayed event changes nothing.
-# - Observable: every event ends as processed, ignored, or failed, with an
-#   outcome or the last error. Failed and stuck events wait for
-#   `bin/rails workos:events:retry`.
-#
-# The trigger `workos_events_immutable` keeps the received event unchanged.
 class WorkosEvent < ApplicationRecord
   class Malformed < StandardError; end
 
   STATUSES = %w[pending processed ignored failed].freeze
   SUBJECTS = { "user" => "User", "organization" => "Organization", "organization_membership" => "OrganizationMembership" }.freeze
   ACTIONS = %w[created updated deleted].freeze
-  # Outcomes that applied nothing because Flowfokus does not handle the event
-  # here. They stay visible. Link the gym if needed, then reconcile it, to repair them.
-  # A version_conflict event carried the same remote version as the local copy,
-  # with different data. Reconcile the gym to apply WorkOS's current state.
   IGNORED_OUTCOMES = %w[organization_not_linked unsupported_event version_conflict].freeze
-  # A pending event older than this has lost its job, for example after a restart.
   STUCK_AFTER = 5.minutes
   ID_FORMAT = /\A[A-Za-z0-9_\-]{1,255}\z/
 
@@ -30,8 +12,6 @@ class WorkosEvent < ApplicationRecord
 
   scope :needing_retry, -> { where(status: "failed").or(where(status: "pending", created_at: ...STUCK_AFTER.ago)) }
 
-  # Saves a verified webhook body. Returns [event, duplicate].
-  # Raises Malformed when the body is not a WorkOS event.
   def self.accept!(body)
     document = JSON.parse(body)
     raise Malformed, "The body is not a JSON object." unless document.is_a?(Hash)
@@ -54,8 +34,7 @@ class WorkosEvent < ApplicationRecord
     raise Malformed, "The body is not valid JSON."
   end
 
-  # True when WorkOS sent a deletion for this record. The ledger is the
-  # tombstone for records Rails never stored.
+  # WHY: The ledger acts as the deletion tombstone even for records Rails never stored.
   def self.deleted?(subject, subject_id)
     where(event_type: "#{subject}.deleted", subject_id:).exists?
   end
@@ -67,15 +46,12 @@ class WorkosEvent < ApplicationRecord
       .where("payload -> 'data' ->> 'user_id' = ?", user.workos_id).exists?
   end
 
-  # Processes failed events and pending events whose job was lost, oldest first.
   def self.retry_needed!(api: nil)
     needing_retry.order(:occurred_at, :created_at).map { _1.process!(api:) }
   end
 
   def settled? = status.in?(%w[processed ignored])
 
-  # Applies the event once. Never raises: a failure marks the event failed.
-  # `force` reprocesses a settled event, which is safe because sync is idempotent.
   def process!(api: nil, force: false)
     return self if settled? && !force
 
@@ -121,7 +97,7 @@ class WorkosEvent < ApplicationRecord
         release_superseded!(error.membership, api)
         retry
       rescue ActiveRecord::RecordNotUnique
-        # A parallel sync created the record first. Apply again against it.
+        # WHY: A parallel sync created the record first; retry once against the committed row.
         raise if (tries += 1) > 1
 
         retry
@@ -134,8 +110,6 @@ class WorkosEvent < ApplicationRecord
         attempts: attempts + 1, last_error: nil, processed_at: Time.current)
     end
 
-    # The local user for a membership event. Fetches an unknown user from
-    # WorkOS by ID. Returns an outcome symbol when there is nothing to apply.
     def membership_user(data, api)
       user_workos_id = WorkosSynced.id!(data, "user_id")
       return :organization_not_linked unless Organization.exists?(workos_id: WorkosSynced.id!(data, "organization_id"))
@@ -153,15 +127,13 @@ class WorkosEvent < ApplicationRecord
       User.live.find_by(workos_id: user_workos_id) || :user_deleted
     end
 
-    # WorkOS keeps one membership per user and organization. When a new one
-    # arrives while the old copy is live, the old one was deleted, unless
-    # WorkOS still has it.
+    # WHY: WorkOS allows one membership per user/org, so a new copy means the old local copy was deleted unless WorkOS still returns it.
     def release_superseded!(membership, api)
       WorkosSynced.fetched!(api.organization_membership(membership.workos_id), membership.workos_id)
       raise OrganizationMembership::Superseded, membership
     rescue Flowfokus::WorkosApi::NotFound
       transaction do
-        # Lock order: organization, user, membership (see WorkosSynced).
+        # WHY: Lock in WorkosSynced order (organization, user, membership) to prevent deadlocks.
         Organization.lock(WorkosSynced::SHARED).find(membership.organization_id)
         User.lock(WorkosSynced::EXCLUSIVE).find(membership.user_id)
         membership.lock!

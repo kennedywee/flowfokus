@@ -29,9 +29,8 @@ import {
 const TZ = "Asia/Kuala_Lumpur";
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
-const NOW = new Date("2026-11-21T11:00:00Z"); // 19:00 in Kuala Lumpur
+const NOW = new Date("2026-11-21T11:00:00Z");
 
-/** `at` is a local clock time on 2026-11-21 (UTC+8). */
 function at(clock: string): string {
   return new Date(`2026-11-21T${clock}:00+08:00`).toISOString();
 }
@@ -91,8 +90,8 @@ describe("calendar URL", () => {
 
 describe("days", () => {
   test("the week starts on Monday", () => {
-    expect(weekStart("2026-11-21")).toBe("2026-11-16"); // Saturday
-    expect(weekStart("2026-11-22")).toBe("2026-11-16"); // Sunday
+    expect(weekStart("2026-11-21")).toBe("2026-11-16");
+    expect(weekStart("2026-11-22")).toBe("2026-11-16");
     expect(weekStart("2026-11-16")).toBe("2026-11-16");
     expect(weekDays("2026-11-16")).toEqual(["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"]);
   });
@@ -261,7 +260,6 @@ describe("now line and wash", () => {
 });
 
 describe("keyboard", () => {
-  // Day: three columns, one row. Column 0 has two sessions.
   const day: NavItem[] = [
     { id: "a", x: 0, y: 0, start: 100 },
     { id: "b", x: 0, y: 0, start: 200 },
@@ -305,7 +303,6 @@ describe("keyboard", () => {
   });
 
   test("a key with no target in its direction goes to the next or previous block in reading order", () => {
-    // One host on Monday, another on Tuesday: no arrow reaches Tuesday by row or column.
     const split: NavItem[] = [
       { id: "mon", x: 0, y: 0, start: 10 },
       { id: "tue", x: 1, y: 1, start: 10 },
@@ -314,7 +311,6 @@ describe("keyboard", () => {
     expect(moveFocus(split, "mon", "ArrowDown")).toBe("tue");
     expect(moveFocus(split, "tue", "ArrowLeft")).toBe("mon");
     expect(moveFocus(split, "tue", "ArrowUp")).toBe("mon");
-    // The ends of the reading order stay put, and on Day the last block of a column goes to the next column.
     expect(moveFocus(split, "mon", "ArrowLeft")).toBeNull();
     expect(moveFocus(split, "tue", "ArrowDown")).toBeNull();
     expect(moveFocus(day, "b", "ArrowDown")).toBe("c");

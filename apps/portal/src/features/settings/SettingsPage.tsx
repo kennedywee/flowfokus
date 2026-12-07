@@ -1,27 +1,21 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 
-/*
- * The parts of a settings page inside the Settings dialog: the page title
- * with its one action, sections with a hairline under their header, and rows
- * of a title, one line of description, and one control. Rows have no lines
- * between them.
- */
-
 export function SettingsPage({
   title,
   action,
+  containerRef,
   children,
 }: {
   title: string;
-  /** The page's primary action beside the title, such as Invite staff. */
   action?: ReactNode;
+  containerRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   return (
-    <div className="settings-page">
+    <div className="settings-page" ref={containerRef}>
       <header className="settings-page__head">
         <h2 className="settings-page__title">{title}</h2>
         {action}
@@ -31,7 +25,6 @@ export function SettingsPage({
   );
 }
 
-/** The secondary 32px button with a plus that sits beside a page title. */
 export function SettingsPageAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <Button type="button" variant="secondary" size="compact" className="settings-page__action" onClick={onClick}>
@@ -53,10 +46,6 @@ export function SettingsSection({ title, children }: { title: string; children: 
   );
 }
 
-/**
- * One setting. `htmlFor` names the control with the title; without it the
- * title is plain text beside a value.
- */
 export function SettingsRow({
   title,
   description,
@@ -67,10 +56,8 @@ export function SettingsRow({
 }: {
   title: string;
   description?: string;
-  /** A short mark beside the title, such as Beta. */
   tag?: string;
   htmlFor?: string;
-  /** The title's id, for a control that names itself with aria-labelledby. */
   id?: string;
   children: ReactNode;
 }) {
@@ -105,7 +92,6 @@ export function SettingsRow({
   );
 }
 
-/** Why this role sees the page but cannot change it. */
 export function LockLine({ children }: { children: ReactNode }) {
   return (
     <p className="settings-lock">

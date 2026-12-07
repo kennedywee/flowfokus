@@ -5,21 +5,12 @@ import { cn } from "@/lib/utils";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/*
- * Data marks (Paper "Program details", "Product details", "Pass credits").
- * A mark is drawn state. A status mark always has its label beside it, and
- * the label words come from the Rails response: payment, fulfillment, and
- * access stay separate facts, each with its own mark.
- */
-
-/** A coloured dot for a tag or an event. The dot never carries the meaning alone: a label sits beside it. */
 export type DotTone = "neutral" | "good" | "warning" | "critical" | "info" | "violet";
 
 export function Dot({ tone = "neutral", className }: { tone?: DotTone; className?: string }) {
   return <i className={cn("dot", className)} data-tone={tone} aria-hidden="true" />;
 }
 
-/** A tag: a coloured dot and a name, in a pill. */
 export function TagChip({ tone = "neutral", children }: { tone?: DotTone; children: ReactNode }) {
   return (
     <span className="tag-chip">
@@ -41,11 +32,6 @@ const STATUS_ICON: Record<StatusKind, IconName> = {
   unfulfilled: "unfulfilled",
 };
 
-/**
- * A ring or pie for Paid, Partly paid, Fulfilled, and the rest, with its
- * label. `tone` colours the mark; the label stays ink. `boxed` puts both in
- * the quiet pill of a detail hero.
- */
 export function StatusMark({
   kind,
   tone = "neutral",
@@ -55,7 +41,6 @@ export function StatusMark({
   kind: StatusKind;
   tone?: StatusTone;
   boxed?: boolean;
-  /** The label. Use the word Rails returned. */
   children: ReactNode;
 }) {
   return (
@@ -66,16 +51,11 @@ export function StatusMark({
   );
 }
 
-/**
- * A time pie for "Renews in 12d" and "Ends in 2d": the slice is the share of
- * the period that has passed. The mark is drawn, so the label beside it carries the meaning.
- */
 export function TimeMark({
   fraction,
   tone = "good",
   children,
 }: {
-  /** 0 to 1: how much of the period is left. */
   fraction: number;
   tone?: StatusTone;
   children: ReactNode;
@@ -98,9 +78,6 @@ function Ring({ fraction }: { fraction: number }) {
   );
 }
 
-/**
- * The ring of a pass: "7 of 10 left". Amber at two or fewer left, and at none. The text is the fact; the ring only shows it.
- */
 export function CreditRing({ left, total, children }: { left: number; total: number; children?: ReactNode }) {
   const tone = creditTone(left);
   return (
@@ -111,22 +88,11 @@ export function CreditRing({ left, total, children }: { left: number; total: num
   );
 }
 
-/*
- * Spot stack. One slanted segment per spot: booked is ink, open is faint,
- * full is amber, past is grey. Row size is a short run of upright stripes; chart
- * size stacks the segments of one session in a column.
- */
 const SPOT_CLASS: Record<SpotKind, string> = { booked: "spot--booked", open: "spot--open", full: "spot--full", past: "spot--past" };
 
-/** Most segments a row draws (120px). A bigger session is drawn smaller. */
 const ROW_MAX = 20;
-/** Most segments a column draws (128px). */
 const COLUMN_MAX = 16;
 
-/**
- * One run of spots, left to right, at row size (72 x 10 for twelve spots: a
- * 3.72px mark every 6px). A cancelled session is a flat faint line, as in Paper.
- */
 export function SpotRow({
   capacity,
   booked,
@@ -166,7 +132,6 @@ export function SpotRow({
   );
 }
 
-/** One session as a column of spots at chart size. Stack several side by side for a chart. */
 export function SpotColumn({ capacity, booked, state = "upcoming", cancelled = false }: { capacity: number; booked: number; state?: "upcoming" | "past"; cancelled?: boolean }) {
   const scaled = scaleSpots(capacity, booked, COLUMN_MAX);
   const spots = spotKinds(scaled.capacity, scaled.booked, state);
@@ -192,7 +157,6 @@ export function SpotColumn({ capacity, booked, state = "upcoming", cancelled = f
   );
 }
 
-/** The key under a spot stack: Booked, Open, Full, Past. */
 export function SpotKey({ kinds = ["booked", "open", "full"] }: { kinds?: readonly SpotKind[] }) {
   const words: Record<SpotKind, string> = { booked: "Booked", open: "Open", full: "Full", past: "Past" };
   return (
@@ -209,11 +173,6 @@ export function SpotKey({ kinds = ["booked", "open", "full"] }: { kinds?: readon
   );
 }
 
-/**
- * A row of slanted stripes shaded by share, such as how sales split across
- * the ways to book. The stripes run darkest to lightest. The labels beside it
- * give the numbers, so the bar can stay decorative.
- */
 export function MixBar({ counts, label }: { counts: readonly number[]; label?: string }) {
   const shares = mixShares(counts);
   const shades = ["ink", "ink-2", "ink-3", "ink-4"] as const;
@@ -226,16 +185,8 @@ export function MixBar({ counts, label }: { counts: readonly number[]; label?: s
   );
 }
 
-/** Past this many uses the segments would crowd a row, so the bar is solid. */
-export const MAX_ALLOWANCE_SEGMENTS = 20;
+const MAX_ALLOWANCE_SEGMENTS = 20;
 
-/**
- * What a benefit allows, 96 x 12 as in Paper. One slanted segment for each
- * visit or booking (6px wide, every 8px), or a solid slanted bar when there is
- * no limit (`limit` null) or the limit is past 20. More than twelve segments
- * make the bar wider. The text beside it gives the number, so the bar stays a
- * picture of it.
- */
 export function AllowanceBar({ limit, label }: { limit: number | null; label: string }) {
   const segments = limit !== null && limit <= MAX_ALLOWANCE_SEGMENTS ? limit : 0;
   const width = Math.max(96, segments * 8);
@@ -252,7 +203,6 @@ export function AllowanceBar({ limit, label }: { limit: number | null; label: st
   );
 }
 
-/** A round tile of initials, for a person in a row. A hero uses `HeroTile`. */
 export function Tile({ size = "default", square = false, children }: { size?: "default" | "small"; square?: boolean; children: ReactNode }) {
   return (
     <span className={cn("tile", size === "small" && "tile--small", square && "tile--square")} aria-hidden="true">

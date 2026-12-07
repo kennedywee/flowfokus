@@ -1,10 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-/*
- * A native select, styled by `.select` in styles/components.css (it draws its
- * own chevron). Native keeps the platform picker, which suits the desk.
- */
 function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
   return (
     <select

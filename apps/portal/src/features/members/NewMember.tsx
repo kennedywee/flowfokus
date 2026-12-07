@@ -24,10 +24,6 @@ function focusField(id: string) {
   field?.focus();
 }
 
-/**
- * The new member page. Rails stores a name and an email. Create member
- * (⌘↵) saves and opens the member. Leaving with typed details asks first.
- */
 export function NewMember() {
   const can = useCan();
   if (!can("members:create")) {
@@ -43,7 +39,6 @@ export function NewMember() {
   return <NewMemberForm />;
 }
 
-/** The page frame of a record: the dot grid behind a hero, then the content. */
 function NewMemberLayout({ children }: { children: ReactNode }) {
   return (
     <DetailLayout record="member" className="new-member">
@@ -107,7 +102,6 @@ function NewMemberForm() {
     if (result.ok) {
       saved.current = true;
       toast.show({ tone: "success", title: "Member created", body: result.data.name });
-      // Replace this form in history, so Back returns to the list.
       void navigate({
         to: "/$org/members/$memberId",
         params: { org: organization.slug, memberId: result.data.id },

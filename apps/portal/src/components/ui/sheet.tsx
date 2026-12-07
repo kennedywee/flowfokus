@@ -9,12 +9,6 @@ import {
 } from "@ui-sdk/react/dialog"
 import { cn } from "@/lib/utils"
 
-/*
- * A panel that slides in from the left edge, over a scrim: the phone
- * navigation drawer. It is a ui-sdk dialog, so it traps focus, closes on
- * Escape or a click on the scrim, and returns focus to the button that opened
- * it. Styled by `.sheet` in styles/shell.css.
- */
 const Sheet = SheetPrimitive
 
 function SheetContent({

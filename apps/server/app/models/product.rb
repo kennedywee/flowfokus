@@ -1,5 +1,3 @@
-# An offer: a membership, a pass, or a ticket. A ticket is made from a program
-# page and keeps its program; its one benefit is entry to that program.
 class Product < ApplicationRecord
   include TenantOwned
 
@@ -28,7 +26,6 @@ class Product < ApplicationRecord
   def ticket? = kind == "ticket"
   def membership? = kind == "membership"
 
-  # Replaces the benefit templates. Past sales keep their snapshotted terms.
   def replace_benefits(list)
     @benefits_replaced = true
     benefits.each(&:mark_for_destruction)

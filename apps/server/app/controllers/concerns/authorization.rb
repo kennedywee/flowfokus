@@ -1,4 +1,3 @@
-# Permissions come only from verified token claims for the active organization.
 module Authorization
   extend ActiveSupport::Concern
 

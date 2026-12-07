@@ -1,5 +1,3 @@
-# One covered period: starts_at <= time < ends_at. Periods in a membership never
-# overlap; a database exclusion constraint enforces this under concurrency.
 class MembershipPeriod < ApplicationRecord
   include TenantOwned
 

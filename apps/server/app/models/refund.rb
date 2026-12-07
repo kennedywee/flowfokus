@@ -1,6 +1,3 @@
-# Money returned against one payment. It never edits the payment. Refunding
-# money and revoking access are separate actions: a refund keeps the
-# member's access unless staff also revoke it.
 class Refund < ApplicationRecord
   include TenantOwned
   include Idempotent
@@ -18,8 +15,6 @@ class Refund < ApplicationRecord
 
   before_update { raise ActiveRecord::ReadOnlyRecord, "Refunds are immutable" }
 
-  # Locks the sale, checks what is left to refund on the payment, and records
-  # the refund. Returns [refund, created].
   def self.record!(sale:, actor:, idempotency_key:, payment_id:, amount_minor:, reason:, at: Time.current)
     fingerprint = Idempotent.fingerprint(sale_id: sale.id, payment_id:, amount_minor:, reason: reason.to_s.strip)
 

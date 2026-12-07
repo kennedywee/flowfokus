@@ -1,10 +1,8 @@
 module Staff
-  # Times of programs: the schedule, adding times, the roster, and cancelling a time.
   class OccurrencesController < BaseController
     DEFAULT_DAYS = 14
     MAX_DAYS = 62
 
-    # GET /staff/occurrences: times from the start of `from` (default today) for `days`.
     def index
       require_permission! "programs:read"
       zone = current_organization.time_zone
@@ -22,13 +20,11 @@ module Staff
       raise ActionController::BadRequest, "from must be YYYY-MM-DD"
     end
 
-    # GET /staff/occurrences/:id: the roster.
     def show
       require_permission! "programs:read"
       render_roster find_occurrence
     end
 
-    # POST /staff/programs/:program_id/occurrences: one time, or the same time weekly.
     def create
       require_permission! "programs:manage"
       program = current_organization.programs.find(params[:program_id])

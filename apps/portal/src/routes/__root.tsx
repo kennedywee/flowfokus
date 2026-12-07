@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
 import sansFont from "@fontsource-variable/geist/index.css?url";
 import monoFont from "@fontsource-variable/geist-mono/index.css?url";
-// Emitted as files, not inlined, so browsers can cache them.
+// WHY: Emit font files as external assets instead of inlining so browsers cache them.
 import faviconSvg from "../assets/flowfokus-mark.svg?url&no-inline";
 import faviconPng from "../assets/favicon-32.png?url&no-inline";
 import appleTouchIcon from "../assets/apple-touch-icon.png?url&no-inline";
@@ -14,7 +14,6 @@ import type { Theme } from "../lib/validate";
 import appCss from "../styles.css?url";
 import { buttonVariants } from "@/components/ui/button";
 
-/** The page colour of each theme, for the browser bar. Matches `--color-page` in tokens.css. */
 const PAGE_COLOUR = { light: "#ffffff", dark: "#09090b" } as const;
 
 function themeMeta(theme: Theme) {
@@ -24,13 +23,11 @@ function themeMeta(theme: Theme) {
       { name: "theme-color", content: PAGE_COLOUR[theme] },
     ];
   }
-  // No theme-color: the router keeps one meta per name, so one tag cannot follow
-  // the system both ways. Browsers then take the bar colour from the page.
+  // WHY: TanStack Router keeps one meta tag per name, so omit theme-color rather than hardcoding one theme.
   return [{ name: "color-scheme", content: "light dark" }];
 }
 
 export const Route = createRootRoute({
-  // Read once. The theme menu reloads this route after a change.
   loader: () => getTheme(),
   staleTime: Infinity,
   head: ({ loaderData }) => ({
@@ -42,7 +39,6 @@ export const Route = createRootRoute({
       { title: "Flowfokus staff portal" },
     ],
     links: [
-      // The logo mark. Browsers that cannot show an SVG icon take the PNG.
       { rel: "icon", type: "image/svg+xml", href: faviconSvg },
       { rel: "icon", type: "image/png", sizes: "32x32", href: faviconPng },
       { rel: "apple-touch-icon", href: appleTouchIcon },
@@ -65,10 +61,9 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
-  // Read from the router state, so the error screen still renders when the root loader failed.
+  // WHY: Read theme from router state so the error boundary still renders when the root loader fails.
   const theme = useRouterState({ select: (state) => state.matches[0]?.loaderData as Theme | undefined }) ?? "system";
   return (
-    // No class for `system`: tokens.css then follows the operating system.
     <html lang="en" className={theme === "system" ? undefined : theme}>
       <head>
         <HeadContent />
@@ -81,7 +76,6 @@ function RootDocument({ children }: { children: ReactNode }) {
   );
 }
 
-/** Paper "Sign in — Page not found". */
 function NotFound() {
   return (
     <Blocked title="Page not found" message="This address does not match a portal page. Check the address, or go to the staff portal.">
@@ -92,10 +86,6 @@ function NotFound() {
   );
 }
 
-/**
- * Paper "Sign in — Something went wrong": an error no screen handled. It
- * makes no promise about unsaved input, because an error can lose it.
- */
 function AppError({ error }: ErrorComponentProps) {
   if (import.meta.env.DEV) console.error(error);
   return (

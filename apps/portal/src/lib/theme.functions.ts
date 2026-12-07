@@ -1,10 +1,4 @@
-/**
- * The colour theme: system, light, or dark. It is a display preference only.
- * `system` follows the operating system through CSS, with no script.
- *
- * It lives in an httpOnly cookie, so the server render already puts the right
- * class on <html> and the page never flashes the wrong theme.
- */
+// WHY: Stored in an httpOnly cookie so SSR sets the theme class on <html> without a flash.
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import { isTheme, themeInput, type Theme, type ThemeInput } from "./validate";

@@ -34,7 +34,6 @@ function entry(over: Partial<Schemas["ScheduleEntry"]> = {}, program: Partial<Sc
   return {
     id: "o1",
     program_id: PROGRAM_A,
-    // 07:00 – 08:00 on Thu 5 Nov in Kuala Lumpur.
     starts_at: "2026-11-04T23:00:00Z",
     ends_at: "2026-11-05T00:00:00Z",
     capacity: 12,

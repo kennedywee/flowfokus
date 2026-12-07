@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Tile } from "@/components/parts/marks";
@@ -37,26 +37,16 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 
 type Choice = { kind: "right"; id: string } | { kind: "price"; id: string };
 
-/** What the dialog needs to know about a session. A roster and a program's sessions both have it. */
 export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "spots_left">;
 
-/**
- * Paper "Book member": choose the member, then one choice: a pass or
- * membership they hold, or a ticket for this session. A ticket can buy several
- * spots; each other spot is a member or a named guest. After a ticket sale the
- * page stays on the session and the toast opens the sale.
- */
 export function BookMemberDialog({
   roster: fixed,
   sessions = [],
   mode = "book",
   onClose,
 }: {
-  /** The session to book. Omit it and pass `sessions` to choose one in the dialog. */
   roster?: BookingSession;
-  /** Sessions to choose from, when the dialog starts from a program. */
   sessions?: BookingSession[];
-  /** "sell" opens Paper's Sell ticket: tickets only, no passes. */
   mode?: "book" | "sell";
   onClose: () => void;
 }) {
@@ -77,10 +67,10 @@ export function BookMemberDialog({
   const [member, setMember] = useState<Schemas["Member"] | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
+  const [otherMembers, setOtherMembers] = useState<Schemas["Member"][]>([]);
+  const loadedOthersFor = useRef<string | null>(null);
   const [spotError, setSpotError] = useState<string | null>(null);
-  // The last unanswered ticket sale, so a retry sends the same key.
   const attempt = useRef<SaleAttempt | null>(null);
-  // The search field leaves after a pick. Keep focus in the form, so ⌘↵ and Tab work.
   const changeRef = useRef<HTMLButtonElement>(null);
   const choicesRef = useRef<HTMLDivElement>(null);
 
@@ -107,7 +97,6 @@ export function BookMemberDialog({
     requestAnimationFrame(() => changeRef.current?.focus());
     const result = await options.run({ slug: organization.slug, id: occurrenceId, memberId: next.id });
     if (!result.ok) return;
-    // Start on the first pass, as in Paper; otherwise the first ticket price.
     const firstRight = canBook ? result.data.rights[0] : undefined;
     const firstPrice = canSell ? result.data.ticket_prices[0] : undefined;
     setChoice(firstRight ? { kind: "right", id: firstRight.id } : firstPrice ? { kind: "price", id: firstPrice.id } : null);
@@ -202,7 +191,6 @@ export function BookMemberDialog({
             disabled={pending}
             onChange={(event) => {
               setSessionId(event.target.value);
-              // The member's passes and an existing booking depend on the session.
               if (member) void choose(member, event.target.value);
             }}
           >
@@ -290,10 +278,22 @@ export function BookMemberDialog({
                   value={String(count)}
                   disabled={full || pending}
                   onChange={(event) => {
-                    setSpots((list) => resizeSpots(list, Number(event.target.value), member.id));
+                    const nextCount = Number(event.target.value);
+                    setSpots((list) => resizeSpots(list, nextCount, member.id));
                     setSpotError(null);
                     const firstPrice = prices[0];
                     if (choice?.kind !== "price" && firstPrice) setChoice({ kind: "price", id: firstPrice.id });
+                    if (nextCount > 1 && loadedOthersFor.current !== organization.slug) {
+                      loadedOthersFor.current = organization.slug;
+                      listMembers({ data: { slug: organization.slug } })
+                        .then((result) => {
+                          if (result.ok) setOtherMembers(result.data);
+                          else loadedOthersFor.current = null;
+                        })
+                        .catch(() => {
+                          loadedOthersFor.current = null;
+                        });
+                    }
                     edited();
                   }}
                 >
@@ -307,6 +307,7 @@ export function BookMemberDialog({
               {spots.length > 1 ? (
                 <WhoIsComing
                   buyer={member}
+                  others={otherMembers.filter((item) => item.id !== member.id)}
                   spots={spots}
                   error={spotError}
                   disabled={pending}
@@ -358,14 +359,20 @@ function spotsLeftText(left: number): string {
   return left === 1 ? "1 spot left" : `${left} spots left`;
 }
 
-/** Step 1: Rails searches name and email as staff type. */
 function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void }) {
   const [query, setQuery] = useState("");
-  const q = query.trim();
-  const search = useMemberSearch(q, true);
+  const { search, onQueryChange, cleanupRef } = useMemberSearch();
   const members = search.state === "done" ? search.members : [];
   return (
-    <Command filter={false} query={query} onQueryChange={setQuery} className="book-search">
+    <Command
+      filter={false}
+      query={query}
+      onQueryChange={(next) => {
+        setQuery(next);
+        onQueryChange(next);
+      }}
+      className="book-search"
+    >
       <div className="book-search__field">
         <Icon name="search" className="book-search__icon" {...icon} />
         <CommandInputPrimitive
@@ -375,8 +382,7 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
           autoFocus
         />
       </div>
-      {/* The listbox stays in the page so the input's aria-controls always points at it. */}
-      <div className="book-search__list" hidden={search.state === "idle"}>
+      <div className="book-search__list" ref={cleanupRef} hidden={search.state === "idle"}>
         <CommandList className="command__items">
           {members.map((member) => (
             <CommandItem key={member.id} value={member.id} className="book-search__item" onSelect={() => onPick(member)}>
@@ -404,21 +410,21 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
   );
 }
 
-/** Each spot after the first: a member of this gym or a guest by name. */
 function WhoIsComing({
   buyer,
+  others,
   spots,
   error,
   disabled,
   onChange,
 }: {
   buyer: Schemas["Member"];
+  others: Schemas["Member"][];
   spots: Spot[];
   error: string | null;
   disabled: boolean;
   onChange: (index: number, spot: Spot) => void;
 }) {
-  const others = useOtherMembers(buyer.id);
   const missing = missingSpot(spots);
   return (
     <div className="book-spots">
@@ -493,25 +499,6 @@ function WhoIsComing({
   );
 }
 
-/** The gym's other members, for spots taken by a member. Loads once, when a group sale starts. */
-function useOtherMembers(buyerId: string): Schemas["Member"][] {
-  const organization = useOrganization();
-  const [members, setMembers] = useState<Schemas["Member"][]>([]);
-  useEffect(() => {
-    let current = true;
-    listMembers({ data: { slug: organization.slug } })
-      .then((result) => {
-        if (current && result.ok) setMembers(result.data);
-      })
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [organization.slug]);
-  return members.filter((member) => member.id !== buyerId);
-}
-
-/** A plain 12px line with a small mark, as in the Paper dialog states. */
 function Line({ tone, children }: { tone: "critical" | "warning" | "info"; children: string }) {
   return (
     <p className="book-dialog__line" data-tone={tone} role={tone === "critical" ? "alert" : "status"}>

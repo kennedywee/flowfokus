@@ -1,4 +1,3 @@
-# What the customer bought, frozen at purchase. A database trigger rejects updates.
 class SaleLineItem < ApplicationRecord
   include TenantOwned
 
@@ -34,13 +33,12 @@ class SaleLineItem < ApplicationRecord
     }
   end
 
-  # The same price, amounts, and terms, for a renewal sale.
   def renewal_snapshot
     attributes.slice(*%w[organization_id price_id product_id product_name price_label quantity
       unit_amount_minor total_minor currency terms]).symbolize_keys
   end
 
-  # Sales made before passes and tickets existed are memberships.
+  # WHY: Legacy sale lines written before passes and tickets existed omit kind in terms.
   def kind = terms.fetch("kind", "membership")
   def ticket? = terms.is_a?(Hash) && kind == "ticket"
   def membership? = kind == "membership"

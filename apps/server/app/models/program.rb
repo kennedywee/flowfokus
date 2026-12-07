@@ -1,6 +1,3 @@
-# Something people attend: a group class, an event, or an appointment.
-# Each dated instance is an Occurrence. Tickets made from a program are
-# products of kind "ticket" that keep the program.
 class Program < ApplicationRecord
   include TenantOwned
   include Idempotent
@@ -29,11 +26,8 @@ class Program < ApplicationRecord
   scope :published, -> { where(published: true) }
   scope :by_name, -> { order(:name, :id) }
 
-  # The one ticket product for this program, made the first time staff add a ticket price.
   def ticket_product = ticket_products.first
 
-  # Adds a program. A retry with the same key returns the first program.
-  # Returns [program, created].
   def self.add!(organization:, idempotency_key:, attributes:)
     attributes = attributes.to_h.symbolize_keys
     fingerprint = Idempotent.fingerprint(**attributes)
@@ -42,8 +36,6 @@ class Program < ApplicationRecord
     end
   end
 
-  # Adds a ticket price. Creates the ticket product on first use. A retry with
-  # the same key returns the first price. Returns [price, created].
   def add_ticket!(label:, amount_minor:, idempotency_key: nil)
     fingerprint = Idempotent.fingerprint(program_id: id, label:, amount_minor:)
     if idempotency_key && (existing = Price.replay(organization.prices, key: idempotency_key, fingerprint:))
@@ -69,8 +61,6 @@ class Program < ApplicationRecord
     [ Price.replay(organization.prices, key: idempotency_key, fingerprint:) || raise, false ]
   end
 
-  # Adds occurrences at a local date and time, repeating weekly. Skips times
-  # that already exist. Returns the new occurrences.
   def schedule!(date:, time:, weeks: 1)
     weeks = Integer(weeks, exception: false)
     raise InvalidSchedule, "weeks must be between 1 and #{MAX_WEEKS}" unless weeks&.between?(1, MAX_WEEKS)
@@ -91,7 +81,6 @@ class Program < ApplicationRecord
     raise InvalidSchedule, "date must be YYYY-MM-DD"
   end
 
-  # Passes and memberships whose program rights cover this program here.
   def accepted_products(products = organization.products.offers.includes(:benefits))
     products.select do |product|
       product.benefits.any? do |benefit|
@@ -101,10 +90,8 @@ class Program < ApplicationRecord
     end
   end
 
-  # The ticket prices on sale now.
   def ticket_prices = ticket_product&.prices&.select(&:sellable?) || []
 
-  # Staff view: times from today on, tickets, and the offers that cover it.
   def as_detail_api(at: Time.current)
     upcoming = occurrences.where("ends_at > ?", at.in_time_zone(organization.time_zone).beginning_of_day).limit(200).to_a
     taken = Occurrence.taken_counts(upcoming.map(&:id), at)

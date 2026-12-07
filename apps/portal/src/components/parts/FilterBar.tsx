@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,19 +21,10 @@ import { Dot, type DotTone } from "./marks";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/*
- * The filter bar (Paper "Members — filter operator"): a Filter button, then a
- * chip for each active filter, then search and Display on the right. A chip
- * reads field, operator, value, remove. A click on the operator flips "is" and
- * "is not" (or "is any of" and "is none of"). There is no operator menu.
- */
-
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
-  /** A tag colour. Shown as a dot beside the label. */
   dot?: DotTone;
-  /** How many rows have this value. */
   count?: number;
 }
 
@@ -52,25 +43,14 @@ export function FilterBar({
   display,
   className,
 }: {
-  /** The fields staff can filter by. With none, the Filter button is left out and search and Display remain. */
   fields: readonly FilterField[];
   filters: readonly ActiveFilter[];
   onChange: (filters: ActiveFilter[]) => void;
-  /** The search field, on the right. Use SearchField. */
   search?: ReactNode;
-  /** The Display popover, after search. */
   display?: ReactNode;
   className?: string;
 }) {
   const filterButton = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
-  // A chip that removes itself takes the focused element with it. Focus goes to the Filter button.
-  useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    filterButton.current?.focus();
-  }, [filters]);
-  // A changed filter keeps its place. A new one goes last. `null` removes it.
   const setFilter = (field: string, next: ActiveFilter | null) => {
     const exists = filters.some((filter) => filter.field === field);
     if (!next) onChange(filters.filter((filter) => filter.field !== field));
@@ -113,7 +93,7 @@ export function FilterBar({
             field={field}
             filter={filter}
             onChange={(next) => {
-              if (!next) refocus.current = true;
+              if (!next) requestAnimationFrame(() => filterButton.current?.focus());
               setFilter(filter.field, next);
             }}
           />
@@ -141,7 +121,6 @@ function FieldOptions({ field, filter, onChange }: { field: FilterField; filter:
   ));
 }
 
-/** One active filter: field, operator, value, remove. `demo` shows hover or focus without a pointer, for the gallery. */
 export function FilterBarChip({
   field,
   filter,
@@ -150,7 +129,6 @@ export function FilterBarChip({
 }: {
   field: FilterField;
   filter: ActiveFilter;
-  /** `null` removes the filter. */
   onChange: (next: ActiveFilter | null) => void;
   demo?: "hover" | "focus";
 }) {
@@ -195,11 +173,6 @@ export interface DisplayColumn {
   on: boolean;
 }
 
-/**
- * The Display popover (Paper "few filters + Display open"): Sort by with a
- * direction button, one toggle, column chips, and Reset to default. It traps
- * focus; Escape closes it and focus returns to the Display button.
- */
 export function DisplayPopover({
   sortFields,
   sort,
@@ -213,11 +186,9 @@ export function DisplayPopover({
   sortFields: readonly { value: string; label: string }[];
   sort: SortState;
   onSort: (next: SortState) => void;
-  /** One on/off setting, such as "Show ended members". */
   toggle?: { label: string; checked: boolean; onChange: (on: boolean) => void };
   columns: readonly DisplayColumn[];
   onColumn: (id: string, on: boolean) => void;
-  /** True when nothing differs from the default. Reset is then dimmed and does nothing. It stays focusable, so focus is not lost after a reset. */
   isDefault: boolean;
   onReset: () => void;
 }) {

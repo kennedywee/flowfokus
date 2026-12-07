@@ -5,11 +5,6 @@ import { gymSiteLive, useOrganization } from "../../lib/organization";
 import { updateProgram } from "../../lib/staff.functions";
 import { siteScheduleUrl } from "./facts";
 
-/**
- * Publish or hide a program. The toast states the result Rails returned;
- * "Program published" offers View on site when the gym site is live.
- * It works from a toast after the page that started it has gone.
- */
 export function usePublishProgram() {
   const organization = useOrganization();
   const router = useRouter();

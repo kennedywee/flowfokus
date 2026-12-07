@@ -1,5 +1,3 @@
-# A record that belongs to one organization. Linked records must belong to the
-# same organization. Composite foreign keys enforce this in the database too.
 module TenantOwned
   extend ActiveSupport::Concern
 

@@ -15,6 +15,7 @@ import {
 } from "../../lib/format";
 import { useCan, useLocationName, useOrganization } from "../../lib/organization";
 import { useShortcut } from "../../lib/shortcuts";
+import { useNow } from "../../lib/use-now";
 import { useShortDate } from "../members/dates";
 import { saleMarks } from "../members/facts";
 import { Empty, Section } from "../members/Section";
@@ -45,23 +46,13 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 
 type Open = "pay" | "fulfill" | "refund" | "void" | "revoke" | null;
 
-/** Activity shows this many events before "Show N earlier events". */
 const RECENT = 5;
 
-/**
- * One page per sale (Paper "Sale details"): the hero with the payment and
- * fulfillment facts, Items, Payments, and Activity on the left; Details on the
- * right, on the ring-grid pattern. Record payment (P) and Fulfill (F) sit in
- * their section headers; Refund, Revoke access, and Void are in the top bar's
- * more menu. Every action opens a dialog that states its consequence; Rails
- * decides whether it is allowed. It shows only what Rails returns: no sale
- * number, sold by, payment recorder, note, comments, invoice, several lines,
- * or fulfillment per line (issue #18).
- */
-export function SaleDetails({ sale }: { sale: Schemas["Sale"] }) {
+export function SaleDetails({ sale, loadedAt = 0 }: { sale: Schemas["Sale"]; loadedAt?: number }) {
   const can = useCan();
   const actions = saleActions(sale, can);
   const [open, setOpen] = useState<Open>(null);
+  const now = useNow(loadedAt);
   const canFulfill = actions.fulfill === "ready" || actions.fulfill === "early";
   useShortcut("p", () => setOpen("pay"), { enabled: actions.pay });
   useShortcut("f", () => setOpen("fulfill"), { enabled: canFulfill });
@@ -72,7 +63,7 @@ export function SaleDetails({ sale }: { sale: Schemas["Sale"] }) {
         <SaleHero sale={sale} />
         <SaleMenu actions={actions} onOpen={setOpen} />
         {sale.voided_at ? <VoidNotice sale={sale} /> : null}
-        <ItemsSection sale={sale} actions={actions} onFulfill={() => setOpen("fulfill")} />
+        <ItemsSection sale={sale} actions={actions} now={now} onFulfill={() => setOpen("fulfill")} />
         <PaymentsSection sale={sale} canPay={actions.pay} onPay={() => setOpen("pay")} />
         <SaleActivity sale={sale} />
       </DetailLayout>
@@ -86,12 +77,6 @@ export function SaleDetails({ sale }: { sale: Schemas["Sale"] }) {
   );
 }
 
-/* ---------- Hero and menu ---------- */
-
-/**
- * A receipt tile, the item as the title (Rails has no sale number), and the
- * two facts as pills: payment, then fulfillment. The words are Rails' (#14).
- */
 function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
   const marks = saleMarks(sale);
   return (
@@ -109,7 +94,6 @@ function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
   );
 }
 
-/** The top bar's more menu: Refund, Revoke access, and Void. It has no items, so no button, when none is allowed. */
 function SaleMenu({ actions, onOpen }: { actions: SaleActions; onOpen: (open: Open) => void }) {
   if (!actions.refund && !actions.revoke && !actions.void) return null;
   return (
@@ -157,15 +141,12 @@ function VoidNotice({ sale }: { sale: Schemas["Sale"] }) {
   );
 }
 
-/* ---------- Items ---------- */
-
 const ITEM_COLUMNS: ListColumn[] = [
   { id: "item", label: "Item" },
   { id: "price", label: "Price", width: "132px", align: "end" },
   { id: "total", label: "Total", width: "110px", align: "end" },
 ];
 
-/** The group's mark: the fulfillment fact's ring, coloured by its state. */
 const GROUP_MARK = {
   fulfilled: { name: "fulfilled", tone: "good" },
   revoked: { name: "close", tone: "critical" },
@@ -173,16 +154,10 @@ const GROUP_MARK = {
   none: { name: "unfulfilled", tone: "neutral" },
 } as const;
 
-/**
- * What the sale is for. Rails sells one line, so there is one group: Fulfilled,
- * Unfulfilled, or Access revoked, with a count of one. The row has the item,
- * its terms, the unit price and quantity, and the line total, then the sale
- * total. Fulfill (F) is in the header when the sale can be fulfilled.
- */
-function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; actions: SaleActions; onFulfill: () => void }) {
+function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]; actions: SaleActions; now: number; onFulfill: () => void }) {
   const organization = useOrganization();
   const locationName = useLocationName();
-  const shortDate = useShortDate();
+  const shortDate = useShortDate(now);
   const line = sale.line_item;
   const fulfillment = sale.fulfillment;
   const period = fulfillment?.membership_period;
@@ -194,7 +169,6 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
     : period
       ? `${shortDate(period.starts_at)} – ${shortDate(period.ends_at)}`
       : `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`;
-  // The price that was sold. Left out when the line already says it.
   const terms = line.price_label && !sold.toLowerCase().includes(line.price_label.toLowerCase()) ? `${sold} · ${line.price_label}` : sold;
   const canFulfill = actions.fulfill === "ready" || actions.fulfill === "early";
 
@@ -273,8 +247,6 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
   );
 }
 
-/* ---------- Payments ---------- */
-
 const PAYMENT_COLUMNS: ListColumn[] = [
   { id: "payment", label: "Payment" },
   { id: "amount", label: "Amount", width: "112px", align: "end" },
@@ -284,12 +256,6 @@ type MoneyRow =
   | { kind: "payment"; at: string; payment: Schemas["Payment"] }
   | { kind: "refund"; at: string; refund: Schemas["Refund"]; payment: Schemas["Payment"] | undefined };
 
-/**
- * Payments and refunds, oldest first: the method and when, then the amount.
- * Then the balance due, in the warning colour while money is owed. Record
- * payment (P) is in the header when the sale can take one. Rails does not say
- * who recorded a payment, and Send invoice does not exist yet (issue #18).
- */
 function PaymentsSection({ sale, canPay, onPay }: { sale: Schemas["Sale"]; canPay: boolean; onPay: () => void }) {
   const organization = useOrganization();
   const rows: MoneyRow[] = [
@@ -382,9 +348,6 @@ function PaymentsSection({ sale, canPay, onPay }: { sale: Schemas["Sale"]; canPa
   );
 }
 
-/* ---------- Activity ---------- */
-
-/** What Rails recorded: the sale, payments, fulfillment, refunds, and void. No comment box: Rails has no comments. */
 function SaleActivity({ sale }: { sale: Schemas["Sale"] }) {
   const organization = useOrganization();
   const items = saleActivity(sale).map(
@@ -399,9 +362,6 @@ function SaleActivity({ sale }: { sale: Schemas["Sale"] }) {
   return <ActivityFeed items={items} visible={RECENT} />;
 }
 
-/* ---------- Details panel ---------- */
-
-/** The right panel: the member, the location (or the online channel), and the date. Rails has no sold-by or note. */
 function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
   const organization = useOrganization();
   const locationName = useLocationName();
@@ -427,9 +387,6 @@ function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
   );
 }
 
-/* ---------- Loading ---------- */
-
-/** Keeps the page shape while the sale loads. */
 export function SaleDetailsLoading() {
   return (
     <DetailLayout record="sale" className="sale-details">

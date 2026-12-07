@@ -3,7 +3,7 @@ import { GalleryEntryPage } from "../../features/components/Gallery";
 
 export const Route = createFileRoute("/components/$name")({
   loader: async ({ params }) => {
-    // Imported here so the registry stays out of the main bundle.
+    // WHY: Lazy-imported here so the component gallery registry stays out of the main bundle.
     const { findEntry } = await import("../../features/components/registry");
     const entry = findEntry(params.name);
     if (!entry) throw notFound();

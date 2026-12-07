@@ -3,10 +3,6 @@ import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
-/*
- * The portal button. The variants map to the button classes in
- * styles/components.css, and ui-sdk gives the behaviour. Use `buttonVariants` on a router `Link` that looks like a button.
- */
 const buttonVariants = cva("button", {
   variants: {
     variant: {
@@ -45,7 +41,7 @@ function Button({
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
-      // Callers track their own pending state, so a returned Promise must not make ui-sdk's button pending.
+      // WHY: Callers manage their own pending state, so return void instead of a Promise that would trigger ui-sdk pending state.
       onClick={onClick ? (event, details) => void onClick(event, details) : undefined}
       {...props}
     />

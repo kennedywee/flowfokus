@@ -7,7 +7,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
 import { SubmitButton } from "../../components/ui";
-import { currencyDigits, failureMessage, formatMoney, parseAmountToMinor } from "../../lib/format";
+import { currencyDigits, failureMessage, parseAmountToMinor } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { addTicket, archivePrice, scheduleProgram, updatePrice } from "../../lib/staff.functions";
@@ -17,7 +17,6 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
   MAX_WEEKS,
-  PRICE_STATE_LABEL,
   checkPlan,
   checkTicket,
   endClock,
@@ -37,7 +36,6 @@ const sendArchive = (input: Parameters<typeof archivePrice>[0]["data"]) => archi
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** A label above the control and a one-line error under it. */
 function DialogField({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
     <div className="program-field">
@@ -54,10 +52,6 @@ function DialogField({ id, label, error, children }: { id: string; label: string
   );
 }
 
-/**
- * Paper "Add sessions". Rails repeats one first date and start time weekly
- * for 1 to 26 weeks and skips a session that already exists at that time.
- */
 export function AddSessionsDialog({ program, onClose }: { program: Schemas["ProgramDetail"]; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();
@@ -76,7 +70,6 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
     const before = program.occurrences.length;
     const result = await action.run({ slug: organization.slug, id: program.id, date, time, weeks: Number(weeks) });
     if (!result.ok) return;
-    // Both lists start at the beginning of today, so the difference is what Rails added.
     const added = sessionsAdded(result.data.occurrences.length - before, Number(weeks), program.capacity);
     onClose();
     toast.show({ tone: "success", ...added });
@@ -147,16 +140,11 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
   );
 }
 
-/**
- * Paper "New ticket": a name and a price. A ticket buys spots in one
- * session; one sale can buy several spots. The amount is fixed once saved.
- */
 export function NewTicketDialog({ program, onClose }: { program: Schemas["ProgramDetail"]; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendTicket);
-  // A plain retry keeps the key, so Rails replays the first result instead of adding a second price.
   const [ticketKey, renewTicketKey] = useIdempotencyKey();
   const currency = organization.currency;
   const [label, setLabel] = useState("");
@@ -172,7 +160,6 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
     setLocal(found);
     if (found.label || found.amount || amountMinor === null) return;
     const result = await action.run({ slug: organization.slug, id: program.id, idempotencyKey: ticketKey, label: label.trim(), amount_minor: amountMinor });
-    // A changed form is a new request; a plain retry keeps the key.
     if (!result.ok) {
       if (result.error.code === "idempotency_key_reused") renewTicketKey();
       return;
@@ -231,10 +218,6 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
   );
 }
 
-/**
- * The ⋯ menu of a ticket price on the program page: Put on sale or Take off
- * sale, and Archive price… (the shared confirm). An archived price has no menu.
- */
 export function TicketMenu({ price }: { price: Schemas["Price"] }) {
   const organization = useOrganization();
   const router = useRouter();
@@ -297,27 +280,5 @@ export function TicketMenu({ price }: { price: Schemas["Price"] }) {
         <p>It can never go back on sale. Past sales keep this price.</p>
       </ConfirmDialog>
     </>
-  );
-}
-
-/**
- * One ticket price as a list row, for the product page: the name, Off sale or
- * Archived with a grey mark, the amount, and the ⋯ menu. The program page lists
- * its prices in the Ways to book table instead.
- */
-export function TicketPriceRow({ price, manage }: { price: Schemas["Price"]; manage: boolean }) {
-  const state = priceState(price);
-  return (
-    <li className="program-ticket" data-state={state}>
-      <span className="program-ticket__name">{price.label}</span>
-      {state === "on_sale" ? null : (
-        <span className="program-ticket__state">
-          {state === "archived" ? <Icon name="visibility" {...icon} /> : <Icon name="close" {...icon} />}
-          {PRICE_STATE_LABEL[state]}
-        </span>
-      )}
-      <span className="program-ticket__amount">{formatMoney(price.amount_minor, price.currency)}</span>
-      {manage && state !== "archived" ? <TicketMenu price={price} /> : <span className="program-ticket__more-slot" aria-hidden="true" />}
-    </li>
   );
 }

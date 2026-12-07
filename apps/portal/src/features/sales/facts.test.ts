@@ -154,7 +154,6 @@ describe("filterSales", () => {
     expect(searchFromFilters(flipped, undefined)).toEqual({ payment: "paid", payment_not: true });
     const every = [{ field: "fulfillment", values: ["waiting", "fulfilled", "revoked"], negated: true }];
     expect(searchFromFilters(every, undefined)).toEqual({ fulfillment: "waiting,fulfilled,revoked", fulfillment_not: true });
-    // A chip with no values is not a filter, so it leaves no param.
     expect(searchFromFilters([{ field: "payment", values: [], negated: true }], undefined)).toEqual({});
   });
 
@@ -175,7 +174,6 @@ describe("'is not' filters", () => {
 
   test("payment 'is not' every value shows no sale", () => {
     expect(filterSales(all, filterFromSearch({ payment: every, payment_not: true }))).toEqual([]);
-    // The same values without the flag still show every sale.
     expect(filterSales(all, filterFromSearch({ payment: every }))).toHaveLength(all.length);
   });
 

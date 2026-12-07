@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { ContextSwitcher } from "../../../components/ContextSwitcher";
 
-/** The organization and location crumbs of the top bar. Each opens a searchable list. */
 export default function Example() {
   const [location, setLocation] = useState("bangsar");
   const names: Record<string, string> = { bangsar: "Bangsar", "mont-kiara": "Mont Kiara" };

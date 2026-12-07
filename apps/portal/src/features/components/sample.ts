@@ -1,7 +1,3 @@
-/*
- * Sample records for the gallery examples. They are not Rails data and never
- * leave this folder: a screen shows only what Rails returns.
- */
 import type { DotTone } from "@/components/parts/marks";
 import type { SortState } from "@/lib/list-parts";
 
@@ -13,7 +9,6 @@ export interface SampleMember {
   plan: string;
   renews: { label: string; left: number; tone: "good" | "warning" | "critical" };
   since: string;
-  /** Sorts "since": year and month as one number, such as 202501. */
   sinceKey: number;
   spent: string;
   due?: string;
@@ -29,7 +24,6 @@ export const SAMPLE_MEMBERS: readonly SampleMember[] = [
   { id: "m6", name: "Kumar Raj", initials: "KR", code: "M-0219", plan: "Monthly unlimited", renews: { label: "Renews in 4d", left: 0.14, tone: "good" }, since: "Jun 2023", sinceKey: 202306, spent: "RM 6,420", tags: [{ label: "PT client", tone: "good" }] },
 ];
 
-/** Sorts sample members by a column of MEMBER_COLUMNS. "Member since" sorts by its date key, not its text. */
 export function sortMembers(members: readonly SampleMember[], sort: SortState | null): SampleMember[] {
   const list = [...members];
   if (sort?.column === "name") list.sort((a, b) => a.name.localeCompare(b.name));

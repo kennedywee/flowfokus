@@ -5,8 +5,3 @@
 .page .page-head__actions > .pill {
   align-self: center;
 }
-@media (max-width: 767.98px) {
-  .page .filters .toggle-group__item {
-    min-height: 44px;
-  }
-}

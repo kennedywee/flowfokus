@@ -35,7 +35,6 @@ import {
   type MemberColumnId,
 } from "./list";
 
-/** The first column, and Member since when the Display popover has it on. */
 function memberColumns(since: boolean): ListColumn[] {
   return [
     { id: "name", label: "Member", sortable: true },
@@ -43,13 +42,6 @@ function memberColumns(since: boolean): ListColumn[] {
   ];
 }
 
-/**
- * The members list (Paper "Members"): the title with the member count, a bar
- * with search and Display, the list table, and the page range. Rails searches
- * by name or email (`q`) and returns every match, newest first. Sorting,
- * columns, and paging happen here, on the rows Rails returned.
- */
-/** Rails returns at most this many members (Staff::MembersController). A full page means there may be more. */
 const MEMBER_LIMIT = 200;
 
 export function MembersList({ members, q }: { members: Result<Schemas["Member"][]>; q?: string }) {
@@ -72,10 +64,6 @@ export function MembersList({ members, q }: { members: Result<Schemas["Member"][
   );
 }
 
-/**
- * The title, and the member count on the right. A search shows no count: Rails
- * returns only the matches, so the count of all members is not known then.
- */
 function ListHead({ count }: { count: string | null }) {
   return (
     <header className="members-head">
@@ -88,12 +76,10 @@ function ListHead({ count }: { count: string | null }) {
   );
 }
 
-/** `shortcut` adds the N key and its hint. Only the top bar action has it, so the key is bound once. */
 function NewMemberLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
   const organization = useOrganization();
   const can = useCan();
   const navigate = useNavigate();
-  // A new member opens on its record, which needs members:read.
   const canCreate = can("members:create") && can("members:read");
   useShortcut("n", () => void navigate({ to: "/$org/members/new", params: { org: organization.slug } }), {
     enabled: shortcut && canCreate,
@@ -112,10 +98,6 @@ function NewMemberLink({ variant = "default", shortcut = false }: { variant?: "d
   );
 }
 
-/**
- * The filter bar. Rails has no member filters yet (issue #17), so it has no
- * Filter button: search on the right, and Display when the list has rows.
- */
 function Bar({ q, display }: { q: string; display?: ReactNode }) {
   const setSearch = useSetListSearch("/$org/members", { q }, ["q"]);
   return (
@@ -144,7 +126,6 @@ function MemberList({ members, q }: { members: Schemas["Member"][]; q: string })
   const [sort, setSort] = useState<SortState>(DEFAULT_MEMBER_SORT);
   const [columns, setColumns] = useState(DEFAULT_MEMBER_COLUMNS);
   const [chosenPage, setPage] = useState(1);
-  // A new search, or clearing one, starts on the first page.
   const [lastQ, setLastQ] = useState(q);
   if (lastQ !== q) {
     setLastQ(q);
@@ -238,7 +219,6 @@ function NoResults({ q }: { q: string }) {
   );
 }
 
-/** Keeps the list shape while members load. */
 export function MembersListLoading() {
   return (
     <div className="page members-list">
@@ -255,7 +235,6 @@ export function MembersListLoading() {
   );
 }
 
-/** The member count. At Rails' limit it reads "200+", because more may exist. */
 function countLabel(count: number): string {
   return count >= MEMBER_LIMIT ? `${MEMBER_LIMIT}+` : String(count);
 }

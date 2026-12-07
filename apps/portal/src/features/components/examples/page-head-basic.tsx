@@ -4,7 +4,6 @@ import { PageActionsSlot } from "@/components/PageActions";
 import { Kbd, PageHead, Status } from "@/components/ui";
 
 export default function Example() {
-  // In the app, the top bar provides this slot. Here a mock top bar does.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div className="gallery-fill">

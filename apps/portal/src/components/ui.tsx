@@ -12,22 +12,8 @@ import { Empty as EmptyRoot, EmptyMedia, EmptyTitle } from "./ui/empty";
 import { Field as FieldRoot, FieldDescription, FieldError, FieldLabel } from "./ui/field";
 import { Skeleton } from "./ui/skeleton";
 
-/*
- * Shared UI parts for the staff portal, built on the ui-sdk wrappers in
- * components/ui/. These add the portal's conventions: icons with every state,
- * accessible names, and hint and error wiring. Styles live in
- * styles/components.css.
- *
- * Exports: Lamp, Status, Pill, Money, Time, Notice, FailureNotice, Empty,
- * ErrorState, LoadingState, Plate (and Card, an alias), Field, describedBy,
- * SubmitButton, SkeletonRows, PageHead, Avatar, initials, Wordmark, Kbd,
- * formatDateTime. For a button, use `Button` or `buttonVariants` from
- * components/ui/button.
- */
-
 export type LampState = "off" | "granted" | "denied" | "paid" | "due" | "waiting" | "fulfilled" | "active" | "error";
 
-/** The tone of a pill. Each tone has a wash and an icon in the Paper kit. */
 export type PillTone = "good" | "warning" | "critical" | "info" | "neutral";
 
 const LAMP: Record<LampState, { icon: IconName; tone: PillTone }> = {
@@ -42,10 +28,6 @@ const LAMP: Record<LampState, { icon: IconName; tone: PillTone }> = {
   waiting: { icon: "length", tone: "info" },
 };
 
-/**
- * A small state icon. It is hidden from assistive technology, so always put a
- * text label beside it.
- */
 export function Lamp({ state }: { state: LampState }) {
   const iconName = LAMP[state].icon;
   return (
@@ -55,7 +37,6 @@ export function Lamp({ state }: { state: LampState }) {
   );
 }
 
-/** A status pill: an icon and a label, never colour alone. */
 export function Status({ state, children }: { state: LampState; children: ReactNode }) {
   const { icon: iconName, tone } = LAMP[state];
   return (
@@ -66,7 +47,6 @@ export function Status({ state, children }: { state: LampState; children: ReactN
   );
 }
 
-/** A pill with your own icon and tone, for labels that are not a sale or access state. */
 export function Pill({
   tone = "neutral",
   icon: iconName,
@@ -90,7 +70,6 @@ export function Money({ minor, currency }: { minor: number; currency: string }) 
   return <span className="money">{formatMoney(minor, currency)}</span>;
 }
 
-/** A time shown in the organization's time zone. */
 export function Time({ iso, timeZone }: { iso: string; timeZone: string }) {
   return (
     <time dateTime={iso} suppressHydrationWarning>
@@ -106,7 +85,6 @@ const NOTICE: Record<"info" | "error" | "warning" | "success", { icon: IconName;
   success: { icon: "paid", state: "granted" },
 };
 
-/** An inline alert: icon, title, body, and one optional action. */
 export function Notice({
   tone = "info",
   title,
@@ -117,7 +95,6 @@ export function Notice({
   tone?: "info" | "error" | "warning" | "success";
   title: string;
   children?: ReactNode;
-  /** One action on the right, for example a retry button. */
   action?: ReactNode;
   live?: boolean;
 }) {
@@ -136,7 +113,6 @@ export function Notice({
   );
 }
 
-/** A failed call, with the reason and what to do next. */
 export function FailureNotice({ error, title = "That did not work" }: { error: Failure; title?: string }) {
   return (
     <Notice tone="error" title={title} live>
@@ -145,7 +121,6 @@ export function FailureNotice({ error, title = "That did not work" }: { error: F
   );
 }
 
-/** An empty list or section. Put one sentence and, if useful, one button inside. */
 export function Empty({ title, children, icon: iconName = "unfulfilled" }: { title: string; children?: ReactNode; icon?: IconName }) {
   return (
     <EmptyRoot>
@@ -158,7 +133,6 @@ export function Empty({ title, children, icon: iconName = "unfulfilled" }: { tit
   );
 }
 
-/** A section that could not load. Say what failed and what to do next. */
 export function ErrorState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <EmptyRoot className="state" data-tone="error">
@@ -171,7 +145,6 @@ export function ErrorState({ title, children }: { title: string; children?: Reac
   );
 }
 
-/** A section that is loading. It keeps the shape of a card so nothing jumps. */
 export function LoadingState({ label = "Loading", rows = 3 }: { label?: string; rows?: number }) {
   return (
     <div className="state state--loading" role="status" aria-busy="true">
@@ -181,10 +154,6 @@ export function LoadingState({ label = "Loading", rows = 3 }: { label?: string; 
   );
 }
 
-/**
- * A card: a header with title, description, and an action, then a body. The
- * title becomes the card's accessible name.
- */
 export function Plate({
   title,
   description,
@@ -198,11 +167,8 @@ export function Plate({
   title: string;
   description?: ReactNode;
   action?: ReactNode;
-  /** An `<Icon>` element for the tile left of the title, for example `<Icon name="length" />`. */
   icon?: ReactNode;
-  /** Remove the body padding, for a table or list that runs edge to edge. */
   flush?: boolean;
-  /** A row under the body, for example totals or buttons. */
   footer?: ReactNode;
   children: ReactNode;
   labelledBy?: string;
@@ -223,7 +189,6 @@ export function Plate({
     </Card>
   );
 }
-
 
 export function Field({
   id,
@@ -248,7 +213,6 @@ export function Field({
   );
 }
 
-/** `aria-describedby` for a field with an optional hint and error. */
 export function describedBy(id: string, hint?: string, error?: string): string | undefined {
   const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
   return ids.length ? ids.join(" ") : undefined;
@@ -269,7 +233,6 @@ export function SubmitButton({
   children: ReactNode;
   disabled?: boolean;
   large?: boolean;
-  /** The 28px redesign button. */
   compact?: boolean;
   variant?: "default" | "secondary" | "ghost" | "destructive";
   "aria-keyshortcuts"?: string;
@@ -305,11 +268,6 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
   );
 }
 
-/**
- * A page title, optional record metadata, facts beside the title (such as a
- * status pill), and actions. Actions go to the top bar (see PageActions); use
- * compact buttons. No instructional subtitle.
- */
 export function PageHead({
   title,
   meta,
@@ -333,19 +291,16 @@ export function PageHead({
   );
 }
 
-/** Up to two initials from a name. Words that start with a digit or symbol are skipped. */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";
   const named = words.filter((word) => /^\p{L}/u.test(word));
-  // No word starts with a letter, so use the first character of the name.
   if (named.length === 0) return (Array.from(words[0]!)[0] ?? "?").toUpperCase();
   const first = Array.from(named[0]!)[0]!;
   const last = named.length > 1 ? Array.from(named[named.length - 1]!)[0]! : "";
   return (first + last).toUpperCase();
 }
 
-/** A round avatar with initials. The name is not repeated for assistive technology. */
 export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
   return (
     <AvatarRoot size={size} aria-hidden="true">
@@ -354,11 +309,6 @@ export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
   );
 }
 
-/**
- * A keyboard hint, such as "C" or "⌘K". It is decoration: put
- * `aria-keyshortcuts` on the control so assistive technology hears the key.
- * Show it only where the shortcut works.
- */
 export function Kbd({ children }: { children: ReactNode }) {
   return (
     <kbd className="kbd" aria-hidden="true">
@@ -366,5 +316,3 @@ export function Kbd({ children }: { children: ReactNode }) {
     </kbd>
   );
 }
-
-export { formatDateTime };

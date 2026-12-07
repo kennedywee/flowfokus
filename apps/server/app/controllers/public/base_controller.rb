@@ -1,6 +1,4 @@
 module Public
-  # /public/*: no token. Only published organizations that have the gym site
-  # feature, and available offers.
   class BaseController < ApplicationController
     include OrganizationScoped
 

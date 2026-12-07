@@ -1,4 +1,3 @@
-# Staff management. Every action needs staff:manage and calls WorkOS.
 module TeamAccess
   extend ActiveSupport::Concern
 

@@ -21,7 +21,7 @@ export const Route = createRootRoute({
       ...(data?.page.kind === "gym" ? [] : [{ name: "robots", content: "noindex" }]),
     ],
     links: [
-      // Gym sites have no icon yet. An empty one stops the browser asking for /favicon.ico.
+      // WHY: Empty data icon prevents browsers from requesting a missing /favicon.ico.
       { rel: "icon", href: "data:," },
       { rel: "stylesheet", href: legendFont },
       { rel: "stylesheet", href: appCss },
@@ -103,7 +103,6 @@ function GymFrame({ name, signedIn, children }: { name: string; signedIn: boolea
   );
 }
 
-/** Pages for hosts that do not name a published gym. No gym data is shown. */
 function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
   if (page.kind === "setup") {
     const port = page.port ? `:${page.port}` : "";

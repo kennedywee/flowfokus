@@ -11,7 +11,6 @@ function request(path: string, method: string, contentType?: string) {
   });
 }
 
-/** A development server function ID, built the way Start builds it. */
 function devId(file: string, exportName: string): string {
   return Buffer.from(JSON.stringify({ file, export: exportName }), "utf8").toString("base64url");
 }

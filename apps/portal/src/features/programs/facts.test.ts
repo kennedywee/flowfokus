@@ -98,7 +98,6 @@ describe("programs list", () => {
   test("sorts by program, host, or upcoming, either way", () => {
     expect(ids(sortPrograms(list, { column: "name", direction: "asc" }))).toEqual(["b", "c", "a"]);
     expect(ids(sortPrograms(list, { column: "name", direction: "desc" }))).toEqual(["a", "c", "b"]);
-    // A program with no host stays last, up or down.
     expect(ids(sortPrograms(list, { column: "host", direction: "asc" }))).toEqual(["b", "a", "c"]);
     expect(ids(sortPrograms(list, { column: "host", direction: "desc" }))).toEqual(["a", "b", "c"]);
     expect(ids(sortPrograms(list, { column: "upcoming", direction: "desc" }))).toEqual(["a", "b", "c"]);

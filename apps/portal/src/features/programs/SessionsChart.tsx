@@ -4,25 +4,16 @@ import { useOrganization } from "../../lib/organization";
 import { sessionName } from "../schedule/facts";
 import { isOver, spotsText, type Chart } from "./sessions";
 
-/** Most spots one column draws. Matches `SpotColumn`. */
 const COLUMN_ROWS = 16;
-/** Pixels of one spot in a column. Matches `SpotColumn`. */
 const SPOT = 8;
 
-/**
- * The chart of the last week and the next 30 days (Paper "Program details"):
- * one spot stack per session on a line of days, a Today pin, a mark on the
- * first cancelled session, and the date of the last session. It repeats what
- * the Sessions list says, so assistive technology skips it and the list stays
- * the way to open a session. A click on a column opens that session.
- */
 export function SessionsChart({ chart, now }: { chart: Chart; now: number }) {
   const organization = useOrganization();
   const tz = organization.timezone;
   const count = chart.days.length;
   const tallest = Math.min(COLUMN_ROWS, Math.max(...chart.days.flatMap((day) => day.sessions.map((session) => session.capacity)), 1));
   const lastDay = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" })
-    .format(chart.last ? new Date(chart.last.starts_at) : new Date())
+    .format(new Date(chart.last ? chart.last.starts_at : now))
     .replace(",", "");
   return (
     <section className="program-chart" aria-labelledby="program-chart-title">

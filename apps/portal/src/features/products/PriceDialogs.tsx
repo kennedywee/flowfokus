@@ -14,14 +14,8 @@ import { checkPrice, priceSpec, type Product } from "./facts";
 
 const sendPrice = (input: Parameters<typeof createPrice>[0]["data"]) => createPrice({ data: input });
 
-/**
- * Adds a price to a product: an amount and a length, and a name if staff want
- * one. Rails never changes a price a sale may use, so this is the only way to
- * change what the product costs. The new price is on sale at once; the old
- * prices stay as they are, so staff take them off sale or archive them.
- */
 export function AddPriceDialog({ product, onClose }: { product: Product; onClose: () => void }) {
-  useRestoreFocus();
+  const restoreFocus = useRestoreFocus();
   const organization = useOrganization();
   const currency = organization.currency;
   const router = useRouter();
@@ -105,6 +99,7 @@ export function AddPriceDialog({ product, onClose }: { product: Product; onClose
         <Input id="price-name" className="program-input" autoComplete="off" maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
       <DialogFailure title="The price was not added" error={otherError} next="Nothing was saved. Check the details and try again." />
+      <span ref={restoreFocus} hidden />
     </SaleDialog>
   );
 }

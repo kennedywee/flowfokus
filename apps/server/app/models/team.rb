@@ -1,22 +1,7 @@
-# The staff of one organization, managed through WorkOS.
-#
-# WorkOS is the authority for staff access. Rails checks each change before it
-# calls WorkOS, then applies the answer to the local copy at once. The webhook
-# that follows changes nothing more.
-#
-# Rules:
-# - Nobody can grant a role with permissions they do not hold themselves.
-# - Nobody can change or remove a member whose role holds permissions they lack.
-# - Nobody can change their own role or remove themselves.
-# - At least one active member must keep staff:manage.
-#
-# The checks read the current memberships and roles from WorkOS, not the local
-# copy. The actor's own permissions come from their verified token.
 class Team
   MANAGE = "staff:manage".freeze
   INVITATION_ID = /\Ainvitation_[A-Za-z0-9]{1,100}\z/
 
-  # The change breaks a rule. The message says which.
   class Refused < StandardError; end
 
   attr_reader :organization, :actor, :permissions
@@ -79,7 +64,6 @@ class Team
 
   def permissions_for(role_slug) = roles.find { _1[:slug] == role_slug }&.dig(:permissions)
 
-  # True when the actor may change this member, apart from the last-manager rule.
   def manageable?(membership)
     return false if membership.user_id == actor.id || membership.workos_id.blank?
 
@@ -96,7 +80,6 @@ class Team
       raise Refused, "You cannot grant #{slug}: it includes #{missing.join(', ')}, which you do not hold." if missing.any?
     end
 
-    # Reads the membership from WorkOS and checks that the actor may change it.
     def manageable!(membership)
       raise Refused, "You cannot change your own access. Ask another manager." if membership.user_id == actor.id
       raise Refused, "This membership has not synced from WorkOS yet. Try again in a moment." if membership.workos_id.blank?

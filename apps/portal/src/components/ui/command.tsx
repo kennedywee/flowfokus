@@ -15,14 +15,6 @@ import { Icon } from "@/components/ui/icon";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-/*
- * A searchable list of actions, from ui-sdk. Focus stays in the search box and
- * the arrow keys move the highlight. The search text lives on `Command`
- * (`query` and `onQueryChange`). Keep status messages outside `CommandList`:
- * it holds only commands. Styled by the `.command` classes in
- * styles/components.css. CommandDialog puts it in a modal, for a command
- * palette. To pick a value in a form, use Combobox instead.
- */
 type WithClass<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & { className?: string }
 
 function Command({ className, autoHighlight = true, ...props }: WithClass<typeof CommandPrimitive>) {
@@ -52,7 +44,6 @@ function CommandDialog({
   )
 }
 
-/** The search box of the palette, with its icon. */
 function CommandInput({ className, ...props }: WithClass<typeof CommandInputPrimitive>) {
   return (
     <div data-slot="command-input-wrapper" className="command__search">
@@ -64,7 +55,6 @@ function CommandInput({ className, ...props }: WithClass<typeof CommandInputPrim
   )
 }
 
-/** A `className` replaces the default class, for a list inside a scroll area of its own. */
 function CommandList({ className, ...props }: WithClass<typeof CommandListPrimitive>) {
   return <CommandListPrimitive className={className ?? "command__list"} {...props} />
 }
@@ -73,7 +63,6 @@ function CommandEmpty({ className, ...props }: WithClass<typeof CommandEmptyPrim
   return <CommandEmptyPrimitive className={cn("command__empty", className)} {...props} />
 }
 
-/** A named group of commands. */
 function CommandGroup({
   className,
   heading,
@@ -96,7 +85,6 @@ function CommandItem({ className, ...props }: WithClass<typeof CommandItemPrimit
   return <CommandItemPrimitive className={cn("command__item", className)} {...props} />
 }
 
-/** The right side of an item: a shortcut or a current value. */
 function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {
   return <span data-slot="command-shortcut" className={cn("command__shortcut", className)} {...props} />
 }

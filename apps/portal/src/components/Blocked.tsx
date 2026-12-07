@@ -2,14 +2,6 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { SignOutForm } from "./Session";
 
-/*
- * Paper's sign-in card: the logo, a title, one message, one action, and the
- * signed-in account with Sign out. Every screen outside an organization uses
- * it: the portal start, the organization chooser, access turned off, an
- * organization that did not open, page not found, and the app error screen.
- */
-
-/** Paper's sign-in mark: a dark rounded square with a dot. It follows the theme. */
 function EntryMark() {
   return (
     <svg className="entry__mark" width="28" height="28" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -27,13 +19,9 @@ export function Blocked({
   children,
 }: {
   title: string;
-  /** One staff sentence under the title. */
   message?: ReactNode;
-  /** An error or warning message gets Paper's small red or amber icon. */
   tone?: "error" | "warning";
-  /** The signed-in email. Shows the account line with Sign out. */
   account?: string | null;
-  /** The action, such as Sign in or Go to the staff portal, or the organization list. */
   children?: ReactNode;
 }) {
   return (

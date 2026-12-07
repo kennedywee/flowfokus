@@ -13,7 +13,7 @@ import { Kbd } from "../../components/ui";
 import { PROGRAM_KIND_PLURAL, formatMoney } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
-import type { Failure, Result } from "../../lib/result";
+import type { Failure } from "../../lib/result";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { createPrice, createProduct, updateProduct } from "../../lib/staff.functions";
 import { PROGRAM_KINDS } from "../../lib/validate";
@@ -51,7 +51,6 @@ const FORM_ID = "product-form";
 
 const KIND_META: Record<ProductKind, string> = { membership: "Access for a set time", pass: "A set number of uses" };
 
-/** What went wrong after a save started. Field errors show on the fields instead. */
 type Problem = { title: string; error: Failure; after?: string } | null;
 
 function focusField(id: string) {
@@ -60,7 +59,6 @@ function focusField(id: string) {
   field?.focus();
 }
 
-/** Rails field names to this form's fields. */
 function serverErrors(details: Record<string, string[]> | undefined): DraftErrors {
   if (!details) return {};
   const join = (messages?: string[]) => (messages?.length ? `${messages.join(", ")}.`.replace(/^./, (c) => c.toUpperCase()) : undefined);
@@ -73,17 +71,8 @@ function serverErrors(details: Record<string, string[]> | undefined): DraftError
   return Object.fromEntries(Object.entries(errors).filter(([, value]) => value)) as DraftErrors;
 }
 
-/**
- * New product and Edit product, on the record frame: a page, not a dialog.
- * Name and type, the first price (new products only), then what the product
- * gives. Where it is sold and the note sit on the right. ⌘↵ saves. Leaving with
- * changes asks first. Edit has no price: Rails never changes a price a sale
- * may use, so prices are added, taken off sale, and archived on the product
- * page.
- */
 export function ProductForm({ product, programs }: { product?: Product; programs: Schemas["ProgramListItem"][] }) {
   const can = useCan();
-  // A new product needs a price, and adding a price needs products:update.
   const allowed = product ? can("products:update") : can("products:create") && can("products:update");
   if (!allowed) {
     return (
@@ -120,12 +109,10 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const pending = creating.pending || editing.pending || addingPrice.pending;
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
-  // A product this page created already. A retry adds only its price.
   const created = useRef<Product | null>(null);
 
   const [start] = useState<ProductDraft>(() => startDraft(product, currency));
   const [draft, setDraft] = useState<ProductDraft>(start);
-  const [noteOpen, setNoteOpen] = useState(start.description !== "");
   const [local, setLocal] = useState<DraftErrors>({});
   const [server, setServer] = useState<DraftErrors>({});
   const [problem, setProblem] = useState<Problem>(null);
@@ -145,7 +132,6 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const errors: DraftErrors = { ...server, ...local, benefit: local.benefit };
 
   function chooseKind(kind: ProductKind) {
-    // The benefits follow the type until staff change them.
     const plain = (list: BenefitDraft[]) => JSON.stringify(list.map(({ key: _key, ...rest }) => rest));
     setDraft((value) => ({
       ...value,
@@ -157,7 +143,6 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   function finish(target: Product, toastInput: Parameters<typeof toast.show>[0]) {
     saved.current = true;
     toast.show(toastInput);
-    // Replace this form in history, so Back returns to the list or the product.
     void navigate({ to: "/$org/products/$productId", params: { org: organization.slug, productId: target.id }, replace: true });
   }
 
@@ -201,7 +186,6 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
     const spec = priceSpec(draft.amount, draft.days, currency)!;
     const priced = await addingPrice.run({ slug: organization.slug, id: item.id, ...spec });
     if (!priced.ok) {
-      // The product exists now. Open it, so staff never create it twice; Add price on that page sets the price.
       finish(item, {
         tone: "error",
         title: `${item.name} created. No price was added`,
@@ -411,9 +395,6 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   );
 }
 
-/* ---------- Benefits ---------- */
-
-/** What the product gives. Each sale copies these, so a change applies to new sales only. */
 function BenefitsFields({
   draft,
   programs,
@@ -574,7 +555,6 @@ function BenefitsFields({
   );
 }
 
-/** A label above the control, an optional hint, and a one-line error under it. */
 function FieldBox({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <div className="program-field">

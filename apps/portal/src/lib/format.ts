@@ -17,20 +17,18 @@ export function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, timeStyle: "short" }).format(new Date(iso));
 }
 
-/** Time only for today in the organization's time zone; date and time otherwise. */
 export function formatWhen(iso: string, timeZone: string, now: Date = new Date()): string {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" });
   return day.format(new Date(iso)) === day.format(now) ? formatTime(iso, timeZone) : formatDateTime(iso, timeZone);
 }
 
-/** A price's term. Tickets have none: they last until their session ends. */
 export function formatDuration(days: number | null): string {
   if (days === null) return "One booked session";
   if (days === 7) return "7 days (1 week)";
   return days === 1 ? "1 day" : `${days} days`;
 }
 
-export function formatUsage(limit: number | null): string {
+function formatUsage(limit: number | null): string {
   if (limit === null) return "Unlimited visits";
   return limit === 1 ? "1 visit per period" : `${limit} visits per period`;
 }
@@ -41,7 +39,6 @@ export const PROGRAM_KIND_LABEL: Record<Schemas["ProgramKind"], string> = {
   appointment: "Appointment",
 };
 
-/** Plural program kinds, for "All group classes". */
 export const PROGRAM_KIND_PLURAL: Record<Schemas["ProgramKind"], string> = {
   group_class: "group classes",
   event: "events",
@@ -54,14 +51,12 @@ export const PRODUCT_KIND_LABEL: Record<Schemas["ProductKind"], string> = {
   ticket: "Ticket",
 };
 
-/** What a benefit includes: visits for gym access, uses for programs. */
 export function formatBenefitUsage(benefit: { kind: Schemas["BenefitKind"]; usage_limit: number | null }): string {
   if (benefit.kind === "gym_access") return formatUsage(benefit.usage_limit);
   if (benefit.usage_limit === null) return "Unlimited bookings";
   return benefit.usage_limit === 1 ? "1 booking" : `${benefit.usage_limit} bookings`;
 }
 
-/** Which programs a program_access benefit covers, in words. */
 export function formatProgramScope(
   scope: { kind: Schemas["BenefitKind"]; program_ids: string[]; program_kind: Schemas["ProgramKind"] | null },
   programName: (id: string) => string,
@@ -93,10 +88,6 @@ export const PAYMENT_STATUS_LABEL: Record<Schemas["PaymentStatus"], string> = {
   void: "Void",
 };
 
-/**
- * A short, specific message for a failed call, in staff words. It never names
- * the API, Rails, or the database. Field errors are shown by the form.
- */
 export function failureMessage(error: Failure): string {
   switch (error.code) {
     case "access_unavailable":
@@ -124,25 +115,48 @@ export function failureMessage(error: Failure): string {
       return "Staff sign-in is not answering. Try again in a moment.";
     case "idempotency_key_reused":
       return "This form was already sent with different values. Reload the page and try again.";
-    default:
+    case "signed_out":
+    case "organization_required":
+    case "bad_request":
+    case "idempotency_key_required":
+    case "price_unavailable":
+    case "renewal_unavailable":
+    case "sale_voided":
+    case "sale_not_voidable":
+    case "refund_exceeds_payment":
+    case "sale_not_delivered":
+    case "link_code_invalid":
+    case "member_already_linked":
+    case "member_not_linked":
+    case "staff_change_refused":
+    case "workos_rejected":
+    case "overpayment":
+    case "sale_not_paid":
+    case "schedule_invalid":
+    case "occurrence_full":
+    case "occurrence_unavailable":
+    case "booking_not_allowed":
+    case "occurrence_required":
+    case "attendees_invalid":
+    case "checkout_closed":
+    case "payments_unavailable":
+    case "rate_limited":
+    case "validation_failed":
+    case "invalid_input":
+    case "unexpected_response":
       return error.message;
   }
+  return error.message;
 }
 
-/** Digits after the decimal point for a currency, for example 2 for MYR. */
 export function currencyDigits(currency: string): number {
   return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
-/** The symbol money is shown with, as `formatMoney` shows it: "RM" for MYR. */
 export function currencySymbol(currency: string): string {
   return new Intl.NumberFormat(LOCALE, { style: "currency", currency }).formatToParts(0).find((part) => part.type === "currency")?.value ?? currency;
 }
 
-/**
- * Reads an amount typed by staff, such as `120` or `120.50`, as integer minor
- * units. Returns `null` for anything that is not a plain positive amount.
- */
 export function parseAmountToMinor(text: string, currency: string): number | null {
   const digits = currencyDigits(currency);
   const value = text.trim().replace(/,/g, "");
@@ -153,7 +167,6 @@ export function parseAmountToMinor(text: string, currency: string): number | nul
   return Number.isSafeInteger(minor) ? minor : null;
 }
 
-/** Minor units as a plain amount for an input field, for example `120.00`. */
 export function minorToInput(minor: number, currency: string): string {
   const digits = currencyDigits(currency);
   return (minor / 10 ** digits).toFixed(digits);

@@ -3,10 +3,6 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 
-/*
- * Form field parts, styled by `.field` in styles/components.css. A field is a
- * label, the control, an optional hint, and an optional error.
- */
 function Field({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="field" className={cn("field", className)} {...props} />
 }
@@ -31,7 +27,6 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return <p data-slot="field-description" className={cn("field__hint", className)} {...props} />
 }
 
-/** An error message with its warning icon. Renders nothing without children. */
 function FieldError({ className, children, ...props }: React.ComponentProps<"p">) {
   if (!children) return null
   return (

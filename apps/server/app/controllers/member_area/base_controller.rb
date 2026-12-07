@@ -1,8 +1,4 @@
 module MemberArea
-  # /member/*: a verified user token and a Member in the organization linked to
-  # that user. Staff permissions never apply here, even for a person who is
-  # also staff. The demo actor is staff only. An organization without the gym
-  # site feature has no member area.
   class BaseController < ApplicationController
     include OrganizationScoped
     include Authentication
@@ -19,7 +15,6 @@ module MemberArea
         Current.member = member
       end
 
-      # The person, with no member yet. Used by the link step too.
       def authenticate_user!
         claims = verified_claims!
         fail_auth!(:forbidden, "forbidden", "Demo actors are staff only and have no member access.") if claims.demo?
@@ -30,8 +25,7 @@ module MemberArea
         Current.permissions = [].freeze
       end
 
-      # Members are not staff, so a reconcile run may not have imported them.
-      # A verified token proves the WorkOS user exists, so fetch it once.
+      # WHY: Members are not staff, so reconcile may not have imported them; a verified token proves the WorkOS user exists.
       def member_user_for!(claims)
         unless User.exists?(workos_id: claims.user_workos_id)
           data = WorkosSynced.fetched!(Flowfokus::WorkosApi.from_env.user(claims.user_workos_id), claims.user_workos_id)

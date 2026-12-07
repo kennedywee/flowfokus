@@ -150,7 +150,6 @@ function Checkout({ checkout }: { checkout: Schemas["Checkout"] }) {
     );
   }
 
-  // Open. Real providers take payment on their own page; only the local test provider lands here.
   return (
     <Shell title="Pay">
       <div className="notice" data-tone="warning">

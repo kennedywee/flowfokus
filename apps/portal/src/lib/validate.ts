@@ -1,14 +1,10 @@
-/**
- * Input checks for server functions. They reject malformed input before it
- * reaches Rails. They do not hold business rules: Rails validates every write.
- */
 import type { Schemas } from "@flowfokus/api";
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYMENT_METHODS: ReadonlyArray<Schemas["ManualPaymentMethod"]> = ["cash", "bank_transfer"];
 
-export class InputError extends Error {
+class InputError extends Error {
   override name = "InputError";
 }
 
@@ -56,14 +52,12 @@ export interface DeskLocationInput extends SlugInput {
   location_id: string;
 }
 
-/** The desk location is a display preference, not a write to Rails. */
 export function deskLocationInput(value: unknown): DeskLocationInput {
   const input = record(value);
   return { slug: slugField(input), location_id: uuidField(input, "location_id") };
 }
 
-/** The colour theme. `system` follows the operating system. */
-export const THEMES = ["system", "light", "dark"] as const;
+const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export function isTheme(value: unknown): value is Theme {
@@ -74,7 +68,6 @@ export interface ThemeInput {
   theme: Theme;
 }
 
-/** The theme is a display preference, not a write to Rails. */
 export function themeInput(value: unknown): ThemeInput {
   const input = record(value);
   if (!isTheme(input.theme)) throw new InputError("Invalid theme");
@@ -110,7 +103,6 @@ export function optionalMemberInput(value: unknown): OptionalMemberInput {
   return input.memberId === undefined ? { slug } : { slug, memberId: uuidField(input, "memberId") };
 }
 
-/** Sent by the browser for writes that Rails deduplicates. */
 interface IdempotentInput extends SlugInput {
   idempotencyKey: string;
 }
@@ -123,7 +115,6 @@ export type CreateMemberInput = SlugInput & Schemas["MemberInput"];
 
 export function createMemberInput(value: unknown): CreateMemberInput {
   const input = record(value);
-  // Length limits match the contract. Rails checks format and uniqueness.
   return {
     slug: slugField(input),
     name: textField(input, "name", 200),
@@ -133,7 +124,6 @@ export function createMemberInput(value: unknown): CreateMemberInput {
 
 export type CreateSaleInput = IdempotentInput & Omit<Schemas["SaleInput"], "quantity"> & { quantity?: number };
 
-/** Who attends a spot: a member of this gym, or a guest by name. */
 function attendeesField(input: Record<string, unknown>): Schemas["AttendeeInput"][] | undefined {
   if (input.attendees === undefined) return undefined;
   const list = input.attendees;
@@ -189,11 +179,7 @@ export function recordPaymentInput(value: unknown): RecordPaymentInput {
   };
 }
 
-export interface FulfillInput extends SlugInput {
-  saleId: string;
-  /** Fulfills before full payment. Needs purchases:fulfill_unpaid. */
-  early_reason?: string;
-}
+export type FulfillInput = SlugInput & { saleId: string } & Schemas["FulfillInput"];
 
 export function fulfillInput(value: unknown): FulfillInput {
   const input = record(value);
@@ -278,7 +264,6 @@ export function createProductInput(value: unknown): CreateProductInput {
 
 export type UpdateProductInput = IdInput & Schemas["ProductUpdate"];
 
-/** Sends only the fields the form changed. */
 export function updateProductInput(value: unknown): UpdateProductInput {
   const input = record(value);
   const published = optionalBoolean(input, "published");
@@ -344,10 +329,7 @@ export function refundInput(value: unknown): RefundInput {
   };
 }
 
-export interface ReasonInput extends SlugInput {
-  saleId: string;
-  reason: string;
-}
+export type ReasonInput = SlugInput & { saleId: string } & Schemas["ReasonInput"];
 
 export function reasonInput(value: unknown): ReasonInput {
   const input = record(value);
@@ -383,7 +365,7 @@ export function featureStateInput(value: unknown): FeatureStateInput {
   return { slug: slugField(input), key: featureKeyField(input), state: state as Schemas["FeatureState"] };
 }
 
-export type LabsFeatureInput = SlugInput & { key: string; enabled: boolean };
+export type LabsFeatureInput = SlugInput & { key: string } & Schemas["LabsFeatureInput"];
 
 export function labsFeatureInput(value: unknown): LabsFeatureInput {
   const input = record(value);
@@ -439,8 +421,6 @@ export function memberRoleInput(value: unknown): MemberRoleInput {
   const input = record(value);
   return { slug: slugField(input), id: uuidField(input, "id"), role: roleField(input) };
 }
-
-// Programs, the schedule, and bookings.
 
 function optionalText(input: Record<string, unknown>, name: string, max: number): string | null {
   const value = input[name];
@@ -547,7 +527,6 @@ export function createBookingInput(value: unknown): CreateBookingInput {
 
 export interface CancelBookingInput extends IdInput {
   reason: string;
-  /** Give the use back. Rails defaults to true. */
   return_use?: boolean;
 }
 

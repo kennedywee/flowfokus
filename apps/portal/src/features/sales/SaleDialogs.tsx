@@ -46,13 +46,6 @@ export const KIND_ICON: Record<Schemas["ProductKind"], IconName> = {
   ticket: "schedule",
 };
 
-/* ---------- Frame ---------- */
-
-/**
- * The Paper dialog: a 48px header with the title, a fact on the right, and a
- * close button; the form; then Cancel and the action under a hairline. ⌘↵
- * (Ctrl+Enter elsewhere) submits. Nothing closes the dialog while it saves.
- */
 export function SaleDialog({
   title,
   meta,
@@ -68,7 +61,6 @@ export function SaleDialog({
   title: string;
   meta?: ReactNode;
   wide?: boolean;
-  /** An extra class on the dialog, for a screen's own rules. */
   className?: string;
   pending: boolean;
   onClose: () => void;
@@ -121,7 +113,6 @@ export function SaleDialog({
   );
 }
 
-/** A label on the left (88px) and the control on the right, as in the Paper refund and void dialogs. */
 function Row({ id, label, error, children, top = false }: { id?: string; label: string; error?: string; children: ReactNode; top?: boolean }) {
   return (
     <div className="sale-field" data-top={top || undefined}>
@@ -140,7 +131,6 @@ function Row({ id, label, error, children, top = false }: { id?: string; label: 
   );
 }
 
-/** A request failure inside a dialog. The form keeps what staff typed. */
 export function DialogFailure({ title, error, next }: { title: string; error: Failure | null; next?: string }) {
   if (!error) return null;
   return (
@@ -154,17 +144,11 @@ export function DialogFailure({ title, error, next }: { title: string; error: Fa
   );
 }
 
-/* ---------- Record payment ---------- */
-
 const METHODS: { value: Schemas["ManualPaymentMethod"]; icon: IconName }[] = [
   { value: "cash", icon: "cash" },
   { value: "bank_transfer", icon: "bank" },
 ];
 
-/**
- * Records money the desk already received: cash or a bank transfer. It does
- * not charge a card or move money. The amount starts at the balance due.
- */
 export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();
@@ -181,7 +165,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
     localError ?? server?.amount_minor?.join(" ") ?? (action.error?.code === "overpayment" ? action.error.message : undefined);
   const otherError = action.error && action.error.code !== "overpayment" && !server?.amount_minor ? action.error : null;
 
-  // A changed form is a new request: it gets a new key.
   function edited() {
     if (action.error) {
       renewKey();
@@ -260,10 +243,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
   );
 }
 
-/**
- * The record-payment fields: Cash or Bank transfer, the amount with a Full
- * button for the balance, and an optional reference. New sale uses them too.
- */
 export function PaymentFields({
   currency,
   balance_minor,
@@ -346,7 +325,6 @@ export function PaymentFields({
   );
 }
 
-/** Checks a typed payment amount against the balance. Returns the minor units or a message. */
 export function checkPaymentAmount(amount: string, balance_minor: number, currency: string): { minor: number } | { error: string } {
   const typed = parseAmountToMinor(amount, currency);
   if (typed === null || typed <= 0) return { error: "Enter an amount above zero, for example 50 or 50.00." };
@@ -354,9 +332,6 @@ export function checkPaymentAmount(amount: string, balance_minor: number, curren
   return { minor: typed };
 }
 
-/* ---------- Fulfill ---------- */
-
-/** What fulfilling this sale creates, in one sentence. */
 function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string {
   const kind = PRODUCT_KIND_LABEL[sale.line_item.terms.kind].toLowerCase();
   if (sale.occurrence) {
@@ -368,11 +343,6 @@ function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string
   return `${sale.member.name} gets ${sale.line_item.product_name} for ${formatDuration(sale.line_item.terms.duration_days)}. This creates the ${kind}'s access rights.`;
 }
 
-/**
- * Fulfills the sale: creates the membership period, pass rights, or booking.
- * When money is still due, staff with purchases:fulfill_unpaid fulfill early
- * and give a reason.
- */
 export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"]; early: boolean; onClose: () => void }) {
   const organization = useOrganization();
   const locationName = useLocationName();
@@ -462,12 +432,6 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
   );
 }
 
-/* ---------- Refund ---------- */
-
-/**
- * Records money given back for one payment. Staff choose the payment here.
- * Flowfokus sends no money, and access stays until staff revoke it.
- */
 export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();
@@ -601,8 +565,6 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
   );
 }
 
-/* ---------- Void and revoke ---------- */
-
 const REASON_COPY = {
   void: {
     title: "Void this sale?",
@@ -620,7 +582,6 @@ const REASON_COPY = {
   },
 } as const;
 
-/** Voids a sale or revokes its access. Both need a reason, which stays on the record. */
 export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; kind: "void" | "revoke"; onClose: () => void }) {
   const organization = useOrganization();
   const router = useRouter();

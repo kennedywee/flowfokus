@@ -2,7 +2,6 @@ import { formatMoney, type Schemas } from "@flowfokus/api";
 
 export { formatMoney };
 
-/** A price's term. A ticket has none: it is for one time. */
 export function formatDuration(days: number | null): string {
   if (days === null) return "One time";
   if (days === 7) return "7 days";
@@ -26,7 +25,6 @@ const PROGRAM_KIND_PLURAL: Record<Schemas["ProgramKind"], string> = {
   appointment: "appointments",
 };
 
-/** What a public benefit includes, in words. */
 export function describeBenefit(benefit: Schemas["PublicBenefit"]): string {
   const where = benefit.location_name ?? "every location";
   if (benefit.kind === "gym_access") return `${benefit.name}: ${formatUsage(benefit.usage_limit)}, ${where}`;
@@ -39,7 +37,6 @@ export function describeBenefit(benefit: Schemas["PublicBenefit"]): string {
   return `${benefit.name}: ${uses} for ${programs}`;
 }
 
-/** "A", "A and B", "A, B, and C". */
 export function listNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? "";
   if (names.length === 2) return `${names[0]} and ${names[1]}`;

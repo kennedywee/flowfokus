@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import type { Schemas } from "@flowfokus/api";
@@ -18,6 +18,7 @@ import {
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useLocationName, useOrganization } from "../../lib/organization";
 import { useShortcut } from "../../lib/shortcuts";
+import { useNow } from "../../lib/use-now";
 import { useMonthYear, useShortDate } from "./dates";
 import type { MemberRecord } from "../../lib/staff.functions";
 import { createLinkCode, renewMembership, unlinkMember } from "../../lib/staff.functions";
@@ -65,24 +66,12 @@ const sendRenewal = (input: Parameters<typeof renewMembership>[0]["data"]) => re
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-/** Lists show this many rows until staff choose View all. */
 const RECENT = 5;
-/** Rails returns at most this many sales per request (Staff::SalesController). A full list may be missing older sales. */
 const SALES_LIMIT = 100;
 
-/**
- * One page per member (Paper "Member details"): the hero, the Horizon, Holds,
- * Recent sales, Bookings, and Activity on the left; Contact on the right. Sell
- * (S) is in the top bar; the other actions are in its more menu.
- * It shows only what Rails returns: no tags, phone, home location, notes,
- * comments, or spent total yet (issue #17).
- */
-export function MemberDetails({ record, loadedAt }: { record: MemberRecord; /** When the route loaded the record. The server render and the first browser render both use it. */ loadedAt: number }) {
+export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loadedAt: number }) {
   const { member, sales } = record;
-  // Every time on the page reads this one clock. It moves to the browser's own after hydration.
-  const [clock, setClock] = useState<number | null>(null);
-  useEffect(() => setClock(Date.now()), [loadedAt]);
-  const now = clock ?? loadedAt;
+  const now = useNow(loadedAt);
   return (
     <DetailLayout record="member" className="member-details" panel={<Contact member={member} />}>
       <MemberHero record={record} />
@@ -96,13 +85,6 @@ export function MemberDetails({ record, loadedAt }: { record: MemberRecord; /** 
   );
 }
 
-/* ---------- Hero ---------- */
-
-/**
- * The tile, the name, "Member since Nov 2026", and two stats from the member's
- * sales: what they paid (less refunds) and what is still due. Rails has no
- * spent total, so with 100 sales, the most it returns, the stats stay out.
- */
 function MemberHero({ record }: { record: MemberRecord }) {
   const { member, sales } = record;
   const organization = useOrganization();
@@ -132,13 +114,6 @@ function MemberHero({ record }: { record: MemberRecord }) {
   );
 }
 
-/* ---------- Top bar actions ---------- */
-
-/**
- * Sell (S, needs purchases:create) and
- * the more menu: Renew (purchases:create, when Rails offers renewal terms) and
- * the gym site sign-in (members:link). Rails checks every request again.
- */
 function MemberActions({ record }: { record: MemberRecord }) {
   const { member } = record;
   const organization = useOrganization();
@@ -237,7 +212,6 @@ function MemberActions({ record }: { record: MemberRecord }) {
   );
 }
 
-/** Rails shows a link code once. This dialog keeps it on screen until staff close it. */
 function LinkCodeDialog({ member, code, onClose }: { member: Schemas["MemberDetail"]; code: Schemas["MemberLinkCode"]; onClose: () => void }) {
   const organization = useOrganization();
   return (
@@ -262,11 +236,7 @@ function LinkCodeDialog({ member, code, onClose }: { member: Schemas["MemberDeta
   );
 }
 
-/**
- * Sells another period at the member's agreed price. Rails copies the terms of
- * the latest fulfilled sale, never the current catalog price.
- */
-export function RenewDialog({
+function RenewDialog({
   member,
   renewal,
   open,
@@ -319,19 +289,15 @@ export function RenewDialog({
   );
 }
 
-/* ---------- Sections ---------- */
-
 const HOLD_COLUMNS: ListColumn[] = [
   { id: "hold", label: "Hold" },
   { id: "status", label: "Status", width: "200px", align: "end" },
 ];
 
-/** The Horizon, when the member has a booking, a period, or a pass in its window. */
 function HorizonSection({ member, sales, now }: { member: Schemas["MemberDetail"]; sales: Schemas["Sale"][]; now: number }) {
   const { timezone } = useOrganization();
   const productName = (saleId: string) => sales.find((sale) => sale.id === saleId)?.line_item.product_name ?? "Membership period";
   const horizon = horizonFor(member, productName, now, timezone);
-  // Today alone says nothing.
   if (horizon.events.length < 2) return null;
   return <Horizon horizon={horizon} timezone={timezone} />;
 }
@@ -348,7 +314,6 @@ function HoldStatusMark({ status }: { status: HoldRow["status"] }) {
   return <span className="cell-muted">{status.text}</span>;
 }
 
-/** One row per membership period and access right, with Rails dates and counts. */
 function Holds({ member, sales, now }: { member: Schemas["MemberDetail"]; sales: Schemas["Sale"][]; now: number }) {
   const organization = useOrganization();
   const locationName = useLocationName();
@@ -407,7 +372,6 @@ function MarkOf({ mark }: { mark: SaleMark }) {
   );
 }
 
-/** The latest sales: product and date, payment and fulfillment as separate marks, method, amount. */
 function RecentSales({ sales, memberId, now }: { sales: Schemas["Sale"][]; memberId: string; now: number }) {
   const organization = useOrganization();
   const can = useCan();
@@ -489,7 +453,6 @@ const BOOKING_COLUMNS: ListColumn[] = [
   { id: "when", label: "When", width: "104px", align: "end" },
 ];
 
-/** "Thu 5 Nov, 7:00 am – 8:00 am", in the organization's time zone. */
 function useBookingTime() {
   const { timezone } = useOrganization();
   const day = new Intl.DateTimeFormat("en-MY", { timeZone: timezone, weekday: "short", day: "numeric", month: "short" });
@@ -553,7 +516,6 @@ function Bookings({ bookings, now }: { bookings: Schemas["Booking"][]; now: numb
   );
 }
 
-/** Sales, payments, fulfillments, refunds, voids, bookings, and the join date. No comment box: Rails has no comments. */
 function Activity({ record, now }: { record: MemberRecord; now: number }) {
   const organization = useOrganization();
   const locationName = useLocationName();
@@ -563,9 +525,6 @@ function Activity({ record, now }: { record: MemberRecord; now: number }) {
   return <ActivityFeed items={items} visible={RECENT} />;
 }
 
-/* ---------- Contact ---------- */
-
-/** The right panel: the email and the gym site link state. Rails has no phone, emergency contact, tags, home location, or notes yet. */
 function Contact({ member }: { member: Schemas["MemberDetail"] }) {
   const linked = member.linked_email;
   return (
@@ -582,9 +541,6 @@ function Contact({ member }: { member: Schemas["MemberDetail"] }) {
   );
 }
 
-/* ---------- Loading ---------- */
-
-/** Keeps the page shape while the member loads, so nothing jumps. */
 export function MemberDetailsLoading() {
   return (
     <DetailLayout record="member" className="member-details">

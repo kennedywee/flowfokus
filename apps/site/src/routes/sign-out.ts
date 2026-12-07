@@ -1,10 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/**
- * Signs the member out on this gym host. POST only, from a same-origin form.
- * Clears the cookie, then sends the browser to WorkOS to end the WorkOS
- * session. WorkOS returns the browser to this gym's home page.
- */
 export const Route = createFileRoute("/sign-out")({
   server: {
     handlers: {

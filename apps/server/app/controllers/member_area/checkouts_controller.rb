@@ -1,6 +1,4 @@
 module MemberArea
-  # Online purchases. The member opens a checkout, pays with the provider, and
-  # comes back to see the result.
   class CheckoutsController < BaseController
     limit_requests to: 30, within: 10.minutes, only: :create
 
@@ -23,8 +21,6 @@ module MemberArea
       render_data checkout.reload.as_member_api
     end
 
-    # POST /member/checkouts/:id/test_payment: the local test provider's
-    # payment page. Unavailable unless test payments are on.
     def test_payment
       checkout = find_checkout
       unless Flowfokus::Payments.enabled? && Flowfokus::Payments.test_provider?(checkout.provider)

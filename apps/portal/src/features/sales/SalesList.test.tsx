@@ -37,7 +37,6 @@ function sale(n: number, overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sal
 state.allowed = ["purchases:create"];
 const rows = (count: number) => Array.from({ length: count }, (_, index) => sale(index + 1));
 const render = (sales: Parameters<typeof SalesList>[0]["sales"], search: Parameters<typeof SalesList>[0]["search"] = {}) =>
-  // Money uses a no-break space; compare with a plain one.
   renderToStaticMarkup(createElement(SalesList, { sales, search })).replaceAll("\u00a0", " ");
 
 describe("SalesList", () => {
@@ -78,7 +77,6 @@ describe("SalesList", () => {
     expect(html).toContain("Payment");
     expect(html).toContain("Buyer 02");
     expect(html).not.toContain("Buyer 01");
-    // A filter hides the count of all sales.
     expect(html).not.toContain("hero__stat");
   });
 

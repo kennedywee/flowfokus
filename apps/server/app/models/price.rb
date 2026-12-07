@@ -1,6 +1,3 @@
-# Amount, currency, product, and duration never change; a change creates a new
-# price. Archive a price to stop new sales. A database trigger also rejects
-# changes to these columns.
 class Price < ApplicationRecord
   include TenantOwned
   include Idempotent

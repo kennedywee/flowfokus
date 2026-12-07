@@ -68,7 +68,7 @@ do not fill the idle form with a description of where the result will appear.
 
 Prefer one implementation with one owner. Real views live in `features/calendar`, `features/schedule` (Session details), `features/programs`, `features/products`,
 and `features/settings`. `features/preview` owns simulated
-features only. `components/Filters.tsx` owns selection filters. Keep fetching and mutations at their current request boundaries.
+features only. `components/parts/FilterBar.tsx` and `components/ListToolbar.tsx` own list filters. Keep fetching and mutations at their current request boundaries.
 Feature layout styles live in `styles/features.css`. No new service layer, UI
 framework, or dependency is needed. Do not show no-op controls or advertise
 keyboard shortcuts that are not implemented.
@@ -121,11 +121,14 @@ contract, and domain documents establish functionality.
 `bun run design:check` rejects literal hex and functional colors in screen CSS,
 and direct raw swatch references outside the palette/foundation files. It runs
 in `scripts/check`. Tooling tests cover its acceptance and rejection cases.
-It permits `color-mix()` with semantic roles and `transparent`/`currentColor`.
+It permits `color-mix()` with semantic roles and `transparent`/`currentColor`, and
+keeps CSS comments allowed so Paper layout notes stay in stylesheets.
+In TSX, Oxlint (`flowfokus/no-color-in-inline-style`) rejects hex and functional
+colors, raw `--swatch-*` tokens, and named CSS colors on color style properties.
 
-This is a narrow guard. It does not validate contrast, named CSS colors,
-Tailwind arbitrary values, JSX inline styles, SVG assets, or business-state
-accuracy. Those remain review tasks. It does not promise pixel-perfect parity.
+This is a narrow guard. It does not validate contrast, named CSS colors in CSS,
+Tailwind arbitrary values, SVG assets, or business-state accuracy. Those remain
+review tasks. It does not promise pixel-perfect parity.
 
 Run `bun run typecheck`, `bun run test:web`, and `bun run build` after changes
 that affect both apps. No API shape or business rules changed in this extraction,

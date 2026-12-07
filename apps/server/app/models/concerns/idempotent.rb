@@ -1,8 +1,3 @@
-# Retry-safe creation keyed by the client's Idempotency-Key.
-#
-# The same key with the same request returns the first record. The same key
-# with a different request raises KeyReused. Keys are unique per organization
-# in the database, so concurrent retries cannot create two records.
 module Idempotent
   extend ActiveSupport::Concern
 
@@ -19,7 +14,6 @@ module Idempotent
   end
 
   class_methods do
-    # Yields only when the key is new. Returns [record, created].
     def with_idempotency(scope, key:, fingerprint:)
       if (existing = replay(scope, key:, fingerprint:))
         return [ existing, false ]

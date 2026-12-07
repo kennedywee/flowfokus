@@ -7,12 +7,6 @@ import { DidNotLoad } from "./Staff";
 
 const icon = { focusable: false } as const;
 
-/**
- * Roles: what each role can do. The columns and the ticks come from the
- * WorkOS roles that Rails returns with the staff list, so the table always
- * matches what the app allows. Only staff who can manage staff receive that
- * list. `team` is null while it loads.
- */
 export function Roles({ team, reload }: { team: Result<Schemas["Team"]> | null; reload: () => Promise<void> }) {
   if (!team) {
     return (

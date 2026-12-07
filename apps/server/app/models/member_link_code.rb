@@ -1,14 +1,7 @@
-# A one-time code that links a member record to a signed-in user.
-#
-# Staff create it for one member and give it to that person, at the desk or by
-# their own message. The person signs in on the gym site and enters it. That
-# proves the person holds both the sign-in and the code. A matching email is
-# never enough. Only an HMAC digest of the code is stored. A new code replaces
-# any older open code for the same member. Codes expire after seven days.
 class MemberLinkCode < ApplicationRecord
   include TenantOwned
 
-  # No 0/O, 1/I/L: the code is read aloud and typed.
+  # WHY: Exclude 0/O and 1/I/L because codes are read aloud and typed by hand.
   ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ".chars.freeze
   LENGTH = 12
   LIFETIME = 7.days
@@ -31,7 +24,6 @@ class MemberLinkCode < ApplicationRecord
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "member-link:#{normalized}")
   end
 
-  # Returns [link_code, code]. The plain code is shown once and never stored.
   def self.issue!(member:, actor:, at: Time.current)
     raise AlreadyLinked, "#{member.name} is already linked to a sign-in. Unlink first to issue a new code." if member.user_id
 
@@ -45,8 +37,7 @@ class MemberLinkCode < ApplicationRecord
     end
   end
 
-  # Links the member behind `code` to `user`. Raises Invalid for any bad,
-  # used, expired, or foreign code, without saying which.
+  # WHY: Collapse invalid, used, expired, and foreign codes into one Invalid error to prevent code probing.
   def self.redeem!(organization:, user:, code:, at: Time.current)
     transaction do
       record = organization.member_link_codes.lock.find_by(code_digest: digest(code))

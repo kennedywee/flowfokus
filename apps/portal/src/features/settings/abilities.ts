@@ -1,12 +1,5 @@
 import type { TeamRole } from "./team";
 
-/*
- * Paper "Settings — Roles": what each role can do. The roles and their
- * permissions come from WorkOS through Rails (`/staff/team`), so the table
- * follows any change there. This file only names groups of permissions in
- * staff words; it never says which role holds what.
- */
-
 export interface Ability {
   label: string;
   permissions: string[];
@@ -27,7 +20,6 @@ export const ABILITIES: readonly Ability[] = [
 
 export type Reach = "all" | "some" | "none";
 
-/** How much of an ability a role holds. */
 export function reach(role: Pick<TeamRole, "permissions">, ability: Ability): Reach {
   const held = ability.permissions.filter((permission) => role.permissions.includes(permission)).length;
   if (held === ability.permissions.length) return "all";

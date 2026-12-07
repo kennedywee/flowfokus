@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -14,7 +14,7 @@ import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { useWide } from "../../lib/use-wide";
 import { createProgram, scheduleProgram, updateProgram } from "../../lib/staff.functions";
 import { PROGRAM_KINDS } from "../../lib/validate";
-import { DetailHero, DetailLayout, HeroTile, PanelAddGroup, PanelGroup } from "@/components/parts/DetailLayout";
+import { DetailHero, DetailLayout, HeroTile, PanelAddGroup } from "@/components/parts/DetailLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -58,7 +58,6 @@ const KIND_META: Record<Kind, string> = {
   appointment: "One person at a time",
 };
 
-/** Weeks to start with for each kind. An event usually happens once. */
 const START_WEEKS: Record<Kind, string> = { group_class: "4", event: "1", appointment: "4" };
 
 function focusField(id: string) {
@@ -67,12 +66,6 @@ function focusField(id: string) {
   field?.focus();
 }
 
-/**
- * Paper "New program" and "Edit program": a page, not a dialog. Details on
- * the left; Location, Visibility, and Note on the right. New program also
- * schedules the first sessions: Rails repeats one date and time weekly.
- * ⌘↵ saves. Leaving with changes asks first.
- */
 export function ProgramForm({ program }: { program?: Schemas["ProgramDetail"] }) {
   const can = useCan();
   if (!can("programs:manage")) {
@@ -88,12 +81,6 @@ export function ProgramForm({ program }: { program?: Schemas["ProgramDetail"] })
   return <Form program={program} />;
 }
 
-/**
- * The record frame of a program: orbit dots behind a hero, then the content,
- * with an optional right panel. Below 1100px the panel moves into the page
- * after the hero, so the document order is the order on screen. `actions`
- * goes last for that reason.
- */
 function FormFrame({
   program,
   panel,
@@ -131,7 +118,6 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
   const creating = useAction(sendNew);
   const editing = useAction(sendEdit);
   const scheduling = useAction(sendSchedule);
-  // One key per page: a retry after a network error cannot add a second program.
   const [programKey] = useIdempotencyKey();
   const action = program ? editing : creating;
   const pending = action.pending || scheduling.pending;
@@ -160,13 +146,11 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     setPlanTouched(true);
   };
 
-  // A location added from Settings over this form becomes the default, as if it had been there.
   const firstLocation = organization.locations[0]?.id;
-  useEffect(() => {
-    if (!firstLocation || start.locationId !== "") return;
+  if (firstLocation && start.locationId === "") {
     setStart((current) => ({ ...current, locationId: firstLocation }));
     setDraft((current) => (current.locationId === "" ? { ...current, locationId: firstLocation } : current));
-  }, [firstLocation, start.locationId]);
+  }
 
   const dirty = draftChanged(draft, start, planTouched);
   const blocker = useBlocker({
@@ -222,7 +206,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     const created = result.data;
     saved.current = true;
     if (weeks > 0) {
-      // The program exists now. A failed schedule leaves it, so staff never create it twice.
+      // WHY: Keep the created program if scheduling fails so retries do not create duplicate programs.
       const scheduled = await scheduling.run({ slug: organization.slug, id: created.id, date: plan.date, time: plan.time, weeks });
       if (!scheduled.ok) {
         toast.show({
@@ -237,7 +221,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     } else {
       createdToast(created);
     }
-    // Replace this form in history, so Back returns to the list.
+    // WHY: Replace the new-program route in history so Back returns to the list.
     void navigate({ to: "/$org/programs/$programId", params: { org: organization.slug, programId: created.id }, replace: true });
   }
 
@@ -539,7 +523,6 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
   );
 }
 
-/** A label above the control and a one-line error under it, as in Paper "6 · Missing details". */
 function FieldBox({
   id,
   label,

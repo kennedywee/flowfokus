@@ -3,7 +3,6 @@ import { shiftDays, type Horizon as HorizonData } from "@/features/members/timel
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-// Sample data: fixed offsets from now, so the gallery always shows the same shape.
 const now = Date.now();
 const ticks = Array.from({ length: 38 }, (_, index) => shiftDays(now, index - 7, "Asia/Kuala_Lumpur"));
 const sample: HorizonData = {

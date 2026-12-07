@@ -4,7 +4,6 @@ import { listMembers, listProducts } from "../../../lib/staff.functions";
 import { isUuid } from "../../../lib/validate";
 
 export const Route = createFileRoute("/$org/sales/new")({
-  // Sell (S) on a member page opens this page for that member; on a product page, with that price.
   validateSearch: (search: Record<string, unknown>): { member?: string; price?: string } => ({
     ...(isUuid(search.member) ? { member: search.member } : {}),
     ...(isUuid(search.price) ? { price: search.price } : {}),
@@ -16,7 +15,6 @@ export const Route = createFileRoute("/$org/sales/new")({
     ]);
     return { members, products };
   },
-  // The top bar breadcrumb ends with this page's name.
   staticData: { crumb: () => "New sale" },
   pendingComponent: NewSaleLoading,
   component: NewSalePage,

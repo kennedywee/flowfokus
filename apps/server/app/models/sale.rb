@@ -1,6 +1,3 @@
-# Groups one line item and its payments. Sprint 1 limit: one line, quantity one.
-# Desk sales record the staff member and the sale location. Online sales come
-# from a paid checkout and have neither. A ticket sale names its occurrence.
 class Sale < ApplicationRecord
   include TenantOwned
   include Idempotent
@@ -50,10 +47,6 @@ class Sale < ApplicationRecord
   }
   scope :open, -> { where(voided_at: nil) }
 
-  # Creates the sale and its snapshotted line in one transaction.
-  # Returns [sale, created]. A retry with the same key returns the first sale.
-  # A ticket can buy several spots for one time. `attendees` names who comes
-  # to each spot: members of this gym or guests. See AttendeeList.
   def self.record!(organization:, actor:, idempotency_key:, member_id:, price_id:, location_id:, occurrence_id: nil,
     quantity: 1, attendees: nil, at: Time.current)
     group = { quantity: quantity.to_s, attendees: Array(attendees).map { _1.respond_to?(:to_unsafe_h) ? _1.to_unsafe_h : _1.to_h }.to_json }
@@ -92,8 +85,6 @@ class Sale < ApplicationRecord
     Integer(quantity || 1, exception: false) || raise(AttendeeList::Invalid, "Choose from 1 to #{AttendeeList::MAX} spots.")
   end
 
-  # The sale behind a paid online checkout. The checkout already checked the
-  # price and the occurrence when it opened. Call inside the checkout's transaction.
   def self.record_online!(checkout:, at:)
     price = checkout.price
     sale = checkout.organization.sales.new(
@@ -107,8 +98,6 @@ class Sale < ApplicationRecord
     sale
   end
 
-  # A ticket needs a bookable occurrence of a program its benefit covers.
-  # Other products take no occurrence.
   def self.ticket_occurrence!(organization, price, occurrence_id, at:)
     unless price.product.ticket?
       raise OccurrenceRequired, "Only a ticket is sold for a time." if occurrence_id.present?
@@ -128,10 +117,7 @@ class Sale < ApplicationRecord
     occurrence
   end
 
-  # Sells another period at the member's agreed terms: the line item behind
-  # their latest delivered period. The catalog price is never used, so the
-  # agreed price and terms hold even after the price changes or is archived.
-  # Returns [sale, created].
+  # WHY: Renewals lock in the agreed terms from the latest delivered period instead of current catalog pricing.
   def self.renew!(organization:, actor:, idempotency_key:, member_id:, location_id:, at: Time.current)
     fingerprint = Idempotent.fingerprint(renewal: true, member_id:, location_id:)
 
@@ -164,8 +150,6 @@ class Sale < ApplicationRecord
 
   def record_refund!(**) = Refund.record!(sale: self, **)
 
-  # Cancels a sale that delivered nothing and kept no money. Payments and
-  # refunds stay as recorded. Returns [sale, changed].
   def void!(actor:, reason:, at: Time.current)
     transaction do
       lock!
@@ -194,7 +178,6 @@ class Sale < ApplicationRecord
   def fulfill!(actor: nil, at: Time.current, early_reason: nil) = Fulfillment.deliver!(line_item, actor:, at:, early_reason:)
   def revoke!(**) = (fulfillment || raise(Fulfillment::NotDelivered)).revoke!(**)
 
-  # What a member may see about their own purchase.
   def as_member_api
     {
       id:, product_name: line_item.product_name, price_label: line_item.price_label, currency:, channel:,

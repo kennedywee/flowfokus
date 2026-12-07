@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Schemas } from "@flowfokus/api";
 import { useOrganization } from "../../lib/organization";
 import { listMembers } from "../../lib/staff.functions";
@@ -11,29 +11,48 @@ export type MemberSearch =
 
 const RESULTS = 8;
 
-/** Rails searches name and email as staff type. A later search wins. */
-export function useMemberSearch(q: string, enabled: boolean): MemberSearch {
+export function useMemberSearch() {
   const organization = useOrganization();
   const [search, setSearch] = useState<MemberSearch>({ state: "idle" });
-  useEffect(() => {
-    if (!enabled || !q) {
-      setSearch({ state: "idle" });
-      return;
-    }
-    let current = true;
-    setSearch({ state: "loading", q });
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await listMembers({ data: { slug: organization.slug, q } });
-        if (current) setSearch(result.ok ? { state: "done", q, members: result.data.slice(0, RESULTS) } : { state: "failed", q });
-      } catch {
-        if (current) setSearch({ state: "failed", q });
+  const timer = useRef<number | undefined>(undefined);
+  const requestId = useRef(0);
+
+  const cancel = useCallback(() => {
+    window.clearTimeout(timer.current);
+    requestId.current += 1;
+  }, []);
+
+  const cleanupRef = useCallback(
+    (el: HTMLElement | null) => {
+      if (!el) return;
+      return cancel;
+    },
+    [cancel],
+  );
+
+  const onQueryChange = useCallback(
+    (raw: string) => {
+      const q = raw.trim();
+      if (!q) {
+        cancel();
+        setSearch({ state: "idle" });
+        return;
       }
-    }, 200);
-    return () => {
-      current = false;
-      window.clearTimeout(timer);
-    };
-  }, [enabled, q, organization.slug]);
-  return search;
+      window.clearTimeout(timer.current);
+      const id = ++requestId.current;
+      setSearch({ state: "loading", q });
+      timer.current = window.setTimeout(async () => {
+        try {
+          const result = await listMembers({ data: { slug: organization.slug, q } });
+          if (requestId.current !== id) return;
+          setSearch(result.ok ? { state: "done", q, members: result.data.slice(0, RESULTS) } : { state: "failed", q });
+        } catch {
+          if (requestId.current === id) setSearch({ state: "failed", q });
+        }
+      }, 200);
+    },
+    [cancel, organization.slug],
+  );
+
+  return { search, onQueryChange, cleanupRef };
 }

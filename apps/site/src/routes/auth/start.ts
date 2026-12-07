@@ -1,10 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/**
- * Starts member sign-in on this gym host: sets the PKCE verifier cookie, then
- * sends the browser to AuthKit. The callback is this host's `/callback`.
- * `?returnTo=` keeps only same-origin paths.
- */
 export const Route = createFileRoute("/auth/start")({
   server: {
     handlers: {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
@@ -6,7 +6,7 @@ import { Combobox } from "../../components/Combobox";
 import { PageActions } from "../../components/PageActions";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useToast } from "../../components/Toast";
-import { FailureNotice, Kbd, Notice, SubmitButton, describedBy, initials } from "../../components/ui";
+import { FailureNotice, Kbd, Notice, describedBy, initials } from "../../components/ui";
 import { PAYMENT_METHOD_LABEL, PRODUCT_KIND_LABEL, formatMoney, minorToInput } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
@@ -41,7 +41,6 @@ import { onlySettingsChanged } from "../settings/sections";
 const sendSale = (input: Parameters<typeof createSale>[0]["data"]) => createSale({ data: input });
 const sendPayment = (input: Parameters<typeof recordPayment>[0]["data"]) => recordPayment({ data: input });
 
-const icon = { "aria-hidden": true, focusable: false } as const;
 const markIcon = { "aria-hidden": true, focusable: false } as const;
 const FORM_ID = "new-sale";
 
@@ -56,11 +55,6 @@ export interface NewSaleData {
   products: Result<Schemas["StaffProduct"][]>;
 }
 
-/**
- * The New sale page. Staff choose the member, one product at its current
- * price, and the location, and can add the payment the desk received. Create
- * sale (⌘↵) records the sale in Rails, then the payment, and opens the sale.
- */
 export function NewSale({ data, memberId, priceId }: { data: NewSaleData; memberId?: string; priceId?: string }) {
   const can = useCan();
   if (!can("purchases:create")) {
@@ -83,12 +77,6 @@ export function NewSale({ data, memberId, priceId }: { data: NewSaleData; member
   return <NewSaleForm members={data.members.data} options={saleOptions(data.products.data)} initialMemberId={memberId} initialPriceId={priceId} />;
 }
 
-/**
- * The page frame of a sale: the ring grid behind a hero, then the content, with
- * an optional right panel. Below 1100px the panel moves into the page after the
- * hero, so the document order is the order on screen: Member and Location, the
- * form, then the action. `actions` goes last for that reason.
- */
 function NewSaleLayout({ panel, actions, children }: { panel?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const wide = useWide();
   return (
@@ -134,20 +122,18 @@ function NewSaleForm({
   const preselectedPrice = options.some((item) => item.price.id === initialPriceId) ? initialPriceId! : "";
   const [priceId, setPriceId] = useState(preselectedPrice);
   const [payment, setPayment] = useState<DraftPayment | null>(null);
-  // Start at the desk location, and follow it when the top bar changes it.
   const deskLocationId = useDeskLocation()?.id ?? "";
   const [locationId, setLocationId] = useState(deskLocationId);
-  useEffect(() => setLocationId(deskLocationId), [deskLocationId]);
+  const [prevDesk, setPrevDesk] = useState(deskLocationId);
+  if (prevDesk !== deskLocationId) {
+    setPrevDesk(deskLocationId);
+    setLocationId(deskLocationId);
+  }
   const [local, setLocal] = useState<NewSaleErrors>({});
   const [dialog, setDialog] = useState<"product" | "payment" | null>(null);
-  // Choosing or clearing the member swaps the search for the member, or back.
-  // Focus follows to the control that replaced the one staff used.
-  const moveFocus = useRef(false);
-  useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    document.getElementById("sale-member")?.focus();
-  }, [memberId]);
+  const focusMemberField = () => {
+    requestAnimationFrame(() => document.getElementById("sale-member")?.focus());
+  };
 
   const member = members.find((item) => item.id === memberId);
   const option = options.find((item) => item.price.id === priceId);
@@ -173,7 +159,6 @@ function NewSaleForm({
   const locationError = local.location ?? server?.location_id?.join(" ");
   const fieldError = Boolean(memberError || productError || locationError);
 
-  /** A changed sale is a new request, so it needs a new key. */
   function edited() {
     if (creating.error) {
       renewSaleKey();
@@ -183,7 +168,6 @@ function NewSaleForm({
 
   function choosePrice(next: string) {
     setPriceId(next);
-    // The payment was checked against the old total.
     const total = options.find((item) => item.price.id === next)?.price.amount_minor ?? 0;
     if (payment && payment.amount_minor > total) setPayment(null);
     setLocal((current) => ({ ...current, product: undefined }));
@@ -214,7 +198,6 @@ function NewSaleForm({
       return;
     }
 
-    // The sale exists now. Leaving the form never asks to discard it.
     saved.current = true;
     let sale = created.data;
     if (payment) {
@@ -246,7 +229,6 @@ function NewSaleForm({
         currency: sale.currency,
       }),
     });
-    // Replace this form in history, so Back returns to where the sale started.
     void navigate({ to: "/$org/sales/$saleId", params: { org: organization.slug, saleId: sale.id }, replace: true });
   }
 
@@ -262,13 +244,13 @@ function NewSaleForm({
         error={memberError}
         pending={pending}
         onChoose={(value) => {
-          moveFocus.current = true;
+          focusMemberField();
           setMemberId(value);
           setLocal((current) => ({ ...current, member: undefined }));
           edited();
         }}
         onClear={() => {
-          moveFocus.current = true;
+          focusMemberField();
           setMemberId("");
           edited();
         }}
@@ -487,10 +469,6 @@ const LINE_COLUMNS: ListColumn[] = [
   { id: "remove", label: "Remove", width: "32px", align: "end", hideLabel: true },
 ];
 
-/**
- * Member in the right panel: a search of name and email, or the chosen member
- * with a button to change. With no members it points to New member.
- */
 function MemberPanel({
   members,
   member,
@@ -600,18 +578,12 @@ function PaymentRow({
   );
 }
 
-/* ---------- Add product ---------- */
-
 const KIND_TABS: { value: SaleKind | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "membership", label: "Memberships" },
   { value: "pass", label: "Passes" },
 ];
 
-/**
- * Chooses the one product and price for the sale. Search narrows the list;
- * the tabs show only when both memberships and passes are on sale.
- */
 function AddProductDialog({
   options,
   initial,
@@ -717,12 +689,6 @@ function AddProductDialog({
   );
 }
 
-/* ---------- Record payment (before the sale exists) ---------- */
-
-/**
- * Adds the payment the desk received. Nothing is sent until Create sale;
- * then Rails records the payment on the new sale.
- */
 function DraftPaymentDialog({
   total,
   currency,
@@ -781,7 +747,6 @@ function DraftPaymentDialog({
   );
 }
 
-/** The page while members and products load. */
 export function NewSaleLoading() {
   return (
     <NewSaleLayout

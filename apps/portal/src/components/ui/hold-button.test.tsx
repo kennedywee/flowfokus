@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
-// The DOM exists only for this file, so other tests keep their server-render setup.
+// WHY: Register Happy DOM dynamically here so other server-render tests do not inherit a global DOM.
 GlobalRegistrator.register();
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
@@ -82,7 +82,6 @@ describe("HoldButton", () => {
     await wait(200);
     await act(async () => {
       pointer(document, "pointerup", { buttons: 0 });
-      // The browser's click after a short press.
       button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     });
     await wait(HOLD_MS);
@@ -114,7 +113,6 @@ describe("HoldButton", () => {
 
     await act(async () => pointer(button, "pointerdown", { pointerType: "touch", clientX: 98, clientY: 20 }));
     await wait(200);
-    // The finger is captured, so the move still reaches the button: 4 px, under the 10 px tolerance.
     await act(async () => pointer(button, "pointermove", { pointerType: "touch", clientX: 102, clientY: 20 }));
     expect(button.hasAttribute("data-holding")).toBe(false);
     await wait(HOLD_MS);
@@ -193,7 +191,6 @@ describe("HoldButton", () => {
     const onConfirm = mock(() => {});
     const button = await renderButton(onConfirm);
 
-    // Screen readers and switch controls send a click with no press: detail 0.
     await act(async () => button.click());
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -296,7 +293,6 @@ describe("isAssistiveClick", () => {
     expect(isAssistiveClick({ detail: 1, pointerType: "mouse" })).toBe(false);
     expect(isAssistiveClick({ detail: 1, pointerType: "touch" })).toBe(false);
     expect(isAssistiveClick({ detail: 1, pointerType: "pen" })).toBe(false);
-    // Browsers whose click is a plain MouseEvent have no pointer type.
     expect(isAssistiveClick({ detail: 1 })).toBe(false);
   });
 });

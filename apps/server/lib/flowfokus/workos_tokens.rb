@@ -3,23 +3,8 @@ require "jwt"
 require "net/http"
 
 module Flowfokus
-  # Verifies WorkOS AuthKit access tokens.
-  #
-  # A token passes only when all of these hold:
-  # - The header names RS256. No other algorithm, and never "none".
-  # - A key from the configured JWKS, found by `kid`, verifies the signature.
-  # - `iss` equals the configured issuer exactly.
-  # - `exp` is in the future and `iat` is not in the future (small leeway for clock skew).
-  # - `sub` and `sid` are present.
-  # - `aud` and `client_id`, when present, name the configured client.
-  #
-  # Production also requires HTTPS issuer and JWKS URLs on a public host, and
-  # WORKOS_VERIFIED=true. Until a person verifies a real WorkOS environment,
-  # every production token fails closed with 503.
   module WorkosTokens
-    # Configuration or JWKS problem. The request fails with 503.
     class Unavailable < StandardError; end
-    # The token is not acceptable. The request fails with 401.
     class Invalid < StandardError; end
 
     ALGORITHMS = %w[RS256].freeze
@@ -35,7 +20,6 @@ module Flowfokus
       env["WORKOS_CLIENT_ID"].present?
     end
 
-    # The verified settings. Raises Unavailable when they are missing or unsafe.
     def config!(env: ENV, rails_env: Rails.env)
       client_id = env["WORKOS_CLIENT_ID"].to_s.strip
       raise Unavailable, "WORKOS_CLIENT_ID is not set." if client_id.empty?
@@ -55,7 +39,6 @@ module Flowfokus
       Config.new(client_id:, issuer:, jwks_url:)
     end
 
-    # Returns IdentityClaims, or raises Invalid or Unavailable.
     def verify!(bearer, env: ENV, rails_env: Rails.env)
       config = config!(env:, rails_env:)
       payload, = JWT.decode(
@@ -112,8 +95,7 @@ module Flowfokus
       false
     end
 
-    # In-process JWKS cache. Refetches after a TTL, and on an unknown `kid`
-    # at most once per cooldown, so a forged `kid` cannot flood WorkOS.
+    # WHY: Rate-limit unknown-kid JWKS refetches by cooldown so forged kids cannot flood WorkOS.
     module Jwks
       TTL = 10.minutes
       REFETCH_COOLDOWN = 30.seconds
@@ -145,7 +127,6 @@ module Flowfokus
           @mutex.synchronize { @cache.clear }
         end
 
-        # Returns the parsed JWKS document. Raises Unavailable on any failure.
         def download(url)
           uri = URI.parse(url)
           response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",

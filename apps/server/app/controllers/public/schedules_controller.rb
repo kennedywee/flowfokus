@@ -1,5 +1,4 @@
 module Public
-  # GET /public/schedule: published programs and their times for the next days.
   class SchedulesController < BaseController
     DEFAULT_DAYS = 14
     MAX_DAYS = 31

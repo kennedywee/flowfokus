@@ -1,4 +1,3 @@
-import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui";
 
 export default function Example() {

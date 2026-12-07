@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Switch } from "@/components/ui/switch";
@@ -8,10 +8,6 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { setLabsFeature } from "../../lib/staff.functions";
 import { LockLine, SettingsPage, SettingsRow, SettingsSection } from "./SettingsPage";
 
-/**
- * Labs: the features Flowfokus offers this gym to try. Each switch turns one
- * on or off for the whole organization and saves at once.
- */
 export function Labs() {
   const organization = useOrganization();
   const editable = useCan()("settings:manage");
@@ -31,27 +27,27 @@ function LabsRow({ feature, editable }: { feature: Schemas["LabsFeature"]; edita
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
-  const [enabled, setEnabled] = useState(feature.enabled);
+  const [override, setOverride] = useState<{ base: boolean; value: boolean } | null>(null);
+  const enabled = override && override.base === feature.enabled ? override.value : feature.enabled;
   const [pending, setPending] = useState(false);
-  useEffect(() => setEnabled(feature.enabled), [feature.enabled]);
   const id = `labs-${feature.key}`;
 
   async function turn(next: boolean) {
     if (pending) return;
     setPending(true);
-    setEnabled(next);
+    setOverride({ base: feature.enabled, value: next });
     try {
       const result = await setLabsFeature({ data: { slug: organization.slug, key: feature.key, enabled: next } });
       if (result.ok) {
-        setEnabled(result.data.enabled);
+        setOverride({ base: feature.enabled, value: result.data.enabled });
         toast.show({ tone: "success", title: `${feature.name} turned ${result.data.enabled ? "on" : "off"}` });
         void router.invalidate();
       } else {
-        setEnabled(!next);
+        setOverride(null);
         toast.show({ tone: "error", title: `${feature.name} not changed`, body: failureMessage(result.error) });
       }
     } catch {
-      setEnabled(!next);
+      setOverride(null);
       toast.show({ tone: "error", title: `${feature.name} not changed` });
     } finally {
       setPending(false);

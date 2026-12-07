@@ -8,11 +8,6 @@ import {
 } from "@ui-sdk/react/collapsible"
 import { cn } from "@/lib/utils"
 
-/*
- * One panel that shows and hides. ui-sdk gives the trigger `aria-expanded`
- * and `aria-controls`, Enter and Space, and keeps the panel's content. The
- * look comes from the part that uses it (a list group, in styles/parts.css).
- */
 type WithClass<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & { className?: string }
 
 function Collapsible({ className, ...props }: WithClass<typeof CollapsiblePrimitive>) {
