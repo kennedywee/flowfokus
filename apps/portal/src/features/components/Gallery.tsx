@@ -62,6 +62,7 @@ function PhoneJump({ path }: { path: string }) {
       </label>
       <Select
         id="gallery-jump"
+        searchable
         value={current}
         options={[
           { value: "", label: "All components" },

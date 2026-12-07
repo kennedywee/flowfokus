@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils"
 type SelectOption = { value: string; label: string; disabled?: boolean }
 type SelectOptionGroup = { group: string; options: readonly SelectOption[] }
 
-const SEARCH_AFTER = 10
+const SEARCH_FROM = 5
 
 function isGroup(entry: SelectOption | SelectOptionGroup): entry is SelectOptionGroup {
   return "group" in entry
@@ -43,6 +43,7 @@ function Select({
   required,
   name,
   searchLabel = "Search",
+  searchable,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
   "aria-label": ariaLabel,
@@ -60,6 +61,7 @@ function Select({
   required?: boolean
   name?: string
   searchLabel?: string
+  searchable?: boolean
   "aria-invalid"?: boolean
   "aria-describedby"?: string
   "aria-label"?: string
@@ -71,7 +73,7 @@ function Select({
   )
   const [query, setQuery] = React.useState("")
   const flat = flatOptions(options)
-  const searchable = flat.length > SEARCH_AFTER
+  const withSearch = searchable ?? flat.length >= SEARCH_FROM
   const needle = query.trim().toLowerCase()
   const shown = needle ? filterOptions(options, needle) : options
   const chosen = value === undefined ? undefined : flat.some((option) => option.value === value) ? value : null
@@ -105,7 +107,7 @@ function Select({
         <SelectValue className="select__value" />
       </SelectTrigger>
       <SelectContent className="combobox__popup select__popup" side="bottom" sideOffset={6} align="start" collisionPadding={12}>
-        {searchable ? (
+        {withSearch ? (
           <>
             <SelectInput className="input input--small select__search" aria-label={searchLabel} placeholder={searchLabel} />
             <SelectEmpty className="combobox__empty">Nothing matches.</SelectEmpty>

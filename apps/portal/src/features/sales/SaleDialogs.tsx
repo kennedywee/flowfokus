@@ -503,6 +503,8 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
         {payments.length > 1 ? (
           <Select
             id="refund-payment"
+            searchable
+            searchLabel="Search payments"
             className="sale-input"
             value={paymentId}
             options={payments.map((item) => ({ value: item.id, label: label(item) }))}

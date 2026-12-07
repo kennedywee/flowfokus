@@ -160,7 +160,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     slug: "select",
     name: "Select",
     group: "Core",
-    summary: "A choice from a list. A select-only combobox from ui-sdk. Lists over 10 options get a search field.",
+    summary: "A choice from a list. A select-only combobox from ui-sdk. Fixed lists under 5 options open as a plain list. Lists of 5 or more, and lists from data, get a search field.",
     source: ["components/ui/select.tsx"],
     paper: { page: "Flowfokus Redesign — Components — Core", board: "Text fields" },
     examples: [{ file: "select-basic", title: "Short and long lists" }],
@@ -168,7 +168,8 @@ export const GALLERY: readonly GalleryEntry[] = [
       { name: "options", type: "(SelectOption | SelectOptionGroup)[]", note: "Values and labels. A group has a label and its own options." },
       { name: "value", type: "string", note: "Controlled value. A value with no option shows the placeholder." },
       { name: "onValueChange", type: "(value: string) => void", note: "Runs when someone picks an option." },
-      { name: "searchLabel", type: "string", note: "Names the search field on long lists. Defaults to Search." },
+      { name: "searchable", type: "boolean", note: "Forces the search field on or off. Set it on for lists from data." },
+      { name: "searchLabel", type: "string", note: "Names the search field. Defaults to Search." },
     ],
   },
   {

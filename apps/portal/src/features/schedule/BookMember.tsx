@@ -193,6 +193,7 @@ export function BookMemberDialog({
           {fixed ? null : (
             <Select
               id="book-session"
+              searchable
               className="session-card__picker"
               value={roster.id}
               disabled={pending}
@@ -488,6 +489,7 @@ function WhoIsComing({
               </label>
               <Select
                 id={`${id}-who`}
+                searchable
                 className="sale-input book-spot__who"
                 value={spot.kind === "guest" ? "guest" : spot.memberId}
                 disabled={disabled}

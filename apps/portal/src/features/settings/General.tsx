@@ -54,6 +54,7 @@ export function General() {
           {editable ? (
             <Select
               id="org-timezone"
+              searchable
               className="settings-select"
               value={timezone}
               disabled={action.pending}

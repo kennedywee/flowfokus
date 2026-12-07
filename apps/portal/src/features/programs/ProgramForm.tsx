@@ -249,6 +249,8 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
             <Icon name="location" className="program-select__icon" {...icon} />
             <Select
               id="program-location"
+              searchable
+              searchLabel="Search locations"
               className="program-input program-select__control"
               value={draft.locationId}
               placeholder="No locations"

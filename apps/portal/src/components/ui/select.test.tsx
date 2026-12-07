@@ -61,17 +61,30 @@ describe("Select", () => {
   });
 
   test("adds a search field only to long lists", async () => {
-    const zones = Array.from({ length: 12 }, (_, index) => ({ value: `zone-${index}`, label: `Zone ${index}` }));
+    const zones = Array.from({ length: 5 }, (_, index) => ({ value: `zone-${index}`, label: `Zone ${index}` }));
     const page = await render(<Select id="zone" aria-label="Time zone" value="zone-0" options={zones} searchLabel="Search time zones" />);
     await act(async () => page.querySelector<HTMLElement>("#zone")!.click());
     const search = document.querySelector<HTMLInputElement>('[aria-label="Search time zones"]')!;
     expect(search).not.toBeNull();
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "zone 11");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "zone 4");
       search.dispatchEvent(new Event("input", { bubbles: true }));
     });
     const shown = [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent);
-    expect(shown).toEqual(["Zone 11"]);
+    expect(shown).toEqual(["Zone 4"]);
+  });
+
+  test("keeps short fixed lists plain and searches lists from data", async () => {
+    const page = await render(
+      <>
+        <Select id="theme" aria-label="Theme" value="light" options={themes} />
+        <Select id="where" aria-label="Location" value="light" options={themes} searchable searchLabel="Search locations" />
+      </>,
+    );
+    await act(async () => page.querySelector<HTMLElement>("#theme")!.click());
+    expect(document.querySelector('[data-slot="select-input"]')).toBeNull();
+    await act(async () => page.querySelector<HTMLElement>("#where")!.click());
+    expect(document.querySelector('[aria-label="Search locations"]')?.getAttribute("data-slot")).toBe("select-input");
   });
 
   test("shows groups", async () => {

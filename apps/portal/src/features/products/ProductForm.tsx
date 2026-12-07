@@ -483,6 +483,8 @@ function BenefitsFields({
                 <FieldBox id={id("location")} label="Location">
                   <Select
                     id={id("location")}
+                    searchable
+                    searchLabel="Search locations"
                     className="program-input"
                     value={benefit.locationId}
                     options={[{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))]}

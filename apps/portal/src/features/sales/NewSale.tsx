@@ -279,6 +279,8 @@ function NewSaleForm({
           <Icon name="location" {...markIcon} />
           <Select
             id="sale-location"
+            searchable
+            searchLabel="Search locations"
             className="new-sale__native"
             value={locationId}
             disabled={pending}
