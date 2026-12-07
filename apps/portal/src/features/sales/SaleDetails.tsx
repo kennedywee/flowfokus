@@ -98,7 +98,6 @@ function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
     <DetailHero
       tile={<HeroTile icon="sales" />}
       title={sale.line_item.product_name}
-      line={sale.renewal ? "Renewal" : undefined}
     >
       <StatusMark boxed kind={marks.payment.kind} tone={marks.payment.tone}>
         {marks.payment.label}
@@ -422,6 +421,7 @@ function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
             {formatDateTime(sale.purchased_at, organization.timezone)}
           </time>
         </PanelRow>
+        {sale.renewal && <PanelRow label="Type">Renewal</PanelRow>}
       </PanelRows>
     </PanelGroup>
   );

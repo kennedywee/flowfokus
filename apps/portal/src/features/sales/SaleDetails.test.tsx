@@ -71,6 +71,13 @@ describe("SaleDetails", () => {
     expect(render(same)).toContain("Membership · 30 days</span>");
   });
 
+  test("a renewal shows as the sale's type in Details, not under the title", () => {
+    const html = render(sale({ renewal: true }));
+    expect(html).toContain(">Type<");
+    expect(html).not.toContain("hero__line");
+    expect(render(sale())).not.toContain(">Type<");
+  });
+
   test("guest names wrap in the item row", () => {
     const html = render(sale({ attendees: [{ member_id: "m1", name: "Mei Lim", guest: false }, { member_id: null, name: "Arif Hakim", guest: true }] }));
     expect(html).toContain('data-wrap="true">Mei Lim, Arif Hakim (guest)');
