@@ -1,10 +1,4 @@
 module Webhooks
-  # POST /webhooks/workos: signed WorkOS events.
-  #
-  # Checks the WorkOS-Signature header against the raw body before it reads
-  # any JSON. Saves the event to the ledger, queues processing, and answers 200.
-  # A redelivered event answers 200 again and changes nothing.
-  # No Bearer token and no organization header: the signature is the credential.
   class WorkosController < ApplicationController
     MAX_BODY_BYTES = 1.megabyte
 
@@ -20,7 +14,7 @@ module Webhooks
 
     def create
       secret = Flowfokus::WorkosWebhooks.secret!
-      # Content-Length can be absent or wrong. The limit applies to the bytes read.
+      # WHY: Content-Length can be absent or forged, so enforce the cap on actual bytes read from the stream.
       body = read_body
       if request.content_length.to_i > MAX_BODY_BYTES || body.bytesize > MAX_BODY_BYTES
         return render_error(:content_too_large, "payload_too_large", "The webhook body is larger than #{MAX_BODY_BYTES} bytes.")
@@ -34,9 +28,7 @@ module Webhooks
     end
 
     private
-      # The raw request body, read whole up to one byte past the limit.
-      # Rails' raw_post, and request.body after parameter parsing, stop at
-      # Content-Length, so this reads the Rack input stream directly.
+      # WHY: Rails raw_post and request.body stop at Content-Length, so read the Rack stream up to one byte past the limit.
       def read_body
         return "".b if request.content_length.to_i > MAX_BODY_BYTES
 
@@ -45,7 +37,7 @@ module Webhooks
         stream.read(MAX_BODY_BYTES + 1).to_s
       end
 
-      # The event is already saved. If queueing fails, it stays pending for the retry command.
+      # WHY: Event is already persisted in the ledger, so a queue error leaves it pending for workos:events:retry instead of failing the webhook.
       def enqueue(event)
         WorkosEventJob.perform_later(event)
       rescue StandardError => error

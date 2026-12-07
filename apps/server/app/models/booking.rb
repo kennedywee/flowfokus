@@ -1,13 +1,3 @@
-# One spot in one occurrence.
-#
-# The holder is the member whose right pays for the spot. The attendee takes
-# it: a member (`member`), or a guest known by name. They are the same person
-# unless one ticket purchase booked several spots.
-#
-# A confirmed booking uses one entitlement: the use is recorded when the spot
-# is taken. Cancelling can return the use. A held booking waits for an online
-# checkout and stops counting when its hold ends. One live booking per member
-# attendee and occurrence; the database enforces it.
 class Booking < ApplicationRecord
   include TenantOwned
 
@@ -30,12 +20,9 @@ class Booking < ApplicationRecord
   validate { errors.add(:base, "needs a member or a guest name") unless member.present? ^ guest_name.present? }
 
   scope :live, -> { where(cancelled_at: nil) }
-  # Bookings that take a spot at `at`.
   scope :filling, ->(at = Time.current) { live.where("bookings.confirmed_at IS NOT NULL OR bookings.held_until > ?", at) }
   scope :chronological, -> { joins(:occurrence).order("occurrences.starts_at", :id) }
 
-  # Books a spot with a right the member already holds. Returns [booking, created].
-  # Booking the same time again with the same right returns the first booking.
   def self.book!(member:, occurrence_id:, entitlement_id:, actor: nil, at: Time.current)
     organization = member.organization
     occurrence = organization.occurrences.find_by(id: occurrence_id) || raise(ActiveRecord::RecordNotFound)
@@ -60,8 +47,6 @@ class Booking < ApplicationRecord
     end
   end
 
-  # Holds one spot per attendee while an online checkout waits for payment.
-  # Every spot is held, or none: a group is never split.
   def self.hold!(checkout:, at: Time.current)
     occurrence = checkout.occurrence
     occurrence.lock!
@@ -74,7 +59,6 @@ class Booking < ApplicationRecord
     end
   end
 
-  # Members can hold only one live spot per time.
   def self.ensure_attendees_free!(occurrence, attendees, holder:, at:)
     attendees.filter_map { _1[:member] }.each do |member|
       next unless release_expired_holds!(member:, occurrence:, at:)
@@ -83,8 +67,6 @@ class Booking < ApplicationRecord
     end
   end
 
-  # Ends holds that have run out, so the member can book again. Returns the
-  # member's remaining live booking for the occurrence, if any.
   def self.release_expired_holds!(member:, occurrence:, at:)
     live = occurrence.bookings.live.where(member:).lock.first
     return nil unless live
@@ -117,21 +99,17 @@ class Booking < ApplicationRecord
     end
   end
 
-  # Records the use of the booking's entitlement. Call inside the booking's transaction.
+  # WHY: Call inside the booking transaction so the lock holds while incrementing usage.
   def use_entitlement!(at:)
     entitlement.increment!(:used_count)
     create_usage!(organization:, entitlement:, used_at: at)
   end
 
-  # Confirms a held or new spot with the ticket entitlement just delivered.
   def confirm!(entitlement:, sale:, at:)
     update!(entitlement:, sale:, confirmed_at: at, held_until: nil)
     use_entitlement!(at:)
   end
 
-  # Cancels the spot. Members may cancel only their own pass or membership
-  # bookings before the start. Staff may cancel any live booking. A returned use
-  # stays recorded with its return time. Returns [booking, changed].
   def cancel!(actor:, reason:, at: Time.current, return_use: true, by_member: false, force: false)
     reason = reason.to_s.strip.presence
     transaction do
@@ -153,7 +131,6 @@ class Booking < ApplicationRecord
     end
   end
 
-  # Marks the member as present. Returns [booking, changed].
   def attend!(actor:, at: Time.current)
     transaction do
       lock!
@@ -180,7 +157,7 @@ class Booking < ApplicationRecord
     }
   end
 
-  # The holder's or attendee's own view. Guest emails and other members' details stay out.
+  # WHY: Omit member, holder, and guest_email so a member view never leaks other members or guest emails.
   def as_member_api(at: Time.current)
     as_api(at:).except(:member, :holder, :guest_email).merge(
       location_name: occurrence.program.location.name, for_someone_else: for_someone_else?,

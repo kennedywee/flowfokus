@@ -1,6 +1,5 @@
 module Staff
   class BookingsController < BaseController
-    # GET /staff/occurrences/:id/options?member_id=: how this member could book.
     def options
       require_permission! "programs:read"
       occurrence = current_organization.occurrences.includes(program: :location).find(params[:id])
@@ -8,7 +7,6 @@ module Staff
       render_data booking_options(occurrence, member)
     end
 
-    # Books a member with a right they already hold.
     def create
       require_permission! "bookings:create"
       member = current_organization.members.find(params.require(:member_id))

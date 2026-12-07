@@ -1,11 +1,3 @@
-# A feature flag's state for one organization: Off, Labs, or On.
-#
-# - Off: the organization does not have the feature.
-# - Labs: Settings, Labs lists it. Staff with settings:manage turn it on or off.
-# - On: the organization has the feature. Labs does not list it.
-#
-# The list of features lives here. A missing row means Off. Staff with
-# features:manage (the Developer role) set the state.
 class Feature < ApplicationRecord
   include TenantOwned
 
@@ -19,11 +11,9 @@ class Feature < ApplicationRecord
 
   scope :in_effect, -> { where(state: "on").or(where(state: "labs", enabled: true)) }
 
-  # The unique index keeps one row per organization and key; Organization#change_feature! retries a race.
   validates :key, inclusion: { in: LIST.keys }
   validates :state, inclusion: { in: STATES }
-  # Leaving Labs clears the organization's choice, so a feature that comes back
-  # to Labs starts turned off.
+  # WHY: Leaving Labs resets enabled so returning a feature to Labs starts turned off.
   before_validation { self.enabled = false unless labs? }
 
   def self.known?(key) = LIST.key?(key.to_s)

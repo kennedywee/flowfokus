@@ -1,16 +1,3 @@
-# Bearer token authentication for /staff/* and /member/*.
-#
-# Order of checks:
-# 1. No Bearer token: 401 unauthenticated.
-# 2. Demo mode (development/test only) and the demo token: fixed demo claims.
-# 3. WorkOS configured: verify the token against the WorkOS JWKS.
-#    A bad, expired, or foreign token gets 401 invalid_token. Missing or
-#    unsafe settings, an unreachable JWKS, or an unverified production setup
-#    get 503 auth_unavailable.
-# 4. Demo mode with another token: 401 invalid_token.
-# 5. Nothing configured: 503 auth_not_configured.
-#
-# Rails never sets cookies and never reads the host.
 module Authentication
   extend ActiveSupport::Concern
 
@@ -39,7 +26,7 @@ module Authentication
     rescue Flowfokus::WorkosTokens::Unavailable => error
       fail_auth! :service_unavailable, "auth_unavailable", error.message
     rescue Flowfokus::DemoIdentity::ProductionError, Flowfokus::DemoIdentity::TokenError => error
-      # Boot already refuses these settings. This guard keeps a request from ever passing.
+      # WHY: Boot already refuses unsafe demo settings; fail closed on requests too in case env mutates at runtime.
       fail_auth! :service_unavailable, "auth_not_configured", error.message
     end
 
@@ -52,7 +39,7 @@ module Authentication
         fail_auth!(:service_unavailable, "auth_unavailable",
           claims.demo? ? "The demo user is missing. Run bin/rails db:seed." :
             "This WorkOS user has no local record yet. Run bin/rails workos:reconcile, or bin/rails db:seed locally.")
-      # WorkOS deleted this identity. Its token may not have expired yet.
+      # WHY: WorkOS deletes identities out-of-band, so an unexpired JWT must still be rejected once synced.
       fail_auth!(:unauthorized, "invalid_token", "This WorkOS user was deleted.") if user.workos_deleted?
 
       user

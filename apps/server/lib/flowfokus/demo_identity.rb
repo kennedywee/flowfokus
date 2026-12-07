@@ -1,9 +1,4 @@
 module Flowfokus
-  # Local-only demo actor. A fixed seeded identity with fixed permissions.
-  #
-  # The portal server sends FLOWFOKUS_DEMO_TOKEN as its Bearer value. The token
-  # maps to the constants below; a caller can never choose its own claims.
-  # Demo mode is available only in development and test. Production refuses to boot.
   module DemoIdentity
     class ProductionError < StandardError; end
     class TokenError < StandardError; end
@@ -38,7 +33,6 @@ module Flowfokus
       env[ENABLE_VARIABLE].to_s.strip.downcase == "true"
     end
 
-    # Raises in any environment other than development or test.
     def verify_environment!(env: ENV, rails_env: Rails.env)
       return unless requested?(env:)
 
@@ -64,7 +58,6 @@ module Flowfokus
       value
     end
 
-    # Returns claims when the token is the demo token, otherwise nil.
     def claims_for(bearer, env: ENV, rails_env: Rails.env)
       return nil unless enabled?(env:, rails_env:)
       return nil unless ActiveSupport::SecurityUtils.secure_compare(bearer.to_s, token(env:))

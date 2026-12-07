@@ -2,31 +2,16 @@ require "json"
 require "net/http"
 
 module Flowfokus
-  # Client for the WorkOS REST API. Sync uses it to fetch users,
-  # organizations, and memberships. Staff management (Team) uses it to invite
-  # staff, change roles, and remove access. WorkOS stays the authority; webhooks
-  # then update the local copy.
-  #
-  # Settings:
-  # - WORKOS_API_KEY: secret key, sent as a Bearer token.
-  # - WORKOS_API_BASE_URL: development and test only, for example
-  #   http://workos:4100 for WorkOS Emulate. Production always uses
-  #   https://api.workos.com and refuses any other value.
   class WorkosApi
-    # Missing settings, network failure, rate limit, or a 5xx answer. Safe to retry.
     class Unavailable < StandardError; end
-    # WorkOS answered 404 for one record.
     class NotFound < StandardError; end
-    # Any other unexpected answer.
     class Error < StandardError; end
-    # WorkOS rejected a write, for example an invalid email or an existing invitation.
     class Rejected < StandardError; end
 
     OFFICIAL_BASE_URL = "https://api.workos.com".freeze
     PAGE_LIMIT = 100
     MAX_PAGES = 1_000
     MEMBERSHIP_STATUSES = %w[active inactive pending].freeze
-    # WorkOS page cursors are object IDs.
     CURSOR_FORMAT = /\A[A-Za-z0-9_\-]{1,255}\z/
     OPEN_TIMEOUT = 5
     READ_TIMEOUT = 15
@@ -57,8 +42,7 @@ module Flowfokus
 
     def invitation(id) = get("/user_management/invitations/#{escape(id)}")
 
-    # Environment roles, plus custom roles of this organization, by slug. An
-    # organization role replaces an environment role with the same slug.
+    # WHY: Organization custom roles override environment roles with the same slug.
     def roles(organization_id)
       environment = get("/authorization/roles").fetch("data", [])
       custom = begin
@@ -85,25 +69,16 @@ module Flowfokus
 
     def delete_membership(id) = request(Net::HTTP::Delete, "/user_management/organization_memberships/#{escape(id)}")
 
-    # Every user with a membership in the organization. Reads all pages first.
     def organization_users(organization_id)
       list("/user_management/users", organization_id:)
     end
 
-    # Every membership of the organization, in every status. WorkOS returns only
-    # active memberships unless the request names the statuses.
+    # WHY: WorkOS omits non-active memberships unless all statuses are requested explicitly.
     def organization_memberships(organization_id)
       list("/user_management/organization_memberships", organization_id:, statuses: MEMBERSHIP_STATUSES.join(","))
     end
 
-    # Follows `list_metadata.after` until the last page. Returns all records, or
-    # raises: a partial list is never returned.
-    #
-    # Sync treats a record missing from a complete list as deleted, so the end
-    # of the list must be explicit. Every page needs a `data` list of objects
-    # and a `list_metadata` object with an `after` key. Only `after: null` ends
-    # the list. A missing key, a cursor of the wrong shape, a cursor on an empty
-    # page, or a repeated cursor raises.
+    # WHY: Sync treats records absent from the full list as deleted, so fail closed on any missing or malformed pagination metadata.
     def list(path, **params)
       records = []
       seen = Set.new

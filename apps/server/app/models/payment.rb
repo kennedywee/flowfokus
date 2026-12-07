@@ -1,6 +1,3 @@
-# Money received toward a sale. Staff record cash and bank transfers; Flowfokus
-# does not move that money. Online payments come from a payment provider when
-# a checkout is paid. Payments never change after they are recorded.
 class Payment < ApplicationRecord
   include TenantOwned
   include Idempotent
@@ -23,8 +20,6 @@ class Payment < ApplicationRecord
 
   before_update { raise ActiveRecord::ReadOnlyRecord, "Payments are immutable" }
 
-  # Locks the sale, rejects overpayment, and records the payment.
-  # Returns [payment, created]. A retry with the same key records nothing new.
   def self.record!(sale:, actor:, idempotency_key:, amount_minor:, method:, reference: nil, at: Time.current)
     fingerprint = Idempotent.fingerprint(sale_id: sale.id, amount_minor:, method:, reference: reference.presence)
 
@@ -52,7 +47,6 @@ class Payment < ApplicationRecord
     end
   end
 
-  # The provider's confirmed payment for a checkout. Call inside the checkout's transaction.
   def self.record_online!(sale:, amount_minor:, provider:, reference:, at:)
     sale.lock!
     raise Overpayment, "Payment of #{amount_minor} exceeds the balance of #{sale.balance_minor}." if amount_minor > sale.balance_minor

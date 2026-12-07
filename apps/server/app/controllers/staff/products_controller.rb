@@ -2,7 +2,6 @@ module Staff
   class ProductsController < BaseController
     def index
       require_permission! "products:read"
-      # Tickets are managed on their program's page.
       render_data current_organization.products.offers.includes(:benefits, :prices).map(&:as_staff_api)
     end
 
@@ -29,7 +28,6 @@ module Staff
         params.permit(benefits: [ :kind, :name, :usage_limit, :location_id, :program_kind, { program_ids: [] } ]).fetch(:benefits, [])
       end
 
-      # Offers are memberships or passes. Tickets are made from a program.
       def offer_kind
         kind = params.fetch(:kind, "membership").to_s
         raise ActionController::BadRequest, "kind must be membership or pass" unless %w[membership pass].include?(kind)

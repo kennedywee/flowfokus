@@ -1,12 +1,3 @@
-# Delivers one line item's purchased terms. One fulfillment per line item; a
-# retry returns the existing fulfillment and creates nothing.
-#
-# - Membership: a period on the member's membership, a grant, and its rights.
-# - Pass: a grant and rights valid from the purchase for the purchased days.
-# - Ticket: a grant and a one-use right for the sale's occurrence, and the
-#   booking that uses it. The occurrence must still have a spot.
-#
-# Online delivery has no staff actor.
 class Fulfillment < ApplicationRecord
   include TenantOwned
 
@@ -26,10 +17,6 @@ class Fulfillment < ApplicationRecord
   has_one :benefit_grant, dependent: :restrict_with_exception
   same_organization_as :sale_line_item, :member, :membership
 
-  # Returns [fulfillment, created].
-  #
-  # A sale with a balance needs `early_reason`. The caller checks the
-  # permission. A sale paid in full by the time the lock is held ignores it.
   def self.deliver!(line_item, actor:, at: Time.current, early_reason: nil)
     sale = line_item.sale
 
@@ -76,12 +63,6 @@ class Fulfillment < ApplicationRecord
     fulfillment
   end
 
-  # Takes the spots first, so a full, cancelled, or ended time delivers
-  # nothing. Desk staff may still sell spots after the start. An online
-  # checkout's held bookings already hold their spots.
-  #
-  # One right covers every spot of the line: its uses equal the quantity, and
-  # the buyer holds it. Each attendee gets a booking that uses one.
   def self.deliver_ticket!(sale, attributes, at:)
     occurrence = sale.occurrence
     occurrence.lock!
@@ -116,9 +97,6 @@ class Fulfillment < ApplicationRecord
 
   def revoked? = revoked_at.present?
 
-  # Ends the access from this delivery only: its period and its entitlements.
-  # Other periods, the sale, and its payments stay as they are. Usage already
-  # recorded stays. Returns [fulfillment, changed].
   def revoke!(actor:, reason:, at: Time.current)
     transaction do
       Membership.lock_for!(member) if membership
@@ -129,7 +107,6 @@ class Fulfillment < ApplicationRecord
       membership_period&.update!(revoked_at: at)
       rights = benefit_grant.entitlements
       rights.update_all(revoked_at: at, updated_at: at)
-      # Spots booked with these rights for times that have not started are freed.
       Booking.live.where(entitlement: rights).joins(:occurrence).where("occurrences.starts_at > ?", at).order(:id).each do |booking|
         booking.cancel!(actor:, reason: "Access revoked: #{revoke_reason}", at:, return_use: false, force: true)
       end

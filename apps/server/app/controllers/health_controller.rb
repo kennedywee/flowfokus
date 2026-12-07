@@ -1,10 +1,8 @@
 class HealthController < ApplicationController
-  # Liveness: the process answers. Never touches the database.
   def live
     render_data({ status: "ok" })
   end
 
-  # Readiness: the database answers a query.
   def ready
     ActiveRecord::Base.connection_pool.with_connection { |connection| connection.select_value("SELECT 1") }
     render_data({ status: "ok" })

@@ -1,5 +1,4 @@
 module Staff
-  # /staff/*: a verified staff token whose organization claim matches the slug.
   class BaseController < ApplicationController
     include OrganizationScoped
     include Authentication

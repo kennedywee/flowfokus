@@ -1,8 +1,3 @@
-# A usable right with validity, location scope, and a usage limit.
-#
-# `gym_access` is a record of gym access that a product grants. No screen uses it
-# to record visits. `program_access` books spots in programs: any program, all of
-# one kind, selected programs, or one occurrence.
 class Entitlement < ApplicationRecord
   include TenantOwned
 
@@ -32,8 +27,6 @@ class Entitlement < ApplicationRecord
   def active?(at = Time.current) = starts_at <= at && at < ends_at
   def program_access? = kind == "program_access"
 
-  # True when this right may book a spot in the occurrence: program access,
-  # not revoked, valid when the occurrence starts, at its location, in scope.
   def covers_occurrence?(occurrence)
     program = occurrence.program
     program_access? && revoked_at.nil? && active?(occurrence.starts_at) &&

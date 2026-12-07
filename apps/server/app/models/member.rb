@@ -1,4 +1,3 @@
-# A customer of one organization. Staff can create a member without a login.
 class Member < ApplicationRecord
   include TenantOwned
 
@@ -8,7 +7,6 @@ class Member < ApplicationRecord
   has_many :entitlements, dependent: :restrict_with_exception
   has_many :link_codes, class_name: "MemberLinkCode", dependent: :restrict_with_exception
   has_many :bookings, dependent: :restrict_with_exception
-  # Bookings this member's rights paid for, including spots for other people.
   has_many :held_bookings, class_name: "Booking", foreign_key: :holder_member_id, inverse_of: :holder_member, dependent: :restrict_with_exception
   has_many :checkouts, dependent: :restrict_with_exception
 
@@ -28,12 +26,10 @@ class Member < ApplicationRecord
 
   def current_period(at: Time.current) = membership&.periods&.covering(at)&.first
 
-  # The line item behind the latest delivered period. Renewals copy its terms.
   def agreed_line_item
     membership&.periods&.live&.reorder(ends_at: :desc)&.first&.fulfillment&.sale_line_item
   end
 
-  # What a renewal would sell, and when its period would start if delivered now.
   def renewal_terms(at: Time.current)
     line = agreed_line_item
     return nil unless line
@@ -45,14 +41,11 @@ class Member < ApplicationRecord
     }
   end
 
-  # Rights this member could use to book a spot in the occurrence now.
   def rights_for(occurrence)
     entitlements.program_access.live.where("ends_at > ?", occurrence.starts_at).order(:ends_at, :id)
       .select { _1.covers_occurrence?(occurrence) && _1.usable? }
   end
 
-  # Bookings for times that have not ended, then the most recent past ones.
-  # Includes spots this member booked for other people, and spots others booked for them.
   def recent_bookings(at: Time.current, past: 10)
     scope = Booking.where(organization_id:).where("bookings.member_id = :id OR bookings.holder_member_id = :id", id:)
       .includes(:entitlement, :usage, :member, :holder_member, occurrence: { program: :location })
@@ -65,7 +58,6 @@ class Member < ApplicationRecord
   def as_summary_api = { id:, name:, email: }
   def as_api = { id:, name:, email:, created_at: api_time(created_at) }
 
-  # Removes the link to a sign-in. The member record and its history stay.
   def unlink!
     transaction do
       lock!
@@ -74,7 +66,6 @@ class Member < ApplicationRecord
     end
   end
 
-  # The member's own view: membership, rights, bookings, and purchases.
   def as_account_api(at: Time.current)
     as_detail_api(at:).except(:renewal, :linked_email).merge(
       sales: sales.open.newest_first.includes(:line_item).limit(20).map(&:as_member_api),

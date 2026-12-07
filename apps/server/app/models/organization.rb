@@ -45,17 +45,13 @@ class Organization < ApplicationRecord
 
   def time_zone = ActiveSupport::TimeZone[timezone]
 
-  # True when the feature is On, or in Labs and turned on. See Feature.
   def feature?(key) = features.in_effect.exists?(key: key.to_s)
 
-  # Every feature in Feature::LIST with this organization's state, in list order.
-  # A feature with no saved state is Off.
   def feature_list
     saved = features.index_by(&:key)
     Feature::LIST.keys.map { |key| saved[key] || Feature.new(organization: self, key:) }
   end
 
-  # Sets a feature's state. Only staff with features:manage may call this.
   def change_feature!(key, state:)
     raise ActiveRecord::RecordNotFound unless Feature.known?(key)
 
@@ -68,8 +64,6 @@ class Organization < ApplicationRecord
     retry
   end
 
-  # Turns a Labs feature on or off for this organization. A feature that is
-  # not in Labs is not found.
   def turn_labs_feature!(key, enabled:)
     transaction do
       feature = features.where(state: "labs").lock.find_by!(key: key.to_s)
@@ -78,14 +72,7 @@ class Organization < ApplicationRecord
     end
   end
 
-  # Applies WorkOS organization data to an existing linked gym. Call inside a
-  # transaction. Returns the outcome as a symbol.
-  #
-  # Sync never creates or links a gym. It changes only the name. Slug, currency,
-  # timezone, publishing, and business records stay as Flowfokus set them.
-  # A deletion keeps the gym and its history, keeps its WorkOS ID so nothing can
-  # relink it, and removes its live staff memberships from the synced copy.
-  # `authoritative`: see User.sync_from_workos!.
+  # WHY: Sync never creates organizations or overwrites slug, currency, timezone, or published; deletions tombstone memberships while keeping workos_id so nothing can relink it.
   def self.sync_from_workos!(data, deleted: false, at: Time.current, authoritative: false)
     workos_id = WorkosSynced.id!(data)
     version = WorkosSynced.time(data["updated_at"]) || at
@@ -114,19 +101,7 @@ class Organization < ApplicationRecord
     :updated
   end
 
-  # Imports or repairs this gym's WorkOS identity data: its name, its staff
-  # users, and every membership. Use it for the first import, after missed
-  # webhooks, and to load emulator seeds. Safe to repeat.
-  #
-  # It reads everything from WorkOS before it writes. A failed, partial, or
-  # mismatched fetch raises and changes nothing. All writes happen in one
-  # transaction. Data that a newer webhook already applied is not overwritten.
-  #
-  # Users come from the gym's member lists, plus every live local user who has
-  # ever had a membership here. Those are fetched by ID: WorkOS deletes a user's
-  # memberships with the user, so a missed user.deleted leaves no other trace.
-  # A 404 marks the user deleted. A user who only left this gym stays live.
-  # Returns a summary hash.
+  # WHY: Read everything from WorkOS before opening the write transaction so a partial or failed fetch never mutates local state.
   def reconcile_with_workos!(api: Flowfokus::WorkosApi.from_env, at: Time.current)
     raise ArgumentError, "#{slug} has no WorkOS organization ID." if workos_id.blank?
 
@@ -144,8 +119,7 @@ class Organization < ApplicationRecord
     memberships -= foreign
     users = api.organization_users(workos_id).index_by { WorkosSynced.id!(_1) }
 
-    # Fetch, one by one, users the lists missed: members the user list lacks,
-    # and local staff that WorkOS no longer lists here.
+    # WHY: WorkOS deletes a user's memberships with the user, so a missed user.deleted leaves no list entry; fetch by ID to catch it.
     known = User.live.where(id: organization_memberships.select(:user_id)).pluck(:workos_id)
     deleted_user_ids = []
     (memberships.map { WorkosSynced.id!(_1, "user_id") } | known).sort.each do |user_id|
@@ -160,8 +134,7 @@ class Organization < ApplicationRecord
       lock!(WorkosSynced::EXCLUSIVE)
       summary[:"organization_#{self.class.sync_from_workos!(remote, at:, authoritative: true)}"] += 1
 
-      # Lock in the WorkosSynced order: users, then every membership this run
-      # may change, in one statement.
+      # WHY: Lock in WorkosSynced order (users, then memberships) before writes so concurrent webhooks cannot deadlock.
       user_ids = (users.keys + deleted_user_ids).sort
       User.where(workos_id: user_ids).order(:workos_id).lock(WorkosSynced::EXCLUSIVE).load
       OrganizationMembership.live.where(organization: self)
@@ -179,8 +152,7 @@ class Organization < ApplicationRecord
 
       remote_ids = memberships.map { WorkosSynced.id!(_1) }
       remote_user_ids = memberships.map { _1["user_id"] }
-      # Live local copies that WorkOS no longer lists were deleted. Skip any that
-      # a webhook changed after this fetch started.
+      # WHY: Skip memberships a webhook updated after this fetch started so reconciliation never overwrites newer state.
       organization_memberships.live.includes(:user).order(:id).each do |membership|
         listed = membership.workos_id ? remote_ids.include?(membership.workos_id) : remote_user_ids.include?(membership.user.workos_id)
         next if listed || (membership.synced_at && membership.synced_at >= at)

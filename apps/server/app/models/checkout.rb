@@ -1,9 +1,3 @@
-# An online purchase waiting for the payment provider.
-#
-# Opening a checkout records the chosen price and, for a ticket, holds a spot
-# until the checkout expires. Nothing is sold yet. When the provider confirms
-# payment, one transaction creates the sale, records the payment, delivers the
-# purchase, and confirms the held spot. An abandoned checkout leaves no sale.
 class Checkout < ApplicationRecord
   include TenantOwned
   include Idempotent
@@ -24,11 +18,6 @@ class Checkout < ApplicationRecord
   validates :amount_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :quantity, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: AttendeeList::MAX }
 
-  # Opens a checkout for the member. Returns [checkout, created]. A retry with
-  # the same key returns the first checkout. A free purchase completes at once.
-  #
-  # A ticket can buy several spots. The member names who comes to each: themself
-  # or guests. Every spot is held, or the checkout is refused.
   def self.open!(member:, idempotency_key:, price_id:, occurrence_id: nil, quantity: 1, attendees: nil, at: Time.current)
     organization = member.organization
     entries = Array(attendees).map { _1.respond_to?(:to_unsafe_h) ? _1.to_unsafe_h : _1.to_h }
@@ -68,8 +57,6 @@ class Checkout < ApplicationRecord
 
   def effective_status(at = Time.current) = expired?(at) ? "expired" : status
 
-  # The provider confirmed payment of the full amount. Idempotent: a repeated
-  # confirmation changes nothing. Returns [checkout, changed].
   def complete!(at: Time.current)
     transaction(requires_new: true) do
       lock!
@@ -90,8 +77,6 @@ class Checkout < ApplicationRecord
     end
   end
 
-  # The member left the provider's page without paying. The held spot is freed.
-  # Returns [checkout, changed].
   def cancel!(at: Time.current)
     transaction do
       lock!

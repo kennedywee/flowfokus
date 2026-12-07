@@ -1,6 +1,4 @@
 module Staff
-  # POST /staff/programs/:program_id/tickets: adds a ticket price for this
-  # program. Change or archive it with /staff/prices/:id.
   class TicketsController < BaseController
     def create
       require_permission! "programs:manage"

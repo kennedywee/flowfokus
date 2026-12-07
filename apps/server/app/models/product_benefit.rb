@@ -1,4 +1,3 @@
-# A promised benefit. A catalog template, not a usable right.
 class ProductBenefit < ApplicationRecord
   include TenantOwned
 
@@ -15,7 +14,6 @@ class ProductBenefit < ApplicationRecord
 
   def program_scope = ProgramScope.new(program_ids:, program_kind:)
 
-  # Copied into each sale line. Later catalog edits never change a sale.
   def terms = { kind:, name:, usage_limit:, location_id:, program_ids:, program_kind: }
 
   def as_api = { id:, kind:, name:, usage_limit:, location_id:, program_ids:, program_kind: }

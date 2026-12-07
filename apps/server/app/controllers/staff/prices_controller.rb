@@ -1,6 +1,5 @@
 module Staff
-  # Prices never change amount, currency, or duration. Create a new price
-  # instead, then archive the old one. Every action returns the whole product.
+  # WHY: Price terms are immutable once created, so updates return the whole product and changes create a new price.
   class PricesController < BaseController
     before_action { require_permission! "products:update" }
 

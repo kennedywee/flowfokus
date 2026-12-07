@@ -1,4 +1,3 @@
-# Every error uses { error: { code, message, details? } }.
 module ErrorResponses
   extend ActiveSupport::Concern
 

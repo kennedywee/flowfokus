@@ -1,9 +1,4 @@
-# One use of an entitlement: a booked spot. Unlimited rights also record usage. A
-# cancelled booking can return its use; the row stays with the return time.
-#
-# Older rows can point at a walk-in check-in through `check_in_id`. That feature
-# left the product. The column and its rows stay as history, and nothing writes
-# them. New rows need a booking.
+# WHY: Historical rows from the removed walk-in check-in feature still keep check_in_id without a booking.
 class EntitlementUsage < ApplicationRecord
   include TenantOwned
 

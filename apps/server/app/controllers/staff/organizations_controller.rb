@@ -4,8 +4,7 @@ module Staff
       render_organization
     end
 
-    # The name comes from WorkOS. The currency stays fixed, because prices and
-    # sales are recorded in it.
+    # WHY: Name syncs from WorkOS and currency stays fixed once prices and sales exist.
     def update
       require_permission! "settings:manage"
       current_organization.update!(params.permit(:timezone, :published))

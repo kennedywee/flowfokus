@@ -1,8 +1,57 @@
-# Omakase Ruby styling for Rails
-inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+inherit_mode:
+  merge:
+    - Exclude
 
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false
+inherit_gem:
+  rubocop-rails-omakase: rubocop.yml
+
+require:
+  - ./lib/rubocop/flowfokus
+
+AllCops:
+  NewCops: disable
+  Exclude:
+    - "db/schema.rb"
+    - "node_modules/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+
+Flowfokus/NoServiceObjects:
+  Enabled: true
+  Include:
+    - "app/**/*.rb"
+    - "lib/**/*.rb"
+
+Flowfokus/NoDataInSchemaMigrations:
+  Enabled: true
+  Include:
+    - "db/migrate/**/*.rb"
+
+Flowfokus/NoStructureSql:
+  Enabled: true
+  Include:
+    - "config/**/*.rb"
+
+Flowfokus/NoComments:
+  Enabled: true
+  Include:
+    - "app/**/*.rb"
+    - "lib/**/*.rb"
+
+Flowfokus/TenantScope:
+  Enabled: true
+  Include:
+    - "app/controllers/staff/**/*.rb"
+    - "app/controllers/member_area/**/*.rb"
+
+Lint/SuppressedException:
+  Enabled: true
+
+Lint/Debugger:
+  Enabled: true
+
+Rails/Output:
+  Enabled: true
+  Include:
+    - "app/**/*.rb"
+    - "lib/**/*.rb"

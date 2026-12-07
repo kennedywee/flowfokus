@@ -1,14 +1,3 @@
-# Automatic recovery for WorkOS sync. One pass:
-#
-# 1. Processes pending events whose job was lost, and failed events whose
-#    backoff has passed. A failed event waits 2^attempts minutes, at most an
-#    hour, and stops after MAX_ATTEMPTS. `workos:events:retry` still forces it.
-# 2. Reconciles each linked gym whose last full sync is older than
-#    `reconcile_after`. That repairs webhooks that never arrived.
-#
-# The schedule lives in the database (`updated_at`, `attempts`, and
-# `organizations.workos_synced_at`), so a restart loses nothing and two
-# runners cannot drift apart. Sync is idempotent, so an overlap is safe.
 class WorkosSyncRecovery
   MAX_ATTEMPTS = 20
   MAX_BACKOFF = 1.hour

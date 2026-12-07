@@ -1,5 +1,4 @@
 module MemberArea
-  # POST /member/link: the signed-in person enters the code from the front desk.
   class LinksController < BaseController
     skip_before_action :authenticate_member!
     before_action :authenticate_user!

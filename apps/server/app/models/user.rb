@@ -1,6 +1,4 @@
-# Local reference to a WorkOS identity. Rails stores no passwords.
-#
-# WorkOS sync matches users by WorkOS ID only. It never matches or merges by email.
+# WHY: WorkOS sync matches users by WorkOS ID only and never merges by email.
 class User < ApplicationRecord
   include WorkosSynced
 
@@ -9,23 +7,10 @@ class User < ApplicationRecord
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   validates :workos_id, presence: true, uniqueness: true
-  # A deletion can arrive before the user's details. Such a reference has no
-  # email yet and cannot authenticate. Live identities always need an email.
+  # WHY: A deletion event can arrive before user details exist; tombstones have no email while live users require one.
   validates :email, presence: true, unless: :workos_deleted?
 
-  # Applies WorkOS user data (an event's `data` or an API record). Call inside a
-  # transaction. Returns the outcome as a symbol.
-  #
-  # A deletion keeps the row and its email and names for history. It removes the
-  # user's live staff memberships from the synced copy.
-  # `authoritative` marks data fetched from the WorkOS API just now. It may
-  # replace data of the same version; an event may not (see WorkosSynced).
-  #
-  # Two syncs can both miss a user that does not exist yet, for example a
-  # user.created event and a membership event that fetched the same user. The
-  # second insert then fails on the unique WorkOS ID, or on the uniqueness
-  # validation if the first already committed. Either way the second sync
-  # applies its data again against the saved row, with the usual version rules.
+  # WHY: `authoritative` marks live API data that can replace equal-version state, unlike webhook events.
   def self.sync_from_workos!(data, deleted: false, at: Time.current, authoritative: false)
     workos_id = WorkosSynced.id!(data)
     version = WorkosSynced.time(data["updated_at"]) || at
@@ -37,9 +22,7 @@ class User < ApplicationRecord
       if deleted
         return :already_deleted if user&.workos_deleted?
 
-        # Reserve the unique WorkOS ID even if creation is still in flight.
-        # The index serializes both inserts. A losing creator then finds this
-        # deleted row instead of restoring a live identity after deletion.
+        # WHY: Reserve the unique WorkOS ID even mid-flight so a losing concurrent creator finds this tombstone instead of resurrecting a deleted user.
         user ||= new(workos_id:, email: data["email"].to_s,
           first_name: data["first_name"].presence, last_name: data["last_name"].presence)
         user.assign_attributes(workos_deleted_at: at, workos_updated_at: [ version, user.workos_updated_at ].compact.max)
@@ -63,7 +46,7 @@ class User < ApplicationRecord
         return :updated
       end
 
-      # A savepoint, so a failed insert leaves the caller's transaction usable.
+      # WHY: Savepoint keeps the caller's transaction usable if a concurrent insert wins the unique index race.
       transaction(requires_new: true) { user.save! }
       :created
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => error
@@ -73,8 +56,6 @@ class User < ApplicationRecord
     end
   end
 
-  # True when an insert failed only because another sync created the same
-  # WorkOS ID first. Any other invalid data still raises.
   def self.workos_id_taken?(error)
     case error
     when ActiveRecord::RecordNotUnique

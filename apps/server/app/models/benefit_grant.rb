@@ -1,4 +1,3 @@
-# Records why a member received benefits. Not consumed; its entitlements are.
 class BenefitGrant < ApplicationRecord
   include TenantOwned
 
@@ -10,9 +9,6 @@ class BenefitGrant < ApplicationRecord
 
   validates :origin, inclusion: { in: %w[purchase] }
 
-  # Creates the grant and one entitlement per purchased benefit, valid from
-  # `starts_at` until `ends_at`. A ticket's program right is scoped to its occurrence.
-  # A ticket for several spots multiplies its uses by the line quantity.
   def self.issue!(fulfillment:, at:, starts_at:, ends_at:, period: nil, occurrence: nil)
     grant = create!(
       organization: fulfillment.organization, member: fulfillment.member, fulfillment:,

@@ -1,20 +1,9 @@
-# Who attends each spot of a ticket purchase, in order. Saved on the sale and
-# the checkout as JSON:
-#
-#   [{ "member_id" => "…" }, { "guest_name" => "Sara", "guest_email" => nil }]
-#
-# The buyer holds the right that pays for every spot. Each attendee is a member
-# of the same organization, or a guest known by name. Staff may name any
-# member. A member buying online may name only themselves and guests, so a
-# purchase never reveals other members.
 class AttendeeList
   MAX = 10
   EMAIL = /\A[^@\s]+@[^@\s]+\.[^@\s]+\z/
 
   class Invalid < StandardError; end
 
-  # Checks and normalizes the entries. With no entries, the buyer attends a
-  # single spot. Returns a list of string-keyed hashes.
   def self.build(buyer:, quantity:, entries:, other_members: false)
     quantity = Integer(quantity || 1, exception: false)
     raise Invalid, "Choose from 1 to #{MAX} spots." unless quantity&.between?(1, MAX)
@@ -56,7 +45,6 @@ class AttendeeList
     { "guest_name" => name, "guest_email" => email }
   end
 
-  # The booking attributes for each attendee: a member or a guest.
   def self.booking_attributes(organization, list)
     members = organization.members.where(id: list.filter_map { _1["member_id"] }).index_by(&:id)
     list.map do |entry|
@@ -68,7 +56,6 @@ class AttendeeList
     end
   end
 
-  # Display form: { member_id:, name:, guest: }.
   def self.as_api(organization, list)
     names = organization.members.where(id: list.filter_map { _1["member_id"] }).pluck(:id, :name).to_h
     list.map do |entry|
