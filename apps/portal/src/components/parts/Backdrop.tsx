@@ -2,7 +2,7 @@ import { useId } from "react";
 
 /*
  * The background pattern of a record page. One faint pattern per record type:
- * glyph dots for a member, a ring grid for a sale, orbit dots for a program,
+ * a dot grid for a member, a ring grid for a sale, orbit dots for a program,
  * clock ticks for a session, a plus-mark grid for a product. They are drawn from
  * Paper's "Atmosphere" frames. A pattern is decoration only: it is hidden from
  * assistive technology, takes no pointer events, and turns off under
@@ -15,7 +15,7 @@ export function RecordBackdrop({ record }: { record: RecordKind }) {
   return (
     <div className="backdrop" data-record={record} aria-hidden="true">
       <svg viewBox="0 0 864 560" width="864" height="560" focusable="false">
-        {record === "member" ? <GlyphDots id={id} /> : null}
+        {record === "member" ? <DotGrid id={id} /> : null}
         {record === "sale" ? <CoinGrid id={id} /> : null}
         {record === "program" ? <OrbitDots /> : null}
         {record === "session" ? <ClockTicks /> : null}
@@ -26,30 +26,6 @@ export function RecordBackdrop({ record }: { record: RecordKind }) {
 }
 
 const SIZE = { width: 864, height: 560 };
-
-/** Dots on a 14px grid that grow and darken toward the right and the bottom of the first rows. */
-function GlyphDots({ id }: { id: string }) {
-  const dots: { x: number; y: number; r: number; o: number }[] = [];
-  for (let row = 0; row < 40; row++) {
-    for (let col = 0; col < 62; col++) {
-      const x = 7 + col * 14;
-      const y = 7 + row * 14;
-      // Strongest at the top right, fading out to the left and downward.
-      const across = Math.max(0, (x - 28) / (SIZE.width - 28));
-      const down = Math.max(0, 1 - y / 460);
-      const weight = across * down;
-      if (weight < 0.04) continue;
-      dots.push({ x, y, r: 0.5 + weight * 1.1, o: 0.12 + weight * 0.5 });
-    }
-  }
-  return (
-    <g fill="currentColor" data-id={id}>
-      {dots.map((dot) => (
-        <circle key={`${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r.toFixed(2)} fillOpacity={dot.o.toFixed(2)} />
-      ))}
-    </g>
-  );
-}
 
 /** Rings of dots around a point near the top right; each ring is fainter than the one inside it. */
 function OrbitDots() {
@@ -106,7 +82,8 @@ function cornerGrid() {
     for (let col = 0; col < 43; col++) {
       const x = 10 + col * 20;
       const y = 10 + row * 20;
-      const across = Math.max(0, (x - 200) / (SIZE.width - 200));
+      // Full strength from 600 to the right edge; the page's right fade (styles/parts.css) clears the last part, where a hero's figures sit.
+      const across = Math.min(1, Math.max(0, (x - 160) / 440));
       const down = Math.max(0, 1 - y / 150);
       // Squared, so the marks fall off quickly instead of filling an even block.
       const weight = (across * down) ** 2;
@@ -115,6 +92,17 @@ function cornerGrid() {
     }
   }
   return marks;
+}
+
+/** Small dots on the corner grid. */
+function DotGrid({ id }: { id: string }) {
+  return (
+    <g fill="currentColor" data-id={id}>
+      {cornerGrid().map((mark) => (
+        <circle key={`${mark.x}-${mark.y}`} cx={mark.x} cy={mark.y} r="1.5" fillOpacity={mark.o.toFixed(2)} />
+      ))}
+    </g>
+  );
 }
 
 /** Small open rings on the corner grid, like coins. */
