@@ -742,7 +742,6 @@ function DraftPaymentDialog({
   return (
     <SaleDialog
       title="Record payment"
-      meta={`${formatMoney(total, currency)} due`}
       wide
       className="new-sale-dialog"
       pending={false}

@@ -175,7 +175,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
   const [method, setMethod] = useState<Schemas["ManualPaymentMethod"]>("cash");
   const [reference, setReference] = useState("");
   const [localError, setLocalError] = useState<string | undefined>();
-  const due = formatMoney(sale.balance_minor, sale.currency);
 
   const server = action.error?.code === "validation_failed" ? action.error.details : undefined;
   const amountError =
@@ -224,7 +223,6 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
   return (
     <SaleDialog
       title="Record payment"
-      meta={`${due} due`}
       wide
       pending={action.pending}
       onClose={onClose}
