@@ -13,7 +13,7 @@
   max-width: calc(100% + 8px);
   margin-inline: -4px;
   padding-inline: 4px;
-  background: color-mix(in srgb, var(--color-ink) 2.5%, var(--color-page));
+  background: var(--color-page);
 }
 
 /* ---------- Products list ---------- */

@@ -9,16 +9,15 @@
 /* ---------- Pattern behind a sale hero ---------- */
 /*
  * The pattern runs behind the hero, so a mark could cross the title and the
- * status pills. The text blocks are cut out of it with the page color (plus
- * the 3% shade the detail background adds at the top), so no mark touches a
- * letter. The tile and the pills are solid already.
+ * status pills. The text blocks are cut out of it with the page color, so no
+ * mark touches a letter. The tile and the pills are solid already.
  */
 :is(.sale-details, .new-sale) .hero :is(.hero__title, .hero__facts, .hero__line) {
   width: fit-content;
   max-width: calc(100% + 8px);
   margin-inline: -4px;
   padding-inline: 4px;
-  background: color-mix(in srgb, var(--color-ink) 2.5%, var(--color-page));
+  background: var(--color-page);
 }
 
 /* ---------- Sales list ---------- */
