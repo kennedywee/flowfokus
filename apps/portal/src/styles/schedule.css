@@ -586,22 +586,19 @@ a.session-row__name:hover {
   border-radius: var(--radius-compact);
   box-shadow: inset 0 0 0 1px var(--color-line);
 }
-/* One box: the field and its results share a single border, split by a hairline. */
+/* One filled box like the Session field: no outline, the field and its results split by a hairline. */
 .command.book-search {
   border: 0;
   border-radius: var(--radius-compact);
-  background: var(--color-control);
-  box-shadow: inset 0 0 0 1px var(--color-field-line);
-}
-.command.book-search:focus-within {
-  box-shadow: inset 0 0 0 1px var(--color-ink);
+  background: var(--color-well);
+  box-shadow: none;
 }
 .book-search__field {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 4px 0 12px;
+  min-height: 40px;
+  padding: 0 4px 0 14px;
 }
 .book-search__icon {
   flex: none;
@@ -612,7 +609,7 @@ a.session-row__name:hover {
 .book-search__input {
   flex: 1;
   min-width: 0;
-  height: 34px;
+  height: 38px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -627,12 +624,12 @@ a.session-row__name:hover {
   color: var(--color-ink-3);
 }
 /*
- * Six whole 36px rows and the 1px top line. No vertical padding: rows
+ * Six whole 40px rows and the 1px top line. No vertical padding: rows
  * scrolling through a padding band showed a sliver of the next avatar.
  * Snapping keeps every row whole at rest.
  */
 .book-search__list {
-  max-height: calc(6 * 36px + 1px);
+  max-height: calc(6 * 40px + 1px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
@@ -649,8 +646,8 @@ a.session-row__name:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 36px;
-  padding-inline: 8px;
+  min-height: 40px;
+  padding-inline: 10px;
   border-radius: 6px;
   cursor: pointer;
 }
