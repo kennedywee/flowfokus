@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { gymSiteAddress, locationCount, locationFieldError, zoneChoices, zoneLabel } from "./facts";
+import { fieldMessage, gymSiteAddress, locationCount, locationFieldError, saleNumberChanges, saleNumberPreview, zoneChoices, zoneLabel } from "./facts";
 import type { Failure } from "../../lib/result";
 import { ABILITIES, reach } from "./abilities";
 import { SETTINGS_PAGES, matchSettingsPages, onlySettingsChanged, readSettingsSearch, settingsFromOldLink, settingsPagesFor } from "./sections";
@@ -28,7 +28,7 @@ describe("settings pages", () => {
   });
 
   test("search finds pages by name and by other words", () => {
-    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "gym-site", "locations", "labs", "staff", "roles", "features"]);
+    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "gym-site", "locations", "labs", "staff", "roles", "features"]);
     expect(matchSettingsPages("theme").map((page) => page.slug)).toEqual(["appearance"]);
     expect(matchSettingsPages(" Staff ").map((page) => page.slug)).toEqual(["staff"]);
     expect(matchSettingsPages("permissions").map((page) => page.slug)).toEqual(["roles"]);
@@ -38,13 +38,13 @@ describe("settings pages", () => {
   test("shows Gym site, Labs, and Features only when Rails says so", () => {
     const owner = ["settings:manage", "staff:manage"];
     const slugs = (reach: Parameters<typeof settingsPagesFor>[0]) => settingsPagesFor(reach).map((page) => page.slug);
-    expect(slugs({ features: [], labs: [], permissions: owner })).toEqual(["appearance", "general", "locations", "staff", "roles"]);
+    expect(slugs({ features: [], labs: [], permissions: owner })).toEqual(["appearance", "general", "sales", "locations", "staff", "roles"]);
     expect(slugs({ features: ["gym_site"], labs: [], permissions: owner })).toContain("gym-site");
     expect(slugs({ features: [], labs: [{ key: "gym_site" }], permissions: owner })).toEqual(
-      ["appearance", "general", "locations", "labs", "staff", "roles"],
+      ["appearance", "general", "sales", "locations", "labs", "staff", "roles"],
     );
     expect(slugs({ features: ["gym_site"], labs: [], permissions: [...owner, "features:manage"] })).toEqual(
-      ["appearance", "general", "gym-site", "locations", "staff", "roles", "features"],
+      ["appearance", "general", "sales", "gym-site", "locations", "staff", "roles", "features"],
     );
     const pages = settingsPagesFor({ features: [], labs: [], permissions: owner });
     expect(matchSettingsPages("flags", pages)).toEqual([]);
@@ -165,5 +165,30 @@ describe("general facts", () => {
     expect(locationFieldError(undefined, "Name", "x")).toBeUndefined();
     expect(locationCount(1)).toBe("1 location");
     expect(gymSiteAddress("chainsaw")).toBe("chainsaw.flowfokus.com");
+  });
+});
+
+describe("sale numbers", () => {
+  const saved = { prefix: "#", suffix: "", next: "1058" };
+
+  test("previews the next number with the affixes trimmed", () => {
+    expect(saleNumberPreview(" INV- ", "1058", "-KL")).toBe("INV-1058-KL");
+  });
+
+  test("sends only what changed, so a sale made meanwhile never lowers the counter", () => {
+    expect(saleNumberChanges(saved, saved)).toEqual({ body: {}, dirty: false, invalidNext: false });
+    expect(saleNumberChanges(saved, { ...saved, prefix: "INV-" }).body).toEqual({ sale_number_prefix: "INV-" });
+    expect(saleNumberChanges(saved, { ...saved, next: "5000" }).body).toEqual({ next_sale_number: 5000 });
+  });
+
+  test("names the field in a Rails message", () => {
+    expect(fieldMessage("Next number", ["can only go up."])).toBe("Next number can only go up.");
+    expect(fieldMessage("Prefix", undefined)).toBeUndefined();
+  });
+
+  test("flags a next number that is not a whole number from 1", () => {
+    expect(saleNumberChanges(saved, { ...saved, next: "" }).invalidNext).toBe(true);
+    expect(saleNumberChanges(saved, { ...saved, next: "0" }).invalidNext).toBe(true);
+    expect(saleNumberChanges(saved, { ...saved, next: "12.5" }).invalidNext).toBe(true);
   });
 });

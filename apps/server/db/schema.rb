@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_22_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -176,7 +176,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_000001) do
     t.index ["organization_id", "key"], name: "index_features_on_organization_id_and_key", unique: true
     t.check_constraint "key::text ~ '^[a-z][a-z0-9_]{0,62}$'::text", name: "features_key_format"
     t.check_constraint "state::text = 'labs'::text OR NOT enabled", name: "features_enabled_only_in_labs"
-    t.check_constraint "state::text = ANY (ARRAY['off'::character varying, 'labs'::character varying, 'on'::character varying]::text[])", name: "features_state"
+    t.check_constraint "state::text = ANY (ARRAY['off'::character varying::text, 'labs'::character varying::text, 'on'::character varying::text])", name: "features_state"
   end
 
   create_table "fulfillments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -316,9 +316,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_000001) do
     t.datetime "workos_updated_at"
     t.datetime "workos_deleted_at"
     t.datetime "workos_synced_at"
+    t.string "sale_number_prefix", default: "#", null: false
+    t.string "sale_number_suffix", default: "", null: false
+    t.integer "next_sale_number", default: 1001, null: false
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
     t.index ["workos_id"], name: "index_organizations_on_workos_id", unique: true
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "organizations_currency_format"
+    t.check_constraint "next_sale_number >= 1 AND next_sale_number <= 999999999", name: "organizations_next_sale_number_range"
+    t.check_constraint "sale_number_prefix::text ~ '^[A-Za-z0-9#/._-]{0,12}$'::text", name: "organizations_sale_number_prefix_format"
+    t.check_constraint "sale_number_suffix::text ~ '^[A-Za-z0-9#/._-]{0,12}$'::text", name: "organizations_sale_number_suffix_format"
     t.check_constraint "slug::text ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'::text", name: "organizations_slug_format"
   end
 
@@ -486,16 +492,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_000001) do
     t.string "channel", default: "desk", null: false
     t.uuid "occurrence_id"
     t.jsonb "attendees", default: [], null: false
+    t.integer "number_sequence", null: false
+    t.string "number", null: false
     t.index ["created_by_user_id"], name: "index_sales_on_created_by_user_id"
     t.index ["id", "organization_id"], name: "index_sales_on_id_and_organization_id", unique: true
     t.index ["member_id"], name: "index_sales_on_member_id"
     t.index ["occurrence_id"], name: "index_sales_on_occurrence_id"
     t.index ["organization_id", "created_at"], name: "index_sales_on_organization_id_and_created_at"
     t.index ["organization_id", "idempotency_key"], name: "index_sales_on_organization_id_and_idempotency_key", unique: true
+    t.index ["organization_id", "number_sequence"], name: "index_sales_on_organization_id_and_number_sequence", unique: true
     t.index ["renews_line_item_id"], name: "index_sales_on_renews_line_item_id"
     t.index ["voided_by_user_id"], name: "index_sales_on_voided_by_user_id"
     t.check_constraint "channel::text = 'desk'::text AND created_by_user_id IS NOT NULL AND location_id IS NOT NULL OR channel::text = 'online'::text AND created_by_user_id IS NULL", name: "sales_channel_shape"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "sales_currency_format"
+    t.check_constraint "number_sequence >= 1", name: "sales_number_sequence_positive"
     t.check_constraint "paid_minor >= 0 AND paid_minor <= total_minor", name: "sales_paid_within_total"
     t.check_constraint "refunded_minor >= 0 AND refunded_minor <= paid_minor", name: "sales_refunded_within_paid"
     t.check_constraint "total_minor >= 0", name: "sales_total_non_negative"

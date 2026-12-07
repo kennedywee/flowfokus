@@ -123,7 +123,7 @@ export function filterSales(sales: Schemas["Sale"][], filter: SalesFilter, q = "
     if (filter.payment.length && filter.payment.includes(paymentFact(sale).state) === filter.paymentNot) return false;
     if (filter.fulfillment.length && filter.fulfillment.includes(fulfillmentFact(sale).state) === filter.fulfillmentNot) return false;
     if (!needle) return true;
-    return [sale.member.name, sale.member.email, ...sale.line_items.flatMap((line) => [line.product_name, line.price_label])].some((text) =>
+    return [sale.number, sale.member.name, sale.member.email, ...sale.line_items.flatMap((line) => [line.product_name, line.price_label])].some((text) =>
       text.toLowerCase().includes(needle),
     );
   });

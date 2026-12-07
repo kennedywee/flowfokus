@@ -502,9 +502,9 @@ the tokens and shared parts built from Paper in #85 and #87.
   "Starts in 2d", "Ended 3 Nov", "Revoked", "Starts 21 Dec", "Unlimited visits",
   and the credit ring "3 of 10 left" for a counted right. A period links to its
   sale. Rows that are over show under View all.
-- Recent sales: product and date, Paid and Fulfilled as two separate marks, the
-  payment method, and the amount with any balance due or refund under it. Left
-  out: the sale number, which Rails does not return.
+- Recent sales: products, then the sale number and date under them, Paid and
+  Fulfilled as two separate marks, the payment method, and the amount with any
+  balance due or refund under it.
 - Bookings: program, day and time range, the right it uses (or Ticket, or Held
   for payment), and how soon ("In 1d 16h") or its status. Left out: the
   location, which a booking does not carry.
@@ -616,9 +616,9 @@ member (#89) with the sale page's rows.
 - Sale details: `DetailLayout` with the ring-grid pattern. The title and the pills are
   cut out of the pattern with a page-colored box as wide as the text, so no rule
   crosses a letter (also on New sale). The hero has the receipt
-  tile, the items as the title, and two pills: payment, then fulfillment, in the words
-  Rails returns (#14 is open). Rails has no sale number, so the title names every
-  product, with "× 2" after a quantity; "Renewal" is the line under it for a renewal. Items: one group
+  tile, "Sale" and the sale number as the title ("Sale #1058"), and two pills:
+  payment, then fulfillment, in the words Rails returns (#14 is open). The
+  breadcrumb and the "Sale #1058 created" toast use the same name. Items: one group
   (Fulfilled, Unfulfilled, or Access revoked, with the line count, because every
   line is fulfilled or revoked together), and one row per line with the icon tile, the name, the terms line (dates once fulfilled, then the
   price that was sold, unless the line already says it), the rights, the guests of
@@ -677,7 +677,9 @@ member (#89) with the sale page's rows.
   with a "Sale created" toast that says what is due. If a payment fails after the
   sale exists, the rest are not sent, an error toast says how many were not
   recorded, and the sale page still opens, so staff never create the sale twice.
-- Not shown, because Rails has no data for them (issue #18): sale numbers, sold
+- The Sales list puts the sale number before the price label under the
+  products, and its search ("Search sales") matches the number too.
+- Not shown, because Rails has no data for them (issue #18): sold
   by, who recorded each payment, who fulfilled, refunded, or voided, sale notes,
   comments, Send invoice, receipts, Renew from the sale page (Renew is on the
   member page), fulfillment per line (so one group, not
@@ -980,7 +982,7 @@ compares it with the Paper page "Settings". It shows only Rails data:
 - The dialog: 1120 by 800 pixels at most, a 240px side in the sidebar colour,
   and a close button at the top right. The side has "Settings", a search that
   keeps the pages whose name or other words match (Enter opens the first), and
-  the pages in groups with icons: You (Appearance), Gym (General, Gym site,
+  the pages in groups with icons: You (Appearance), Gym (General, Sales, Gym site,
   Locations, Labs), Team (Staff, Roles), and Developer (Features). Gym site
   shows only when the `gym_site` feature is in effect, Labs only when a feature
   is in Labs, and Developer only for staff with `features:manage`
@@ -1008,9 +1010,17 @@ compares it with the Paper page "Settings". It shows only Rails data:
 - A change saves when it is made: the time zone, the gym site's Public switch,
   and the theme. The control shows the new value at once and a toast confirms
   it; a refusal puts the old value back with an error toast. There is no save
-  bar.
+  bar. Text fields are the exception: Sales saves its fields with one Save
+  button under the section, so a half-typed prefix never names a sale.
 - Appearance: Theme, System, Light, or Dark, the same choice as the account
   menu (`lib/use-theme-choice.ts`). Every role can change it.
+- Sales: a Sale numbers section with Prefix, Suffix, and Next number fields,
+  then "Next sale" with the number the next sale takes ("INV-1058-KL") and
+  "Existing sales keep their numbers." Save sends only the fields that changed,
+  so a sale made meanwhile never makes the counter look lowered. A refusal
+  shows under its field with the field name ("Next number can only go up.
+  Sales up to 1057 already have numbers."). Roles without settings:manage see
+  the next sale's number and the lock line.
 - General: the name and currency as values, and the time zone. Gym site: the
   address (`<slug>.flowfokus.com`) and the Public switch. Roles without
   settings:manage see the values and the lock line.

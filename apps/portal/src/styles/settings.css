@@ -283,6 +283,31 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
+.settings-control-stack {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+.settings-input.input.settings-input--short {
+  width: 160px;
+  min-height: 32px;
+  padding-inline: 10px;
+  border-radius: var(--radius-compact);
+  font-size: var(--text-sm);
+}
+.settings-row__value--strong {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.settings-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.settings-form__actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .settings-select.select {
   width: 240px;
   max-width: 100%;

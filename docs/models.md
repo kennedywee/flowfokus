@@ -29,7 +29,7 @@ Programs sit beside the cycle. They describe what people attend. They sell nothi
 
 ## Purchase stage
 
-**Sale.** Groups line items and payments. Belongs to an organization. Records the buyer and the channel. A desk sale records the staff member and the sale location. An online sale has neither. A ticket sale names its occurrence.
+**Sale.** Groups line items and payments. Belongs to an organization. Has a number such as `#1058`, taken from the organization's running counter and its prefix and suffix when the sale is created. The number never changes, and later settings changes do not renumber it. Records the buyer and the channel. A desk sale records the staff member and the sale location. An online sale has neither. A ticket sale names its occurrence.
 
 **SaleLineItem.** Belongs to a sale. A sale has one or more lines. References the selected price. A ticket line can buy up to ten spots. A pass line with a limited use can buy up to ten passes. A membership line buys one. Keeps quantity, discounts, taxes, totals, a product name snapshot, and the purchased benefit terms. Does not require a membership. Later catalog edits never change it.
 

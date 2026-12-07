@@ -43,6 +43,8 @@ class Sale < ApplicationRecord
   validates :total_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :paid_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: :total_minor }
   validate :lines_shape, on: :create
+  attr_readonly :number, :number_sequence
+  before_create { self.number_sequence, self.number = organization.take_sale_number! }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   scope :with_details, -> {
@@ -236,7 +238,7 @@ class Sale < ApplicationRecord
 
   def as_member_api
     {
-      id:, product_name: line_items.map(&:product_name).join(", "), price_label: line_item.price_label, currency:, channel:,
+      id:, number:, product_name: line_items.map(&:product_name).join(", "), price_label: line_item.price_label, currency:, channel:,
       total_minor:, paid_minor:, balance_minor:, refunded_minor:, fulfilled: fulfilled?, purchased_at: api_time(purchased_at)
     }
   end
@@ -244,6 +246,7 @@ class Sale < ApplicationRecord
   def as_api
     {
       id:,
+      number:,
       member: member.as_summary_api,
       location_id:,
       channel:,

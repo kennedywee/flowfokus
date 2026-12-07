@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/icon";
 
-const SETTINGS_SLUGS = ["appearance", "general", "gym-site", "locations", "labs", "staff", "roles", "features"] as const;
+const SETTINGS_SLUGS = ["appearance", "general", "sales", "gym-site", "locations", "labs", "staff", "roles", "features"] as const;
 export type SettingsSlug = (typeof SETTINGS_SLUGS)[number];
 
 export type SettingsGroup = "You" | "Gym" | "Team" | "Developer";
@@ -16,6 +16,7 @@ export interface SettingsPageInfo {
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { slug: "appearance", label: "Appearance", icon: "appearance", group: "You", keywords: ["theme", "dark", "light", "system"] },
   { slug: "general", label: "General", icon: "general", group: "Gym", keywords: ["name", "time zone", "timezone", "currency"] },
+  { slug: "sales", label: "Sales", icon: "sales", group: "Gym", keywords: ["sale number", "invoice", "receipt", "prefix", "suffix"] },
   { slug: "gym-site", label: "Gym site", icon: "gymSite", group: "Gym", keywords: ["website", "public", "publish", "address"] },
   { slug: "locations", label: "Locations", icon: "location", group: "Gym", keywords: ["address", "branch"] },
   { slug: "labs", label: "Labs", icon: "labs", group: "Gym", keywords: ["beta", "try", "early", "preview"] },
@@ -43,6 +44,7 @@ export function settingsPagesFor(reach: SettingsReach): SettingsPageInfo[] {
         return reach.permissions.includes("features:manage");
       case "appearance":
       case "general":
+      case "sales":
       case "locations":
       case "staff":
       case "roles":

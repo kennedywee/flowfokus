@@ -39,7 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { fulfillmentFact, saleActions, saleActivity, saleName, type SaleActions } from "./facts";
+import { fulfillmentFact, saleActions, saleActivity, type SaleActions } from "./facts";
 import { FulfillDialog, KIND_ICON, ReasonDialog, RecordPaymentDialog, RefundDialog } from "./SaleDialogs";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
@@ -82,7 +82,7 @@ function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
   return (
     <DetailHero
       tile={<HeroTile icon="sales" />}
-      title={saleName(sale)}
+      title={`Sale ${sale.number}`}
     >
       <StatusMark boxed kind={marks.payment.kind} tone={marks.payment.tone}>
         {marks.payment.label}

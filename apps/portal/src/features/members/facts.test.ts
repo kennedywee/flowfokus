@@ -24,6 +24,7 @@ function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
   const line = { product_name: "Monthly unlimited", terms: { kind: "membership", duration_days: 30, benefits: [] } } as unknown as Schemas["SaleLineItem"];
   return {
     id: "sale-1",
+    number: "#1058",
     member: { id: "member-1", name: "Mei Lim", email: "mei@example.com" },
     location_id: null,
     channel: "desk",

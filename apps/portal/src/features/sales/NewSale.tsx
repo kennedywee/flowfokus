@@ -235,7 +235,7 @@ function NewSaleForm({
     }
     toast.show({
       tone: "success",
-      title: "Sale created",
+      title: `Sale ${sale.number} created`,
       body: createdText({
         productName: saleName(sale),
         memberName: sale.member.name,

@@ -107,7 +107,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the time zone or gym site publication. Needs settings:manage.
+         * Change the time zone, gym site publication, or sale numbering. Needs settings:manage.
          * @description The name comes from WorkOS and cannot change here. The currency is fixed, because
          *     prices and sales are recorded in it. Unpublishing hides the gym site and its offers.
          */
@@ -1246,6 +1246,10 @@ export interface components {
             currency: string;
             /** @description True when the gym site is public. */
             published: boolean;
+            sale_number_prefix: string;
+            sale_number_suffix: string;
+            /** @description The running number the next sale takes. */
+            next_sale_number: number;
             locations: components["schemas"]["Location"][];
             /** @description The features in effect for this organization. Rails decides; clients only read it. */
             features: components["schemas"]["FeatureKey"][];
@@ -1686,6 +1690,8 @@ export interface components {
         Sale: {
             /** Format: uuid */
             id: string;
+            /** @description The sale number, fixed when the sale was created, for example `#1058`. */
+            number: string;
             member: components["schemas"]["MemberSummary"];
             /**
              * Format: uuid
@@ -1825,6 +1831,12 @@ export interface components {
             timezone?: string;
             /** @description Shows the gym site and its published offers. */
             published?: boolean;
+            /** @description Goes before the running number of new sales. Existing sales keep their numbers. */
+            sale_number_prefix?: string;
+            /** @description Goes after the running number of new sales. */
+            sale_number_suffix?: string;
+            /** @description The number the next sale takes. It can only go up. */
+            next_sale_number?: number;
         };
         StaffOrganizationResponse: {
             data: components["schemas"]["StaffOrganization"];
@@ -1908,6 +1920,7 @@ export interface components {
             channel: components["schemas"]["SaleChannel"];
             /** Format: uuid */
             id: string;
+            number: string;
             product_name: string;
             price_label: string;
             currency: string;

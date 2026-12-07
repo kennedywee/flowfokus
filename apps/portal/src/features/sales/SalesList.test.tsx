@@ -10,6 +10,7 @@ function sale(n: number, overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sal
   const line = { product_name: "Monthly unlimited", price_label: "Monthly", quantity: 1 } as Schemas["SaleLineItem"];
   return {
     id: `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`,
+    number: `#${1000 + n}`,
     member: { id: "m1", name: `Buyer ${String(n).padStart(2, "0")}`, email: `buyer${n}@example.com` },
     location_id: "loc-1",
     channel: "desk",
@@ -54,7 +55,7 @@ describe("SalesList", () => {
     expect(html).toContain("1–3 of 3 sales");
     expect(html).toContain(">Filter<");
     expect(html).toContain("Display");
-    expect(html).toContain('placeholder="Search member or product"');
+    expect(html).toContain('placeholder="Search sales"');
   });
 
   test("names every product of a sale with several lines", () => {
@@ -62,7 +63,7 @@ describe("SalesList", () => {
     const pass = { ...first, product_name: "10 classes", quantity: 2 };
     const html = render({ ok: true, data: [sale(1, { line_items: [first, pass] })] });
     expect(html).toContain("Monthly unlimited, 10 classes × 2");
-    expect(html).toContain("2 items");
+    expect(html).toContain("#1001 · 2 items");
   });
 
   test("shows the balance due under the total, and the refund when nothing is due", () => {

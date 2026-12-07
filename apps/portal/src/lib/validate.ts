@@ -354,6 +354,9 @@ export function updateOrganizationInput(value: unknown): UpdateOrganizationInput
     slug: slugField(input),
     ...(input.timezone === undefined ? {} : { timezone: textField(input, "timezone", 64) }),
     ...(published === undefined ? {} : { published }),
+    ...(input.sale_number_prefix === undefined ? {} : { sale_number_prefix: textField(input, "sale_number_prefix", 40) }),
+    ...(input.sale_number_suffix === undefined ? {} : { sale_number_suffix: textField(input, "sale_number_suffix", 40) }),
+    ...(input.next_sale_number === undefined ? {} : { next_sale_number: wholeNumber(input, "next_sale_number", 1, 999_999_999) }),
   };
 }
 

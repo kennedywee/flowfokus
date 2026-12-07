@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FailureNotice } from "../../../components/ui";
 import { SaleDetails, SaleDetailsLoading } from "../../../features/sales/SaleDetails";
-import { saleName } from "../../../features/sales/facts";
 import { getSale } from "../../../lib/staff.functions";
 import { isUuid } from "../../../lib/validate";
 
@@ -21,7 +20,7 @@ export const Route = createFileRoute("/$org/sales/$saleId")({
   staticData: {
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
-      return loaded?.sale.ok ? saleName(loaded.sale.data) : undefined;
+      return loaded?.sale.ok ? `Sale ${loaded.sale.data.number}` : undefined;
     },
   },
   pendingComponent: SaleDetailsLoading,

@@ -18,6 +18,7 @@ function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
     } as unknown as Schemas["SaleLineItem"];
   return {
     id: "sale-1",
+    number: "#1058",
     member: { id: "member-1", name: "Hafiz Rahman", email: "hafiz@example.com" },
     location_id: "loc-1",
     channel: "desk",
@@ -71,7 +72,7 @@ describe("SaleDetails", () => {
     expect(render(same)).toContain("Membership · 30 days</span>");
   });
 
-  test("a sale with several lines lists each line and names them all in the title", () => {
+  test("a sale with several lines lists each line under its number", () => {
     const first = sale().line_item;
     const pass = {
       ...first,
@@ -84,7 +85,8 @@ describe("SaleDetails", () => {
       terms: { kind: "pass", duration_days: 60, benefits: [] },
     } as unknown as Schemas["SaleLineItem"];
     const html = render(sale({ line_items: [first, pass], total_minor: 52000 }));
-    expect(html).toContain("Monthly unlimited, 10 classes × 2");
+    expect(html).toContain("Sale #1058");
+    expect(html).toContain("10 classes");
     expect(html).toContain("Pass · 60 days · Pack");
     expect(html).toContain("RM 150.00 × 2");
     expect(html).toContain("RM 520.00");

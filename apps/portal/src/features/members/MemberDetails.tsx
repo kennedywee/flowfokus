@@ -397,7 +397,7 @@ function RecentSales({ sales, memberId, now }: { sales: Schemas["Sale"][]; membe
                           {saleName(sale)}
                         </Link>
                       }
-                      sub={`Sold ${shortDate(sale.purchased_at)}`}
+                      sub={`${sale.number} · Sold ${shortDate(sale.purchased_at)}`}
                     />
                   </ListTableCell>
                   <ListTableCell className="member-sales__payment">

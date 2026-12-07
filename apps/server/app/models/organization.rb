@@ -36,6 +36,25 @@ class Organization < ApplicationRecord
   validates :currency, format: { with: /\A[A-Z]{3}\z/ }
   validate :timezone_known
 
+  SALE_NUMBER_AFFIX = %r{\A[A-Za-z0-9#/._-]{0,12}\z}
+  MAX_SALE_NUMBER = 999_999_999
+
+  normalizes :sale_number_prefix, :sale_number_suffix, with: ->(affix) { affix.to_s.strip }
+  validates :sale_number_prefix, :sale_number_suffix,
+    format: { with: SALE_NUMBER_AFFIX, message: "can use up to 12 letters, digits, and # / . _ -" }
+  validates :next_sale_number, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: MAX_SALE_NUMBER }
+  validate :next_sale_number_only_rises, on: :update
+
+  def sale_number_for(sequence) = "#{sale_number_prefix}#{sequence}#{sale_number_suffix}"
+
+  # WHY: The row lock makes two desks selling at once take different numbers; a rolled-back sale returns its number.
+  def take_sale_number!
+    lock!
+    sequence = next_sale_number
+    update_columns(next_sale_number: sequence + 1)
+    [ sequence, sale_number_for(sequence) ]
+  end
+
   def self.find_by_slug(slug)
     slug = slug.to_s.strip.downcase
     return nil unless SLUG_FORMAT.match?(slug)
@@ -180,6 +199,7 @@ class Organization < ApplicationRecord
   def as_staff_api(user:, permissions:, demo:)
     {
       id:, slug:, name:, timezone:, currency:, published:,
+      sale_number_prefix:, sale_number_suffix:, next_sale_number:,
       locations: locations.map(&:as_api),
       features: feature_list.select(&:in_effect?).map(&:key),
       labs: feature_list.select(&:labs?).map(&:as_labs_api),
@@ -188,6 +208,12 @@ class Organization < ApplicationRecord
   end
 
   private
+    def next_sale_number_only_rises
+      return unless will_save_change_to_next_sale_number? && next_sale_number.to_i < next_sale_number_in_database.to_i
+
+      errors.add(:next_sale_number, "can only go up. Sales up to #{next_sale_number_in_database - 1} already have numbers.")
+    end
+
     def timezone_known
       errors.add(:timezone, "is not a known time zone") unless time_zone
     end

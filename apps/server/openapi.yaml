@@ -178,7 +178,7 @@ paths:
     patch:
       tags: [staff]
       operationId: updateStaffOrganization
-      summary: Change the time zone or gym site publication. Needs settings:manage.
+      summary: Change the time zone, gym site publication, or sale numbering. Needs settings:manage.
       description: |
         The name comes from WorkOS and cannot change here. The currency is fixed, because
         prices and sales are recorded in it. Unpublishing hides the gym site and its offers.
@@ -2666,7 +2666,7 @@ components:
     StaffOrganization:
       type: object
       additionalProperties: false
-      required: [id, slug, name, timezone, currency, published, locations, features, labs, actor]
+      required: [id, slug, name, timezone, currency, published, sale_number_prefix, sale_number_suffix, next_sale_number, locations, features, labs, actor]
       properties:
         id:
           type: string
@@ -2682,6 +2682,13 @@ components:
         published:
           type: boolean
           description: True when the gym site is public.
+        sale_number_prefix:
+          type: string
+        sale_number_suffix:
+          type: string
+        next_sale_number:
+          type: integer
+          description: The running number the next sale takes.
         locations:
           type: array
           items:
@@ -3587,6 +3594,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - number
         - member
         - location_id
         - channel
@@ -3614,6 +3622,9 @@ components:
         id:
           type: string
           format: uuid
+        number:
+          type: string
+          description: The sale number, fixed when the sale was created, for example `#1058`.
         member:
           $ref: "#/components/schemas/MemberSummary"
         location_id:
@@ -3918,6 +3929,21 @@ components:
         published:
           type: boolean
           description: Shows the gym site and its published offers.
+        sale_number_prefix:
+          type: string
+          maxLength: 12
+          pattern: "^[A-Za-z0-9#/._-]*$"
+          description: Goes before the running number of new sales. Existing sales keep their numbers.
+        sale_number_suffix:
+          type: string
+          maxLength: 12
+          pattern: "^[A-Za-z0-9#/._-]*$"
+          description: Goes after the running number of new sales.
+        next_sale_number:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+          description: The number the next sale takes. It can only go up.
 
     StaffOrganizationResponse:
       type: object
@@ -4106,13 +4132,15 @@ components:
     MemberSale:
       type: object
       additionalProperties: false
-      required: [id, product_name, price_label, currency, channel, total_minor, paid_minor, balance_minor, refunded_minor, fulfilled, purchased_at]
+      required: [id, number, product_name, price_label, currency, channel, total_minor, paid_minor, balance_minor, refunded_minor, fulfilled, purchased_at]
       properties:
         channel:
           $ref: "#/components/schemas/SaleChannel"
         id:
           type: string
           format: uuid
+        number:
+          type: string
         product_name:
           type: string
         price_label:

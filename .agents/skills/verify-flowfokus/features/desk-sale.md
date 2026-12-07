@@ -47,8 +47,8 @@ Steps:
   `dialog.getByRole('button', { name: 'Add payment' }).click()`. Payment shows
   `Balance due RM 0.00`. Nothing is saved yet.
 - **Create the sale.** Run `page.getByRole('button', { name: 'Create sale' }).click()`. The URL matches
-  `/chainsaw/sales/<uuid>`. The heading reads `Monthly Unlimited`, with `Paid` and `Unfulfilled`. A
-  toast reads `Sale created`.
+  `/chainsaw/sales/<uuid>`. The heading reads `Sale #1001` on a fresh database (the next number in
+  Settings, Sales), with `Paid` and `Unfulfilled`. A toast reads `Sale #1001 created`.
 - **Fulfill.** Run `page.getByRole('region', { name: 'Items' }).getByRole('button', { name: 'Fulfill' }).click()`.
   The `Fulfill` dialog says the member gets Monthly Unlimited for 30 days. Run
   `dialog.getByRole('button', { name: 'Fulfill' }).click()`. The page shows `Paid` and `Fulfilled`,

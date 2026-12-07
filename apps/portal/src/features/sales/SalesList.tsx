@@ -133,8 +133,8 @@ function Bar({ search, counts, display }: { search: SalesSearch; counts: ReturnT
       search={
         <SearchField
           id="sale-search"
-          label="Search sales by member or product"
-          placeholder="Search member or product"
+          label="Search sales by number, member, or product"
+          placeholder="Search sales"
           q={search.q ?? ""}
           onSearch={(q) => setSearch({ q: q || undefined })}
           delay={300}
@@ -216,7 +216,7 @@ function Loaded({ sales, search, loadedAt }: { sales: Schemas["Sale"][]; search:
                     <ListTableCell className="sales-table__product">
                       <CellStack
                         title={saleName(sale)}
-                        sub={`${sale.line_items.length > 1 ? `${sale.line_items.length} items` : sale.line_item.price_label}${sale.renewal ? " · Renewal" : ""}`}
+                        sub={`${sale.number} · ${sale.line_items.length > 1 ? `${sale.line_items.length} items` : sale.line_item.price_label}${sale.renewal ? " · Renewal" : ""}`}
                       />
                     </ListTableCell>
                     {columns.date ? (

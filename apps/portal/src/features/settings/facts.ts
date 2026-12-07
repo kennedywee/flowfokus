@@ -47,3 +47,27 @@ export function locationFieldError(messages: string[] | undefined, label: string
 export function locationCount(count: number): string {
   return `${count} ${count === 1 ? "location" : "locations"}`;
 }
+
+export interface SaleNumberDraft {
+  prefix: string;
+  suffix: string;
+  next: string;
+}
+
+export function saleNumberPreview(prefix: string, next: string, suffix: string): string {
+  return `${prefix.trim()}${next.trim()}${suffix.trim()}`;
+}
+
+export function saleNumberChanges(saved: SaleNumberDraft, draft: SaleNumberDraft) {
+  const next = /^\d{1,9}$/.test(draft.next.trim()) ? Number(draft.next.trim()) : null;
+  const body = {
+    ...(draft.prefix.trim() !== saved.prefix ? { sale_number_prefix: draft.prefix.trim() } : {}),
+    ...(draft.suffix.trim() !== saved.suffix ? { sale_number_suffix: draft.suffix.trim() } : {}),
+    ...(next !== null && String(next) !== saved.next ? { next_sale_number: next } : {}),
+  };
+  return { body, dirty: Object.keys(body).length > 0, invalidNext: next === null || next < 1 };
+}
+
+export function fieldMessage(label: string, messages: string[] | undefined): string | undefined {
+  return messages?.length ? `${label} ${messages.join(" ")}` : undefined;
+}
