@@ -655,8 +655,10 @@ member (#89) with the sale page's rows.
   from 1100px. Narrower screens put them between the title and the sections, and
   Create sale at the end. The page moves the panel and the action in the document
   itself, not with CSS `order`, so Tab follows the screen. Products holds one line, because Rails sells one line,
-  quantity one, at the price's current amount; "+ Product" (and Change) opens Add
-  product: search, then All, Memberships, and Passes when both are on sale, then
+  quantity one, at the price's current amount. An empty Products or Payment
+  section is the boxed `Empty` state, with its one action inside the box: "Add
+  product", or "Record payment" once a product is chosen. Add product (and Change)
+  opens Add product: search, then All, Memberships, and Passes when both are on sale, then
   one choice. Tickets are left out: they are sold for a session time from the
   schedule. Record payment adds Cash or Bank transfer before the sale exists;
   nothing is sent until Create sale, then Rails records the sale, then the payment.

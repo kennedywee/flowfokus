@@ -231,9 +231,6 @@
   color: var(--color-ink-2);
   font-size: var(--text-xs);
 }
-.member-empty[data-invalid] {
-  color: var(--color-critical);
-}
 .new-sale__lines .list-table__row {
   min-height: 56px;
 }
@@ -579,6 +576,11 @@
 .sale-sum {
   margin: 0;
   border-top: 1px solid var(--color-line);
+}
+/* The empty box above already draws an edge, so the total needs no second line. */
+.empty + .sale-sum {
+  margin-top: 4px;
+  border-top: 0;
 }
 .sale-sum__row {
   display: flex;

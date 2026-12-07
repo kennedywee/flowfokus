@@ -30,11 +30,13 @@ Preconditions:
 Steps:
 
 - **Open New sale.** Open `/chainsaw/sales/new` and wait for `networkidle`. The heading reads
-  `New sale`. `Record payment` is disabled until a product is added.
+  `New sale`. Products and Payment each show an empty box. Payment reads `Add a product to record a
+  payment.` and has no `Record payment` button until a product is added.
 - **Pick the member.** Run `page.getByRole('combobox', { name: 'Member' }).click()`, then
   `.fill('Chloe')`, then `page.getByRole('option', { name: /Chloe Lim/ }).click()`. The aside shows
   `Change member: Chloe Lim`.
-- **Add the product.** Run `page.getByRole('button', { name: 'Product' }).click()`. The `Add product`
+- **Add the product.** Run `page.getByRole('button', { name: 'Add product' }).click()` in the Products
+  empty box. The `Add product`
   dialog opens. Run `dialog.getByRole('radio', { name: /Monthly Unlimited/ }).click()` and
   `dialog.getByRole('button', { name: 'Add product' }).click()`. The Products region shows
   `Monthly Unlimited` and `Total RM 120.00`. Payment shows `Balance due RM 120.00`.

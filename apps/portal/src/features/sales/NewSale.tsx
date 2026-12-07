@@ -6,7 +6,7 @@ import { Combobox } from "../../components/Combobox";
 import { PageActions } from "../../components/PageActions";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useToast } from "../../components/Toast";
-import { FailureNotice, Kbd, Notice, describedBy, initials } from "../../components/ui";
+import { Empty, FailureNotice, Kbd, Notice, describedBy, initials } from "../../components/ui";
 import { PAYMENT_METHOD_LABEL, PRODUCT_KIND_LABEL, formatMoney, minorToInput } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
@@ -325,18 +325,6 @@ function NewSaleForm({
               <Button type="button" variant="secondary" size="compact" onClick={() => setDialog("product")}>
                 Change
               </Button>
-            ) : options.length ? (
-              <Button
-                id="sale-add-product"
-                type="button"
-                variant="secondary"
-                size="compact"
-                aria-describedby={productError ? "sale-add-product-error" : undefined}
-                onClick={() => setDialog("product")}
-              >
-                <Icon name="plus" size={14} {...markIcon} />
-                Product
-              </Button>
             ) : null
           }
         >
@@ -365,18 +353,27 @@ function NewSaleForm({
               </ListTableBody>
             </ListTable>
           ) : options.length === 0 ? (
-            <div className="member-empty">
-              <p>No membership or pass has a price to sell.</p>
+            <Empty title="No membership or pass has a price to sell" icon="products">
               {can("products:update") ? (
                 <Link to="/$org/products" params={{ org: organization.slug }} className="new-sale__link">
                   Open Products
                 </Link>
               ) : null}
-            </div>
+            </Empty>
           ) : (
-            <p className="member-empty" data-invalid={productError ? true : undefined}>
-              No product yet
-            </p>
+            <Empty title="No product yet" icon="products">
+              <Button
+                id="sale-add-product"
+                type="button"
+                variant="secondary"
+                size="compact"
+                aria-describedby={productError ? "sale-add-product-error" : undefined}
+                onClick={() => setDialog("product")}
+              >
+                <Icon name="plus" size={14} {...markIcon} />
+                Add product
+              </Button>
+            </Empty>
           )}
           <FieldError id="sale-add-product-error" className="new-sale__error">
             {productError}
@@ -394,17 +391,11 @@ function NewSaleForm({
         <Section
           id="payment"
           title="Payment"
-          action={
-            canPay && !payment ? (
-              <Button type="button" variant="secondary" size="compact" disabled={!option || pending} onClick={() => setDialog("payment")}>
-                <Icon name="plus" size={14} {...markIcon} />
-                Record payment
-              </Button>
-            ) : null
-          }
         >
           {!option ? (
-            <p className="member-empty">Add a product to record a payment.</p>
+            <Empty title="No payment yet" icon="payments">
+              <p>Add a product to record a payment.</p>
+            </Empty>
           ) : payment ? (
             <ListTable label="Payment" density="two-line" className="list-table--bare new-sale__lines" columns={LINE_COLUMNS}>
               <ListTableBody>
@@ -412,7 +403,14 @@ function NewSaleForm({
               </ListTableBody>
             </ListTable>
           ) : (
-            <p className="member-empty">No payment yet</p>
+            <Empty title="No payment yet" icon="payments">
+              {canPay ? (
+                <Button type="button" variant="secondary" size="compact" disabled={pending} onClick={() => setDialog("payment")}>
+                  <Icon name="plus" size={14} {...markIcon} />
+                  Record payment
+                </Button>
+              ) : null}
+            </Empty>
           )}
           {option ? (
             <dl className="sale-sum" data-state={balance > 0 ? "due" : undefined}>
