@@ -82,7 +82,7 @@ function SaleHero({ sale }: { sale: Schemas["Sale"] }) {
   return (
     <DetailHero
       tile={<HeroTile icon="sales" />}
-      title={`Sale ${sale.number}`}
+      title={sale.number}
     >
       <StatusMark boxed kind={marks.payment.kind} tone={marks.payment.tone}>
         {marks.payment.label}

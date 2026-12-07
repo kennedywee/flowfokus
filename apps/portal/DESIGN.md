@@ -616,9 +616,9 @@ member (#89) with the sale page's rows.
 - Sale details: `DetailLayout` with the ring-grid pattern. The title and the pills are
   cut out of the pattern with a page-colored box as wide as the text, so no rule
   crosses a letter (also on New sale). The hero has the receipt
-  tile, "Sale" and the sale number as the title ("Sale #1058"), and two pills:
+  tile, the sale number alone as the title ("#1058"), and two pills:
   payment, then fulfillment, in the words Rails returns (#14 is open). The
-  breadcrumb and the "Sale #1058 created" toast use the same name. Items: one group
+  breadcrumb and the "Sale #1058 created" toast add "Sale" for context. Items: one group
   (Fulfilled, Unfulfilled, or Access revoked, with the line count, because every
   line is fulfilled or revoked together), and one row per line with the icon tile, the name, the terms line (dates once fulfilled, then the
   price that was sold, unless the line already says it), the rights, the guests of

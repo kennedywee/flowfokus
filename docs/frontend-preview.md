@@ -43,7 +43,7 @@ before it) is history. The visual rules live in
   sales). They leave out sold by, who recorded a payment, notes,
   comments, Send invoice, and fulfillment per line
   ([#18](https://github.com/kennedywee/flowfokus/issues/18)). The sale page's
-  title is the sale number, for example "Sale #1058". Record payment (P) and Fulfill items (F) are in the
+  title is the sale number alone, for example "#1058". Record payment (P) and Fulfill items (F) are in the
   page's section headers; Refund, Revoke access, and Void are in its more menu.
 - Calendar (`/calendar`, first page): the sessions at the top bar location as a
   Day grid (a column per host, program, or none) or a Week grid (a row per group,

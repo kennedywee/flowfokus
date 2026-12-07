@@ -85,7 +85,7 @@ describe("SaleDetails", () => {
       terms: { kind: "pass", duration_days: 60, benefits: [] },
     } as unknown as Schemas["SaleLineItem"];
     const html = render(sale({ line_items: [first, pass], total_minor: 52000 }));
-    expect(html).toContain("Sale #1058");
+    expect(html).toContain(">#1058</h1>");
     expect(html).toContain("10 classes");
     expect(html).toContain("Pass · 60 days · Pack");
     expect(html).toContain("RM 150.00 × 2");
