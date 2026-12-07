@@ -51,7 +51,7 @@ const RECENT = 5;
 /**
  * One page per sale (Paper "Sale details"): the hero with the payment and
  * fulfillment facts, Items, Payments, and Activity on the left; Details on the
- * right, on the ledger-rule pattern. Record payment (P) and Fulfill (F) sit in
+ * right, on the ring-grid pattern. Record payment (P) and Fulfill (F) sit in
  * their section headers; Refund, Revoke access, and Void are in the top bar's
  * more menu. Every action opens a dialog that states its consequence; Rails
  * decides whether it is allowed. It shows only what Rails returns: no sale

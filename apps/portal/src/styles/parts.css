@@ -1410,7 +1410,11 @@
   width: 864px;
   height: 560px;
 }
-/* A list page: the content paints over the pattern, which is a band behind the header. It is 176px tall, so it has faded out where the first row starts. */
+/*
+ * A list page: the content paints over the pattern, which is a band behind the
+ * header. It is 176px tall, so it has faded out where the first row starts. It
+ * also fades out on the right, so no mark runs behind the count.
+ */
 .page:has(> .backdrop) {
   position: relative;
 }
@@ -1419,7 +1423,10 @@
 }
 .page > .backdrop {
   height: 176px;
-  mask-image: var(--backdrop-fade), linear-gradient(var(--color-ink) 35%, transparent);
+  mask-image:
+    var(--backdrop-fade),
+    linear-gradient(to left, transparent 120px, var(--color-ink) 280px),
+    linear-gradient(var(--color-ink) 35%, transparent);
   mask-composite: intersect;
 }
 .backdrop[data-record="program"],

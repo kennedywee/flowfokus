@@ -2,7 +2,7 @@ import { RecordBackdrop, type RecordKind } from "@/components/parts/Backdrop";
 
 const RECORDS: { record: RecordKind; label: string }[] = [
   { record: "member", label: "Member: glyph dots" },
-  { record: "sale", label: "Sale: ledger rules" },
+  { record: "sale", label: "Sale: ring grid" },
   { record: "program", label: "Program: orbit dots" },
   { record: "session", label: "Session: clock ticks" },
   { record: "product", label: "Product: plus grid" },

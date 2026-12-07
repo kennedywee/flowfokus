@@ -6,12 +6,12 @@
  *   .sale-details ... sale detail
  */
 
-/* ---------- Ledger rules behind a sale hero ---------- */
+/* ---------- Pattern behind a sale hero ---------- */
 /*
- * The rules run behind the hero, so a rule would cross the title and the
- * status pills. The text blocks are cut out of the rules with the page color
- * (plus the 3% shade the detail background adds at the top), so no rule touches
- * a letter. The tile and the pills are solid already.
+ * The pattern runs behind the hero, so a mark could cross the title and the
+ * status pills. The text blocks are cut out of it with the page color (plus
+ * the 3% shade the detail background adds at the top), so no mark touches a
+ * letter. The tile and the pills are solid already.
  */
 :is(.sale-details, .new-sale) .hero :is(.hero__title, .hero__facts, .hero__line) {
   width: fit-content;
@@ -25,7 +25,7 @@
 /*
  * The Members list pattern with the Recent sales columns: the title with the
  * sale count, the filter bar (Filter, chips, search, Display), the list table
- * (styles/parts.css), and the page range. Faint ledger rules sit behind the
+ * (styles/parts.css), and the page range. The faint ring grid sits behind the
  * header.
  */
 
@@ -201,7 +201,7 @@
 
 /* ---------- New sale ---------- */
 /*
- * Paper's record frame, as New member: ledger rules behind a hero with the
+ * Paper's record frame, as New member: the ring grid behind a hero with the
  * title, then Products and Payment as sections, with Member and Location in
  * the right panel from 1100px. Narrower screens put Member and Location
  * between the title and the sections, because the member is the first choice,
@@ -508,7 +508,7 @@
 
 /* ---------- Sale details ---------- */
 /*
- * Paper "Sale details" on the shared DetailLayout (ledger rules): the hero
+ * Paper "Sale details" on the shared DetailLayout (ring grid): the hero
  * with the payment and fulfillment pills, then Items, Payments, and Activity
  * as sections with flush rows. Colour only on status marks and the balance due.
  * The panel sits under the main column below 1100px.

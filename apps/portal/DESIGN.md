@@ -426,7 +426,7 @@ and `lib/paging.ts`, styles in `styles/parts.css`.
 | Detail layout (`DetailLayout`) | A main column (28px top, 36px sides, 40px between sections) and a 296px right panel. Below 1100px the panel sits under the main column. The panel holds `PanelGroup` (a grey 12px title) with `PanelRow` label and value rows (96px label), and `PanelAddGroup` for Tags and Notes with a "+" button. Leave the button out when the person cannot add. |
 | Hero (`DetailHero`) | A 44px tile (`HeroTile`: initials or an icon), the title (24px, or `size="display"` for a program or session at 36px), one muted line, and up to two stats on the right. Pills sit 6px under the title. A figure is 18px on a 24px line. A stat with `above` puts its label over the figure ("Starts in" over "20 min"); with a display title, a lone stat is 28px on 32px, 4px from its label. A display hero has 12px more above it, so the title sits 40px under the top bar, and its stat sits on the title's last line. `HeroStats` is the stats alone: the Members list shows its count with it. |
 | Activity (`ActivityFeed`) | A comment box (`CommentComposer`, ⌘↵), the All, Comments, Activity control, event rows with a coloured dot, comment rows with a 24px avatar, and "Show N earlier events". Rails has no comments yet, so a screen leaves the composer out and shows events only; the control then hides too. |
-| Background pattern (`RecordBackdrop`, via `DetailLayout record`) | One faint pattern per record: glyph dots (member), ledger rules (sale), orbit dots (program), clock ticks (session), plus-mark grid (product). Drawn from the Paper "Atmosphere" frames in `--color-pattern`. The 864 × 560 drawing is pinned to the top right of its page and the box spans the page, so the strong part stays in view at every width; a left fade hides the cropped edge. When the detail panel sits beside the main column (1100px and up), the pattern stays behind the main column and leaves the panel clear. A list page (`.page`) shows a 176px band that has faded out where the first row starts. Decoration: `aria-hidden`, no pointer events, hidden under `prefers-contrast: more`. |
+| Background pattern (`RecordBackdrop`, via `DetailLayout record`) | One faint pattern per record: glyph dots (member), ring grid (sale), orbit dots (program), clock ticks (session), plus-mark grid (product). Drawn from the Paper "Atmosphere" frames in `--color-pattern`. The 864 × 560 drawing is pinned to the top right of its page and the box spans the page, so the strong part stays in view at every width; a left fade hides the cropped edge. When the detail panel sits beside the main column (1100px and up), the pattern stays behind the main column and leaves the panel clear. A list page (`.page`) shows a 176px band that has faded out where the first row starts, and fades out on the right so no mark runs behind the count. Decoration: `aria-hidden`, no pointer events, hidden under `prefers-contrast: more`. |
 | Status marks (`StatusMark`, `TimeMark`) | A ring or pie with its label: Paid, Partly paid, Unpaid, Fulfilled, Partly fulfilled, Unfulfilled (the icon set), and Renews or Ends (a pie of the time left). The label is the word Rails returns (#14 is open). Payment, fulfillment, and access stay separate marks. `boxed` is the pill of a hero. |
 | Credit ring (`CreditRing`) | "7 of 10 left" with a ring. Amber at two or fewer left, and at none. |
 | Spot stack (`SpotColumn`, `SpotRow`, `SpotKey`) | One slanted segment per spot: booked is ink, open is faint, full is amber, past is grey, and a cancelled session is a red cross in the chart and a flat faint line in a row. Chart size is a 10px column per session (16 spots at most); row size is 72 x 10 for twelve spots, a 3.72px mark every 6px (20 at most). A larger session is drawn smaller: it never shows full unless it is, and never shows empty with a booking. Put the count beside it as text. |
@@ -595,7 +595,7 @@ member (#89) with the sale page's rows.
   in amber or red, or the refund, under it; a void total is struck through).
   Member, Date, and Amount sort from the header. Display has Sort by (Date, Member,
   Amount; newest first is the start) and the chips Date, Fulfillment, and Method.
-  Each row opens the sale. The faint ledger rules sit behind the header. Rows
+  Each row opens the sale. The faint ring grid sits behind the header. Rows
   switch to the phone layout (member and amount first) when the table is 1024px wide or less; the
   table's own width decides, through a container query, not the viewport. The
   header, with its sort buttons, is `display: none` there, so Tab and screen
@@ -612,8 +612,8 @@ member (#89) with the sale page's rows.
   the page, and at 100 it says "sales shown" and "100+". No sales: one line and
   New sale. No match: one line and Clear filters or Clear search. Phones put the
   member and amount on the first line, then the product, then the facts.
-- Sale details: `DetailLayout` with the ledger pattern. The title and the pills are
-  cut out of the rules with a page-colored box as wide as the text, so no rule
+- Sale details: `DetailLayout` with the ring-grid pattern. The title and the pills are
+  cut out of the pattern with a page-colored box as wide as the text, so no rule
   crosses a letter (also on New sale). The hero has the receipt
   tile, the item as the title, and two pills: payment, then fulfillment, in the words
   Rails returns (#14 is open). Rails has no sale number, so the title is the
@@ -646,7 +646,7 @@ member (#89) with the sale page's rows.
   becomes Fulfill early and needs a reason. Refund chooses the payment and says
   access stays. Void and revoke need a reason. Phones put the ⋯ on the title's line,
   the unit price and total under the item, and the panel under the page.
-- New sale: a page on the same record frame (ledger rules, `DetailHero` with the
+- New sale: a page on the same record frame (ring grid, `DetailHero` with the
   receipt tile and "New sale"), with Create sale (⌘↵) in the top bar. Products and
   Payment are `Section`s on the left; Member and Location are in the right panel
   from 1100px. Narrower screens put them between the title and the sections, and

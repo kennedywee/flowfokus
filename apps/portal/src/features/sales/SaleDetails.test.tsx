@@ -57,7 +57,7 @@ describe("SaleDetails", () => {
     expect(html).toContain("Monthly unlimited");
     expect(html).toContain("RM 220.00");
     expect(html).toContain('<dl class="sale-sum" data-state="due"><div class="sale-sum__row"><dt>Balance due</dt><dd>RM 100.00</dd>');
-    // The ledger pattern, and the panel with the member link, location, and date.
+    // The ring-grid pattern, and the panel with the member link, location, and date.
     expect(html).toContain('data-record="sale"');
     expect(html).toContain("Hafiz Rahman");
     expect(html).toContain("Bangsar");
