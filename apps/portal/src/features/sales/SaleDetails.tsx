@@ -261,12 +261,6 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
           </ListTableBody>
         </ListGroup>
       </ListTable>
-      {fulfillment?.early ? (
-        <p className="sale-note" data-tone="warning">
-          Fulfilled before full payment. {formatMoney(fulfillment.unpaid_minor, sale.currency)} was due
-          {fulfillment.early_reason ? ` · ${fulfillment.early_reason}` : ""}
-        </p>
-      ) : null}
       {fact.state === "revoked" && fulfillment?.revoked_at ? (
         <p className="sale-note" data-tone="critical">
           Access revoked{" "}

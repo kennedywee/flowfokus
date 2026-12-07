@@ -627,8 +627,9 @@ member (#89) with the sale page's rows.
   Total and Balance due are 44px with their hairline. These sizes, and the medium
   weight of a payment amount, were read from the Paper frame (#130). "Fulfill items" (F) is in the section header while the sale can be
   fulfilled, "Fulfill early" when staff may fulfill it before payment
-  (purchases:fulfill_unpaid). Notes under the row say when it was fulfilled early,
-  why access ended, or that fulfillment waits for payment. The Items group shows
+  (purchases:fulfill_unpaid). Notes under the row say why access ended, or that
+  fulfillment waits for payment. An early fulfillment, with the amount due and
+  the reason, is in Activity only. The Items group shows
   the item total at its right while it is closed. Payments: each payment (method, reference, when,
   refunded part) and each refund (a negative amount), oldest first, then Balance
   due in the warning colour while money is owed. "Record payment" (P,

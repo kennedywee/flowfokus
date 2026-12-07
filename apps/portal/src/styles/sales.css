@@ -568,16 +568,13 @@
 .sale-payments__refund {
   color: var(--color-critical);
 }
-/* A line under the rows: when it was fulfilled early, why access ended, or what blocks fulfillment. */
+/* A line under the rows: why access ended, or what blocks fulfillment. */
 .sale-note {
   margin: 0;
   padding-block: var(--space-1);
   color: var(--color-ink-2);
   font-size: var(--text-xs);
   line-height: 16px;
-}
-.sale-note[data-tone="warning"] {
-  color: var(--color-warning);
 }
 .sale-note[data-tone="critical"] {
   color: var(--color-critical);
