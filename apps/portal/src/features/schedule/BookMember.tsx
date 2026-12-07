@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Tile } from "@/components/parts/marks";
@@ -73,6 +73,7 @@ export function BookMemberDialog({
   const attempt = useRef<SaleAttempt | null>(null);
   const changeRef = useRef<HTMLButtonElement>(null);
   const choicesRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const full = roster.spots_left === 0;
   const loaded = options.data;
@@ -154,15 +155,7 @@ export function BookMemberDialog({
       title={mode === "sell" ? "Sell ticket" : "Book member"}
       wide
       className="book-dialog"
-      meta={
-        fixed ? (
-        <span className="book-dialog__meta" data-full={full || undefined}>
-          {full ? <span className="book-dialog__dot" aria-hidden="true" /> : null}
-          {sessionName(roster.starts_at, organization.timezone)} ·{" "}
-          {full ? "Full" : roster.spots_left === 1 ? "1 spot left" : `${roster.spots_left} spots left`}
-        </span>
-        ) : undefined
-      }
+      initialFocus={searchRef}
       pending={pending}
       onClose={onClose}
       onSubmit={() => void submit()}
@@ -179,7 +172,15 @@ export function BookMemberDialog({
         </SubmitButton>
       )}
     >
-      {fixed ? null : (
+      {fixed ? (
+        <div className="book-dialog__group">
+          <span className="book-dialog__label">Session</span>
+          <p className="book-dialog__session" data-full={full || undefined}>
+            {full ? <span className="book-dialog__dot" aria-hidden="true" /> : null}
+            {sessionName(roster.starts_at, organization.timezone)} · {spotsLeftText(roster.spots_left)}
+          </p>
+        </div>
+      ) : (
         <div className="book-dialog__group">
           <label className="book-dialog__label" htmlFor="book-session">
             Session
@@ -216,7 +217,7 @@ export function BookMemberDialog({
             </button>
           </div>
         ) : (
-          <MemberSearch onPick={(picked) => void choose(picked)} />
+          <MemberSearch inputRef={searchRef} onPick={(picked) => void choose(picked)} />
         )}
         {options.error ? (
           <Line tone="critical">Their passes did not load. Choose the member again to retry.</Line>
@@ -359,7 +360,7 @@ function spotsLeftText(left: number): string {
   return left === 1 ? "1 spot left" : `${left} spots left`;
 }
 
-function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void }) {
+function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputElement | null>; onPick: (member: Schemas["Member"]) => void }) {
   const [query, setQuery] = useState("");
   const { search, onQueryChange, cleanupRef } = useMemberSearch();
   const members = search.state === "done" ? search.members : [];
@@ -378,8 +379,8 @@ function MemberSearch({ onPick }: { onPick: (member: Schemas["Member"]) => void 
         <CommandInputPrimitive
           className="book-search__input"
           placeholder="Search by name or email"
+          ref={inputRef}
           aria-labelledby="book-member-label"
-          autoFocus
         />
       </div>
       <div className="book-search__list" ref={cleanupRef} hidden={search.state === "idle"}>
