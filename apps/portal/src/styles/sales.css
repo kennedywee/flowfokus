@@ -856,6 +856,16 @@
 .sale-money[data-invalid] {
   border-color: var(--color-critical);
 }
+/*
+ * The currency and the hint are smaller than the amount. Centred boxes would
+ * leave their text sitting higher than the amount, so they share its baseline.
+ * The input fills the field's height, so the amount stays in the middle.
+ */
+.sale-money__currency,
+.sale-money__input,
+.sale-money__hint {
+  align-self: baseline;
+}
 .sale-money__currency {
   color: var(--color-ink-2);
   font-size: var(--text-xs);
