@@ -426,7 +426,7 @@ and `lib/paging.ts`, styles in `styles/parts.css`.
 | Detail layout (`DetailLayout`) | A main column (28px top, 36px sides, 40px between sections) and a 296px right panel. Below 1100px the panel sits under the main column. The panel holds `PanelGroup` (a grey 12px title) with `PanelRow` label and value rows (96px label), and `PanelAddGroup` for Tags and Notes with a "+" button. Leave the button out when the person cannot add. |
 | Hero (`DetailHero`) | A 44px tile (`HeroTile`: initials or an icon), the title (24px, or `size="display"` for a program or session at 36px), one muted line, and up to two stats on the right. Pills sit 6px under the title. A figure is 18px on a 24px line. A stat with `above` puts its label over the figure ("Starts in" over "20 min"); with a display title, a lone stat is 28px on 32px, 4px from its label. A display hero has 12px more above it, so the title sits 40px under the top bar, and its stat sits on the title's last line. `HeroStats` is the stats alone: the Members list shows its count with it. |
 | Activity (`ActivityFeed`) | A comment box (`CommentComposer`, ⌘↵), the All, Comments, Activity control, event rows with a coloured dot, comment rows with a 24px avatar, and "Show N earlier events". Rails has no comments yet, so a screen leaves the composer out and shows events only; the control then hides too. |
-| Background pattern (`RecordBackdrop`, via `DetailLayout record`) | One faint pattern per record: glyph dots (member), ledger rules (sale), orbit dots (program), clock ticks (session), barcode (product). Drawn from the Paper "Atmosphere" frames in `--color-pattern`. The 864 × 560 drawing is pinned to the top right of its page and the box spans the page, so the strong part stays in view at every width; a left fade hides the cropped edge. When the detail panel sits beside the main column (1100px and up), the pattern stays behind the main column and leaves the panel clear. A list page (`.page`) shows a 176px band that has faded out where the first row starts. Decoration: `aria-hidden`, no pointer events, hidden under `prefers-contrast: more`. |
+| Background pattern (`RecordBackdrop`, via `DetailLayout record`) | One faint pattern per record: glyph dots (member), ledger rules (sale), orbit dots (program), clock ticks (session), plus-mark grid (product). Drawn from the Paper "Atmosphere" frames in `--color-pattern`. The 864 × 560 drawing is pinned to the top right of its page and the box spans the page, so the strong part stays in view at every width; a left fade hides the cropped edge. When the detail panel sits beside the main column (1100px and up), the pattern stays behind the main column and leaves the panel clear. A list page (`.page`) shows a 176px band that has faded out where the first row starts. Decoration: `aria-hidden`, no pointer events, hidden under `prefers-contrast: more`. |
 | Status marks (`StatusMark`, `TimeMark`) | A ring or pie with its label: Paid, Partly paid, Unpaid, Fulfilled, Partly fulfilled, Unfulfilled (the icon set), and Renews or Ends (a pie of the time left). The label is the word Rails returns (#14 is open). Payment, fulfillment, and access stay separate marks. `boxed` is the pill of a hero. |
 | Credit ring (`CreditRing`) | "7 of 10 left" with a ring. Amber at two or fewer left, and at none. |
 | Spot stack (`SpotColumn`, `SpotRow`, `SpotKey`) | One slanted segment per spot: booked is ink, open is faint, full is amber, past is grey, and a cancelled session is a red cross in the chart and a flat faint line in a row. Chart size is a 10px column per session (16 spots at most); row size is 72 x 10 for twelve spots, a 3.72px mark every 6px (20 at most). A larger session is drawn smaller: it never shows full unless it is, and never shows empty with a booking. Put the count beside it as text. |
@@ -921,7 +921,7 @@ no Paper frame; they use the same parts.
   Type. Not sold rows are grey and sort last. Tickets are left out; they live on
   the program page. The URL keeps `type`, `status`, their `_not` flags, and `q`.
   Narrow tables put the price on line 1 and the type and status under it.
-- Product details: `DetailLayout` with the barcode pattern. The hero has the
+- Product details: `DetailLayout` with the plus-grid pattern. The hero has the
   kind's tile, the name, a status tag (On sale, Staff only, or Not sold), and the
   note as one muted line. Sell (S, purchases:create, a price on sale) opens New
   sale with the first price on sale chosen; Edit (E) and the more menu (Publish
@@ -939,7 +939,7 @@ no Paper frame; they use the same parts.
     "Unlimited visits"), and Location. "Changes apply to new sales." sits under
     it. Edit benefits opens Edit product (products:update).
   - Panel: Kind and Visibility (Gym site and desk, or Staff only).
-- New product and Edit product: `DetailLayout` with the barcode pattern and the
+- New product and Edit product: `DetailLayout` with the plus-grid pattern and the
   record frame, as New member. Details (Name, and Type cards on a new product),
   Price (Price and Length or Valid for, new products only), and Benefits (Name,
   Gives, visits or bookings, Location, Programs). Where the product is sold (Gym

@@ -3,7 +3,7 @@ import { useId } from "react";
 /*
  * The background pattern of a record page. One faint pattern per record type:
  * glyph dots for a member, ledger rules for a sale, orbit dots for a program,
- * clock ticks for a session, a barcode for a product. They are drawn from
+ * clock ticks for a session, a plus-mark grid for a product. They are drawn from
  * Paper's "Atmosphere" frames. A pattern is decoration only: it is hidden from
  * assistive technology, takes no pointer events, and turns off under
  * `prefers-contrast: more` (styles/parts.css).
@@ -19,7 +19,7 @@ export function RecordBackdrop({ record }: { record: RecordKind }) {
         {record === "sale" ? <LedgerRules id={id} /> : null}
         {record === "program" ? <OrbitDots /> : null}
         {record === "session" ? <ClockTicks /> : null}
-        {record === "product" ? <Barcode id={id} /> : null}
+        {record === "product" ? <PlusGrid id={id} /> : null}
       </svg>
     </div>
   );
@@ -116,34 +116,29 @@ function ClockTicks() {
 }
 
 /**
- * Bars that hang from the top, thin and thick, taller toward the right and
- * fading downward. Positions repeat a fixed sequence, so the pattern never changes between renders.
+ * Small plus marks on a 20px grid, like a catalog sheet. Like the member dots,
+ * they are strongest at the top right and fade to the left and downward, so
+ * the Prices and Benefits rows sit on a clear page.
  */
-function Barcode({ id }: { id: string }) {
-  const gradient = `${id}-barcode`;
-  const widths = [3, 1, 1, 2, 4, 4, 1, 1, 1, 1, 2, 1, 6, 1, 3, 6];
-  const gaps = [4, 5, 2, 4, 2, 5, 6, 4, 3, 3, 4, 5, 4, 3, 6, 3];
-  const bars: { x: number; width: number; height: number }[] = [];
-  let x = 240;
-  for (let index = 0; x < SIZE.width - 12; index++) {
-    const width = widths[index % widths.length] ?? 1;
-    const progress = (x - 240) / (SIZE.width - 240);
-    const height = 200 + progress * 230 + ((index * 37) % 23);
-    bars.push({ x, width, height });
-    x += width + (gaps[index % gaps.length] ?? 4);
+function PlusGrid({ id }: { id: string }) {
+  const marks: { x: number; y: number; o: number }[] = [];
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 43; col++) {
+      const x = 10 + col * 20;
+      const y = 10 + row * 20;
+      const across = Math.max(0, (x - 200) / (SIZE.width - 200));
+      const down = Math.max(0, 1 - y / 150);
+      // Squared, so the marks fall off quickly instead of filling an even block.
+      const weight = (across * down) ** 2;
+      if (weight < 0.02) continue;
+      marks.push({ x, y, o: 0.08 + weight * 0.5 });
+    }
   }
   return (
-    <>
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2={SIZE.height} gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="currentColor" stopOpacity="0.55" />
-          <stop offset="0.55" stopColor="currentColor" stopOpacity="0.2" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {bars.map((bar) => (
-        <rect key={bar.x} x={bar.x} y="0" width={bar.width} height={bar.height.toFixed(0)} fill={`url(#${gradient})`} />
+    <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" data-id={id}>
+      {marks.map((mark) => (
+        <path key={`${mark.x}-${mark.y}`} d={`M${mark.x - 3} ${mark.y}H${mark.x + 3}M${mark.x} ${mark.y - 3}V${mark.y + 3}`} strokeOpacity={mark.o.toFixed(2)} />
       ))}
-    </>
+    </g>
   );
 }
