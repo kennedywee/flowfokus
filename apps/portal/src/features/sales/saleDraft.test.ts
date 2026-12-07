@@ -5,6 +5,7 @@ import {
   createdText,
   discardText,
   draftBalance,
+  paymentsWithin,
   draftTotal,
   filterOptions,
   optionFacts,
@@ -104,11 +105,20 @@ describe("checkNewSale", () => {
   });
 });
 
+const cash = (amount_minor: number, key = `k-${amount_minor}`) => ({ key, method: "cash" as const, amount_minor, reference: "" });
+
 describe("draftBalance", () => {
   test("subtracts the draft payment", () => {
-    expect(draftBalance(53000, null)).toBe(53000);
-    expect(draftBalance(53000, { method: "cash", amount_minor: 30000, reference: "" })).toBe(23000);
-    expect(draftBalance(53000, { method: "cash", amount_minor: 53000, reference: "" })).toBe(0);
+    expect(draftBalance(53000, [])).toBe(53000);
+    expect(draftBalance(53000, [cash(30000)])).toBe(23000);
+    expect(draftBalance(53000, [cash(30000), cash(23000)])).toBe(0);
+  });
+
+  test("keeps the payments that still fit a smaller total, oldest first", () => {
+    const payments = [cash(10000), cash(20000), cash(5000)];
+    expect(paymentsWithin(payments, 35000)).toEqual(payments);
+    expect(paymentsWithin(payments, 30000)).toEqual(payments.slice(0, 2));
+    expect(paymentsWithin(payments, 5000)).toEqual([]);
   });
 });
 
@@ -140,12 +150,15 @@ describe("lines", () => {
 describe("discardText", () => {
   const option = membership;
   test("names the lines and the payment", () => {
-    expect(discardText([{ option, quantity: 1 }], { method: "cash", amount_minor: 22000, reference: "" }, "MYR")).toBe(
+    expect(discardText([{ option, quantity: 1 }], [cash(22000)], "MYR")).toBe(
       `The Monthly unlimited and the ${formatMoney(22000, "MYR")} cash payment you added will be lost.`,
     );
-    expect(discardText([{ option, quantity: 1 }], null, "MYR")).toBe("The Monthly unlimited you added will be lost.");
-    expect(discardText([{ option, quantity: 1 }, { option: passOption, quantity: 2 }], null, "MYR")).toBe("The 2 products you added will be lost.");
-    expect(discardText([], null, "MYR")).toBe("The member you chose will be cleared.");
+    expect(discardText([{ option, quantity: 1 }], [], "MYR")).toBe("The Monthly unlimited you added will be lost.");
+    expect(discardText([{ option, quantity: 1 }, { option: passOption, quantity: 2 }], [], "MYR")).toBe("The 2 products you added will be lost.");
+    expect(discardText([{ option, quantity: 1 }], [cash(10000), cash(12000)], "MYR")).toBe(
+      "The Monthly unlimited and the 2 payments you added will be lost.",
+    );
+    expect(discardText([], [], "MYR")).toBe("The member you chose will be cleared.");
   });
 });
 

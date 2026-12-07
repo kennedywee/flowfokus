@@ -9,6 +9,7 @@ import { useToast } from "../../components/Toast";
 import { Empty, FailureNotice, Kbd, Notice, describedBy, initials } from "../../components/ui";
 import { PAYMENT_METHOD_LABEL, PRODUCT_KIND_LABEL, formatMoney, minorToInput } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
+import { createIdempotencyKey } from "../../lib/idempotency";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
@@ -28,6 +29,7 @@ import {
   discardText,
   draftBalance,
   draftTotal,
+  paymentsWithin,
   filterOptions,
   optionFacts,
   optionTitle,
@@ -118,7 +120,6 @@ function NewSaleForm({
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
   const [saleKey, renewSaleKey] = useIdempotencyKey();
-  const [paymentKey] = useIdempotencyKey();
   const creating = useAction(sendSale);
   const paying = useAction(sendPayment);
   const pending = creating.pending || paying.pending;
@@ -127,7 +128,7 @@ function NewSaleForm({
   const [memberId, setMemberId] = useState(preselected);
   const preselectedOption = options.find((item) => item.price.id === initialPriceId);
   const [lines, setLines] = useState<DraftLine[]>(() => (preselectedOption ? [{ option: preselectedOption, quantity: 1 }] : []));
-  const [payment, setPayment] = useState<DraftPayment | null>(null);
+  const [payments, setPayments] = useState<DraftPayment[]>([]);
   const deskLocationId = useDeskLocation()?.id ?? "";
   const [locationId, setLocationId] = useState(deskLocationId);
   const [prevDesk, setPrevDesk] = useState(deskLocationId);
@@ -147,7 +148,7 @@ function NewSaleForm({
   const untouchedLines = preselectedOption
     ? lines.length === 1 && lines[0]?.option === preselectedOption && lines[0]?.quantity === 1
     : lines.length === 0;
-  const dirty = Boolean(!untouchedLines || payment || memberId !== preselected);
+  const dirty = Boolean(!untouchedLines || payments.length || memberId !== preselected);
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => dirty && !saved.current && !onlySettingsChanged(current, next),
     enableBeforeUnload: () => dirty && !saved.current,
@@ -179,7 +180,7 @@ function NewSaleForm({
 
   function changeLines(next: DraftLine[]) {
     setLines(next);
-    if (payment && payment.amount_minor > draftTotal(next)) setPayment(null);
+    setPayments(paymentsWithin(payments, draftTotal(next)));
     setLocal((current) => ({ ...current, product: undefined }));
     edited();
   }
@@ -210,24 +211,25 @@ function NewSaleForm({
 
     saved.current = true;
     let sale = created.data;
-    if (payment) {
+    for (const [index, payment] of payments.entries()) {
       const paid = await paying.run({
         slug: organization.slug,
-        idempotencyKey: paymentKey,
+        idempotencyKey: payment.key,
         saleId: sale.id,
         amount_minor: payment.amount_minor,
         method: payment.method,
         reference: payment.reference.trim() || null,
       });
-      if (paid.ok) {
-        sale = paid.data;
-      } else {
+      if (!paid.ok) {
+        const missed = payments.length - index;
         toast.show({
           tone: "error",
-          title: "Sale created, payment not recorded",
-          body: `${paid.error.message} Record the payment on the sale.`,
+          title: missed > 1 ? `Sale created, ${missed} payments not recorded` : "Sale created, payment not recorded",
+          body: `${paid.error.message} Record ${missed > 1 ? "them" : "it"} on the sale.`,
         });
+        break;
       }
+      sale = paid.data;
     }
     toast.show({
       tone: "success",
@@ -244,7 +246,7 @@ function NewSaleForm({
 
   const total = draftTotal(lines);
   const currency = lines[0]?.option.price.currency ?? "";
-  const balance = draftBalance(total, payment);
+  const balance = draftBalance(total, payments);
 
   const panel = (
     <>
@@ -395,15 +397,31 @@ function NewSaleForm({
         <Section
           id="payment"
           title="Payment"
+          action={
+            payments.length && balance > 0 && canPay ? (
+              <Button type="button" variant="secondary" size="compact" disabled={pending} onClick={() => setDialog("payment")}>
+                <Icon name="plus" size={14} {...markIcon} />
+                Record payment
+              </Button>
+            ) : null
+          }
         >
           {!lines.length ? (
             <Empty title="No payment yet" icon="payments">
               <p>Add a product to record a payment.</p>
             </Empty>
-          ) : payment ? (
+          ) : payments.length ? (
             <ListTable label="Payment" density="two-line" className="list-table--bare new-sale__lines" columns={LINE_COLUMNS}>
               <ListTableBody>
-                <PaymentRow payment={payment} currency={currency} disabled={pending} onRemove={() => setPayment(null)} />
+                {payments.map((payment) => (
+                  <PaymentRow
+                    key={payment.key}
+                    payment={payment}
+                    currency={currency}
+                    disabled={pending}
+                    onRemove={() => setPayments(payments.filter((item) => item !== payment))}
+                  />
+                ))}
               </ListTableBody>
             </ListTable>
           ) : (
@@ -440,11 +458,11 @@ function NewSaleForm({
       ) : null}
       {dialog === "payment" && lines.length ? (
         <DraftPaymentDialog
-          total={total}
+          total={balance}
           currency={currency}
           onClose={() => setDialog(null)}
           onAdd={(next) => {
-            setPayment(next);
+            setPayments([...payments, next]);
             setDialog(null);
           }}
         />
@@ -459,7 +477,7 @@ function NewSaleForm({
         onConfirm={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
       >
-        <p>{discardText(lines, payment, currency)}</p>
+        <p>{discardText(lines, payments, currency)}</p>
       </ConfirmDialog>
     </NewSaleLayout>
   );
@@ -788,7 +806,7 @@ function DraftPaymentDialog({
           focusField("payment-amount");
           return;
         }
-        onAdd({ method, amount_minor: checked.minor, reference });
+        onAdd({ key: createIdempotencyKey(), method, amount_minor: checked.minor, reference });
       }}
       submit={(kbd) => (
         <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">

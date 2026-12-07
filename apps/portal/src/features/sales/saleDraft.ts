@@ -64,6 +64,7 @@ export function draftTotal(lines: DraftLine[]): number {
 }
 
 export interface DraftPayment {
+  key: string;
   method: Schemas["ManualPaymentMethod"];
   amount_minor: number;
   reference: string;
@@ -83,15 +84,33 @@ export function checkNewSale(draft: { memberId: string; lineCount: number; locat
   };
 }
 
-export function draftBalance(total: number, payment: DraftPayment | null): number {
-  return Math.max(0, total - (payment?.amount_minor ?? 0));
+function draftPaid(payments: DraftPayment[]): number {
+  return payments.reduce((sum, payment) => sum + payment.amount_minor, 0);
 }
 
-export function discardText(lines: DraftLine[], payment: DraftPayment | null, currency: string): string {
+export function draftBalance(total: number, payments: DraftPayment[]): number {
+  return Math.max(0, total - draftPaid(payments));
+}
+
+export function paymentsWithin(payments: DraftPayment[], total: number): DraftPayment[] {
+  const kept: DraftPayment[] = [];
+  for (const payment of payments) {
+    if (draftPaid(kept) + payment.amount_minor > total) break;
+    kept.push(payment);
+  }
+  return kept;
+}
+
+export function discardText(lines: DraftLine[], payments: DraftPayment[], currency: string): string {
+  const [payment] = payments;
   const products = lines.length === 1 ? `the ${lines[0]?.option.product.name}` : `the ${lines.length} products`;
   const parts = [
     lines.length ? products : null,
-    payment ? `the ${formatMoney(payment.amount_minor, currency)} ${PAYMENT_METHOD_LABEL[payment.method].toLowerCase()} payment` : null,
+    payments.length > 1
+      ? `the ${payments.length} payments`
+      : payment
+        ? `the ${formatMoney(payment.amount_minor, currency)} ${PAYMENT_METHOD_LABEL[payment.method].toLowerCase()} payment`
+        : null,
   ].filter(Boolean);
   return parts.length ? `${capitalise(parts.join(" and "))} you added will be lost.` : "The member you chose will be cleared.";
 }

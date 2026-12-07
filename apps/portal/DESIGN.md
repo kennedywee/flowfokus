@@ -662,17 +662,21 @@ member (#89) with the sale page's rows.
   Add product opens a dialog: search, then All, Memberships, and Passes when both are
   on sale, then one choice. A price already on the sale reads "Added", and other
   memberships read "One membership per sale"; both are disabled. Tickets are left
-  out: they are sold for a session time from the schedule. Record payment adds Cash or Bank transfer before the sale exists;
-  nothing is sent until Create sale, then Rails records the sale, then the payment.
+  out: they are sold for a session time from the schedule. Record payment adds a Cash or Bank transfer payment before the sale
+  exists, one row each, so a member can split the money. The dialog starts at the
+  balance still due, and Record payment moves to the section header after the first
+  payment while money is due. If a product change lowers the total below the
+  payments, the newest payments that no longer fit are dropped. Nothing is sent until
+  Create sale; then Rails records the sale, then each payment in order.
   Balance due turns warning-coloured while money is due. Member is a search of name
   and email; a chosen member shows the name and email with a button to change.
   Sell (S) on a member page and `?member=` start with the member chosen; `?price=`
   starts with the product. Location starts at the desk location. Errors show on
   the member, product, and location. Leaving with a product, a payment, or a
   changed member asks "Discard this sale?". After a create, the sale page opens
-  with a "Sale created" toast that says what is due. If the payment fails after the
-  sale exists, an error toast says so and the sale page still opens, so staff never
-  create the sale twice.
+  with a "Sale created" toast that says what is due. If a payment fails after the
+  sale exists, the rest are not sent, an error toast says how many were not
+  recorded, and the sale page still opens, so staff never create the sale twice.
 - Not shown, because Rails has no data for them (issue #18): sale numbers, sold
   by, who recorded each payment, who fulfilled, refunded, or voided, sale notes,
   comments, Send invoice, receipts, Renew from the sale page (Renew is on the
