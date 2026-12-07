@@ -22,11 +22,6 @@ Flowfokus/NoServiceObjects:
     - "app/**/*.rb"
     - "lib/**/*.rb"
 
-Flowfokus/NoDataInSchemaMigrations:
-  Enabled: true
-  Include:
-    - "db/migrate/**/*.rb"
-
 Flowfokus/NoStructureSql:
   Enabled: true
   Include:

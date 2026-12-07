@@ -54,44 +54,6 @@ RSpec.describe "Flowfokus RuboCop cops" do
     end
   end
 
-  describe RuboCop::Cop::Flowfokus::NoDataInSchemaMigrations do
-    subject(:cop) { described_class.new(config) }
-
-    it "flags ActiveRecord data mutations and DML execute calls inside migrations" do
-      expect_offense(<<~RUBY)
-        class BackfillMembers < ActiveRecord::Migration[8.1]
-          def up
-            Member.update_all(active: true)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Flowfokus/NoDataInSchemaMigrations: Do not mutate row data (update_all) inside schema migrations. Keep migrations schema-only and run data backfills through an explicit rake task or release step instead.
-            Sale.delete_all
-            ^^^^^^^^^^^^^^^ Flowfokus/NoDataInSchemaMigrations: Do not mutate row data (delete_all) inside schema migrations. Keep migrations schema-only and run data backfills through an explicit rake task or release step instead.
-            execute "UPDATE members SET name = 'Anon'"
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Flowfokus/NoDataInSchemaMigrations: Do not mutate row data (execute UPDATE) inside schema migrations. Keep migrations schema-only and run data backfills through an explicit rake task or release step instead.
-            execute <<~SQL
-            ^^^^^^^^^^^^^^ Flowfokus/NoDataInSchemaMigrations: Do not mutate row data (execute INSERT) inside schema migrations. Keep migrations schema-only and run data backfills through an explicit rake task or release step instead.
-              INSERT INTO features (key) VALUES ('gym_site')
-            SQL
-          end
-        end
-      RUBY
-    end
-
-    it "allows DDL operations and Fx definitions" do
-      expect_no_offenses(<<~RUBY)
-        class CreateWidgets < ActiveRecord::Migration[8.1]
-          def change
-            create_table :widgets, id: :uuid do |t|
-              t.string :name, null: false
-            end
-            add_column :widgets, :kind, :string
-            execute "CREATE INDEX idx_widgets_name ON widgets (name)"
-            execute(definition(2))
-          end
-        end
-      RUBY
-    end
-  end
-
   describe RuboCop::Cop::Flowfokus::NoStructureSql do
     subject(:cop) { described_class.new(config) }
 

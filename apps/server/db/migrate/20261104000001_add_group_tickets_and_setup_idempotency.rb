@@ -21,7 +21,7 @@ class AddGroupTicketsAndSetupIdempotency < ActiveRecord::Migration[8.1]
     add_column :bookings, :guest_name, :string
     add_column :bookings, :guest_email, :string
     reversible do |dir|
-      dir.up { execute "UPDATE bookings SET holder_member_id = member_id" } # rubocop:todo Flowfokus/NoDataInSchemaMigrations
+      dir.up { execute "UPDATE bookings SET holder_member_id = member_id" }
     end
     change_column_null :bookings, :holder_member_id, false
     change_column_null :bookings, :member_id, true

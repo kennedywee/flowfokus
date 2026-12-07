@@ -18,12 +18,10 @@ class CreateFeatures < ActiveRecord::Migration[8.1]
 
     # Every live gym site keeps its site: published organizations start with it On.
     up_only do
-      # rubocop:todo Flowfokus/NoDataInSchemaMigrations
       execute <<~SQL
         INSERT INTO features (organization_id, key, state, enabled, created_at, updated_at)
         SELECT id, 'gym_site', 'on', false, now(), now() FROM organizations WHERE published
       SQL
-      # rubocop:enable Flowfokus/NoDataInSchemaMigrations
     end
   end
 end
