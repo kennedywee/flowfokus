@@ -98,7 +98,7 @@ describe("SaleDetails", () => {
     expect(html).not.toContain('data-state="due"');
   });
 
-  test("a fulfilled sale shows the Fulfilled group and the link to the member's access, and no Fulfill", () => {
+  test("a fulfilled sale shows the Fulfilled group with its total, and no Fulfill", () => {
     const html = render(
       sale({
         payment_status: "paid",
@@ -109,7 +109,8 @@ describe("SaleDetails", () => {
       }),
     );
     expect(html).toContain("Fulfilled");
-    expect(html).toContain("See Hafiz Rahman&#x27;s access");
+    expect(html).toContain('<span class="list-group__total">RM 220.00</span>');
+    expect(html).not.toContain("access</a>");
     expect(html).not.toContain("Fulfill items");
   });
 

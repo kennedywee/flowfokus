@@ -252,12 +252,15 @@ export function ListGroup({
   mark,
   label,
   count,
+  total,
   defaultOpen = true,
   children,
 }: {
   mark?: ReactNode;
   label: string;
   count: number;
+  /** The group's sum, such as "RM 200.00". It shows at the right of the heading while the group is closed. */
+  total?: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
@@ -271,6 +274,7 @@ export function ListGroup({
             {mark ? <span className="list-group__mark" aria-hidden="true">{mark}</span> : null}
             <span className="list-group__label">{label}</span>
             <span className="list-group__count">{count}</span>
+            {total ? <span className="list-group__total">{total}</span> : null}
           </CollapsibleTrigger>
         </div>
       </div>

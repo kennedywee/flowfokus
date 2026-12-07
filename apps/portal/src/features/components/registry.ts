@@ -471,7 +471,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     examples: [
       { file: "list-table-members", title: "Two-line rows with sort and footer", note: "Rows are 56px. The footer is ListPager. A row that opens a record puts one Link with class list-table__link in its first cell; the link covers the row." },
       { file: "list-table-selection", title: "Row selection", note: "Adjacent chosen rows merge into one band. Shift-click chooses a range. The bar is announced as you choose. A row that no bulk action covers is `unselectable`: it keeps the checkbox column and shows no box." },
-      { file: "list-table-groups", title: "Collapsible groups", note: "One-line rows are 44px, for a detail page." },
+      { file: "list-table-groups", title: "Collapsible groups", note: "One-line rows are 44px, for a detail page. Pass total to show the group's sum at the right of the heading while it is closed." },
       { file: "list-table-states", title: "States", note: "Default, hover, focus, selected, loading, and empty." },
       { file: "list-table-load-more", title: "Load more on scroll", note: "For a list inside a detail page." },
     ],

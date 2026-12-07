@@ -299,6 +299,18 @@
   font-variant-numeric: tabular-nums;
   line-height: 20px;
 }
+/* A closed group shows its sum where the rows' last column ends. An open group shows the rows instead. */
+.list-group__total {
+  display: none;
+  margin-left: auto;
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.list-group__trigger[data-closed] .list-group__total {
+  display: inline;
+}
 .list-group__panel {
   display: flex;
   flex-direction: column;

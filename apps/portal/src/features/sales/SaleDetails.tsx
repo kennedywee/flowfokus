@@ -216,6 +216,7 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
         <ListGroup
           label={fact.label}
           count={1}
+          total={formatMoney(line.total_minor, line.currency)}
           mark={
             <span className="status-mark" data-tone={mark.tone}>
               <Icon name={mark.name} size={14} {...icon} />
@@ -277,19 +278,6 @@ function ItemsSection({ sale, actions, onFulfill }: { sale: Schemas["Sale"]; act
       ) : null}
       {actions.fulfill === "blocked" ? (
         <p className="sale-note">Fulfillment opens when the sale is paid in full. {formatMoney(sale.balance_minor, sale.currency)} is still due.</p>
-      ) : null}
-      {fulfillment && !fulfillment.revoked_at && !sale.voided_at ? (
-        <p className="sale-note">
-          {sale.occurrence ? (
-            <Link to="/$org/calendar/$occurrenceId" params={{ org: organization.slug, occurrenceId: sale.occurrence.id }}>
-              Open the roster
-            </Link>
-          ) : (
-            <Link to="/$org/members/$memberId" params={{ org: organization.slug, memberId: sale.member.id }}>
-              See {sale.member.name}'s access
-            </Link>
-          )}
-        </p>
       ) : null}
       <dl className="sale-sum">
         <div className="sale-sum__row">
