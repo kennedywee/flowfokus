@@ -47,7 +47,7 @@ type Price = Schemas["Price"];
 
 /**
  * Paper "Product details": the hero with the product's note, Prices, and
- * Benefits on the left; Details on the right, on the barcode pattern. Sell (S)
+ * Benefits on the left; Details on the right, on the plus-grid pattern. Sell (S)
  * and Edit (E) sit in the top bar for roles that can use them, and Add price
  * is in the Prices header. Every fact comes from Rails. It leaves out what
  * Rails cannot supply yet (issue #21): active members and passes, revenue,

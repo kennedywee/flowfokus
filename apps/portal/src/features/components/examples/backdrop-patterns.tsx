@@ -5,7 +5,7 @@ const RECORDS: { record: RecordKind; label: string }[] = [
   { record: "sale", label: "Sale: ledger rules" },
   { record: "program", label: "Program: orbit dots" },
   { record: "session", label: "Session: clock ticks" },
-  { record: "product", label: "Product: barcode" },
+  { record: "product", label: "Product: plus grid" },
 ];
 
 export default function Example() {

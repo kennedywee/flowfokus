@@ -1,12 +1,12 @@
 /*
  * Screen styles: products. The list is the Members and Sales pattern: a title
  * with a count, the filter bar, and the shared list table (styles/parts.css).
- * The product page is the shared detail layout with the barcode pattern. The
+ * The product page is the shared detail layout with the plus-grid pattern. The
  * form is the record frame, as New member and New sale.
  */
 
-/* ---------- Barcode behind a product hero ---------- */
-/* The bars run behind the hero, so the text blocks are cut out of them, as on the sale page. */
+/* ---------- Pattern behind a product hero ---------- */
+/* The pattern runs behind the hero, so the text blocks are cut out of them, as on the sale page. */
 
 :is(.product-details, .product-form) .hero :is(.hero__title, .hero__facts, .hero__line) {
   width: fit-content;

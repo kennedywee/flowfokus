@@ -1422,9 +1422,6 @@
   mask-image: var(--backdrop-fade), linear-gradient(var(--color-ink) 35%, transparent);
   mask-composite: intersect;
 }
-.backdrop[data-record="product"] {
-  opacity: 0.45;
-}
 .backdrop[data-record="program"],
 .backdrop[data-record="session"] {
   opacity: 1;
