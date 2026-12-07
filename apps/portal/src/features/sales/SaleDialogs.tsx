@@ -301,6 +301,7 @@ export function PaymentFields({
                 checked={method === value}
                 onChange={() => onMethod(value)}
               />
+              <span className="sale-method__radio" aria-hidden="true" />
               <Icon name={iconName} {...icon} />
               {PAYMENT_METHOD_LABEL[value]}
             </label>

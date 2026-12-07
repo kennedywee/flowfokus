@@ -643,8 +643,9 @@ member (#89) with the sale page's rows.
   there is no ⋯. Fulfill and Record payment are not in it any more: they are in the
   section headers. F and P work only while their button shows. A void sale shows one
   bordered notice with the reason. Dialogs follow the Paper "Dialogs and menu"
-  frame and keep their rules: Record payment offers Cash and Bank transfer and says
-  it does not move money. Fulfill states what it creates; with money due it
+  frame and keep their rules: Record payment offers Cash and Bank transfer as a
+  radio list (32px rows with no box or dividers; the chosen row has a dot and
+  ink text), then Amount and Reference. Fulfill states what it creates; with money due it
   becomes Fulfill early and needs a reason. Refund chooses the payment and says
   access stays. Void and revoke need a reason. Phones put the ⋯ on the title's line,
   the unit price and total under the item, and the panel under the page.
