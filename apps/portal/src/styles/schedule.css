@@ -600,8 +600,8 @@ a.session-row__name:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
-  padding: 0 4px 0 10px;
+  min-height: 36px;
+  padding: 0 4px 0 12px;
 }
 .book-search__icon {
   flex: none;
@@ -612,7 +612,7 @@ a.session-row__name:hover {
 .book-search__input {
   flex: 1;
   min-width: 0;
-  height: 30px;
+  height: 34px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -627,12 +627,12 @@ a.session-row__name:hover {
   color: var(--color-ink-3);
 }
 /*
- * Seven whole 32px rows and the 1px top line. No vertical padding: rows
+ * Six whole 36px rows and the 1px top line. No vertical padding: rows
  * scrolling through a padding band showed a sliver of the next avatar.
  * Snapping keeps every row whole at rest.
  */
 .book-search__list {
-  max-height: calc(7 * 32px + 1px);
+  max-height: calc(6 * 36px + 1px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
@@ -649,8 +649,8 @@ a.session-row__name:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
-  padding-inline: 6px;
+  min-height: 36px;
+  padding-inline: 8px;
   border-radius: 6px;
   cursor: pointer;
 }
