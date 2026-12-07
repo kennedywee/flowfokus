@@ -840,7 +840,6 @@ function DraftPaymentDialog({
         }}
         onReference={setReference}
       />
-      <p className="sale-dialog__note">It is saved when you create the sale.</p>
     </SaleDialog>
   );
 }
