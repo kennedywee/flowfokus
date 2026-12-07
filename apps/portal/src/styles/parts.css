@@ -246,7 +246,10 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Collapsible groups: a status mark, a label, and a count. */
+/* Collapsible groups: a status mark, a label, and a count. A first group keeps the 6px a list body leaves under the head, so its hover fill stays clear of a section's button. */
+.list-table__head + .list-group {
+  margin-top: 6px;
+}
 .list-group__head {
   display: block;
 }
