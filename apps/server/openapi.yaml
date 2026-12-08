@@ -3309,7 +3309,8 @@ components:
             $ref: "#/components/schemas/PublicBenefit"
         prices:
           type: array
-          description: Every price on sale, across variants.
+          deprecated: true
+          description: Every price on sale, across variants. Read them from variants instead.
           items:
             $ref: "#/components/schemas/PublicPrice"
         variants:
@@ -3369,7 +3370,8 @@ components:
             $ref: "#/components/schemas/Benefit"
         prices:
           type: array
-          description: Every price, across variants.
+          deprecated: true
+          description: Every price, across variants. Read them from variants instead.
           items:
             $ref: "#/components/schemas/Price"
         variants:

@@ -75,16 +75,16 @@ function Home() {
 }
 
 function Offer({ product }: { product: Schemas["PublicProduct"] }) {
-  const named = product.variants.length > 1 || product.variants.some((variant) => variant.name);
-  if (!named) {
+  const only = product.variants.length === 1 && !product.variants[0]!.name ? product.variants[0]! : null;
+  if (only) {
     return (
       <li className="offer">
         <div className="offer__text">
           <h3>{product.name}</h3>
           {product.description ? <p>{product.description}</p> : null}
-          <Benefits benefits={product.benefits} />
+          <Benefits benefits={only.benefits} />
         </div>
-        <Prices prices={product.prices} label={product.name} />
+        <Prices prices={only.prices} label={product.name} />
       </li>
     );
   }

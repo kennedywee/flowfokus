@@ -1560,7 +1560,10 @@ export interface components {
              * @description The first variant's benefits. Read them from variants instead.
              */
             benefits: components["schemas"]["PublicBenefit"][];
-            /** @description Every price on sale, across variants. */
+            /**
+             * @deprecated
+             * @description Every price on sale, across variants. Read them from variants instead.
+             */
             prices: components["schemas"]["PublicPrice"][];
             /** @description Variants with a price on sale. */
             variants: components["schemas"]["PublicVariant"][];
@@ -1590,7 +1593,10 @@ export interface components {
              * @description The first live variant's benefits. Read them from variants instead.
              */
             benefits: components["schemas"]["Benefit"][];
-            /** @description Every price, across variants. */
+            /**
+             * @deprecated
+             * @description Every price, across variants. Read them from variants instead.
+             */
             prices: components["schemas"]["Price"][];
             /** @description Live and archived variants, in order. */
             variants: components["schemas"]["Variant"][];
