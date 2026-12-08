@@ -168,11 +168,11 @@
 }
 
 /*
- * Compact: the member and the amount share the first line; the product and the
- * facts, led by the number, wrap under. The header is gone, with its sort buttons;
- * Display sorts. The full row needs 820px for its fixed columns, and Member and
- * Product take the rest. At 1100px each has about 140px, so the compact layout
- * starts there.
+ * The full 8-column row needs ~836px for fixed columns and gaps, leaving ~132px
+ * each for Member and Product at 1100px. Between 640px and 1100px, rows use a
+ * two-line layout: Member, Product, and Amount align across the first line, and
+ * the metadata spans the second line (number + date on the left, statuses and
+ * method on the right). Below 640px, Product wraps onto its own line for phones.
  */
 @container sales-table (max-width: 1100px) {
   .sales-table .list-table__head {
@@ -182,32 +182,72 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 3px var(--space-4);
+    padding-block: 10px;
+  }
+  .sales-table .list-table__row > .sales-table__member {
+    order: 1;
+    flex: 1.1 1 0;
+    min-width: 0;
+  }
+  .sales-table .list-table__row > .sales-table__product {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .sales-table .list-table__row > .sales-table__amount {
+    order: 3;
+    flex: 0 0 120px;
+  }
+  .sales-table .list-table__row::before {
+    content: "";
+    order: 4;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .sales-table .list-table__row > .sales-table__number {
+    order: 5;
+    margin-inline-start: 44px;
+  }
+  .sales-table .list-table__row > .sales-table__date {
+    order: 6;
+  }
+  .sales-table .list-table__row > .sales-table__payment {
+    order: 7;
+    margin-inline-start: auto;
+  }
+  .sales-table .list-table__row > .sales-table__fulfillment {
+    order: 8;
+  }
+  .sales-table .list-table__row > .sales-table__method {
+    order: 9;
+  }
+}
+
+@container sales-table (max-width: 639.98px) {
+  .sales-table .list-table__row {
     gap: 2px var(--space-3);
     padding-block: var(--space-2);
   }
   .sales-table .list-table__row > .sales-table__member {
     flex: 1 1 0;
-    min-width: 0;
   }
   .sales-table .list-table__row > .sales-table__amount {
     order: 2;
+    flex: 0 0 auto;
   }
   .sales-table .list-table__row::before {
-    content: "";
     order: 3;
-    flex-basis: 100%;
-    height: 0;
   }
   .sales-table .list-table__row > .sales-table__product {
     order: 4;
-    flex-basis: 100%;
+    flex: 1 0 100%;
   }
-  .sales-table .list-table__row > .sales-table__number,
-  .sales-table .list-table__row > .sales-table__payment,
-  .sales-table .list-table__row > .sales-table__fulfillment,
-  .sales-table .list-table__row > .sales-table__method,
-  .sales-table .list-table__row > .sales-table__date {
-    order: 5;
+  .sales-table .list-table__row > .sales-table__number {
+    margin-inline-start: 0;
+  }
+  .sales-table .list-table__row > .sales-table__payment {
+    margin-inline-start: 0;
   }
 }
 
@@ -565,6 +605,34 @@
 .sale-details .panel-link:hover {
   text-decoration: underline;
 }
+.sale-details__member {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+}
+.sale-details__member-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sale-details .sale-details__member:hover {
+  background: var(--color-hover);
+  text-decoration: none;
+}
+.sale-details .sale-details__member:focus-visible {
+  outline: var(--focus-ring);
+}
+.sale-details__member .tile {
+  --size: 20px;
+  font-size: var(--text-3xs);
+  line-height: 1;
+}
 /* Guest names wrap in the row; every other sub line stays on one line. */
 .sale-items .cell-stack__sub[data-wrap] {
   overflow-wrap: anywhere;
@@ -645,7 +713,30 @@
 .sale-loading__title {
   display: block;
   width: 180px;
+  height: 28px;
+}
+/* The two pills sit 2px under the title, as the loaded hero's facts do. */
+.sale-loading__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.sale-loading__pill {
+  display: block;
+  width: 72px;
   height: 24px;
+  border-radius: var(--radius-md);
+}
+.sale-loading__pill[data-wide] {
+  width: 96px;
+}
+.sale-loading__sum {
+  display: block;
+  width: 160px;
+  height: 14px;
+  margin-left: auto;
 }
 .sale-loading__line {
   display: block;
@@ -759,11 +850,6 @@
 }
 .sale-dialog__note {
   color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  line-height: 16px;
-}
-.sale-dialog__warning {
-  color: var(--color-warning);
   font-size: var(--text-xs);
   line-height: 16px;
 }

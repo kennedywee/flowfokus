@@ -6,20 +6,19 @@ import {
   CollapsiblePanel as CollapsiblePanelPrimitive,
   CollapsibleTrigger as CollapsibleTriggerPrimitive,
 } from "@ui-sdk/react/collapsible"
-import { cn } from "@/lib/utils"
 
 type WithClass<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & { className?: string }
 
 function Collapsible({ className, ...props }: WithClass<typeof CollapsiblePrimitive>) {
-  return <CollapsiblePrimitive className={cn("collapsible", className)} {...props} />
+  return <CollapsiblePrimitive className={className} {...props} />
 }
 
 function CollapsibleTrigger({ className, ...props }: WithClass<typeof CollapsibleTriggerPrimitive>) {
-  return <CollapsibleTriggerPrimitive className={cn("collapsible__trigger", className)} {...props} />
+  return <CollapsibleTriggerPrimitive className={className} {...props} />
 }
 
 function CollapsiblePanel({ className, ...props }: WithClass<typeof CollapsiblePanelPrimitive>) {
-  return <CollapsiblePanelPrimitive className={cn("collapsible__panel", className)} {...props} />
+  return <CollapsiblePanelPrimitive className={className} {...props} />
 }
 
 export { Collapsible, CollapsiblePanel, CollapsibleTrigger }

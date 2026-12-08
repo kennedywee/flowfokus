@@ -1,3 +1,4 @@
+import type { ActionsReserve, TopbarLink } from "./lib/topbar-actions";
 import { createRouter } from "@tanstack/react-router";
 import { createIsomorphicFn, getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
@@ -25,6 +26,8 @@ declare module "@tanstack/react-router" {
     router: ReturnType<typeof getRouter>;
   }
   interface StaticDataRouteOption {
+    actionsReserve?: ActionsReserve;
+    topbarLink?: TopbarLink;
     crumb?: (loaderData: unknown) => string | undefined;
     section?: "/$org/programs";
     trail?: (loaderData: unknown, timeZone: string) => { label: string; program?: string }[];

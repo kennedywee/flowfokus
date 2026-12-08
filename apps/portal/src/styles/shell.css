@@ -41,6 +41,7 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     /* Skip to content and focus land below the sticky top bar. */
     scroll-padding-top: var(--topbar-height);
   }
@@ -339,8 +340,29 @@
   align-items: center;
   gap: var(--space-2);
 }
-.topbar__actions:empty {
+/* A page that declares its actions reserves their space before they portal in, so the bar does not shift. */
+.topbar__actions:empty:not([data-reserve]) {
   display: none;
+}
+.topbar__actions[data-reserve="icon"] {
+  min-width: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+}
+.topbar__actions[data-reserve="button"] {
+  min-width: 104px;
+  min-height: var(--control-height-compact);
+}
+.topbar__actions[data-reserve="pair"] {
+  min-width: 158px;
+  min-height: var(--control-height-compact);
+}
+.topbar__actions[data-reserve="wide"] {
+  min-width: 234px;
+  min-height: var(--control-height-compact);
+}
+.topbar__actions[data-reserve="triple"] {
+  min-width: 270px;
+  min-height: var(--control-height-compact);
 }
 
 /* Search. A compact button with its ⌘K hint, never a field in the chrome. */
@@ -350,6 +372,10 @@
 }
 .topbar__search svg {
   color: var(--color-ink-2);
+}
+/* ⌘K and Ctrl K take the same width, so a refresh on Linux or Windows does not move Search. */
+.topbar__search .kbd {
+  min-width: 40px;
 }
 
 .nav-toggle {
@@ -850,6 +876,11 @@
   align-items: center;
   gap: var(--space-2);
 }
+@media (min-width: 768px) {
+  .page-actions.page-actions--phone {
+    display: none;
+  }
+}
 
 /* Page layouts. A column of cards, or cards side by side. */
 .stack {
@@ -1179,7 +1210,9 @@
 
   /* The collapse button is the logo on the rail. Hover or focus shows the expand icon. */
   .shell[data-collapsed="true"] .sidebar__logo {
-    display: none;
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
   }
   .shell[data-collapsed="true"] .sidebar__collapse {
     width: 32px;
@@ -1223,12 +1256,6 @@
   .sidebar__name {
     opacity: 1;
     transition: opacity var(--duration-press) var(--ease-out) 80ms;
-  }
-  /* The logo link returns from display: none, so the fade needs a start value. */
-  @starting-style {
-    .sidebar__name {
-      opacity: 0;
-    }
   }
   /*
    * Cards keep their open width while the column widens. The edge cuts them
@@ -1346,6 +1373,10 @@
     height: 18px;
   }
   .topbar__search .kbd {
+    display: none;
+  }
+  /* A phone renders page actions inline (PageActions), so the bar keeps no actions slot. */
+  .topbar__actions {
     display: none;
   }
   .topbar .topbar__search.button--compact.button--secondary:hover {

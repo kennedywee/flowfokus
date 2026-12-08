@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ProgramDetails, ProgramDidNotLoad, ProgramLoading } from "../../../features/programs/ProgramDetails";
+import { bookableSessions, pricesOnSale } from "../../../features/programs/facts";
 import { HISTORY_DAYS } from "../../../features/programs/sessions";
 import { shiftDay } from "../../../features/schedule/facts";
 import { failureMessage } from "../../../lib/format";
@@ -24,6 +25,21 @@ export const Route = createFileRoute("/$org/programs/$programId")({
     return { ...program, history, loadedAt };
   },
   staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as Loaded | undefined;
+      if (!loaded?.ok) return undefined;
+      const manage = permissions.includes("programs:manage");
+      const bookable = bookableSessions(loaded.data.occurrences);
+      const onSale = pricesOnSale(loaded.data);
+      const canBook =
+        bookable.length > 0 && (permissions.includes("bookings:create") || permissions.includes("purchases:create"));
+      const canSell = bookable.length > 0 && onSale.length > 0 && permissions.includes("purchases:create");
+      if (canSell && canBook && manage) return "triple";
+      if (canSell && canBook) return "wide";
+      if (canBook && manage) return "pair";
+      if (canBook) return "button";
+      return manage ? "icon" : undefined;
+    },
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
       return loaded?.ok ? loaded.data.name : undefined;

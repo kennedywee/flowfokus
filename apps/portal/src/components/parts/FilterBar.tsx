@@ -93,7 +93,7 @@ export function FilterBar({
             field={field}
             filter={filter}
             onChange={(next) => {
-              if (!next) requestAnimationFrame(() => filterButton.current?.focus());
+              if (!next) requestAnimationFrame(() => filterButton.current?.focus({ preventScroll: true }));
               setFilter(filter.field, next);
             }}
           />
@@ -201,7 +201,7 @@ export function DisplayPopover({
         <Icon name="display" size={14} {...icon} />
         Display
       </PopoverTrigger>
-      <PopoverContent className="display-popover">
+      <PopoverContent>
         <PopoverTitle className="visually-hidden">Display</PopoverTitle>
         <div className="display-popover__section">
           <div className="display-popover__row">

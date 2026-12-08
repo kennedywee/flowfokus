@@ -4,6 +4,7 @@ import { ProgramForm } from "../../../features/programs/ProgramForm";
 import { failureMessage } from "../../../lib/format";
 import { getProgram } from "../../../lib/staff.functions";
 import { isUuid } from "../../../lib/validate";
+import { NEW_PROGRAM_PERMISSIONS, hasAllPermissions } from "../../../lib/topbar-actions";
 
 type Loaded = Awaited<ReturnType<typeof getProgram>>;
 
@@ -15,6 +16,10 @@ export const Route = createFileRoute("/$org/programs/$programId_/edit")({
     return getProgram({ data: { slug: params.org, id: params.programId } });
   },
   staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as Loaded | undefined;
+      return loaded?.ok && hasAllPermissions(permissions, NEW_PROGRAM_PERMISSIONS) ? "button" : undefined;
+    },
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
       return loaded?.ok ? loaded.data.name : undefined;

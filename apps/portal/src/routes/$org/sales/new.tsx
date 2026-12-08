@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { NewSale, NewSaleLoading } from "../../../features/sales/NewSale";
 import { listMembers, listProducts } from "../../../lib/staff.functions";
 import { isUuid } from "../../../lib/validate";
+import { NEW_SALE_PERMISSIONS, hasAllPermissions } from "../../../lib/topbar-actions";
 
 export const Route = createFileRoute("/$org/sales/new")({
   validateSearch: (search: Record<string, unknown>): { member?: string; price?: string } => ({
@@ -15,7 +16,10 @@ export const Route = createFileRoute("/$org/sales/new")({
     ]);
     return { members, products };
   },
-  staticData: { crumb: () => "New sale" },
+  staticData: {
+    actionsReserve: (_data, permissions) => (hasAllPermissions(permissions, NEW_SALE_PERMISSIONS) ? "button" : undefined),
+    crumb: () => "New sale",
+  },
   pendingComponent: NewSaleLoading,
   component: NewSalePage,
 });

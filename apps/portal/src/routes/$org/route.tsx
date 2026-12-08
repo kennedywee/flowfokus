@@ -28,6 +28,7 @@ import { getDeskLocation, setDeskLocation } from "../../lib/desk.functions";
 import { useDeskLocation } from "../../lib/organization";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { getAccess, getStaffOrganization, listMyOrganizations, type StaffOrganizationChoice } from "../../lib/staff.functions";
+import { resolveActionsReserve, resolveTopbarLink, type ActionsReserveSize, type TopbarLink } from "../../lib/topbar-actions";
 import { THEME_CHOICES, useThemeChoice } from "../../lib/use-theme-choice";
 import { PAGES, readablePages, type PagePath } from "../../lib/pages";
 import { isSlug, type Theme } from "../../lib/validate";
@@ -152,6 +153,10 @@ function Shell({
   const toast = useToast();
   const desk = useDeskLocation();
   const [pendingLocation, setPendingLocation] = useState<string | null>(null);
+  const locationRequest = useRef(0);
+  if (pendingLocation !== null && desk?.id === pendingLocation) {
+    setPendingLocation(null);
+  }
   const shownLocation = data.locations.find((location) => location.id === pendingLocation) ?? desk;
   const [searching, setSearching] = useState(false);
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
@@ -163,14 +168,17 @@ function Shell({
   useShortcut("?", () => setShortcuts(true));
 
   async function chooseLocation(id: string) {
+    const token = ++locationRequest.current;
     setPendingLocation(id);
     try {
       await setDeskLocation({ data: { slug: data.slug, location_id: id } });
-      await router.invalidate();
+      await router.invalidate({ filter: (match) => match.routeId === "/$org", sync: true });
+      if (locationRequest.current === token) setPendingLocation(null);
     } catch {
-      toast.show({ tone: "error", title: "Location not changed", body: "The choice was not saved. Try again." });
-    } finally {
-      setPendingLocation(null);
+      if (locationRequest.current === token) {
+        setPendingLocation(null);
+        toast.show({ tone: "error", title: "Location not changed", body: "The choice was not saved. Try again." });
+      }
     }
   }
 
@@ -180,6 +188,22 @@ function Shell({
     undefined,
   );
 
+  const actionsReserve = matches.reduce<ActionsReserveSize | undefined>(
+    (found, match) => resolveActionsReserve(match.staticData.actionsReserve, match.loaderData, data.actor.permissions) ?? found,
+    undefined,
+  );
+  const topbarLink = matches.reduce<TopbarLink | undefined>(
+    (found, match) => match.staticData.topbarLink ?? found,
+    undefined,
+  );
+  const allowedTopbarLink = resolveTopbarLink(topbarLink, data.actor.permissions);
+  useShortcut(
+    "n",
+    () => {
+      if (allowedTopbarLink) void navigate({ to: allowedTopbarLink.to, params: { org: data.slug } });
+    },
+    { enabled: allowedTopbarLink?.shortcut === "n" },
+  );
   const sectionOverride = matches.reduce<RoutedPath | undefined>((found, match) => match.staticData.section ?? found, undefined);
   const trail = matches.reduce<{ label: string; program?: string }[] | undefined>(
     (found, match) => match.staticData.trail?.(match.loaderData, data.timezone) ?? found,
@@ -331,7 +355,20 @@ function Shell({
                 <span className="visually-hidden">Search</span>
                 <Kbd>{modKey}K</Kbd>
               </button>
-              <div className="topbar__actions" ref={setActionsSlot} />
+              <div className="topbar__actions" ref={setActionsSlot} data-reserve={actionsSlot || allowedTopbarLink ? undefined : actionsReserve}>
+                {allowedTopbarLink ? (
+                  <Link
+                    to={allowedTopbarLink.to}
+                    params={{ org: data.slug }}
+                    className={buttonVariants({ variant: allowedTopbarLink.variant ?? "default", size: "compact" })}
+                    aria-keyshortcuts={allowedTopbarLink.shortcut ? allowedTopbarLink.shortcut.toUpperCase() : undefined}
+                  >
+                    {allowedTopbarLink.icon ? <Icon name={allowedTopbarLink.icon} aria-hidden="true" focusable="false" /> : null}
+                    {allowedTopbarLink.label}
+                    {allowedTopbarLink.shortcut ? <Kbd>{allowedTopbarLink.shortcut.toUpperCase()}</Kbd> : null}
+                  </Link>
+                ) : null}
+              </div>
             </div>
           </header>
           <main className="main" id="main" tabIndex={-1}>

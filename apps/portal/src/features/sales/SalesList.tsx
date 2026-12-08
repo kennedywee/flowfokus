@@ -4,7 +4,6 @@ import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { PageActions } from "../../components/PageActions";
 import { RecordBackdrop } from "@/components/parts/Backdrop";
 import { HeroStats } from "@/components/parts/DetailLayout";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
@@ -19,11 +18,11 @@ import {
   type ListColumn,
 } from "@/components/parts/ListTable";
 import { StatusMark, Tile } from "@/components/parts/marks";
-import { FailureNotice, Kbd, initials } from "../../components/ui";
+import { FailureNotice, initials } from "../../components/ui";
 import { useCan, useOrganization } from "../../lib/organization";
+import { NEW_SALE_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Result } from "../../lib/result";
-import { useShortcut } from "../../lib/shortcuts";
 import { useNow } from "../../lib/use-now";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ActiveFilter, SortState } from "@/lib/list-parts";
@@ -91,31 +90,20 @@ function ListHead({ count }: { count: string | null }) {
     <header className="sales-head">
       <h1>Sales</h1>
       {count !== null ? <HeroStats stats={[{ value: count, label: "sales" }]} /> : null}
-      <PageActions>
-        <NewSaleLink shortcut />
-      </PageActions>
+      <div className="page-actions page-actions--phone">
+        <NewSaleLink />
+      </div>
     </header>
   );
 }
 
-function NewSaleLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
+function NewSaleLink({ variant = "default" }: { variant?: "default" | "secondary" }) {
   const organization = useOrganization();
   const can = useCan();
-  const navigate = useNavigate();
-  const canCreate = can("purchases:create");
-  useShortcut("n", () => void navigate({ to: "/$org/sales/new", params: { org: organization.slug } }), {
-    enabled: shortcut && canCreate,
-  });
-  if (!canCreate) return null;
+  if (!NEW_SALE_PERMISSIONS.every(can)) return null;
   return (
-    <Link
-      to="/$org/sales/new"
-      params={{ org: organization.slug }}
-      className={buttonVariants({ variant, size: "compact" })}
-      aria-keyshortcuts={shortcut ? "N" : undefined}
-    >
+    <Link to="/$org/sales/new" params={{ org: organization.slug }} className={buttonVariants({ variant, size: "compact" })}>
       New sale
-      {shortcut ? <Kbd>N</Kbd> : null}
     </Link>
   );
 }

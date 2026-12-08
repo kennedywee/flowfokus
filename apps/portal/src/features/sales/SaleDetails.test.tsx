@@ -62,6 +62,7 @@ describe("SaleDetails", () => {
     expect(html).toContain('<dl class="sale-sum" data-state="due"><div class="sale-sum__row"><dt>Balance due</dt><dd>RM 100.00</dd>');
     expect(html).toContain('data-record="sale"');
     expect(html).toContain("Hafiz Rahman");
+    expect(html).toContain('<span class="tile tile--small" aria-hidden="true">HR</span>');
     expect(html).toContain("Bangsar");
   });
 

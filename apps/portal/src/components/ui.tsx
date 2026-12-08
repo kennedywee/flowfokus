@@ -246,14 +246,15 @@ export function SubmitButton({
       disabled={disabled || pending}
       aria-busy={pending || undefined}
     >
-      {pending ? (
-        <>
+      <span className="submit-button__stack">
+        <span className="submit-button__layer" aria-hidden={pending || undefined}>
+          {children}
+        </span>
+        <span className="submit-button__layer" aria-hidden={pending ? undefined : true}>
           <span className="spinner" aria-hidden="true" />
           {pendingLabel}
-        </>
-      ) : (
-        children
-      )}
+        </span>
+      </span>
     </Button>
   );
 }

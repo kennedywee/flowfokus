@@ -1150,6 +1150,20 @@
   line-height: 16px;
   overflow-wrap: anywhere;
 }
+/* Loading: a panel row with a label bar and a value bar, the same 16px line as a loaded row. */
+.panel-loading__label,
+.panel-loading__value {
+  display: block;
+  margin: 0;
+}
+.panel-loading__label {
+  flex: none;
+  width: 56px;
+  margin-inline-end: 40px;
+}
+.panel-loading__value {
+  width: 128px;
+}
 .panel-note {
   display: flex;
   flex-direction: column;

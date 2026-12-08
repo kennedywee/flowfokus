@@ -5,7 +5,13 @@ export default defineConfig({
     typeAware: true,
   },
   plugins: ['typescript', 'react', 'import', 'unicorn'],
-  jsPlugins: ['./packages/oxlint-plugin-flowfokus/index.js'],
+  jsPlugins: ['./packages/oxlint-plugin-flowfokus/index.js', '@shadcn/lint'],
+  settings: {
+    shadcn: {
+      ui: '@/components/ui',
+      note: 'See apps/portal/DESIGN.md and docs/design-system.md for portal design rules.',
+    },
+  },
   ignorePatterns: [
     '**/dist/**',
     '**/.output/**',
@@ -62,6 +68,9 @@ export default defineConfig({
         'flowfokus/no-color-in-inline-style': 'error',
         'flowfokus/client-calls-bff': 'error',
         'flowfokus/use-generated-api-types': 'error',
+        'shadcn/no-arbitrary-values': 'error',
+        'shadcn/no-raw-colors': 'error',
+        'shadcn/no-unknown-classes': 'error',
       },
     },
     {

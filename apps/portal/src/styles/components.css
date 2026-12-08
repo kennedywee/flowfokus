@@ -365,6 +365,25 @@
   }
 }
 
+/* Submit: the idle label and the pending label share one cell, so the button keeps its width while it saves. */
+.submit-button__stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+.submit-button__layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.submit-button__layer[aria-hidden="true"] {
+  visibility: hidden;
+}
+.submit-button__layer[aria-hidden="true"] .spinner {
+  animation: none;
+}
+
 /*
  * Hold to confirm (components/ui/hold-button.tsx). ui-sdk's bindHold sets
  * `data-holding` while pressed. The fill sweeps in over --duration-hold with
@@ -389,6 +408,24 @@
   transform-origin: left center;
   transition: transform var(--duration-drain) var(--ease-out);
   pointer-events: none;
+}
+.hold-button__stack {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+.hold-button__stack::after {
+  content: attr(data-confirmed-label);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  height: 0;
+  padding-inline-start: 22px;
+  pointer-events: none;
+}
+.hold-button__stack > .hold-button__label {
+  grid-area: 1 / 1;
 }
 .hold-button__label {
   position: relative;
@@ -2422,6 +2459,10 @@ a.counter:hover .counter__label {
   overscroll-behavior: contain;
   padding: 6px;
   outline: none;
+}
+/* Inner list inside an outer scroll container (CommandMenu, BookMember): no nested scroll or padding. */
+.command__items {
+  display: block;
 }
 .command__group-label {
   padding: 6px 10px 4px;

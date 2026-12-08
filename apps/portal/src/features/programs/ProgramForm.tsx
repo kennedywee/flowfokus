@@ -286,7 +286,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
           <FieldBox id="program-note" label="Note" error={errors.description}>
             <Textarea
               id="program-note"
-              className="program-input program-input--note"
+              className="program-input"
               rows={3}
               maxLength={2000}
               value={draft.description}

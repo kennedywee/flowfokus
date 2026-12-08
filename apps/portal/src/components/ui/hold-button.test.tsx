@@ -214,6 +214,22 @@ describe("HoldButton", () => {
     expect(button.querySelector(".hold-button__label")?.getAttribute("aria-hidden")).toBe("true");
     expect(button.querySelector(".hold-button__label")?.textContent).toBe("Checked in");
   });
+
+  test("reserves confirmed label width via data attribute and locks minWidth while confirming", async () => {
+    let finish!: () => void;
+    const button = await renderButton(() => new Promise<void>((resolve) => {
+      finish = resolve;
+    }));
+    const stack = button.querySelector(".hold-button__stack");
+    expect(stack?.getAttribute("data-confirmed-label")).toBe("Checked in");
+
+    button.getBoundingClientRect = () => ({ width: 132.4 } as DOMRect);
+    await act(async () => button.click());
+    expect(button.style.minWidth).toBe("133px");
+
+    await act(async () => finish());
+    expect(button.style.minWidth).toBe("");
+  });
 });
 
 describe("HoldButton shortcut", () => {

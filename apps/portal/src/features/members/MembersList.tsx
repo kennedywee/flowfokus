@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { PageActions } from "../../components/PageActions";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
 import { HeroStats } from "@/components/parts/DetailLayout";
 import { RecordBackdrop } from "@/components/parts/Backdrop";
@@ -18,10 +17,10 @@ import {
   type ListColumn,
 } from "@/components/parts/ListTable";
 import { Tile } from "@/components/parts/marks";
-import { FailureNotice, Kbd, initials } from "../../components/ui";
+import { FailureNotice, initials } from "../../components/ui";
 import type { Result } from "../../lib/result";
 import { useCan, useOrganization } from "../../lib/organization";
-import { useShortcut } from "../../lib/shortcuts";
+import { NEW_MEMBER_PERMISSIONS } from "../../lib/topbar-actions";
 import { buttonVariants } from "@/components/ui/button";
 import type { SortState } from "@/lib/list-parts";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
@@ -69,31 +68,20 @@ function ListHead({ count }: { count: string | null }) {
     <header className="members-head">
       <h1>Members</h1>
       {count !== null ? <HeroStats stats={[{ value: count, label: "members" }]} /> : null}
-      <PageActions>
-        <NewMemberLink shortcut />
-      </PageActions>
+      <div className="page-actions page-actions--phone">
+        <NewMemberLink />
+      </div>
     </header>
   );
 }
 
-function NewMemberLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
+function NewMemberLink({ variant = "default" }: { variant?: "default" | "secondary" }) {
   const organization = useOrganization();
   const can = useCan();
-  const navigate = useNavigate();
-  const canCreate = can("members:create") && can("members:read");
-  useShortcut("n", () => void navigate({ to: "/$org/members/new", params: { org: organization.slug } }), {
-    enabled: shortcut && canCreate,
-  });
-  if (!canCreate) return null;
+  if (!NEW_MEMBER_PERMISSIONS.every(can)) return null;
   return (
-    <Link
-      to="/$org/members/new"
-      params={{ org: organization.slug }}
-      className={buttonVariants({ variant, size: "compact" })}
-      aria-keyshortcuts={shortcut ? "N" : undefined}
-    >
+    <Link to="/$org/members/new" params={{ org: organization.slug }} className={buttonVariants({ variant, size: "compact" })}>
       New member
-      {shortcut ? <Kbd>N</Kbd> : null}
     </Link>
   );
 }

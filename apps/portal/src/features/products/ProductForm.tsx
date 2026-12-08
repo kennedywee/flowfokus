@@ -250,7 +250,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
         <FieldBox id="product-note" label="Note">
           <Textarea
             id="product-note"
-            className="program-input program-input--note"
+            className="program-input"
             rows={3}
             maxLength={2000}
             value={draft.description}

@@ -7,7 +7,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FilterChips, FilterMenu, nextListSearch, useSetListSearch } from "../../components/ListToolbar";
-import { PageActions } from "../../components/PageActions";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
 import { useDeskLocation, useOrganization } from "../../lib/organization";
 import type { Failure, Result } from "../../lib/result";
@@ -118,12 +117,12 @@ function CalendarHead() {
   return (
     <header className="calendar-head">
       <h1>Calendar</h1>
-      <PageActions>
+      <div className="page-actions page-actions--phone">
         <Link to="/$org/programs" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
           <Icon name="programs" {...icon} />
           Programs
         </Link>
-      </PageActions>
+      </div>
     </header>
   );
 }
@@ -184,7 +183,7 @@ function Toolbar({
           Today
         </Link>
         <h2 className="calendar-date" aria-live="polite">
-          <span className="calendar-date__text">{rangeText(view, date)}</span>
+          <span>{rangeText(view, date)}</span>
           {count === null ? null : <span className="calendar-date__count"> · {sessionCount(count)}</span>}
         </h2>
       </div>
@@ -564,11 +563,14 @@ function DidNotLoad({ error }: { error: Failure }) {
 export function CalendarLoading() {
   return (
     <div className="page calendar" role="status" aria-busy="true" aria-label="Loading the calendar">
-      <header className="calendar-head">
-        <h1>Calendar</h1>
-      </header>
+      <CalendarHead />
       <div className="calendar-toolbar" aria-hidden="true">
-        <span className="skeleton-line" style={{ width: 220, height: 28 }} />
+        <span className="skeleton-line cal-skeleton__toolbar" />
+      </div>
+      <div className="cal-skeleton__kinds" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <span key={index} className="skeleton-line cal-skeleton__kind" />
+        ))}
       </div>
       <div className="cal-skeleton" aria-hidden="true">
         {Array.from({ length: 3 }, (_, index) => (

@@ -15,6 +15,15 @@ export const Route = createFileRoute("/$org/members/$memberId")({
     return { ...(await getMemberRecord({ data: { slug: params.org, id: params.memberId } })), loadedAt };
   },
   staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as Loaded | undefined;
+      if (!loaded?.ok) return undefined;
+      const canSell = permissions.includes("purchases:create");
+      const canMenu =
+        permissions.includes("members:link") || (canSell && Boolean(loaded.data.member.renewal));
+      if (canSell) return "button";
+      return canMenu ? "icon" : undefined;
+    },
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
       return loaded?.ok ? loaded.data.member.name : undefined;

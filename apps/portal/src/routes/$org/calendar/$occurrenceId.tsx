@@ -17,6 +17,11 @@ export const Route = createFileRoute("/$org/calendar/$occurrenceId")({
     return { ...(await getRoster({ data: { slug: params.org, id: params.occurrenceId } })), loadedAt };
   },
   staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as Loaded | undefined;
+      if (!loaded?.ok) return undefined;
+      return permissions.includes("bookings:create") ? "pair" : "icon";
+    },
     section: "/$org/programs",
     trail: (data, timeZone) => {
       const loaded = data as Loaded | undefined;

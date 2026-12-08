@@ -70,7 +70,7 @@ function CommandGroup({
   ...props
 }: Omit<WithClass<typeof CommandGroupPrimitive>, "children"> & { heading?: string; children?: React.ReactNode }) {
   return (
-    <CommandGroupPrimitive className={cn("command__group", className)} {...props}>
+    <CommandGroupPrimitive className={className} {...props}>
       {heading ? <CommandGroupLabel className="command__group-label">{heading}</CommandGroupLabel> : null}
       {children}
     </CommandGroupPrimitive>

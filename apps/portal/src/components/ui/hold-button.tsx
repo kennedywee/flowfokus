@@ -63,10 +63,12 @@ function HoldButton({
   className,
   children,
   disabled,
+  style,
   ...props
 }: HoldButtonProps) {
   const ref = React.useRef<HTMLButtonElement>(null)
   const [confirmed, setConfirmed] = React.useState(false)
+  const [lockedWidth, setLockedWidth] = React.useState<number | undefined>()
   const [hint, setHint] = React.useState(false)
   const [hover, setHover] = React.useState(false)
   const hintTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -80,6 +82,8 @@ function HoldButton({
 
   const confirm = React.useCallback(async () => {
     if (latest.current.confirmed || latest.current.disabled) return
+    const width = ref.current ? Math.ceil(ref.current.getBoundingClientRect().width) : 0
+    setLockedWidth(width > 0 ? width : undefined)
     setHint(false)
     setConfirmed(true)
     latest.current.confirmed = true
@@ -91,6 +95,7 @@ function HoldButton({
     } finally {
       latest.current.confirmed = false
       setConfirmed(false)
+      setLockedWidth(undefined)
     }
   }, [])
 
@@ -218,6 +223,13 @@ function HoldButton({
             variant={variant}
             size={fill === "ring" ? "icon-sm" : undefined}
             className={cn("hold-button", fill !== "sweep" && `hold-button--${fill}`, className)}
+            style={
+              fill !== "ring" && lockedWidth
+                ? typeof style === "function"
+                  ? (state) => ({ ...style(state), minWidth: lockedWidth })
+                  : { ...style, minWidth: lockedWidth }
+                : style
+            }
             aria-keyshortcuts={shortcut?.toUpperCase()}
             disabled={disabled}
             data-confirmed={confirmed ? "" : undefined}
@@ -234,22 +246,37 @@ function HoldButton({
         ) : (
           <span ref={syncLatestRef} className="hold-button__fill" aria-hidden="true" />
         )}
-        {confirmed ? (
-          <>
-            <span className="visually-hidden">{children}</span>
-            <span className="hold-button__label" aria-hidden="true">
-              <Icon name="check" />
-              {fill === "ring" ? null : confirmedLabel}
-            </span>
-          </>
-        ) : (
-          <span className="hold-button__label">
-            {children}
-            {shortcut ? (
-              <span className="kbd" aria-hidden="true">
-                Hold {shortcut.toUpperCase()}
+        {fill === "ring" ? (
+          confirmed ? (
+            <>
+              <span className="visually-hidden">{children}</span>
+              <span className="hold-button__label" aria-hidden="true">
+                <Icon name="check" />
               </span>
-            ) : null}
+            </>
+          ) : (
+            <span className="hold-button__label">{children}</span>
+          )
+        ) : (
+          <span className="hold-button__stack" data-confirmed-label={confirmedLabel}>
+            {confirmed ? (
+              <>
+                <span className="visually-hidden">{children}</span>
+                <span className="hold-button__label" aria-hidden="true">
+                  <Icon name="check" />
+                  {confirmedLabel}
+                </span>
+              </>
+            ) : (
+              <span className="hold-button__label">
+                {children}
+                {shortcut ? (
+                  <span className="kbd" aria-hidden="true">
+                    Hold {shortcut.toUpperCase()}
+                  </span>
+                ) : null}
+              </span>
+            )}
           </span>
         )}
       </TooltipTrigger>

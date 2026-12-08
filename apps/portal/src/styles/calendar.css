@@ -550,6 +550,23 @@
   color: var(--color-ink-3);
 }
 
+.calendar .cal-skeleton__toolbar {
+  width: 220px;
+  height: var(--control-height-compact);
+  border-radius: var(--radius-compact);
+}
+/* The kinds row sits under the toolbar at the loaded row's own gap and height. */
+.cal-skeleton__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: calc(var(--space-2) * -1);
+}
+.calendar .cal-skeleton__kind {
+  width: 104px;
+  height: var(--control-height-compact);
+  border-radius: var(--radius-compact);
+}
 .cal-skeleton {
   display: grid;
   gap: var(--space-3);

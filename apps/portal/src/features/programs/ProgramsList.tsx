@@ -3,7 +3,6 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { PageActions } from "../../components/PageActions";
 import { RecordBackdrop } from "@/components/parts/Backdrop";
 import { HeroStats } from "@/components/parts/DetailLayout";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
@@ -18,12 +17,12 @@ import {
   type ListColumn,
 } from "@/components/parts/ListTable";
 import { TagChip, Tile } from "@/components/parts/marks";
-import { Kbd, initials } from "../../components/ui";
+import { initials } from "../../components/ui";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
 import { useCan, useLocationName, useOrganization } from "../../lib/organization";
+import { NEW_PROGRAM_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Failure, Result } from "../../lib/result";
-import { useShortcut } from "../../lib/shortcuts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ActiveFilter, SortState } from "@/lib/list-parts";
 import {
@@ -79,31 +78,20 @@ function ListHead({ count }: { count: string | null }) {
     <header className="programs-head">
       <h1>Programs</h1>
       {count !== null ? <HeroStats stats={[{ value: count, label: Number(count) === 1 ? "program" : "programs" }]} /> : null}
-      <PageActions>
-        <NewProgramLink shortcut />
-      </PageActions>
+      <div className="page-actions page-actions--phone">
+        <NewProgramLink />
+      </div>
     </header>
   );
 }
 
-function NewProgramLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
+function NewProgramLink({ variant = "default" }: { variant?: "default" | "secondary" }) {
   const organization = useOrganization();
   const can = useCan();
-  const navigate = useNavigate();
-  const canCreate = can("programs:manage");
-  useShortcut("n", () => void navigate({ to: "/$org/programs/new", params: { org: organization.slug } }), {
-    enabled: shortcut && canCreate,
-  });
-  if (!canCreate) return null;
+  if (!NEW_PROGRAM_PERMISSIONS.every(can)) return null;
   return (
-    <Link
-      to="/$org/programs/new"
-      params={{ org: organization.slug }}
-      className={buttonVariants({ variant, size: "compact" })}
-      aria-keyshortcuts={shortcut ? "N" : undefined}
-    >
+    <Link to="/$org/programs/new" params={{ org: organization.slug }} className={buttonVariants({ variant, size: "compact" })}>
       New program
-      {shortcut ? <Kbd>N</Kbd> : null}
     </Link>
   );
 }
@@ -205,7 +193,7 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
                   </Link>
                 </ListTableCell>
                 {columns.host ? (
-                  <ListTableCell className="programs-table__host">
+                  <ListTableCell>
                     {program.host_name ? (
                       <>
                         <Tile size="small">{initials(program.host_name).slice(0, 1)}</Tile>
@@ -217,7 +205,7 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
                   </ListTableCell>
                 ) : null}
                 {columns.upcoming ? (
-                  <ListTableCell align="end" className="cell-muted programs-table__upcoming">
+                  <ListTableCell align="end" className="cell-muted">
                     {upcomingText(program.upcoming_count)}
                   </ListTableCell>
                 ) : null}

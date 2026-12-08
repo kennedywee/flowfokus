@@ -28,7 +28,7 @@ function PopoverContent({
 }
 
 function PopoverTitle({ className, ...props }: WithClass<typeof PopoverTitlePrimitive>) {
-  return <PopoverTitlePrimitive className={cn("popover__title", className)} {...props} />
+  return <PopoverTitlePrimitive className={className} {...props} />
 }
 
 function PopoverClose({ className, ...props }: WithClass<typeof PopoverClosePrimitive>) {

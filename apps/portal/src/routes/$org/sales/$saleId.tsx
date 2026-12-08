@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FailureNotice } from "../../../components/ui";
 import { SaleDetails, SaleDetailsLoading } from "../../../features/sales/SaleDetails";
+import { saleActions } from "../../../features/sales/facts";
 import { getSale } from "../../../lib/staff.functions";
 import { isUuid } from "../../../lib/validate";
 
@@ -18,6 +19,12 @@ export const Route = createFileRoute("/$org/sales/$saleId")({
     return { sale: await getSale({ data: { slug: params.org, id: params.saleId } }), loadedAt };
   },
   staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as Loaded | undefined;
+      if (!loaded?.sale.ok) return undefined;
+      const actions = saleActions(loaded.sale.data, (permission) => permissions.includes(permission));
+      return actions.refund || actions.revoke || actions.void ? "icon" : undefined;
+    },
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
       return loaded?.sale.ok ? `Sale ${loaded.sale.data.number}` : undefined;
