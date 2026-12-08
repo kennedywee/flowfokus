@@ -3,9 +3,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
-import { DetailHero, DetailLayout, HeroTile, PanelGroup } from "@/components/parts/DetailLayout";
+import { DetailHero, DetailLayout, HeroTile } from "@/components/parts/DetailLayout";
 import { Section } from "../members/Section";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { PageActions } from "../../components/PageActions";
@@ -19,9 +18,8 @@ import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { createPrice, createProduct, updateProduct } from "../../lib/staff.functions";
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   BENEFIT_KIND_OPTIONS,
@@ -54,6 +52,11 @@ const sendEdit = (input: Parameters<typeof updateProduct>[0]["data"]) => updateP
 const sendPrice = (input: Parameters<typeof createPrice>[0]["data"]) => createPrice({ data: input });
 
 const icon = { "aria-hidden": true, focusable: false } as const;
+const KIND_OPTIONS = [
+  { value: "membership", label: "Membership" },
+  { value: "pass", label: "Pass" },
+];
+const KIND_PREFIX = "kind:";
 const FORM_ID = "product-form";
 
 type Problem = { title: string; error: Failure; after?: string } | null;
@@ -240,39 +243,8 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const submitLabel = product ? "Save changes" : "Create product";
   const anyFieldError = hasErrors(errors);
 
-  const side = (
-    <>
-      <PanelGroup>
-        <FieldBox id="product-visibility" label="Gym site">
-          <span className="program-select">
-            {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-            <Select
-              id="product-visibility"
-              className="program-input program-select__control"
-              value={draft.published ? "published" : "staff_only"}
-              options={VISIBILITY_OPTIONS}
-              onValueChange={(visibility) => set("published", visibility === "published")}
-            />
-          </span>
-        </FieldBox>
-      </PanelGroup>
-      <PanelGroup>
-        <FieldBox id="product-note" label="Note">
-          <Textarea
-            id="product-note"
-            className="program-input"
-            rows={4}
-            maxLength={2000}
-            value={draft.description}
-            onChange={(event) => set("description", event.target.value)}
-          />
-        </FieldBox>
-      </PanelGroup>
-    </>
-  );
-
   return (
-    <DetailLayout record="product" className="product-form" panel={side}>
+    <DetailLayout record="product" className="product-form">
       <FormHead title={product ? `Edit ${product.name}` : "New product"}>
         <Button
           type="submit"
@@ -306,39 +278,57 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
         ) : null}
 
         <div className="product-form__fields">
-          <FieldBox id="product-name" label="Name" error={errors.name}>
-            <Input
-              id="product-name"
+          <div className="product-form__top" data-edit={product ? true : undefined}>
+            <FieldBox id="product-name" label="Name" error={errors.name}>
+              <Input
+                id="product-name"
+                className="program-input"
+                autoFocus={!product}
+                autoComplete="off"
+                maxLength={200}
+                value={draft.name}
+                onChange={(event) => set("name", event.target.value)}
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? "product-name-error" : undefined}
+              />
+            </FieldBox>
+            {product ? null : (
+              <FieldBox id="product-kind" label="Type">
+                <span className="program-select">
+                  <Icon name={PRODUCT_ICON[draft.kind]} className="program-select__icon" {...icon} />
+                  <Select
+                    id="product-kind"
+                    className="program-input program-select__control"
+                    value={draft.kind}
+                    options={KIND_OPTIONS}
+                    onValueChange={(kind) => chooseKind(kind === "pass" ? "pass" : "membership")}
+                  />
+                </span>
+              </FieldBox>
+            )}
+            <FieldBox id="product-visibility" label="Gym site">
+              <span className="program-select">
+                <Icon name={draft.published ? "gymSite" : "visibility"} className="program-select__icon" {...icon} />
+                <Select
+                  id="product-visibility"
+                  className="program-input program-select__control"
+                  value={draft.published ? "published" : "staff_only"}
+                  options={VISIBILITY_OPTIONS}
+                  onValueChange={(visibility) => set("published", visibility === "published")}
+                />
+              </span>
+            </FieldBox>
+          </div>
+          <FieldBox id="product-note" label="Note">
+            <Textarea
+              id="product-note"
               className="program-input"
-              autoFocus={!product}
-              autoComplete="off"
-              maxLength={200}
-              value={draft.name}
-              onChange={(event) => set("name", event.target.value)}
-              aria-invalid={errors.name ? true : undefined}
-              aria-describedby={errors.name ? "product-name-error" : undefined}
+              rows={2}
+              maxLength={2000}
+              value={draft.description}
+              onChange={(event) => set("description", event.target.value)}
             />
           </FieldBox>
-          {product ? null : (
-            <div className="program-field">
-              <span id="product-kind-label" className="program-field__label">
-                Type
-              </span>
-              <SegmentedControl
-                aria-labelledby="product-kind-label"
-                className="product-kind"
-                value={draft.kind}
-                onValueChange={(kind) => chooseKind(kind === "pass" ? "pass" : "membership")}
-              >
-                {(["membership", "pass"] as const).map((kind) => (
-                  <SegmentedControlItem key={kind} value={kind} className="product-kind__item">
-                    <Icon name={PRODUCT_ICON[kind]} size={14} {...icon} />
-                    {kind === "membership" ? "Membership" : "Pass"}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-            </div>
-          )}
         </div>
 
         {product ? null : (
@@ -497,6 +487,10 @@ function BenefitsFields({
   onSet: (benefits: BenefitDraft[]) => void;
 }) {
   const organization = useOrganization();
+  const programOptions = [
+    { group: "Types", options: PROGRAM_KINDS.map((value) => ({ value: `${KIND_PREFIX}${value}`, label: `All ${PROGRAM_KIND_PLURAL[value]}` })) },
+    ...(programs.length ? [{ group: "Programs", options: programs.map((item) => ({ value: item.id, label: item.name })) }] : []),
+  ];
   const locations = [{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))];
   return (
     <Section
@@ -522,6 +516,7 @@ function BenefitsFields({
           <span>Gives</span>
           <span>Limit</span>
           <span>Location</span>
+          <span>Programs</span>
           <span />
         </div>
         {draft.benefits.map((benefit, index) => {
@@ -573,6 +568,23 @@ function BenefitsFields({
                   onValueChange={(locationId) => onChange(benefit.key, { locationId })}
                 />
               </RowField>
+              {program ? (
+                <RowField id={id("scope")} label="Programs" error={found.programs}>
+                  <MultiSelect
+                    id={id("scope")}
+                    className="program-input"
+                    placeholder="Every program"
+                    searchLabel="Search programs"
+                    values={scopeValues(benefit)}
+                    options={programOptions}
+                    onValuesChange={(values) => onChange(benefit.key, scopeChange(benefit, values))}
+                    aria-invalid={found.programs ? true : undefined}
+                    aria-describedby={found.programs ? `${id("scope")}-error` : undefined}
+                  />
+                </RowField>
+              ) : (
+                <span className="product-rows__none">—</span>
+              )}
               <button
                 type="button"
                 className="program-form__add product-rows__remove"
@@ -582,58 +594,26 @@ function BenefitsFields({
               >
                 <Icon name="close" {...icon} />
               </button>
-              {program ? (
-                <div className="product-rows__more">
-                  <FieldBox id={id("scope")} label="Programs" error={found.programs}>
-                    <Select
-                      id={id("scope")}
-                      className="program-input"
-                      value={benefit.scope}
-                      options={[
-                        { value: "all", label: "Every program" },
-                        ...PROGRAM_KINDS.map((value) => ({ value, label: `All ${PROGRAM_KIND_PLURAL[value]}` })),
-                        { value: "selected", label: "Selected programs", disabled: !programs.length && benefit.scope !== "selected" },
-                      ]}
-                      onValueChange={(scope) => onChange(benefit.key, { scope: scope as Scope })}
-                      aria-invalid={found.programs ? true : undefined}
-                      aria-describedby={found.programs ? `${id("scope")}-error` : undefined}
-                    />
-                  </FieldBox>
-                  {benefit.scope === "selected" ? (
-                    programs.length ? (
-                      <fieldset className="product-benefit-fields__programs">
-                        <legend className="visually-hidden">Programs benefit {index + 1} books</legend>
-                        {programs.map((item) => {
-                          const checked = benefit.programIds.includes(item.id);
-                          return (
-                            <label key={item.id} className="product-benefit-fields__program">
-                              <Checkbox
-                                checked={checked}
-                                onCheckedChange={(value) =>
-                                  onChange(benefit.key, {
-                                    programIds: value === true ? [...benefit.programIds, item.id] : benefit.programIds.filter((programId) => programId !== item.id),
-                                  })
-                                }
-                              />
-                              {item.name}
-                            </label>
-                          );
-                        })}
-                      </fieldset>
-                    ) : (
-                      <p className="product-form__muted">
-                        {benefit.programIds.length} {benefit.programIds.length === 1 ? "program" : "programs"} chosen.
-                      </p>
-                    )
-                  ) : null}
-                </div>
-              ) : null}
             </div>
           );
         })}
       </div>
     </Section>
   );
+}
+
+function scopeValues(benefit: BenefitDraft): string[] {
+  if (benefit.scope === "all") return [];
+  if (benefit.scope === "selected") return benefit.programIds;
+  return [`${KIND_PREFIX}${benefit.scope}`];
+}
+
+function scopeChange(benefit: BenefitDraft, values: string[]): Partial<BenefitDraft> {
+  const before = new Set(scopeValues(benefit));
+  const kind = values.find((value) => value.startsWith(KIND_PREFIX) && !before.has(value));
+  if (kind) return { scope: kind.slice(KIND_PREFIX.length) as Scope, programIds: [] };
+  const programIds = values.filter((value) => !value.startsWith(KIND_PREFIX));
+  return programIds.length ? { scope: "selected", programIds } : { scope: "all", programIds: [] };
 }
 
 function RowField({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
