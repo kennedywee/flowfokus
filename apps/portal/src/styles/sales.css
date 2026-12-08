@@ -1020,33 +1020,61 @@
   transform: scale(1);
 }
 
-/* The item in the fulfill dialog. */
-.sale-item-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 10px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
+/* The items in the fulfill dialog, a checklist with the total to fulfill. */
+.fulfill-items {
+  display: grid;
 }
-.sale-item-card:has(.checkbox) {
+.fulfill-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+}
+.fulfill-items[data-choosing] .fulfill-item {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   cursor: pointer;
 }
-.sale-item-card__text {
-  flex: 1;
-  display: grid;
-  min-width: 0;
+.fulfill-items[data-choosing] .fulfill-item:hover {
+  background: var(--color-hover);
 }
-.sale-item-card__name {
+.fulfill-item > .checkbox,
+.fulfill-item > .tile {
+  grid-row: 1 / span 2;
+}
+.fulfill-item__name {
   font-weight: var(--font-weight-medium);
 }
-.sale-item-card__sub {
+.fulfill-item__qty {
+  margin-left: 6px;
+  color: var(--color-ink-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-regular);
+}
+.fulfill-item__sub {
+  grid-column: -3 / -1;
   color: var(--color-ink-2);
   font-size: var(--text-xs);
   line-height: 16px;
 }
-.sale-item-card__amount {
-  flex: none;
+.fulfill-item[data-skipped] .fulfill-item__name,
+.fulfill-item[data-skipped] .fulfill-item__amount {
+  color: var(--color-ink-4);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-line-strong);
+}
+.fulfill-items__total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding: 10px 4px 0;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-2);
+}
+.fulfill-items__total .money {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
 }
 
 @media (max-width: 767.98px) {

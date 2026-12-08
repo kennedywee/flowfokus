@@ -409,13 +409,24 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
           aria-keyshortcuts="Meta+Enter Control+Enter"
         >
           {early ? "Fulfill early" : "Fulfill"}
+          {choosing && selected.length && selected.length < pending.length ? ` ${selected.length}` : ""}
           {kbd}
         </SubmitButton>
       )}
     >
-      {pending.map((line) => (
-        <FulfillItem key={line.id} line={line} checked={choosing ? chosen.has(line.id) : undefined} onCheckedChange={(on) => toggle(line.id, on)} />
-      ))}
+      <div className="fulfill-items" data-choosing={choosing || undefined}>
+        {pending.map((line) => (
+          <FulfillItem key={line.id} line={line} checked={choosing ? chosen.has(line.id) : undefined} onCheckedChange={(on) => toggle(line.id, on)} />
+        ))}
+        {choosing ? (
+          <div className="fulfill-items__total">
+            <span>
+              Fulfilling {selected.length} of {pending.length}
+            </span>
+            <span className="money">{formatMoney(selected.reduce((sum, line) => sum + line.total_minor, 0), sale.currency)}</span>
+          </div>
+        ) : null}
+      </div>
       {early ? (
         <Row id="early-reason" label="Reason" error={reasonError} top>
           <Textarea
@@ -448,25 +459,23 @@ function FulfillItem({
   onCheckedChange: (checked: boolean) => void;
 }) {
   const locationName = useLocationName();
-  const Card = checked === undefined ? "div" : "label";
+  const Item = checked === undefined ? "div" : "label";
   return (
-    <Card className="sale-item-card">
+    <Item className="fulfill-item" data-skipped={checked === false || undefined}>
       {checked === undefined ? null : <Checkbox checked={checked} onCheckedChange={(value) => onCheckedChange(value === true)} />}
       <Tile square>
         <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
       </Tile>
-      <span className="sale-item-card__text">
-        <span className="sale-item-card__name">
-          {line.product_name}
-          {line.quantity > 1 ? ` × ${line.quantity}` : ""}
-        </span>
-        <span className="sale-item-card__sub">
-          {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
-            `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
-        </span>
+      <span className="fulfill-item__name">
+        {line.product_name}
+        {line.quantity > 1 ? <span className="fulfill-item__qty">× {line.quantity}</span> : null}
       </span>
-      <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
-    </Card>
+      <span className="fulfill-item__amount money">{formatMoney(line.total_minor, line.currency)}</span>
+      <span className="fulfill-item__sub">
+        {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
+          `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
+      </span>
+    </Item>
   );
 }
 
