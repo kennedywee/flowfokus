@@ -296,7 +296,7 @@ function AccountView({ person, account, loadedAt }: { person: { name: string; em
               <li key={sale.id}>
                 <span className="lamp" data-state={sale.balance_minor > 0 ? "due" : "paid"} aria-hidden="true" />
                 <span>
-                  {sale.product_name}, {sale.price_label}: {formatMoney(sale.total_minor, sale.currency)}
+                  {sale.product_name}{sale.variant_name ? ` · ${sale.variant_name}` : null}, {sale.price_label}: {formatMoney(sale.total_minor, sale.currency)}
                   {sale.balance_minor > 0 ? ` · ${formatMoney(sale.balance_minor, sale.currency)} still due` : " · paid"}
                   {sale.refunded_minor > 0 ? ` · ${formatMoney(sale.refunded_minor, sale.currency)} refunded` : ""}
                 </span>

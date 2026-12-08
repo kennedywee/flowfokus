@@ -57,7 +57,7 @@ function Summary({ checkout }: { checkout: Schemas["Checkout"] }) {
       <div>
         <dt>Item</dt>
         <dd>
-          {checkout.product_name}, {checkout.price_label}
+          {checkout.product_name}{checkout.variant_name ? ` · ${checkout.variant_name}` : null}, {checkout.price_label}
         </dd>
       </div>
       {checkout.occurrence ? (

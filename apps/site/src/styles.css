@@ -383,6 +383,19 @@ a:hover {
 .offer__text p {
   color: var(--board-ink-2);
 }
+.offer__text--wide {
+  grid-column: 1 / -1;
+}
+.offer__variant {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6);
+}
+.offer h4 {
+  font-size: var(--step-1);
+  font-weight: 600;
+}
 .offer__benefits {
   display: grid;
   gap: var(--space-1);
@@ -508,7 +521,8 @@ a:hover {
 }
 
 @media (max-width: 720px) {
-  .offer {
+  .offer,
+  .offer__variant {
     grid-template-columns: minmax(0, 1fr);
   }
 }
