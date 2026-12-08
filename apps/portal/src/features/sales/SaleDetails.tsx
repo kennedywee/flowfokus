@@ -211,6 +211,7 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
                       <span className="cell-stack__sub" suppressHydrationWarning>
                         {termsOf(line)}
                         {sale.renewal ? " · Agreed price" : ""}
+                        {fact.label === "Partly fulfilled" && !line.fulfillment ? " · Unfulfilled" : ""}
                       </span>
                       {line.terms.benefits.map((benefit, index) => (
                         <span key={index} className="cell-stack__sub">

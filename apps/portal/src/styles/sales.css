@@ -1029,6 +1029,9 @@
   border: 1px solid var(--color-line);
   border-radius: 10px;
 }
+.sale-item-card:has(.checkbox) {
+  cursor: pointer;
+}
 .sale-item-card__text {
   flex: 1;
   display: grid;

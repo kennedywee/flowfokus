@@ -24,6 +24,7 @@ export function fulfillmentFact(sale: Schemas["Sale"]): FulfillmentFact {
   if (sale.fulfillment?.revoked_at) return { state: "revoked", label: "Access revoked" };
   if (sale.fulfilled) return { state: "fulfilled", label: "Fulfilled" };
   if (sale.voided_at) return { state: "none", label: "Unfulfilled" };
+  if (sale.line_items.some((line) => line.fulfillment)) return { state: "waiting", label: "Partly fulfilled" };
   return { state: "waiting", label: "Unfulfilled" };
 }
 
@@ -232,15 +233,16 @@ export function saleActions(sale: Schemas["Sale"], can: (permission: Permission)
   const open = !sale.voided_at;
   const kept = sale.paid_minor - sale.refunded_minor;
   let fulfill: FulfillAction | null = null;
-  if (open && !sale.fulfillment && !sale.fulfilled && can("purchases:fulfill")) {
+  const delivered = sale.line_items.flatMap((line) => (line.fulfillment ? [line.fulfillment] : []));
+  if (open && !sale.fulfilled && can("purchases:fulfill")) {
     fulfill = sale.balance_minor === 0 ? "ready" : can("purchases:fulfill_unpaid") ? "early" : "blocked";
   }
   return {
     pay: open && sale.balance_minor > 0 && can("payments:create"),
     fulfill,
     refund: can("purchases:refund") && refundablePayments(sale).length > 0,
-    void: open && !sale.fulfilled && kept === 0 && can("purchases:void"),
-    revoke: sale.fulfillment !== null && !sale.fulfillment.revoked_at && can("memberships:revoke"),
+    void: open && delivered.length === 0 && kept === 0 && can("purchases:void"),
+    revoke: delivered.some((fulfillment) => !fulfillment.revoked_at) && can("memberships:revoke"),
   };
 }
 

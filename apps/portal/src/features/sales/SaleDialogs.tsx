@@ -25,6 +25,7 @@ import { useLocationName, useOrganization } from "../../lib/organization";
 import { useModKeyLabel } from "../../lib/shortcuts";
 import { fulfillSale, recordPayment, recordRefund, revokeSale, voidSale } from "../../lib/staff.functions";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -331,7 +332,6 @@ export function checkPaymentAmount(amount: string, balance_minor: number, curren
 
 function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string {
   const kind = PRODUCT_KIND_LABEL[sale.line_item.terms.kind].toLowerCase();
-  if (sale.line_items.length > 1) return `${sale.member.name} gets every item above. This creates their access rights.`;
   if (sale.occurrence) {
     const spots = sale.attendees.length > 1 ? `${sale.attendees.length} people get spots` : `${sale.attendees[0]?.name ?? sale.member.name} gets a spot`;
     return `${spots} in ${sale.occurrence.program_name} on ${formatDateTime(sale.occurrence.starts_at, timeZone)}. This books ${
@@ -343,25 +343,44 @@ function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string
 
 export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"]; early: boolean; onClose: () => void }) {
   const organization = useOrganization();
-  const locationName = useLocationName();
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendFulfill);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
-  const kindLabel = sale.line_items.length > 1 ? "Items" : PRODUCT_KIND_LABEL[sale.line_item.terms.kind];
+  const pending = sale.line_items.filter((line) => !line.fulfillment);
+  const choosing = pending.length > 1;
+  const [chosen, setChosen] = useState(() => new Set(pending.map((line) => line.id)));
+  const selected = pending.filter((line) => chosen.has(line.id));
+  const kindLabel = selected.length === 1 && selected[0] ? PRODUCT_KIND_LABEL[selected[0].terms.kind] : "Items";
+
+  function toggle(id: string, on: boolean) {
+    setChosen((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
 
   async function submit() {
+    if (!selected.length) return;
     if (early && !reason.trim()) {
       setReasonError("Enter why the member gets access before paying in full.");
       reasonRef.current?.focus();
       return;
     }
     setReasonError(undefined);
-    const result = await action.run({ slug: organization.slug, saleId: sale.id, ...(early ? { early_reason: reason.trim() } : {}) });
+    const result = await action.run({
+      slug: organization.slug,
+      saleId: sale.id,
+      ...(sale.line_items.length > 1 ? { line_item_ids: selected.map((line) => line.id) } : {}),
+      ...(early ? { early_reason: reason.trim() } : {}),
+    });
     if (result.ok) {
-      const period = result.data.line_items.find((line) => line.fulfillment?.membership_period)?.fulfillment?.membership_period;
+      const period = result.data.line_items.find((line) => chosen.has(line.id) && line.fulfillment?.membership_period)?.fulfillment
+        ?.membership_period;
       toast.show({
         tone: "success",
         title: `${kindLabel} fulfilled`,
@@ -382,29 +401,20 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
       onSubmit={() => void submit()}
       initialFocus={early ? reasonRef : undefined}
       submit={(kbd) => (
-        <SubmitButton compact pending={action.pending} pendingLabel="Fulfilling…" aria-keyshortcuts="Meta+Enter Control+Enter">
+        <SubmitButton
+          compact
+          pending={action.pending}
+          pendingLabel="Fulfilling…"
+          disabled={!selected.length}
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+        >
           {early ? "Fulfill early" : "Fulfill"}
           {kbd}
         </SubmitButton>
       )}
     >
-      {sale.line_items.map((line) => (
-        <div key={line.id} className="sale-item-card">
-          <Tile square>
-            <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
-          </Tile>
-          <span className="sale-item-card__text">
-            <span className="sale-item-card__name">
-              {line.product_name}
-              {line.quantity > 1 ? ` × ${line.quantity}` : ""}
-            </span>
-            <span className="sale-item-card__sub">
-              {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
-                `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
-            </span>
-          </span>
-          <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
-        </div>
+      {pending.map((line) => (
+        <FulfillItem key={line.id} line={line} checked={choosing ? chosen.has(line.id) : undefined} onCheckedChange={(on) => toggle(line.id, on)} />
       ))}
       {early ? (
         <Row id="early-reason" label="Reason" error={reasonError} top>
@@ -420,11 +430,43 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
             onChange={(event) => setReason(event.target.value)}
           />
         </Row>
-      ) : (
+      ) : sale.line_items.length === 1 ? (
         <p className="sale-dialog__text">{fulfillmentConsequence(sale, organization.timezone)}</p>
-      )}
+      ) : null}
       <DialogFailure title="The sale was not fulfilled" error={action.error} next="Payments are kept. Try again." />
     </SaleDialog>
+  );
+}
+
+function FulfillItem({
+  line,
+  checked,
+  onCheckedChange,
+}: {
+  line: Schemas["SaleLineItem"];
+  checked?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const locationName = useLocationName();
+  const Card = checked === undefined ? "div" : "label";
+  return (
+    <Card className="sale-item-card">
+      {checked === undefined ? null : <Checkbox checked={checked} onCheckedChange={(value) => onCheckedChange(value === true)} />}
+      <Tile square>
+        <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
+      </Tile>
+      <span className="sale-item-card__text">
+        <span className="sale-item-card__name">
+          {line.product_name}
+          {line.quantity > 1 ? ` × ${line.quantity}` : ""}
+        </span>
+        <span className="sale-item-card__sub">
+          {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
+            `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
+        </span>
+      </span>
+      <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
+    </Card>
   );
 }
 

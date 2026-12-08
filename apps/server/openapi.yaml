@@ -1370,7 +1370,8 @@ paths:
         fulfillment with status 200 and creates nothing. An unpaid balance returns 422 `sale_not_paid`,
         unless the body has an `early_reason` and the actor has purchases:fulfill_unpaid.
         Early delivery keeps the balance due and records the reason and the unpaid amount.
-        Returns the updated sale.
+        `line_item_ids` delivers only those items. Without it, every item is delivered.
+        An item that is not on the sale returns 404. Returns the updated sale.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -3871,6 +3872,15 @@ components:
           type: string
           maxLength: 500
           description: Why staff deliver before full payment. Needs purchases:fulfill_unpaid. Ignored when the sale is paid in full.
+        line_item_ids:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: The sale items to deliver. Leave it out to deliver every item.
 
     RefundInput:
       type: object

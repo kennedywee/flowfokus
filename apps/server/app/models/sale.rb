@@ -222,9 +222,12 @@ class Sale < ApplicationRecord
   end
 
   def record_payment!(**) = Payment.record!(sale: self, **)
-  def fulfill!(actor: nil, at: Time.current, early_reason: nil)
+  def fulfill!(actor: nil, at: Time.current, early_reason: nil, line_item_ids: nil)
+    chosen = line_item_ids.nil? ? line_items : line_items.select { line_item_ids.include?(_1.id) }
+    raise ActiveRecord::RecordNotFound, "A chosen item is not on this sale." if line_item_ids && chosen.size != line_item_ids.uniq.size
+
     transaction(requires_new: true) do
-      delivered = line_items.map { Fulfillment.deliver!(_1, actor:, at:, early_reason:) }
+      delivered = chosen.map { Fulfillment.deliver!(_1, actor:, at:, early_reason:) }
       [ delivered.first.first, delivered.any?(&:last) ]
     end
   end
