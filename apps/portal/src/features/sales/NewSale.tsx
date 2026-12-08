@@ -700,7 +700,6 @@ function AddProductDialog({
     <SaleDialog
       title="Add product"
       wide
-      className="new-sale-dialog"
       pending={false}
       onClose={onClose}
       initialFocus={searchRef}
@@ -749,7 +748,7 @@ function AddProductDialog({
       ) : null}
       <fieldset className="new-sale__options" aria-describedby={error ? "sale-product-error" : undefined}>
         <legend className="visually-hidden">Product</legend>
-        {groups.length === 0 ? <p className="sale-empty">No product matches. Clear the search.</p> : null}
+        {groups.length === 0 ? <p className="new-sale__hint">No product matches. Clear the search.</p> : null}
         {groups.map((group) => (
           <div key={group.kind} className="new-sale__option-group">
             <p className="new-sale__option-kind" aria-hidden="true">
@@ -804,7 +803,6 @@ function DraftPaymentDialog({
     <SaleDialog
       title="Record payment"
       wide
-      className="new-sale-dialog"
       pending={false}
       onClose={onClose}
       onSubmit={() => {

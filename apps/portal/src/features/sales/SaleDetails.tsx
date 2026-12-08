@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
-import { Kbd, Notice } from "../../components/ui";
+import { Kbd, Notice, initials } from "../../components/ui";
 import { PageActions } from "../../components/PageActions";
 import {
   PAYMENT_METHOD_LABEL,
@@ -371,7 +371,8 @@ function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
     <PanelGroup title="Details">
       <PanelRows>
         <PanelRow label="Member">
-          <Link className="panel-link" to="/$org/members/$memberId" params={{ org: organization.slug, memberId: sale.member.id }}>
+          <Link className="panel-link sale-details__member" to="/$org/members/$memberId" params={{ org: organization.slug, memberId: sale.member.id }}>
+            <Tile size="small">{initials(sale.member.name)}</Tile>
             {sale.member.name}
           </Link>
         </PanelRow>

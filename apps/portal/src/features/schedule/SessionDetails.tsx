@@ -340,7 +340,6 @@ function BookingRow({
 
   return (
     <ListTableRow
-      className="session-row"
       band={band}
       selected={selected}
       unselectable={!manage}

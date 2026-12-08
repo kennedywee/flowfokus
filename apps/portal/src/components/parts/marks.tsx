@@ -71,7 +71,7 @@ export function TimeMark({
 function Ring({ fraction }: { fraction: number }) {
   const slice = pieSlice(fraction);
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" className="pie-mark" aria-hidden="true" focusable="false">
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.25" />
       {slice ? <path d={slice} fill="currentColor" /> : null}
     </svg>
@@ -83,7 +83,7 @@ export function CreditRing({ left, total, children }: { left: number; total: num
   return (
     <span className="credit-ring" data-tone={tone}>
       <Ring fraction={total > 0 ? left / total : 0} />
-      <span className="credit-ring__label">{children ?? `${left} of ${total} left`}</span>
+      <span>{children ?? `${left} of ${total} left`}</span>
     </span>
   );
 }

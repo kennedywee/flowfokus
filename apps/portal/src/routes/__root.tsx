@@ -62,9 +62,9 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   // WHY: Read theme from router state so the error boundary still renders when the root loader fails.
-  const theme = useRouterState({ select: (state) => state.matches[0]?.loaderData as Theme | undefined }) ?? "system";
+  const theme = useRouterState({ select: (state) => state.matches[0]?.loaderData as Theme | undefined });
   return (
-    <html lang="en" className={theme === "system" ? undefined : theme}>
+    <html lang="en" className={theme === "light" ? "light" : theme === "dark" ? "dark" : undefined}>
       <head>
         <HeadContent />
       </head>

@@ -184,7 +184,7 @@ function Toolbar({
           Today
         </Link>
         <h2 className="calendar-date" aria-live="polite">
-          <span className="calendar-date__text">{rangeText(view, date)}</span>
+          <span>{rangeText(view, date)}</span>
           {count === null ? null : <span className="calendar-date__count"> · {sessionCount(count)}</span>}
         </h2>
       </div>

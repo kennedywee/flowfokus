@@ -241,7 +241,7 @@ function SessionRow({ session, now, tz }: { session: Occurrence; now: number; tz
   const full = !cancelled && session.capacity > 0 && session.spots_taken >= session.capacity;
   const today = dayKey(new Date(now).toISOString(), tz) === dayKey(session.starts_at, tz);
   return (
-    <ListTableRow className="program-session" >
+    <ListTableRow>
       <ListTableCell>
         <Link
           to="/$org/calendar/$occurrenceId"

@@ -122,7 +122,7 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<"div">)
   if (!isMobile) return panel
   return (
     <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-      <SheetContent className="sidebar-sheet">
+      <SheetContent>
         <SheetTitle className="visually-hidden">Navigation</SheetTitle>
         {panel}
       </SheetContent>

@@ -43,6 +43,12 @@
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+.programs-list__skeleton-button {
+  display: block;
+  width: 68px;
+  height: var(--control-height-compact);
+  border-radius: var(--radius-compact);
+}
 /* Paper "Members": the title sits 40px under the top bar, and the count on the title's last line. */
 .programs-head {
   display: flex;

@@ -201,7 +201,7 @@ export function DisplayPopover({
         <Icon name="display" size={14} {...icon} />
         Display
       </PopoverTrigger>
-      <PopoverContent className="display-popover">
+      <PopoverContent>
         <PopoverTitle className="visually-hidden">Display</PopoverTitle>
         <div className="display-popover__section">
           <div className="display-popover__row">

@@ -406,27 +406,23 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
           <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
         </div>
       ))}
-      <p className="sale-dialog__text">{fulfillmentConsequence(sale, organization.timezone)}</p>
       {early ? (
-        <>
-          <p className="sale-dialog__warning">
-            {formatMoney(sale.balance_minor, sale.currency)} stays due. Flowfokus records your name and the reason.
-          </p>
-          <Row id="early-reason" label="Reason" error={reasonError} top>
-            <Textarea
-              ref={reasonRef}
-              id="early-reason"
-              className="sale-input"
-              rows={2}
-              maxLength={500}
-              value={reason}
-              aria-invalid={reasonError ? true : undefined}
-              aria-describedby={describedBy("early-reason", undefined, reasonError)}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Row>
-        </>
-      ) : null}
+        <Row id="early-reason" label="Reason" error={reasonError} top>
+          <Textarea
+            ref={reasonRef}
+            id="early-reason"
+            className="sale-input"
+            rows={2}
+            maxLength={500}
+            value={reason}
+            aria-invalid={reasonError ? true : undefined}
+            aria-describedby={describedBy("early-reason", undefined, reasonError)}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </Row>
+      ) : (
+        <p className="sale-dialog__text">{fulfillmentConsequence(sale, organization.timezone)}</p>
+      )}
       <DialogFailure title="The sale was not fulfilled" error={action.error} next="Payments are kept. Try again." />
     </SaleDialog>
   );

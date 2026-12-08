@@ -205,7 +205,7 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
                   </Link>
                 </ListTableCell>
                 {columns.host ? (
-                  <ListTableCell className="programs-table__host">
+                  <ListTableCell>
                     {program.host_name ? (
                       <>
                         <Tile size="small">{initials(program.host_name).slice(0, 1)}</Tile>
@@ -217,7 +217,7 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
                   </ListTableCell>
                 ) : null}
                 {columns.upcoming ? (
-                  <ListTableCell align="end" className="cell-muted programs-table__upcoming">
+                  <ListTableCell align="end" className="cell-muted">
                     {upcomingText(program.upcoming_count)}
                   </ListTableCell>
                 ) : null}
