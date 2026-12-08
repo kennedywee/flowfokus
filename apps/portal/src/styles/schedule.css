@@ -496,11 +496,6 @@ a.session-row__name:hover {
   font-weight: var(--font-weight-semibold);
   line-height: 20px;
 }
-.reason-dialog__text {
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 20px;
-}
 .reason-dialog__field {
   display: grid;
   gap: 6px;

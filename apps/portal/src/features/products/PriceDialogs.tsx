@@ -41,7 +41,7 @@ export function AddPriceDialog({ product, onClose }: { product: Product; onClose
       toast.show({
         tone: "success",
         title: "Price added",
-        body: `${formatMoney(spec.amount_minor, currency)} for ${formatDuration(spec.duration_days)} is on sale. Members who bought keep their price.`,
+        body: `${formatMoney(spec.amount_minor, currency)} for ${formatDuration(spec.duration_days)}`,
       });
       void router.invalidate();
       onClose();

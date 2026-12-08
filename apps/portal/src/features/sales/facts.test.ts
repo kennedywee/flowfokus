@@ -5,6 +5,7 @@ import {
   DEFAULT_SALE_SORT,
   activeFilters,
   factCounts,
+  fulfillmentFact,
   filterFromSearch,
   filterSales,
   isDefaultDisplay,
@@ -25,7 +26,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const TZ = "Asia/Kuala_Lumpur";
 
 function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
-  const line = { product_name: "Monthly unlimited", price_label: "30 days" } as Schemas["SaleLineItem"];
+  const given = overrides.line_item ?? ({ id: "line-1", product_name: "Monthly unlimited", price_label: "30 days" } as Schemas["SaleLineItem"]);
+  const line = { ...given, fulfillment: overrides.fulfillment ?? null };
   return {
     id: "sale-1",
     number: "#1058",
@@ -49,7 +51,7 @@ function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
     refunds: [],
     purchased_at: iso(NOW - 2 * DAY),
     line_item: line,
-    line_items: [overrides.line_item ?? line],
+    line_items: [line],
     payments: [],
     fulfillment: null,
     ...overrides,
@@ -77,7 +79,8 @@ function fulfillment(overrides: Partial<Schemas["Fulfillment"]> = {}): Schemas["
 }
 
 const paid = sale({ id: "paid", paid_minor: 20000, balance_minor: 0, payment_status: "paid", payments: [payment("p1", 20000)] });
-const fulfilled = sale({ ...paid, id: "fulfilled", fulfilled: true, fulfillment: fulfillment() });
+const { line_items: _paidLines, ...paidFacts } = paid;
+const fulfilled = sale({ ...paidFacts, id: "fulfilled", fulfilled: true, fulfillment: fulfillment() });
 const partial = sale({ id: "partial", paid_minor: 5000, balance_minor: 15000, payment_status: "partially_paid", member: { id: "m2", name: "Arif Hakim", email: "arif@example.com" } });
 const voided = sale({ id: "void", voided_at: iso(NOW - HOUR), void_reason: "Wrong member", payment_status: "void" });
 const all = [sale(), paid, fulfilled, partial, voided];
@@ -271,8 +274,20 @@ describe("saleActions", () => {
 
   test("a fulfilled sale can be revoked, once", () => {
     expect(saleActions(fulfilled, everything)).toMatchObject({ fulfill: null, revoke: true });
-    const revoked = sale({ ...fulfilled, fulfillment: fulfillment({ revoked_at: iso(NOW) }) });
+    const { line_items: _lines, ...rest } = fulfilled;
+    const revoked = sale({ ...rest, fulfillment: fulfillment({ revoked_at: iso(NOW) }) });
     expect(saleActions(revoked, everything).revoke).toBe(false);
+  });
+
+  test("a partly fulfilled sale fulfills the rest, revokes what was delivered, and cannot be void", () => {
+    const pass = { id: "line-2", product_name: "10-Class Pass", fulfillment: fulfillment({ sale_line_item_id: "line-2" }) } as Schemas["SaleLineItem"];
+    const split = sale({ line_items: [sale().line_item, pass] });
+    expect(saleActions(split, everything)).toMatchObject({ fulfill: "early", revoke: true, void: false });
+    expect(fulfillmentFact(split)).toEqual({ state: "waiting", label: "Partly fulfilled" });
+    expect(saleActivity(split).map((event) => event.text)).toContain("Fulfilled · 10-Class Pass");
+    const revoked = sale({ line_items: [sale().line_item, { ...pass, fulfillment: fulfillment({ revoked_at: iso(NOW), revoke_reason: "Moved away" }) }] });
+    expect(fulfillmentFact(revoked)).toEqual({ state: "revoked", label: "Access revoked" });
+    expect(saleActivity(revoked).map((event) => event.text)).toContain("Access revoked · 10-Class Pass · Moved away");
   });
 
   test("a void sale takes no payment, fulfillment, or second void", () => {
@@ -291,8 +306,9 @@ describe("saleActions", () => {
 
 describe("saleActivity", () => {
   test("lists what Rails recorded, newest first", () => {
+    const { line_items: _fulfilledLines, ...fulfilledFacts } = fulfilled;
     const refunded = sale({
-      ...fulfilled,
+      ...fulfilledFacts,
       refunds: [{ id: "r1", payment_id: "p1", amount_minor: 5000, currency: "MYR", reason: "Moving away", refunded_at: iso(NOW - HOUR / 2) }],
       fulfillment: fulfillment({ revoked_at: iso(NOW - HOUR / 4), revoke_reason: "Moving away" }),
     });

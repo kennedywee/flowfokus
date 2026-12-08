@@ -49,6 +49,39 @@ RSpec.describe "Sales with several lines" do
     expect(member.membership.periods.count).to eq(1)
   end
 
+  it "delivers only the chosen lines, then the rest" do
+    api :post, "/staff/sales", key: SecureRandom.uuid, body: body
+    sale = pay_in_full(Sale.find(data["id"]))
+    membership_line, pass_line = sale.line_items.map(&:id)
+
+    api :post, "/staff/sales/#{sale.id}/fulfill", body: { line_item_ids: [ pass_line ] }
+
+    expect(response).to have_http_status(:created)
+    expect(data["fulfilled"]).to be(false)
+    expect(data["line_items"].map { _1["fulfillment"].present? }).to eq([ false, true ])
+    expect(member.reload.membership).to be_nil
+
+    api :post, "/staff/sales/#{sale.id}/fulfill", body: { line_item_ids: [ membership_line ] }
+
+    expect(response).to have_http_status(:created)
+    expect(data["fulfilled"]).to be(true)
+    expect(member.reload.membership.periods.count).to eq(1)
+  end
+
+  it "refuses an empty choice and an item from another sale" do
+    api :post, "/staff/sales", key: SecureRandom.uuid, body: body
+    sale = pay_in_full(Sale.find(data["id"]))
+    other = record_sale(chainsaw, member:, price: membership, location:)
+
+    expect { api :post, "/staff/sales/#{sale.id}/fulfill", body: { line_item_ids: [] } }.not_to change(Fulfillment, :count)
+    expect(response).to have_http_status(:bad_request)
+
+    expect {
+      api :post, "/staff/sales/#{sale.id}/fulfill", body: { line_item_ids: [ other.line_items.first.id ] }
+    }.not_to change(Fulfillment, :count)
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "revokes every line together" do
     api :post, "/staff/sales", key: SecureRandom.uuid, body: body
     sale = pay_in_full(Sale.find(data["id"]))

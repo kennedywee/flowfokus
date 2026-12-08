@@ -69,7 +69,7 @@ export function Features() {
   return (
     <SettingsPage title="Features" containerRef={loaderRef}>
       <SettingsSection title="Organization">
-        <SettingsRow title="WorkOS organization ID" description="Find this organization in WorkOS.">
+        <SettingsRow title="WorkOS organization ID">
           <span className="settings-row__value settings-row__value--code">
             {features.data.workos_organization_id ?? "Not linked"}
           </span>

@@ -211,6 +211,7 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
                       <span className="cell-stack__sub" suppressHydrationWarning>
                         {termsOf(line)}
                         {sale.renewal ? " · Agreed price" : ""}
+                        {fact.label === "Partly fulfilled" && !line.fulfillment ? " · Unfulfilled" : ""}
                       </span>
                       {line.terms.benefits.map((benefit, index) => (
                         <span key={index} className="cell-stack__sub">
@@ -237,7 +238,7 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
         </ListGroup>
       </ListTable>
       {actions.fulfill === "blocked" ? (
-        <p className="sale-note">Fulfillment opens when the sale is paid in full. {formatMoney(sale.balance_minor, sale.currency)} is still due.</p>
+        <p className="sale-note">{formatMoney(sale.balance_minor, sale.currency)} is still due.</p>
       ) : null}
       <dl className="sale-sum">
         <div className="sale-sum__row">

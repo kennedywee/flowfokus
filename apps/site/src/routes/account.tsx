@@ -19,7 +19,7 @@ function Account() {
   if (page.kind === "off") {
     return (
       <Shell title="Member sign-in is not available here">
-        <p>For questions about your membership, ask at the front desk.</p>
+        <p>Ask at the front desk.</p>
       </Shell>
     );
   }
@@ -49,7 +49,7 @@ function Account() {
   if (page.kind === "not_linked") {
     return (
       <Shell title={`Link your account to ${organization.name}`} signedInAs={page.person.email}>
-        <p>Enter the link code from the front desk.</p>
+        <p>Get the link code from the front desk.</p>
         <LinkForm />
       </Shell>
     );
@@ -155,7 +155,7 @@ function Bookings({ bookings }: { bookings: Schemas["MemberBooking"][] }) {
   const [problem, setProblem] = useState<string | null>(null);
 
   async function cancel(booking: Schemas["MemberBooking"]) {
-    if (!window.confirm(`Cancel ${booking.program.name} on ${dateTime(booking.starts_at)}? You get the booking back on your pass.`)) return;
+    if (!window.confirm(`Cancel ${booking.program.name} on ${dateTime(booking.starts_at)}?`)) return;
     setPending(booking.id);
     setProblem(null);
     try {
@@ -217,7 +217,6 @@ function Bookings({ bookings }: { bookings: Schemas["MemberBooking"][] }) {
 }
 
 function AccountView({ person, account, loadedAt }: { person: { name: string; email: string }; account: Schemas["MemberAccount"]; loadedAt: number }) {
-  const { organization } = useGym();
   const { date } = useDates();
   const current = account.current_period;
   const rights = account.entitlements.filter((right) => right.occurrence_id === null);
@@ -246,7 +245,7 @@ function AccountView({ person, account, loadedAt }: { person: { name: string; em
                 No active membership
               </p>
               <p>
-                {upcoming.length ? `Your next period starts ${date(upcoming[0]!.starts_at)}.` : `Buy a membership at the ${organization.name} front desk.`}{" "}
+                {upcoming.length ? `Your next period starts ${date(upcoming[0]!.starts_at)}. ` : ""}
                 <Link to="/" hash="offers">
                   See memberships
                 </Link>

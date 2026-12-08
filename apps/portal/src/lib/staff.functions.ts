@@ -282,7 +282,10 @@ export const fulfillSale = createServerFn({ method: "POST" })
       callStaff(data.slug, (api) =>
         api.POST("/staff/sales/{id}/fulfill", {
           params: { path: { id: data.saleId } },
-          ...(data.early_reason ? { body: { early_reason: data.early_reason } } : {}),
+          body: {
+            ...(data.early_reason ? { early_reason: data.early_reason } : {}),
+            ...(data.line_item_ids ? { line_item_ids: data.line_item_ids } : {}),
+          },
         }),
       ),
   );

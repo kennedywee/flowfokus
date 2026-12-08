@@ -67,7 +67,7 @@ export function ProductDetails({ product, programs }: { product: Product; progra
   async function togglePublished() {
     const result = await changeProduct.run({ slug: organization.slug, id: product.id, published: !product.published });
     if (result.ok) {
-      toast.show({ tone: "success", title: product.published ? "Product is staff only" : "Product published", body: product.published ? "It left the gym site." : "Members can see it on the gym site." });
+      toast.show({ tone: "success", title: product.published ? "Product is staff only" : "Product published" });
       void router.invalidate();
     } else {
       toast.show({ tone: "error", title: "The product did not change", body: failureMessage(result.error) });
@@ -163,18 +163,18 @@ function PricesSection({ product, manage, onAdd }: { product: Product; manage: b
         <ListTable label="Prices" density="one-line" className="list-table--bare product-prices" columns={PRICE_COLUMNS}>
           <ListTableBody>
             {prices.map((price) => (
-              <PriceRow key={price.id} product={product} price={price} manage={manage} />
+              <PriceRow key={price.id} price={price} manage={manage} />
             ))}
           </ListTableBody>
         </ListTable>
       ) : (
-        <Empty>{manage ? "No price yet. Add one to sell this product." : "No price yet."}</Empty>
+        <Empty>No price yet.</Empty>
       )}
     </Section>
   );
 }
 
-function PriceRow({ product, price, manage }: { product: Product; price: Price; manage: boolean }) {
+function PriceRow({ price, manage }: { price: Price; manage: boolean }) {
   const organization = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
@@ -186,7 +186,6 @@ function PriceRow({ product, price, manage }: { product: Product; price: Price; 
   const state = priceState(price);
   const canSell = can("purchases:create") && state === "on_sale";
   const canChange = manage && state !== "archived";
-  const others = product.prices.filter((other) => other.id !== price.id && priceState(other) === "on_sale").length;
 
   async function toggle() {
     const result = await change.run({ slug: organization.slug, id: price.id, available: !price.available });
@@ -202,7 +201,7 @@ function PriceRow({ product, price, manage }: { product: Product; price: Price; 
     const result = await archive.run({ slug: organization.slug, id: price.id });
     setConfirming(false);
     if (result.ok) {
-      toast.show({ tone: "success", title: "Price archived", body: "Members who bought it keep it." });
+      toast.show({ tone: "success", title: "Price archived" });
       void router.invalidate();
     } else {
       toast.show({ tone: "error", title: "The price was not archived", body: failureMessage(result.error) });
@@ -268,12 +267,7 @@ function PriceRow({ product, price, manage }: { product: Product; price: Price; 
           pending={archive.pending}
           onConfirm={() => void archiveNow()}
           onCancel={() => setConfirming(false)}
-        >
-          <p>
-            Staff can't sell this price again. Members who bought it keep it.
-            {state === "on_sale" && others === 0 ? " No other price is on sale, so the product will not be for sale until you add one." : ""}
-          </p>
-        </ConfirmDialog>
+        />
       </ListTableCell>
     </ListTableRow>
   );
@@ -337,7 +331,6 @@ function BenefitsSection({ product, programs, manage }: { product: Product; prog
               })}
             </ListTableBody>
           </ListTable>
-          <p className="sale-note">Changes apply to new sales.</p>
         </>
       ) : (
         <Empty>No benefits</Empty>

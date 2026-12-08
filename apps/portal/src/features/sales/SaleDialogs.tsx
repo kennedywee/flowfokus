@@ -12,7 +12,6 @@ import {
   failureMessage,
   formatBenefitUsage,
   formatDate,
-  formatDateTime,
   formatDuration,
   formatMoney,
   formatWhen,
@@ -25,6 +24,7 @@ import { useLocationName, useOrganization } from "../../lib/organization";
 import { useModKeyLabel } from "../../lib/shortcuts";
 import { fulfillSale, recordPayment, recordRefund, revokeSale, voidSale } from "../../lib/staff.functions";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -235,7 +235,7 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
           edited();
         }}
       />
-      <DialogFailure title="The payment was not recorded" error={otherError} next="Nothing was saved. Check the details and try again." />
+      <DialogFailure title="The payment was not recorded" error={otherError} />
     </SaleDialog>
   );
 }
@@ -329,39 +329,46 @@ export function checkPaymentAmount(amount: string, balance_minor: number, curren
   return { minor: typed };
 }
 
-function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string {
-  const kind = PRODUCT_KIND_LABEL[sale.line_item.terms.kind].toLowerCase();
-  if (sale.line_items.length > 1) return `${sale.member.name} gets every item above. This creates their access rights.`;
-  if (sale.occurrence) {
-    const spots = sale.attendees.length > 1 ? `${sale.attendees.length} people get spots` : `${sale.attendees[0]?.name ?? sale.member.name} gets a spot`;
-    return `${spots} in ${sale.occurrence.program_name} on ${formatDateTime(sale.occurrence.starts_at, timeZone)}. This books ${
-      sale.attendees.length > 1 ? "every spot if they all fit" : "the spot if one is free"
-    }.`;
-  }
-  return `${sale.member.name} gets ${sale.line_item.product_name} for ${formatDuration(sale.line_item.terms.duration_days)}. This creates the ${kind}'s access rights.`;
-}
-
 export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"]; early: boolean; onClose: () => void }) {
   const organization = useOrganization();
-  const locationName = useLocationName();
   const router = useRouter();
   const toast = useToast();
   const action = useAction(sendFulfill);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
-  const kindLabel = sale.line_items.length > 1 ? "Items" : PRODUCT_KIND_LABEL[sale.line_item.terms.kind];
+  const pending = sale.line_items.filter((line) => !line.fulfillment);
+  const choosing = pending.length > 1;
+  const [chosen, setChosen] = useState(() => new Set(pending.map((line) => line.id)));
+  const selected = pending.filter((line) => chosen.has(line.id));
+  const kindLabel = selected.length === 1 && selected[0] ? PRODUCT_KIND_LABEL[selected[0].terms.kind] : "Items";
+
+  function toggle(id: string, on: boolean) {
+    setChosen((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
 
   async function submit() {
+    if (!selected.length) return;
     if (early && !reason.trim()) {
       setReasonError("Enter why the member gets access before paying in full.");
       reasonRef.current?.focus();
       return;
     }
     setReasonError(undefined);
-    const result = await action.run({ slug: organization.slug, saleId: sale.id, ...(early ? { early_reason: reason.trim() } : {}) });
+    const result = await action.run({
+      slug: organization.slug,
+      saleId: sale.id,
+      ...(sale.line_items.length > 1 ? { line_item_ids: selected.map((line) => line.id) } : {}),
+      ...(early ? { early_reason: reason.trim() } : {}),
+    });
     if (result.ok) {
-      const period = result.data.line_items.find((line) => line.fulfillment?.membership_period)?.fulfillment?.membership_period;
+      const period = result.data.line_items.find((line) => chosen.has(line.id) && line.fulfillment?.membership_period)?.fulfillment
+        ?.membership_period;
       toast.show({
         tone: "success",
         title: `${kindLabel} fulfilled`,
@@ -382,30 +389,32 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
       onSubmit={() => void submit()}
       initialFocus={early ? reasonRef : undefined}
       submit={(kbd) => (
-        <SubmitButton compact pending={action.pending} pendingLabel="Fulfilling…" aria-keyshortcuts="Meta+Enter Control+Enter">
+        <SubmitButton
+          compact
+          pending={action.pending}
+          pendingLabel="Fulfilling…"
+          disabled={!selected.length}
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+        >
           {early ? "Fulfill early" : "Fulfill"}
+          {choosing && selected.length && selected.length < pending.length ? ` ${selected.length}` : ""}
           {kbd}
         </SubmitButton>
       )}
     >
-      {sale.line_items.map((line) => (
-        <div key={line.id} className="sale-item-card">
-          <Tile square>
-            <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
-          </Tile>
-          <span className="sale-item-card__text">
-            <span className="sale-item-card__name">
-              {line.product_name}
-              {line.quantity > 1 ? ` × ${line.quantity}` : ""}
+      <div className="fulfill-items" data-choosing={choosing || undefined}>
+        {pending.map((line) => (
+          <FulfillItem key={line.id} line={line} checked={choosing ? chosen.has(line.id) : undefined} onCheckedChange={(on) => toggle(line.id, on)} />
+        ))}
+        {choosing ? (
+          <div className="fulfill-items__total">
+            <span>
+              Fulfilling {selected.length} of {pending.length}
             </span>
-            <span className="sale-item-card__sub">
-              {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
-                `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
-            </span>
-          </span>
-          <span className="sale-item-card__amount money">{formatMoney(line.total_minor, line.currency)}</span>
-        </div>
-      ))}
+            <span className="money">{formatMoney(selected.reduce((sum, line) => sum + line.total_minor, 0), sale.currency)}</span>
+          </div>
+        ) : null}
+      </div>
       {early ? (
         <Row id="early-reason" label="Reason" error={reasonError} top>
           <Textarea
@@ -420,11 +429,39 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
             onChange={(event) => setReason(event.target.value)}
           />
         </Row>
-      ) : (
-        <p className="sale-dialog__text">{fulfillmentConsequence(sale, organization.timezone)}</p>
-      )}
-      <DialogFailure title="The sale was not fulfilled" error={action.error} next="Payments are kept. Try again." />
+      ) : null}
+      <DialogFailure title="The sale was not fulfilled" error={action.error} />
     </SaleDialog>
+  );
+}
+
+function FulfillItem({
+  line,
+  checked,
+  onCheckedChange,
+}: {
+  line: Schemas["SaleLineItem"];
+  checked?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const locationName = useLocationName();
+  const Item = checked === undefined ? "div" : "label";
+  return (
+    <Item className="fulfill-item" data-skipped={checked === false || undefined}>
+      {checked === undefined ? null : <Checkbox checked={checked} onCheckedChange={(value) => onCheckedChange(value === true)} />}
+      <Tile square>
+        <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
+      </Tile>
+      <span className="fulfill-item__name">
+        {line.product_name}
+        {line.quantity > 1 ? <span className="fulfill-item__qty">× {line.quantity}</span> : null}
+      </span>
+      <span className="fulfill-item__amount money">{formatMoney(line.total_minor, line.currency)}</span>
+      <span className="fulfill-item__sub">
+        {line.terms.benefits.map((benefit) => `${benefit.name}: ${formatBenefitUsage(benefit).toLowerCase()} at ${locationName(benefit.location_id)}`).join(" · ") ||
+          `${PRODUCT_KIND_LABEL[line.terms.kind]} · ${formatDuration(line.terms.duration_days)}`}
+      </span>
+    </Item>
   );
 }
 
@@ -475,7 +512,7 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
       toast.show({
         tone: "success",
         title: "Refund recorded",
-        body: `${formatMoney(minor, sale.currency)} back to ${sale.member.name}.${sale.fulfillment && !sale.fulfillment.revoked_at ? " Access is unchanged." : ""}`,
+        body: `${formatMoney(minor, sale.currency)} back to ${sale.member.name}.${sale.line_items.some((line) => line.fulfillment && !line.fulfillment.revoked_at) ? " Access is unchanged." : ""}`,
       });
       void router.invalidate();
       onClose();
@@ -548,10 +585,6 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
           }}
         />
       </Row>
-      <p className="sale-dialog__note">
-        Records money you give back. Flowfokus does not send it.
-        {sale.fulfillment && !sale.fulfillment.revoked_at ? " Access stays; revoke it separately if needed." : ""}
-      </p>
       <DialogFailure title="The refund was not recorded" error={action.error && !server ? action.error : null} />
     </SaleDialog>
   );
@@ -560,14 +593,12 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
 const REASON_COPY = {
   void: {
     title: "Void this sale?",
-    body: "No money is kept on this sale. It stays in history as void, takes no payments, and cannot be fulfilled.",
     submit: "Void sale",
     pending: "Voiding…",
     done: "Sale voided",
   },
   revoke: {
     title: "Revoke access?",
-    body: "The period and access rights from this sale end now. Payments, other periods, and past bookings stay.",
     submit: "Revoke access",
     pending: "Revoking…",
     done: "Access revoked",
@@ -588,7 +619,7 @@ export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; k
 
   async function submit() {
     if (!reason.trim()) {
-      setError("Enter a reason. It stays on the record.");
+      setError("Enter a reason.");
       reasonRef.current?.focus();
       return;
     }
@@ -615,7 +646,6 @@ export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; k
         </SubmitButton>
       )}
     >
-      <p className="sale-dialog__text">{copy.body}</p>
       <Row id="correction-reason" label="Reason" error={error} top>
         <Textarea
           ref={reasonRef}

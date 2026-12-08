@@ -31,7 +31,7 @@ function CheckoutPage() {
   }
   return (
     <Shell title="This payment cannot be shown">
-      <p>{page.kind === "error" ? page.message : "Open it from the device and account that started it."}</p>
+      {page.kind === "error" ? <p>{page.message}</p> : null}
       <p>
         <Link to="/account">Go to your account</Link>
       </p>
@@ -111,11 +111,6 @@ function Checkout({ checkout }: { checkout: Schemas["Checkout"] }) {
         <div className="notice" data-tone="success" role="status">
           <span className="lamp" data-state="active" aria-hidden="true" />
           <p className="notice__title">Paid {formatMoney(checkout.amount_minor, checkout.currency)}</p>
-          <p className="notice__body">
-            {checkout.occurrence
-              ? `${checkout.quantity === 2 ? "Both spots" : checkout.quantity > 2 ? `All ${checkout.quantity} spots` : "Your spot"} in ${checkout.occurrence.program_name} on ${dates.dateTime(checkout.occurrence.starts_at)} ${checkout.quantity > 1 ? "are" : "is"} confirmed.`
-              : `${checkout.product_name} is on your account. Use it to book classes from the schedule.`}
-          </p>
         </div>
         <Summary checkout={checkout} />
         <div className="actions">
@@ -133,7 +128,6 @@ function Checkout({ checkout }: { checkout: Schemas["Checkout"] }) {
   if (checkout.status === "expired" || checkout.status === "cancelled") {
     return (
       <Shell title={checkout.status === "expired" ? "This payment ran out of time" : "Payment cancelled"}>
-        <p>Nothing was charged{checkout.occurrence ? ", and the held spot is free again" : ""}.</p>
         <Summary checkout={checkout} />
         <div className="actions">
           {checkout.occurrence ? (
@@ -155,10 +149,7 @@ function Checkout({ checkout }: { checkout: Schemas["Checkout"] }) {
       <div className="notice" data-tone="warning">
         <span className="lamp" data-state="due" aria-hidden="true" />
         <p className="notice__title">Test payment</p>
-        <p className="notice__body">
-          This is the local test provider for development. No money moves and no card is needed. A real payment provider shows its
-          own page here.
-        </p>
+        <p className="notice__body">Local test provider. No money moves.</p>
       </div>
       <Summary checkout={checkout} />
       <p className="field__hint">

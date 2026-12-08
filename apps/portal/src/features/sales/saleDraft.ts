@@ -1,5 +1,5 @@
 import type { Schemas } from "@flowfokus/api";
-import { PAYMENT_METHOD_LABEL, formatBenefitUsage, formatDuration, formatMoney } from "../../lib/format";
+import { formatBenefitUsage, formatDuration, formatMoney } from "../../lib/format";
 import { MAX_LINES } from "../../lib/validate";
 
 export type SaleKind = Exclude<Schemas["ProductKind"], "ticket">;
@@ -109,20 +109,6 @@ export function paymentsWithin(payments: DraftPayment[], total: number): DraftPa
   return kept;
 }
 
-export function discardText(lines: DraftLine[], payments: DraftPayment[], currency: string): string {
-  const [payment] = payments;
-  const products = lines.length === 1 ? `the ${lines[0]?.option.product.name}` : `the ${lines.length} products`;
-  const parts = [
-    lines.length ? products : null,
-    payments.length > 1
-      ? `the ${payments.length} payments`
-      : payment
-        ? `the ${formatMoney(payment.amount_minor, currency)} ${PAYMENT_METHOD_LABEL[payment.method].toLowerCase()} payment`
-        : null,
-  ].filter(Boolean);
-  return parts.length ? `${capitalise(parts.join(" and "))} you added will be lost.` : "The member you chose will be cleared.";
-}
-
 export function createdText(input: {
   productName: string;
   memberName: string;
@@ -131,8 +117,4 @@ export function createdText(input: {
 }): string {
   const due = input.balance_minor > 0 ? `${formatMoney(input.balance_minor, input.currency)} is due.` : "Paid in full.";
   return `${input.productName} for ${input.memberName}. ${due}`;
-}
-
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }

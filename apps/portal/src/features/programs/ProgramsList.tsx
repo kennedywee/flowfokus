@@ -229,7 +229,6 @@ function Loaded({
         ) : scope && programs.length === 0 ? (
           <ListTableEmpty
             title={`No programs at ${scope.name}`}
-            text="Switch to All locations to see programs at other branches."
             action={<NewProgramLink variant="secondary" />}
           />
         ) : (
@@ -250,14 +249,7 @@ function Loaded({
 }
 
 function NoPrograms() {
-  const can = useCan();
-  return (
-    <ListTableEmpty
-      title="No programs yet"
-      text={can("programs:manage") ? "Classes and open-gym sessions you add show up here." : "A manager adds programs."}
-      action={<NewProgramLink variant="secondary" />}
-    />
-  );
+  return <ListTableEmpty title="No programs yet" action={<NewProgramLink variant="secondary" />} />;
 }
 
 function NoMatch({ q, filtered }: { q: string; filtered: boolean }) {

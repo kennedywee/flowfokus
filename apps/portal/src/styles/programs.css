@@ -449,11 +449,6 @@ a.programs-row:focus-visible {
 .program-kind__title {
   font-weight: var(--font-weight-medium);
 }
-.program-kind__meta {
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  line-height: 16px;
-}
 
 .program-form__summary {
   max-width: none;
@@ -886,11 +881,6 @@ a.program-row:focus-visible {
 }
 .program-dialog__row--ticket {
   grid-template-columns: minmax(0, 1fr) 160px;
-}
-.program-dialog__note {
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  line-height: 16px;
 }
 
 @media (pointer: coarse) {

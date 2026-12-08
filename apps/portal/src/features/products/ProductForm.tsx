@@ -51,8 +51,6 @@ const sendPrice = (input: Parameters<typeof createPrice>[0]["data"]) => createPr
 const icon = { "aria-hidden": true, focusable: false } as const;
 const FORM_ID = "product-form";
 
-const KIND_META: Record<ProductKind, string> = { membership: "Access for a set time", pass: "A set number of uses" };
-
 type Problem = { title: string; error: Failure; after?: string } | null;
 
 function focusField(id: string) {
@@ -82,7 +80,6 @@ export function ProductForm({ product, programs }: { product?: Product; programs
         <FormHead title={product ? `Edit ${product.name}` : "New product"} />
         <div className="list-state" role="status">
           <p className="list-state__title">Your role cannot change products.</p>
-          <p className="list-state__text">A manager adds and edits products.</p>
         </div>
       </DetailLayout>
     );
@@ -191,7 +188,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
       finish(item, {
         tone: "error",
         title: `${item.name} created. No price was added`,
-        body: `${priced.error.code === "validation_failed" ? "The price was not accepted." : ""} Select Add price on this page to set it.`.trim(),
+        body: priced.error.code === "validation_failed" ? "The price was not accepted." : undefined,
       });
       return;
     }
@@ -224,7 +221,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
       }
     }
 
-    finish(item, { tone: "success", title: "Product saved", body: "New sales use these benefits." });
+    finish(item, { tone: "success", title: "Product saved" });
   }
 
   const submitLabel = product ? "Save changes" : "Create product";
@@ -331,7 +328,6 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
                         />
                         <Icon name={iconName} className="program-kind__icon" {...icon} />
                         <span className="program-kind__title">{kind === "membership" ? "Membership" : "Pass"}</span>
-                        <span className="program-kind__meta">{KIND_META[kind]}</span>
                       </label>
                     );
                   })}
@@ -388,9 +384,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
         cancelLabel="Keep editing"
         onConfirm={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
-      >
-        <p>{product ? `Your changes to ${product.name} will be lost.` : `The details you entered${draft.name.trim() ? ` for ${draft.name.trim()}` : ""} will be lost.`}</p>
-      </ConfirmDialog>
+      />
     </DetailLayout>
   );
 }
@@ -532,7 +526,7 @@ function BenefitsFields({
                   </fieldset>
                 ) : (
                   <p className="product-form__muted">
-                    {benefit.programIds.length} {benefit.programIds.length === 1 ? "program" : "programs"} chosen. Your role cannot see programs, so they stay as they are.
+                    {benefit.programIds.length} {benefit.programIds.length === 1 ? "program" : "programs"} chosen.
                   </p>
                 )
               ) : null}

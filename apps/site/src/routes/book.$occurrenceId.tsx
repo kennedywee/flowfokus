@@ -28,7 +28,6 @@ function Book() {
   if (page.kind === "signed_out") {
     return (
       <Shell title="Sign in to book">
-        <p>Sign in to book with your pass or membership, or to buy a ticket for this time.</p>
         <div className="actions">
           <a className="button" href={`/auth/start?returnTo=${encodeURIComponent(returnTo)}`}>
             <LogIn aria-hidden="true" />
@@ -44,7 +43,7 @@ function Book() {
   if (page.kind === "not_linked") {
     return (
       <Shell title={`Link your account to ${organization.name} first`}>
-        <p>Your sign-in is not linked to a member yet. Ask the front desk for a link code, then enter it on your account page.</p>
+        <p>Get a link code from the front desk.</p>
         <div className="actions">
           <Link to="/account" className="button">
             Enter a link code
@@ -77,12 +76,12 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Problem({ title, body }: { title: string; body: string }) {
+function Problem({ title, body }: { title: string; body?: string }) {
   return (
     <div className="notice" data-tone="error" role="alert">
       <span className="lamp" data-state="denied" aria-hidden="true" />
       <p className="notice__title">{title}</p>
-      <p className="notice__body">{body}</p>
+      {body ? <p className="notice__body">{body}</p> : null}
     </div>
   );
 }
@@ -200,13 +199,11 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
           <div className="notice" data-tone="success" role="status">
             <span className="lamp" data-state="active" aria-hidden="true" />
             <p className="notice__title">{booking.status === "held" ? "Your spot is held for payment" : "You're booked"}</p>
-            <p className="notice__body">
-              {booking.status === "held"
-                ? "Finish paying to keep it. The hold ends 30 minutes after you started."
-                : booking.source === "ticket"
-                  ? "Paid with a ticket. See it on your account page."
-                  : `Booked with ${booking.entitlement?.name ?? "your pass"}. You can cancel on your account page before it starts.`}
-            </p>
+            {booking.status === "held" ? null : (
+              <p className="notice__body">
+                {booking.source === "ticket" ? "Paid with a ticket." : `Booked with ${booking.entitlement?.name ?? "your pass"}.`}
+              </p>
+            )}
             {booking.status === "held" && booking.checkout_id ? (
               <div className="actions">
                 <Link to="/checkout/$checkoutId" params={{ checkoutId: booking.checkout_id }} className="button">
@@ -226,9 +223,9 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
             {problem ? <p className="account__error">{problem}</p> : null}
           </div>
         ) : occurrence.cancelled ? (
-          <Problem title="This time was cancelled" body="Choose another time on the schedule." />
+          <Problem title="This time was cancelled" />
         ) : !occurrence.bookable ? (
-          <Problem title="This time is full or has started" body="Choose another time on the schedule." />
+          <Problem title="This time is full or has started" />
         ) : (
           <>
             <p className="status">
@@ -322,9 +319,6 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
                       </div>
                     ))}
                     {count === 0 || (!meComing && guestCount === 0) ? <p className="field__hint">Add at least one person.</p> : null}
-                    <p className="field__hint">
-                      {count === 1 ? "One spot." : `${count} spots, one payment.`} Guests don't need an account; the front desk sees their names.
-                    </p>
                   </div>
                   <ul className="choices">
                     {prices.map((price) => (
@@ -348,8 +342,8 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
                   </>
                 ) : (
                   <p className="field__hint">
-                    Tickets: {prices.map((price) => `${price.label} ${formatMoney(price.amount_minor, price.currency)}`).join(", ")}. Online
-                    payment is not available yet. Buy one at the front desk.
+                    Tickets: {prices.map((price) => `${price.label} ${formatMoney(price.amount_minor, price.currency)}`).join(", ")}. Buy at the
+                    front desk.
                   </p>
                 )}
               </>

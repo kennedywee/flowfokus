@@ -33,8 +33,7 @@ export function usePublishProgram() {
       toast.show({
         tone: "success",
         title: "Program published",
-        body: live ? "Members can book it online." : "It shows once the gym site is public.",
-        ...(live ? { action: { label: "View on site", onClick: () => void window.open(url, "_blank", "noopener") } } : {}),
+        ...(live ? { body: "Members can book it online.", action: { label: "View on site", onClick: () => void window.open(url, "_blank", "noopener") } } : {}),
       });
     } else {
       toast.show({ tone: "success", title: "Program is staff only", body: "Members can't see it online." });

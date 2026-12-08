@@ -45,7 +45,6 @@ function Home() {
           ) : (
             <div className="empty">
               <p className="empty__title">Nothing listed yet</p>
-              <p>Ask at the front desk about joining.</p>
             </div>
           )}
 
@@ -60,7 +59,7 @@ function Home() {
               {organization.locations.map((location) => (
                 <li key={location.name} className="plate location">
                   <h3>{location.name}</h3>
-                  <address>{location.address ?? "Ask the gym for the address."}</address>
+                  <address>{location.address ?? "Address not listed."}</address>
                 </li>
               ))}
             </ul>

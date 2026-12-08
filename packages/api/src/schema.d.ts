@@ -675,7 +675,8 @@ export interface paths {
          *     fulfillment with status 200 and creates nothing. An unpaid balance returns 422 `sale_not_paid`,
          *     unless the body has an `early_reason` and the actor has purchases:fulfill_unpaid.
          *     Early delivery keeps the balance due and records the reason and the unpaid amount.
-         *     Returns the updated sale.
+         *     `line_item_ids` delivers only those items. Without it, every item is delivered.
+         *     An item that is not on the sale returns 404. Returns the updated sale.
          */
         post: operations["fulfillStaffSale"];
         delete?: never;
@@ -1805,6 +1806,8 @@ export interface components {
         FulfillInput: {
             /** @description Why staff deliver before full payment. Needs purchases:fulfill_unpaid. Ignored when the sale is paid in full. */
             early_reason?: string;
+            /** @description The sale items to deliver. Leave it out to deliver every item. */
+            line_item_ids?: string[];
         };
         RefundInput: {
             /** Format: uuid */

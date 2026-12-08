@@ -71,7 +71,7 @@ export function ProductsList({ products, search }: { products: Result<Product[]>
       <ListHead count={count && !search.type && !search.status && !search.q ? String(count) : null} />
       {!can("products:read") ? (
         <ListTable label="Products" columns={productColumns(DEFAULT_PRODUCT_COLUMNS)}>
-          <ListTableEmpty title="Your role cannot see products." text="An owner or manager can change your role." />
+          <ListTableEmpty title="Your role cannot see products." />
         </ListTable>
       ) : products.ok ? (
         <Loaded products={offers(products.data)} search={search} />
@@ -259,7 +259,6 @@ function NoProducts() {
   return (
     <ListTableEmpty
       title="No products yet"
-      text={create ? "Memberships and passes you add show up here." : "A manager adds products."}
       action={create ? <NewProductLink variant="secondary" /> : null}
     />
   );

@@ -8,13 +8,12 @@ export function Appearance() {
   return (
     <SettingsPage title="Appearance">
       <SettingsSection title="Display">
-        <SettingsRow title="Theme" description="System follows your device." htmlFor="settings-theme">
+        <SettingsRow title="Theme" htmlFor="settings-theme">
           <Select
             id="settings-theme"
             className="settings-select"
             value={theme}
             options={THEME_CHOICES}
-            aria-describedby="settings-theme-description"
             onValueChange={(choice) => void choose(choice as Theme)}
           />
         </SettingsRow>

@@ -196,10 +196,17 @@ export type FulfillInput = SlugInput & { saleId: string } & Schemas["FulfillInpu
 
 export function fulfillInput(value: unknown): FulfillInput {
   const input = record(value);
-  const base = { slug: slugField(input), saleId: uuidField(input, "saleId") };
+  const base: FulfillInput = { slug: slugField(input), saleId: uuidField(input, "saleId") };
+  if (input.line_item_ids !== undefined) base.line_item_ids = lineItemIdsField(input);
   if (input.early_reason === undefined) return base;
   const reason = textField(input, "early_reason", 500).trim();
   return reason ? { ...base, early_reason: reason } : base;
+}
+
+function lineItemIdsField(input: Record<string, unknown>): string[] {
+  const value = input.line_item_ids;
+  if (!Array.isArray(value) || value.length < 1 || value.length > 20 || !value.every(isUuid)) throw new InputError("Invalid line_item_ids");
+  return [...new Set(value.map((id) => id.toLowerCase()))];
 }
 
 function optionalBoolean(input: Record<string, unknown>, name: string): boolean | undefined {

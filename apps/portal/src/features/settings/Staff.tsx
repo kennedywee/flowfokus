@@ -31,7 +31,6 @@ import { SaleDialog } from "../sales/SaleDialogs";
 import { FieldError } from "./Locations";
 import { LockLine, SettingsPage, SettingsPageAction } from "./SettingsPage";
 import {
-  firstName,
   invitationLine,
   listedMembers,
   inviteFailure,
@@ -179,7 +178,7 @@ function MemberRow({
     if (result.ok) {
       toast.show({
         tone: "success",
-        title: `${member.name} is now ${roleName(roles, role)}. This can take a few minutes.`,
+        title: `${member.name} is now ${roleName(roles, role)}.`,
       });
       void reload();
       return;
@@ -282,10 +281,6 @@ function MemberRow({
         onConfirm={() => void remove()}
         onCancel={() => setConfirming(false)}
       >
-        <p>
-          {firstName(member.name)} can no longer open {organization.name}. This
-          can take a few minutes. Their past sales stay.
-        </p>
       </ConfirmDialog>
     </li>
   );

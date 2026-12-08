@@ -163,12 +163,11 @@ describe("SalesList location scope", () => {
     expect(html).not.toContain("Buyer 03");
   });
 
-  test("a branch with no sales says so and points to All locations", () => {
+  test("a branch with no sales says so", () => {
     state.locations = [bangsar, subang];
     state.locationScope = subang;
     const html = render({ ok: true, data: mixed() });
     expect(html).toContain("No sales at Subang");
-    expect(html).toContain("Switch to All locations to see sales from other branches and online.");
     expect(html).not.toContain("Buyer 01");
     expect(html).not.toContain("No sales yet");
   });
@@ -189,7 +188,6 @@ describe("SalesList location scope", () => {
     const html = render({ ok: true, data });
     expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">0+</dd>');
     expect(html).toContain("No recent sales at Subang");
-    expect(html).toContain("None of the latest 100 organization sales are from Subang.");
     expect(html).not.toContain("No sales at Subang");
   });
 });
