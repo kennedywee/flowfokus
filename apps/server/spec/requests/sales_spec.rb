@@ -25,7 +25,7 @@ RSpec.describe "Sales" do
   it "keeps purchased terms after catalog edits" do
     sale = record_sale(chainsaw, member:, price:, location:)
     price.product.update!(name: "Renamed")
-    price.product.benefits.first.update!(usage_limit: 2, name: "Changed")
+    price.variant.benefits.first.update!(usage_limit: 2, name: "Changed")
     price.update!(label: "New label")
     price.archive!
 

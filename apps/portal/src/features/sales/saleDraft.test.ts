@@ -19,6 +19,7 @@ import {
 function price(overrides: Partial<Schemas["Price"]> = {}): Schemas["Price"] {
   return {
     id: "price-1",
+    variant_id: "variant-1",
     label: "Monthly",
     amount_minor: 22000,
     currency: "MYR",
@@ -40,6 +41,9 @@ function product(overrides: Partial<Schemas["StaffProduct"]> = {}): Schemas["Sta
     benefits: [],
     prices: [price()],
     ...overrides,
+    variants: overrides.variants ?? [
+      { id: "variant-1", name: null, archived_at: null, benefits: overrides.benefits ?? [], prices: overrides.prices ?? [price()] },
+    ],
   };
 }
 
@@ -71,6 +75,25 @@ describe("option text", () => {
     expect(optionTitle(two[1]!, two)).toBe("Monthly unlimited · Yearly");
     const one = saleOptions([product()]);
     expect(optionTitle(one[0]!, one)).toBe("Monthly unlimited");
+  });
+
+  test("names the variant, and the price only when the variant has several", () => {
+    const classes = { id: "variant-2", name: "Classes", archived_at: null, prices: [], benefits: pass.benefits };
+    const options = saleOptions([
+      product({
+        kind: "pass",
+        variants: [
+          { id: "variant-1", name: "Gym", archived_at: null, prices: [price()], benefits: [] },
+          { ...classes, prices: [price({ id: "c1", variant_id: "variant-2" }), price({ id: "c2", variant_id: "variant-2", label: "Yearly" })] },
+        ],
+      }),
+    ]);
+    expect(options.map((option) => optionTitle(option, options))).toEqual([
+      "Monthly unlimited · Gym",
+      "Monthly unlimited · Classes · Monthly",
+      "Monthly unlimited · Classes · Yearly",
+    ]);
+    expect(options.map(stackable)).toEqual([false, true, true]);
   });
 
   test("shows limited use, the term, and staff only", () => {
@@ -122,8 +145,8 @@ describe("draftBalance", () => {
   });
 });
 
-const membership: SaleOption = { product: product(), price: price(), kind: "membership" };
-const passOption: SaleOption = { product: pass, price: price({ id: "price-2", amount_minor: 28000 }), kind: "pass" };
+const membership: SaleOption = { product: product(), price: price(), kind: "membership", variantName: null, benefits: [] };
+const passOption: SaleOption = { product: pass, price: price({ id: "price-2", amount_minor: 28000 }), kind: "pass", variantName: null, benefits: pass.benefits };
 
 describe("lines", () => {
   const other: SaleOption = { ...membership, price: price({ id: "price-3" }) };
@@ -131,7 +154,7 @@ describe("lines", () => {
   test("lets only a pass with limited uses take a quantity", () => {
     expect(stackable(passOption)).toBe(true);
     expect(stackable(membership)).toBe(false);
-    expect(stackable({ ...passOption, product: { ...pass, benefits: [] } })).toBe(false);
+    expect(stackable({ ...passOption, benefits: [] })).toBe(false);
   });
 
   test("blocks a price already added and a second membership", () => {

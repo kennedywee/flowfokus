@@ -12,6 +12,7 @@ class Organization < ApplicationRecord
   has_many :members, dependent: :restrict_with_exception
   has_many :products, -> { order(:position, :name) }, dependent: :restrict_with_exception
   has_many :prices, dependent: :restrict_with_exception
+  has_many :product_variants, dependent: :restrict_with_exception
   has_many :sales, dependent: :restrict_with_exception
   has_many :payments, dependent: :restrict_with_exception
   has_many :refunds, dependent: :restrict_with_exception

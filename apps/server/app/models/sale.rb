@@ -61,7 +61,7 @@ class Sale < ApplicationRecord
     with_idempotency(organization.sales, key: idempotency_key, fingerprint:) do
       member = organization.members.find_by(id: member_id)
       location = organization.locations.find_by(id: location_id)
-      prices = organization.prices.includes(product: :benefits).where(id: requested.pluck(:price_id)).index_by(&:id)
+      prices = organization.prices.includes(:product, variant: :benefits).where(id: requested.pluck(:price_id)).index_by(&:id)
 
       sale = organization.sales.new(
         member:, location:, created_by_user: actor, purchased_at: at,
@@ -151,7 +151,7 @@ class Sale < ApplicationRecord
 
     occurrence = organization.occurrences.includes(:program).find_by(id: occurrence_id)
     raise OccurrenceRequired, "That time was not found." unless occurrence
-    unless price.product.benefits.any? { _1.program_scope.covers?(occurrence.program) }
+    unless price.variant.benefits.any? { _1.program_scope.covers?(occurrence.program) }
       raise OccurrenceRequired, "This ticket is not for #{occurrence.program.name}."
     end
     raise Occurrence::Unavailable, "That time was cancelled." if occurrence.cancelled?
@@ -241,7 +241,7 @@ class Sale < ApplicationRecord
 
   def as_member_api
     {
-      id:, number:, product_name: line_items.map(&:product_name).join(", "), price_label: line_item.price_label, currency:, channel:,
+      id:, number:, product_name: member_product_name, variant_name: (line_item.variant_name if line_items.one?), price_label: line_item.price_label, currency:, channel:,
       total_minor:, paid_minor:, balance_minor:, refunded_minor:, fulfilled: fulfilled?, purchased_at: api_time(purchased_at)
     }
   end
@@ -280,6 +280,12 @@ class Sale < ApplicationRecord
   end
 
   private
+    def member_product_name
+      return line_item.product_name if line_items.one?
+
+      line_items.map { [ _1.product_name, _1.variant_name ].compact.join(" · ") }.join(", ")
+    end
+
     def lines_shape
       errors.add(:lines, "must include a product") if line_items.empty?
       errors.add(:lines, "can hold up to #{MAX_LINES} products") if line_items.size > MAX_LINES

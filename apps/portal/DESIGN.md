@@ -914,7 +914,7 @@ and the ribbon's rows are 34px apart.
 The Products list, Product details, and New and Edit product (issue #93, Paper
 "Product" and "Product · Pass (10-class pass)", light and dark) are on the
 shared parts (`features/products/ProductsList.tsx`, `ProductDetails.tsx`,
-`PriceDialogs.tsx`, and `ProductForm.tsx`; rules in `facts.ts`, loading in
+and `ProductForm.tsx`; rules in `facts.ts`, loading in
 `load.ts`, styles in `styles/products.css`). They show only Rails data. Paper
 could not be read while they were built (the Paper server timed out on every
 call), so the layout, order, and content follow the issue text and the Member
@@ -922,9 +922,13 @@ and Sale pages, and every size and colour comes from the tokens and shared
 parts built from Paper in #85 and #87. The Products list and the two forms have
 no Paper frame; they use the same parts.
 
-- A product has many prices, as in Paper. Rails never changes a price a sale may use, so a new amount or
-  length is a new price. Staff add it from the product page, then take the old
-  one off sale or archive it. Edit product has no price fields.
+- Each variant has one price. Rails never changes a price a sale may use, so a
+  new amount or length on Edit product archives the old price and adds a new one.
+- Variants: a product has variants, and each variant has its benefits. The
+  product page and New and Edit product show one Variants table. Each row opens
+  to show that variant's benefits under it, indented to the variant's name. One
+  row is open at a time. With one variant, its benefits are always open and the
+  row has no chevron. Sale screens name a line "Product · Variant".
 - Products: the title with the product count on the right, New product (N,
   products:create) in the top bar, the filter bar (Type and Status with counts,
   chips with "is" and "is not", search over names, and Display), the list table,
@@ -939,28 +943,22 @@ no Paper frame; they use the same parts.
   note as one muted line. Sell (S, purchases:create, a price on sale) opens New
   sale with the first price on sale chosen; Edit (E) and the more menu (Publish
   on the gym site or Make staff only) need products:update.
-  - Prices: a table of Name, Length, Status (On sale, Not on sale, Archived),
-    and Price, with Add price in the header. The row menu has Sell at this price
-    (purchases:create, price on sale), Take off sale or Put on sale, and Archive
-    price… (a confirm dialog that says members keep what they bought; products:update).
-    Archived rows are grey and have no menu: an archived price never goes back on
-    sale. Add price opens a dialog (Price, Length or Valid for in days from
-    fulfillment, and an optional Name; the name defaults to the length) and the
-    price is on sale at once.
-  - Benefits: a table of the benefit (tile, name, and the programs it books),
-    Amount (the allowance bar and the words, such as "10 bookings" or
-    "Unlimited visits"), and Location. "Changes apply to new sales." sits under
-    it. Edit benefits opens Edit product (products:update).
+  - Variants: a table of Name, Length, Status (On sale, Not on sale,
+    Archived), and Price. An unnamed variant shows its price's label. The row
+    menu has Sell (purchases:create, price on sale), Take off sale or Put on
+    sale, and Archive variant… (a confirm; products:update, not the last live
+    variant). Archived rows are grey. An open row shows the variant's benefits:
+    the benefit (tile, name, and the programs it books), Amount (the allowance
+    bar and the words, such as "10 bookings" or "Unlimited visits"), and
+    Location.
   - Panel: Kind and Visibility (Gym site and desk, or Staff only).
 - New product and Edit product: `DetailLayout` with the plus-grid pattern and the
-  record frame, as New member. Details (Name, and Type cards on a new product),
-  Price (Price and Length or Valid for, new products only), and Benefits (Name,
-  Gives, visits or bookings, Location, Programs). Where the product is sold (Gym
-  site) and the Note are in the right panel. ⌘↵ saves; leaving with changes asks
-  first. A new product needs products:create and products:update, because adding
-  its price needs update. If the price fails after the product exists, an error
-  toast says so and the product page opens, so staff never create it twice; Add
-  price sets it.
+  record frame, as New member. Name, Type (new products only), Gym site, and
+  Description, then Variants (Name, Length or Valid for, Price). The open
+  variant's Benefits (Name, Gives, visits or bookings, Location, Programs) sit
+  under its row. A field error in a closed variant opens it. ⌘↵ saves; leaving
+  with changes asks first. A new product is one request and needs only
+  products:create.
 - The note is the hero's muted line and is not repeated in the panel. Rails has
   no note author or date.
 - Not shown, because Rails has no data for them (all in

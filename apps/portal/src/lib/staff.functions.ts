@@ -43,11 +43,9 @@ import {
   type RefundInput,
   renewInput,
   type RenewInput,
-  createPriceInput,
   createProductInput,
   updatePriceInput,
   updateProductInput,
-  type CreatePriceInput,
   type CreateProductInput,
   type UpdatePriceInput,
   type UpdateProductInput,
@@ -193,13 +191,6 @@ export const updateProduct = createServerFn({ method: "POST" })
     return callStaff(slug, (api) => api.PATCH("/staff/products/{id}", { params: { path: { id } }, body }));
   });
 
-export const createPrice = createServerFn({ method: "POST" })
-  .validator((input: CreatePriceInput) => createPriceInput(input))
-  .handler(async ({ data }): Promise<Result<Schemas["StaffProduct"]>> => {
-    const { slug, id, ...body } = data;
-    return callStaff(slug, (api) => api.POST("/staff/products/{id}/prices", { params: { path: { id } }, body }));
-  });
-
 export const updatePrice = createServerFn({ method: "POST" })
   .validator((input: UpdatePriceInput) => updatePriceInput(input))
   .handler(async ({ data }): Promise<Result<Schemas["StaffProduct"]>> => {
@@ -212,6 +203,13 @@ export const archivePrice = createServerFn({ method: "POST" })
   .handler(
     async ({ data }): Promise<Result<Schemas["StaffProduct"]>> =>
       callStaff(data.slug, (api) => api.POST("/staff/prices/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
+export const archiveVariant = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["StaffProduct"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/variants/{id}/archive", { params: { path: { id: data.id } } })),
   );
 
 export const listSales = createServerFn({ method: "GET" })

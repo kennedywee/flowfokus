@@ -20,7 +20,7 @@ RSpec.describe "Fulfillment" do
 
   it "creates the membership, period, grant, and entitlements from the snapshot" do
     sale = pay_in_full(record_sale(chainsaw, member:, price:, location:, at: purchased_at))
-    price.product.benefits.first.update!(usage_limit: 1)
+    price.variant.benefits.first.update!(usage_limit: 1)
 
     travel_to(purchased_at + 2.days) { api :post, "/staff/sales/#{sale.id}/fulfill" }
 

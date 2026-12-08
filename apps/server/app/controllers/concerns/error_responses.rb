@@ -67,6 +67,9 @@ module ErrorResponses
       Rails.logger.warn("WorkOS call failed: #{error.class}: #{error.message}")
       render_error :service_unavailable, "workos_unavailable", "WorkOS is not available. Try again in a moment."
     end
+    rescue_from ProductVariant::LastLiveVariant do |error|
+      render_error :unprocessable_content, "last_variant", error.message
+    end
     rescue_from Payment::Overpayment do |error|
       render_error :unprocessable_content, "overpayment", error.message
     end

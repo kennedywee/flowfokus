@@ -22,6 +22,7 @@ module RuboCop
           Price
           Product
           ProductBenefit
+          ProductVariant
           Program
           Refund
           Sale

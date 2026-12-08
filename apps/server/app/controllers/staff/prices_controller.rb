@@ -5,7 +5,8 @@ module Staff
 
     def create
       product = current_organization.products.offers.find(params[:product_id])
-      product.add_price!(label: params[:label], amount_minor: params[:amount_minor], duration_days: params[:duration_days])
+      product.add_price!(label: params[:label], amount_minor: params[:amount_minor], duration_days: params[:duration_days],
+        variant_id: params[:variant_id])
       render_product product, status: :created
     end
 
@@ -25,7 +26,7 @@ module Staff
       def find_price = current_organization.prices.find(params[:id])
 
       def render_product(product, status: :ok)
-        render_data current_organization.products.includes(:benefits, :prices).find(product.id).as_staff_api, status:
+        render_data current_organization.products.includes(variants: %i[benefits prices]).find(product.id).as_staff_api, status:
       end
   end
 end

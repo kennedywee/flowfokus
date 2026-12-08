@@ -2,8 +2,13 @@ class ProductBenefit < ApplicationRecord
   include TenantOwned
 
   belongs_to :product
+  belongs_to :variant, class_name: "ProductVariant", inverse_of: :benefits
   belongs_to :location, optional: true
   same_organization_as :product, :location
+  attr_readonly :variant_id
+
+  before_validation(on: :create) { self.variant ||= product&.default_variant }
+  validate(on: :create) { errors.add(:variant_id, "must belong to the product") if variant && variant.product_id != product_id }
 
   validates :name, presence: true, length: { maximum: 200 }
   validate { errors.add(:location_id, "was not found") if location_id.present? && location.nil? }

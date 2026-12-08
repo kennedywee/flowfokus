@@ -30,7 +30,7 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { refundablePayments, saleName } from "./facts";
+import { lineName, refundablePayments, saleName } from "./facts";
 
 const sendPayment = (input: Parameters<typeof recordPayment>[0]["data"]) => recordPayment({ data: input });
 const sendFulfill = (input: Parameters<typeof fulfillSale>[0]["data"]) => fulfillSale({ data: input });
@@ -128,7 +128,7 @@ function Row({ id, label, error, children, top = false }: { id?: string; label: 
   );
 }
 
-export function DialogFailure({ title, error, next }: { title: string; error: Failure | null; next?: string }) {
+function DialogFailure({ title, error, next }: { title: string; error: Failure | null; next?: string }) {
   if (!error) return null;
   return (
     <div className="sale-dialog__failure" role="alert">
@@ -453,7 +453,7 @@ function FulfillItem({
         <Icon name={KIND_ICON[line.terms.kind]} {...icon} />
       </Tile>
       <span className="fulfill-item__name">
-        {line.product_name}
+        {lineName(line)}
         {line.quantity > 1 ? <span className="fulfill-item__qty">× {line.quantity}</span> : null}
       </span>
       <span className="fulfill-item__amount money">{formatMoney(line.total_minor, line.currency)}</span>

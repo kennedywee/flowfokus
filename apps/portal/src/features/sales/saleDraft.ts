@@ -8,23 +8,30 @@ export interface SaleOption {
   product: Schemas["StaffProduct"];
   price: Schemas["Price"];
   kind: SaleKind;
+  variantName: string | null;
+  benefits: Schemas["Benefit"][];
 }
 
 export function saleOptions(products: Schemas["StaffProduct"][]): SaleOption[] {
-  return products.flatMap((product) =>
-    product.kind === "ticket"
-      ? []
-      : product.prices.filter((price) => price.available).map((price) => ({ product, price, kind: product.kind as SaleKind })),
-  );
+  return products.flatMap((product) => {
+    if (product.kind === "ticket") return [];
+    return product.variants
+      .filter((variant) => !variant.archived_at)
+      .flatMap((variant) =>
+        variant.prices
+          .filter((price) => price.available)
+          .map((price) => ({ product, price, kind: product.kind as SaleKind, variantName: variant.name, benefits: variant.benefits })),
+      );
+  });
 }
 
 export function optionTitle(option: SaleOption, options: SaleOption[]): string {
-  const siblings = options.filter((item) => item.product.id === option.product.id).length;
-  return siblings > 1 ? `${option.product.name} · ${option.price.label}` : option.product.name;
+  const siblings = options.filter((item) => item.product.id === option.product.id && item.price.variant_id === option.price.variant_id).length;
+  return [option.product.name, option.variantName, siblings > 1 ? option.price.label : null].filter(Boolean).join(" · ");
 }
 
 export function optionFacts(option: SaleOption): string {
-  const limited = option.product.benefits.find((benefit) => benefit.usage_limit !== null);
+  const limited = option.benefits.find((benefit) => benefit.usage_limit !== null);
   return [
     limited ? formatBenefitUsage(limited) : null,
     formatDuration(option.price.duration_days),
@@ -39,7 +46,7 @@ export function filterOptions(options: SaleOption[], query: string, kind: SaleKi
   return options.filter(
     (option) =>
       (kind === "all" || option.kind === kind) &&
-      (!needle || `${option.product.name} ${option.price.label}`.toLowerCase().includes(needle)),
+      (!needle || `${option.product.name} ${option.variantName ?? ""} ${option.price.label}`.toLowerCase().includes(needle)),
   );
 }
 
@@ -57,7 +64,7 @@ export function clampQuantity(text: string): number | null {
 }
 
 export function stackable(option: SaleOption): boolean {
-  return option.kind === "pass" && option.product.benefits.some((benefit) => benefit.usage_limit !== null);
+  return option.kind === "pass" && option.benefits.some((benefit) => benefit.usage_limit !== null);
 }
 
 export function unaddableReason(option: SaleOption, lines: DraftLine[]): string | undefined {

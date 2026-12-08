@@ -75,33 +75,65 @@ function Home() {
 }
 
 function Offer({ product }: { product: Schemas["PublicProduct"] }) {
+  const only = product.variants.length === 1 && !product.variants[0]!.name ? product.variants[0]! : null;
+  if (only) {
+    return (
+      <li className="offer">
+        <div className="offer__text">
+          <h3>{product.name}</h3>
+          {product.description ? <p>{product.description}</p> : null}
+          <Benefits benefits={only.benefits} />
+        </div>
+        <Prices prices={only.prices} label={product.name} />
+      </li>
+    );
+  }
   return (
     <li className="offer">
-      <div className="offer__text">
+      <div className="offer__text offer__text--wide">
         <h3>{product.name}</h3>
         {product.description ? <p>{product.description}</p> : null}
-        <ul className="offer__benefits">
-          {product.benefits.map((benefit, index) => (
-            <li key={index}>
-              <span className="lamp" aria-hidden="true" />
-              {describeBenefit(benefit)}
-            </li>
-          ))}
-        </ul>
       </div>
-      <dl className="prices">
-        {product.prices.map((price) => (
-          <div key={price.id} className="price">
-            <dt>{price.label}</dt>
-            <dd className="price__amount">{formatMoney(price.amount_minor, price.currency)}</dd>
-            <dd className="price__term">{formatDuration(price.duration_days)}{price.duration_days === null ? null : " from purchase"}</dd>
-            <dd className="price__action">
-              <BuyButton price={price} label={`${product.name}, ${price.label}`} />
-            </dd>
+      {product.variants.map((variant) => (
+        <div key={variant.id} className="offer__variant">
+          <div className="offer__text">
+            <h4>{variant.name}</h4>
+            <Benefits benefits={variant.benefits} />
           </div>
-        ))}
-      </dl>
+          <Prices prices={variant.prices} label={`${product.name}, ${variant.name}`} />
+        </div>
+      ))}
     </li>
+  );
+}
+
+function Benefits({ benefits }: { benefits: Schemas["PublicBenefit"][] }) {
+  return (
+    <ul className="offer__benefits">
+      {benefits.map((benefit, index) => (
+        <li key={index}>
+          <span className="lamp" aria-hidden="true" />
+          {describeBenefit(benefit)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Prices({ prices, label }: { prices: Schemas["PublicPrice"][]; label: string }) {
+  return (
+    <dl className="prices">
+      {prices.map((price) => (
+        <div key={price.id} className="price">
+          <dt>{price.label}</dt>
+          <dd className="price__amount">{formatMoney(price.amount_minor, price.currency)}</dd>
+          <dd className="price__term">{formatDuration(price.duration_days)}{price.duration_days === null ? null : " from purchase"}</dd>
+          <dd className="price__action">
+            <BuyButton price={price} label={`${label}, ${price.label}`} />
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

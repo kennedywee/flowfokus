@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createPriceInput, createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
+import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
 import { parseAmountToMinor } from "./format";
 
 const id = "0b7c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d";
@@ -142,7 +142,7 @@ describe("catalog inputs", () => {
       benefits: [{ kind: "program_access", name: "Classes", usage_limit: 10, program_ids: [id.toUpperCase()], program_kind: null }],
     });
     expect(input.kind).toBe("pass");
-    expect(input.benefits[0]).toMatchObject({ kind: "program_access", program_ids: [id] });
+    expect(input.benefits?.[0]).toMatchObject({ kind: "program_access", program_ids: [id] });
     expect(() => createProductInput({ slug: "chainsaw", kind: "ticket", name: "X", benefits: [] })).toThrow();
     expect(() =>
       createProductInput({ slug: "chainsaw", name: "X", benefits: [{ name: "C", kind: "program_access", program_kind: "spin" }] }),
@@ -152,6 +152,27 @@ describe("catalog inputs", () => {
     ).toThrow();
   });
 
+  test("variants keep their id, name, and benefits, and a blank name is null", () => {
+    const input = createProductInput({
+      slug: "chainsaw",
+      name: "Unlimited",
+      variants: [
+        { name: "Gym only", benefits: [{ name: "Gym" }] },
+        { name: " ", benefits: [{ name: "Gym" }] },
+      ],
+    });
+    expect(input.benefits).toBeUndefined();
+    expect(input.variants?.map((variant) => variant.name)).toEqual(["Gym only", null]);
+    expect(updateProductInput({ slug: "chainsaw", id, variants: [{ id: id.toUpperCase(), name: "Gym" }] }).variants).toEqual([{ id, name: "Gym" }]);
+    expect(
+      createProductInput({ slug: "chainsaw", name: "X", variants: [{ benefits: [{ name: "Gym" }], price: { amount_minor: 100, duration_days: 30, extra: 1 } }] }).variants?.[0]?.price,
+    ).toEqual({ amount_minor: 100, duration_days: 30 });
+    expect(() => createProductInput({ slug: "chainsaw", name: "X", variants: [{ benefits: [{ name: "Gym" }], price: { amount_minor: 1.5, duration_days: 30 } }] })).toThrow();
+    expect(() => createProductInput({ slug: "chainsaw", name: "X", variants: [{ benefits: [{ name: "Gym" }], price: { amount_minor: 100, duration_days: 0 } }] })).toThrow();
+    expect(() => createProductInput({ slug: "chainsaw", name: "X", variants: [] })).toThrow();
+    expect(() => updateProductInput({ slug: "chainsaw", id, variants: [{ id: "../x" }] })).toThrow();
+  });
+
   test("product update sends only changed fields", () => {
     expect(updateProductInput({ slug: "chainsaw", id, published: false })).toEqual({ slug: "chainsaw", id, published: false });
   });
@@ -159,8 +180,6 @@ describe("catalog inputs", () => {
   test("rejects malformed catalog input", () => {
     expect(() => createProductInput({ slug: "chainsaw", name: "X", benefits: "all" })).toThrow();
     expect(() => createProductInput({ slug: "chainsaw", name: "X", benefits: [{ name: "Gym", location_id: "../x" }] })).toThrow();
-    expect(() => createPriceInput({ slug: "chainsaw", id, label: "X", amount_minor: 1.5, duration_days: 30 })).toThrow();
-    expect(() => createPriceInput({ slug: "chainsaw", id, label: "X", amount_minor: 100, duration_days: 0 })).toThrow();
     expect(() => updatePriceInput({ slug: "chainsaw", id, available: "yes" })).toThrow();
   });
 });

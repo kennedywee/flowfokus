@@ -65,8 +65,9 @@ ActiveRecord::Base.transaction do
 
   # Prices are immutable. Find by product and label; create once.
   seed_price = lambda do |product, label:, amount_minor:, duration_days: nil, archived: false|
-    price = product.prices.find_by(label:) ||
-      product.prices.create!(organization: product.organization, label:, amount_minor:,
+    variant = product.default_variant
+    price = variant.prices.find_by(label:) ||
+      variant.prices.create!(organization: product.organization, product:, label:, amount_minor:,
         currency: product.organization.currency, duration_days:)
     price.archive! if archived && price.archived_at.nil?
     price
@@ -74,10 +75,14 @@ ActiveRecord::Base.transaction do
 
   seed_product = lambda do |organization, name:, description:, published: true, position: 0, kind: "membership", benefits:|
     product = organization.products.find_or_initialize_by(name:)
-    product.kind = kind if product.new_record?
+    if product.new_record?
+      product.kind = kind
+      product.variants.build(organization:)
+    end
     product.update!(description:, published:, position:)
+    variant = product.default_variant
     benefits.each do |benefit|
-      product.benefits.find_or_initialize_by(name: benefit[:name]) { |record| record.organization = organization }
+      variant.benefits.find_or_initialize_by(name: benefit[:name]) { |record| record.assign_attributes(organization:, product:) }
         .update!(kind: benefit.fetch(:kind, "gym_access"), usage_limit: benefit[:usage_limit], location: benefit[:location],
           program_kind: benefit[:program_kind], program_ids: benefit.fetch(:program_ids, []))
     end
@@ -97,7 +102,7 @@ ActiveRecord::Base.transaction do
   next_weekday = ->(organization, wday) { organization.time_zone.today.then { _1 + ((wday - _1.wday) % 7) } }
 
   seed_ticket = lambda do |program, label:, amount_minor:|
-    next if program.ticket_product&.prices&.exists?(label:)
+    next if program.ticket_product&.default_variant&.prices&.exists?(label:)
 
     program.add_ticket!(label:, amount_minor:)
   end
@@ -223,13 +228,13 @@ ActiveRecord::Base.transaction do
     { aisyah => 113, ben => 125, patrick => 42, chloe => 18 }.each { |member, days| history.joined(member, days) }
     history.rebuys(chainsaw.prices.find_by!(product: class_pass))
     homes = { b: bangsar, k: kiara }
-    monthly = unlimited.prices.find_by!(label: "Monthly")
+    monthly = unlimited.default_variant.prices.find_by!(label: "Monthly")
     plans = {
       unlimited: ->(member, from, home) { history.membership(member, price: monthly, location: home, from:) },
       old_rate: ->(member, from, home) { history.membership(member, price: old_rate.archived_at ? monthly : old_rate, location: home, from:) },
-      student: ->(member, from, home) { history.membership(member, price: student.prices.first, location: home, from:) },
-      visits: ->(member, from, home) { history.membership(member, price: visits.prices.first, location: home, from:) },
-      pass: ->(member, from, home) { history.on(history.some_time(from)) { history.sell(member, price: class_pass.prices.first, location: home, at: _1) } }
+      student: ->(member, from, home) { history.membership(member, price: student.default_variant.prices.first, location: home, from:) },
+      visits: ->(member, from, home) { history.membership(member, price: visits.default_variant.prices.first, location: home, from:) },
+      pass: ->(member, from, home) { history.on(history.some_time(from)) { history.sell(member, price: class_pass.default_variant.prices.first, location: home, at: _1) } }
     }
     rates = { unlimited: 0.55, old_rate: 0.6, student: 0.65, pass: 0.6 }
 
@@ -260,14 +265,14 @@ ActiveRecord::Base.transaction do
     [ [ "Kavitha Raj", 75 ], [ "Yap Jia Hui", 60 ] ].each do |name, from|
       member = history.member(name, from + 1)
       history.membership(member, price: monthly, location: bangsar, from:)
-      history.on(history.some_time(from - 2)) { history.sell(member, price: pt_pack.prices.first, location: bangsar, at: _1) }
+      history.on(history.some_time(from - 2)) { history.sell(member, price: pt_pack.default_variant.prices.first, location: bangsar, at: _1) }
       history.regular(member, home: bangsar, rate: 0.6)
     end
 
     [ [ "Zulaikha Mansor", 70 ], [ "Haziq Rosli", 55 ], [ "Aiko Tanaka", 30 ] ].each do |name, from|
       member = history.member(name, from)
       history.ticket_buyer(member)
-      history.on(history.some_time(from)) { history.sell(member, price: day_pass.prices.first, location: bangsar, at: _1) }
+      history.on(history.some_time(from)) { history.sell(member, price: day_pass.default_variant.prices.first, location: bangsar, at: _1) }
     end
 
     daniel = history.member("Daniel Fernandes", 25)
@@ -289,22 +294,22 @@ ActiveRecord::Base.transaction do
 
     marcus = history.member("Marcus Yeoh", 9)
     history.on(history.at(9, 17, 30)) do |time|
-      sale = history.sell(marcus, price: visits.prices.first, location: kiara, at: time, pay: 0, fulfill: false)
+      sale = history.sell(marcus, price: visits.default_variant.prices.first, location: kiara, at: time, pay: 0, fulfill: false)
       sale.void!(actor: rachel, reason: "Rang up the wrong member.", at: time + 3.minutes)
     end
 
-    history.on(history.at(4, 12, 15)) { history.sell(history.member("Lee Jun Hao", 4), price: trial.prices.first, location: kiara, at: _1) }
+    history.on(history.at(4, 12, 15)) { history.sell(history.member("Lee Jun Hao", 4), price: trial.default_variant.prices.first, location: kiara, at: _1) }
     history.on(history.at(5, 19, 10)) do |time|
       history.sell(history.member("Kumar Selvam", 5), price: monthly, location: bangsar, at: time, pay: 6_000,
         early_reason: "Pays the rest on payday, the 10th.")
     end
     history.on(history.at(1, 18, 45)) do |time|
-      history.sell(history.member("Jessica Ong", 1), price: class_pass.prices.first, location: kiara, at: time, pay: 10_000,
+      history.sell(history.member("Jessica Ong", 1), price: class_pass.default_variant.prices.first, location: kiara, at: time, pay: 10_000,
         method: "bank_transfer", fulfill: false)
     end
     history.on(history.at(0, 10, 20)) do |time|
       history.sell(history.member("Nadia Rahim", 0), location: bangsar, at: time, fulfill: false,
-        lines: [ { price_id: visits.prices.first.id }, { price_id: class_pass.prices.first.id } ])
+        lines: [ { price_id: visits.default_variant.prices.first.id }, { price_id: class_pass.default_variant.prices.first.id } ])
     end
     history.on(history.at(0, 11, 40)) do |time|
       history.sell(history.member("Jason Koh", 0), price: monthly, location: bangsar, at: time, pay: 0, fulfill: false)
@@ -321,7 +326,7 @@ ActiveRecord::Base.transaction do
       [ "Ahmad Faris", 38, iron_visits ], [ "Khoo Wei Ming", 15, iron_monthly ], [ "Nur Izzati", 100, iron_monthly, 2 ]
     ].each do |who, from, product, periods|
       member = who.is_a?(String) ? iron.member(who, from + 1) : who
-      iron.membership(member, price: product.prices.first, location: george_town, from:, periods:)
+      iron.membership(member, price: product.default_variant.prices.first, location: george_town, from:, periods:)
     end
     iron.run
   end

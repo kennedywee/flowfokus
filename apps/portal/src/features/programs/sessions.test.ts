@@ -138,6 +138,7 @@ describe("ways to book", () => {
       duration_days: null,
       available,
       archived_at: null,
+      variant_id: "v",
     });
     const ways = waysToBook(
       {

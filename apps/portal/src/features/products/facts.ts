@@ -1,7 +1,7 @@
 import type { Schemas } from "@flowfokus/api";
 import type { FilterField } from "@/components/parts/FilterBar";
 import type { ActiveFilter, SortState } from "@/lib/list-parts";
-import { PRODUCT_KIND_LABEL, currencyDigits, formatBenefitUsage, formatDuration, parseAmountToMinor } from "../../lib/format";
+import { PRODUCT_KIND_LABEL, currencyDigits, formatBenefitUsage, formatDuration, minorToInput, parseAmountToMinor } from "../../lib/format";
 import { priceState, type PriceState } from "../programs/facts";
 
 export type Product = Schemas["StaffProduct"];
@@ -15,8 +15,11 @@ export function offers(products: Product[]): Product[] {
   return products.filter((product) => product.kind !== "ticket");
 }
 
-export function mainPrice(product: Pick<Product, "prices">): Price | null {
-  const { prices } = product;
+export function mainPrice(product: Pick<Product, "variants">): Price | null {
+  return firstPrice(liveVariants(product).flatMap((variant) => variant.prices));
+}
+
+function firstPrice(prices: Price[]): Price | null {
   return (
     prices.find((price) => priceState(price) === "on_sale") ??
     prices.find((price) => priceState(price) === "off_sale") ??
@@ -27,29 +30,29 @@ export function mainPrice(product: Pick<Product, "prices">): Price | null {
 
 export const PRICE_STATUS_LABEL: Record<PriceState, string> = { on_sale: "On sale", off_sale: "Not on sale", archived: "Archived" };
 
-export function sortedPrices(product: Pick<Product, "prices">): Price[] {
-  const rank: Record<PriceState, number> = { on_sale: 0, off_sale: 1, archived: 2 };
-  return product.prices.map((price, index) => ({ price, index })).sort((a, b) => rank[priceState(a.price)] - rank[priceState(b.price)] || a.index - b.index).map(({ price }) => price);
-}
-
 export type SaleState = "on_sale" | "staff_only" | "not_sold";
 
 export const SALE_STATE_LABEL: Record<SaleState, string> = { on_sale: "On sale", staff_only: "Staff only", not_sold: "Not sold" };
 
-export function saleState(product: Pick<Product, "published" | "prices">): SaleState {
-  if (!product.prices.some((price) => priceState(price) === "on_sale")) return "not_sold";
+export function saleState(product: Pick<Product, "published" | "variants">): SaleState {
+  if (!liveVariants(product).some((variant) => variant.prices.some((price) => priceState(price) === "on_sale"))) return "not_sold";
   return product.published ? "on_sale" : "staff_only";
 }
 
-function passUses(product: Pick<Product, "kind" | "benefits">): Schemas["Benefit"] | null {
+function passUses(product: Pick<Product, "kind" | "variants">): Schemas["Benefit"] | null {
   if (product.kind !== "pass") return null;
-  return product.benefits.find((benefit) => benefit.usage_limit !== null) ?? null;
+  return liveVariants(product)[0]?.benefits.find((benefit) => benefit.usage_limit !== null) ?? null;
 }
 
-export function termsText(product: Pick<Product, "kind" | "benefits" | "prices">): string {
+export function termsText(product: Pick<Product, "kind" | "variants">): string {
   const price = mainPrice(product);
   const uses = passUses(product);
-  return [uses ? formatBenefitUsage(uses) : null, price ? formatDuration(price.duration_days) : null].filter(Boolean).join(" · ") || "No price";
+  const variants = liveVariants(product).length;
+  return (
+    [variants > 1 ? `${variants} variants` : null, uses ? formatBenefitUsage(uses) : null, price ? formatDuration(price.duration_days) : null]
+      .filter(Boolean)
+      .join(" · ") || "No price"
+  );
 }
 
 export interface ProductsSearch {
@@ -186,14 +189,23 @@ export interface BenefitDraft {
   programIds: string[];
 }
 
+export interface VariantDraft {
+  key: number;
+  id?: string;
+  name: string;
+  amount: string;
+  days: string;
+  current?: { label: string; days: string };
+  benefits: BenefitDraft[];
+}
+
 export interface ProductDraft {
   name: string;
   kind: ProductKind;
-  amount: string;
-  days: string;
   published: boolean;
   description: string;
-  benefits: BenefitDraft[];
+  variants: VariantDraft[];
+  nextKey: number;
 }
 
 export const BENEFIT_KIND_OPTIONS = [
@@ -201,11 +213,9 @@ export const BENEFIT_KIND_OPTIONS = [
   { value: "program_access", label: "Program bookings" },
 ];
 
-let nextKey = 1;
-
-export function benefitDraft(benefit?: Schemas["Benefit"]): BenefitDraft {
+export function benefitDraft(key: number, benefit?: Schemas["Benefit"]): BenefitDraft {
   return {
-    key: nextKey++,
+    key,
     kind: benefit?.kind ?? "gym_access",
     name: benefit?.name ?? "Gym access",
     usage: benefit?.usage_limit ? String(benefit.usage_limit) : "",
@@ -215,43 +225,93 @@ export function benefitDraft(benefit?: Schemas["Benefit"]): BenefitDraft {
   };
 }
 
-export function startBenefits(kind: ProductKind): BenefitDraft[] {
-  if (kind === "membership") return [benefitDraft()];
-  return [{ ...benefitDraft(), kind: "program_access", name: "Group classes", usage: "10", scope: "group_class" }];
+export function startBenefits(kind: ProductKind, key: number): BenefitDraft[] {
+  if (kind === "membership") return [benefitDraft(key)];
+  return [{ ...benefitDraft(key), kind: "program_access", name: "Group classes", usage: "10", scope: "group_class" }];
 }
 
-export function startDraft(product: Product | undefined, _currency: string): ProductDraft {
+export function liveVariants(product: Pick<Product, "variants">): Schemas["Variant"][] {
+  return product.variants.filter((variant) => !variant.archived_at);
+}
+
+export function currentPrice(variant: Pick<Schemas["Variant"], "prices">): Price | null {
+  return firstPrice(variant.prices.filter((price) => priceState(price) !== "archived"));
+}
+
+export function startDraft(product: Product | undefined): ProductDraft {
+  let key = 1;
+  const next = () => key++;
+  const variants: VariantDraft[] = product
+    ? liveVariants(product).map((variant) => {
+        const price = currentPrice(variant);
+        const days = price?.duration_days ? String(price.duration_days) : "30";
+        return {
+          key: next(),
+          id: variant.id,
+          name: variant.name ?? "",
+          amount: price ? minorToInput(price.amount_minor, price.currency) : "",
+          days,
+          ...(price ? { current: { label: price.label, days } } : {}),
+          benefits: variant.benefits.map((benefit) => benefitDraft(next(), benefit)),
+        };
+      })
+    : [{ key: next(), name: "", amount: "", days: "30", benefits: startBenefits("membership", next()) }];
   return {
     name: product?.name ?? "",
     kind: product?.kind === "pass" ? "pass" : "membership",
-    amount: "",
-    days: "30",
     published: product?.published ?? false,
     description: product?.description ?? "",
-    benefits: product?.benefits.length ? product.benefits.map(benefitDraft) : startBenefits("membership"),
+    variants,
+    nextKey: key,
   };
 }
 
-export type DraftErrors = Partial<Record<"name" | "amount" | "days" | "benefits", string>> & {
+export function showsVariants(draft: ProductDraft): boolean {
+  return draft.variants.length > 1 || draft.variants.some((variant) => variant.name.trim());
+}
+
+export function addVariant(draft: ProductDraft): ProductDraft {
+  let key = draft.nextKey;
+  const last = draft.variants.at(-1);
+  const benefits = (last?.benefits ?? startBenefits(draft.kind, 0)).map((benefit) => ({ ...benefit, key: key++ }));
+  const variant: VariantDraft = { key: key++, name: "", amount: "", days: last?.days ?? "30", benefits };
+  return { ...draft, variants: [...draft.variants, variant], nextKey: key };
+}
+
+export type DraftErrors = Partial<Record<"name" | "benefits" | "variants", string>> & {
+  variant?: Record<number, Partial<Record<"name", string>>>;
+  price?: Record<number, Partial<Record<"amount" | "days", string>>>;
   benefit?: Record<number, Partial<Record<"name" | "usage" | "programs", string>>>;
 };
 
 const MAX_DAYS = 3660;
 export const MAX_BENEFITS = 10;
+export const MAX_VARIANTS = 10;
 
-export function checkDraft(draft: ProductDraft, currency: string, options: { price?: boolean } = {}): DraftErrors {
+export function checkDraft(draft: ProductDraft, currency: string): DraftErrors {
   const errors: DraftErrors = {};
   if (!draft.name.trim()) errors.name = "Enter a name.";
-  if (options.price !== false) Object.assign(errors, checkPrice(draft.amount, draft.days, currency));
-  if (!draft.benefits.length) errors.benefits = "Add at least one benefit.";
+  const variant: NonNullable<DraftErrors["variant"]> = {};
+  const price: NonNullable<DraftErrors["price"]> = {};
   const benefit: NonNullable<DraftErrors["benefit"]> = {};
-  for (const item of draft.benefits) {
-    const found: Partial<Record<"name" | "usage" | "programs", string>> = {};
-    if (!item.name.trim()) found.name = "Enter a name.";
-    if (item.usage.trim() && !/^[1-9]\d{0,5}$/.test(item.usage.trim())) found.usage = "Enter a whole number, or leave empty for unlimited.";
-    if (item.kind === "program_access" && item.scope === "selected" && !item.programIds.length) found.programs = "Pick at least one program.";
-    if (Object.keys(found).length) benefit[item.key] = found;
-  }
+  const names = draft.variants.map((item) => item.name.trim().toLocaleLowerCase());
+  draft.variants.forEach((item, index) => {
+    if (draft.variants.length > 1 && !names[index]) variant[item.key] = { name: "Enter a name." };
+    else if (names[index] && names.indexOf(names[index]) !== index) variant[item.key] = { name: "Use a different name." };
+    const unpriced = item.id && !item.current && !item.amount.trim();
+    const found = unpriced ? {} : checkPrice(item.amount, item.days, currency);
+    if (Object.keys(found).length) price[item.key] = found;
+    for (const row of item.benefits) {
+      const found: Partial<Record<"name" | "usage" | "programs", string>> = {};
+      if (!row.name.trim()) found.name = "Enter a name.";
+      if (row.usage.trim() && !/^[1-9]\d{0,5}$/.test(row.usage.trim())) found.usage = "Enter a whole number, or leave empty for unlimited.";
+      if (row.kind === "program_access" && row.scope === "selected" && !row.programIds.length) found.programs = "Pick at least one program.";
+      if (Object.keys(found).length) benefit[row.key] = found;
+    }
+  });
+  if (draft.variants.some((item) => !item.benefits.length)) errors.benefits = "Add at least one benefit.";
+  if (Object.keys(variant).length) errors.variant = variant;
+  if (Object.keys(price).length) errors.price = price;
   if (Object.keys(benefit).length) errors.benefit = benefit;
   return errors;
 }
@@ -267,30 +327,63 @@ export function checkPrice(amount: string, days: string, currency: string): Part
 }
 
 export function hasErrors(errors: DraftErrors): boolean {
-  return Boolean(errors.name || errors.amount || errors.days || errors.benefits || errors.benefit);
+  return Boolean(errors.name || errors.variants || errors.variant || errors.price || errors.benefits || errors.benefit);
 }
 
-export function productFields(draft: ProductDraft) {
+function benefitInput(benefit: BenefitDraft): Schemas["BenefitInput"] {
+  const program = benefit.kind === "program_access";
+  return {
+    kind: benefit.kind,
+    name: benefit.name.trim(),
+    usage_limit: benefit.usage.trim() ? Number(benefit.usage.trim()) : null,
+    location_id: benefit.locationId || null,
+    program_ids: program && benefit.scope === "selected" ? benefit.programIds : [],
+    program_kind: program && benefit.scope !== "all" && benefit.scope !== "selected" ? benefit.scope : null,
+  };
+}
+
+function variantInput(variant: VariantDraft, currency: string): Schemas["VariantInput"] {
+  const spec = priceSpec(variant.amount, variant.days, currency);
+  const label = variant.current && variant.current.days === variant.days.trim() ? variant.current.label : spec?.label;
+  return {
+    ...(variant.id ? { id: variant.id } : {}),
+    name: variant.name.trim() || null,
+    benefits: variant.benefits.map(benefitInput),
+    ...(spec ? { price: { ...spec, label: label ?? spec.label } } : {}),
+  };
+}
+
+export function productFields(draft: ProductDraft, currency: string) {
   return {
     name: draft.name.trim(),
     description: draft.description.trim() || null,
     published: draft.published,
-    benefits: draft.benefits.map((benefit) => {
-      const program = benefit.kind === "program_access";
-      return {
-        kind: benefit.kind,
-        name: benefit.name.trim(),
-        usage_limit: benefit.usage.trim() ? Number(benefit.usage.trim()) : null,
-        location_id: benefit.locationId || null,
-        program_ids: program && benefit.scope === "selected" ? benefit.programIds : [],
-        program_kind: program && benefit.scope !== "all" && benefit.scope !== "selected" ? benefit.scope : null,
-      };
-    }),
+    variants: draft.variants.map((variant) => variantInput(variant, currency)),
   };
 }
 
+export function changedVariants(draft: ProductDraft, start: ProductDraft, currency: string): Schemas["VariantInput"][] {
+  const before = new Map(start.variants.map((variant) => [variant.id, variantInput(variant, currency)]));
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  return draft.variants.flatMap((variant) => {
+    const input = variantInput(variant, currency);
+    const old = variant.id ? before.get(variant.id) : undefined;
+    if (!old) return [input];
+    if (same(input, old)) return [];
+    const { price, ...rest } = input;
+    return [same(price, old.price) ? rest : input];
+  });
+}
+
 export function draftChanged(draft: ProductDraft, start: ProductDraft): boolean {
-  const plain = (value: ProductDraft) => JSON.stringify({ ...value, benefits: value.benefits.map(({ key: _key, ...rest }) => rest) });
+  const plain = ({ nextKey: _nextKey, ...value }: ProductDraft) =>
+    JSON.stringify({
+      ...value,
+      variants: value.variants.map(({ key: _key, ...variant }) => ({
+        ...variant,
+        benefits: variant.benefits.map(({ key: _benefit, ...rest }) => rest),
+      })),
+    });
   return plain(draft) !== plain(start);
 }
 
