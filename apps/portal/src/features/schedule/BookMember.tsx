@@ -432,7 +432,7 @@ function MemberSearch({ inputRef, onPick }: { inputRef: RefObject<HTMLInputEleme
         />
       </div>
       <div className="book-search__list" ref={cleanupRef} hidden={search.state === "idle"}>
-        <CommandList>
+        <CommandList className="command__items">
           {members.map((member) => (
             <CommandItem key={member.id} value={member.id} className="book-search__item" onSelect={() => onPick(member)}>
               <Tile size="small">{initials(member.name).slice(0, 2)}</Tile>

@@ -1,7 +1,7 @@
 import type { Permission } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 
-export type ActionsReserveSize = "icon" | "button" | "pair";
+export type ActionsReserveSize = "icon" | "button" | "pair" | "wide" | "triple";
 
 export type ActionsReserve =
   | ActionsReserveSize

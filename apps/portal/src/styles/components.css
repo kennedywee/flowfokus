@@ -2460,6 +2460,10 @@ a.counter:hover .counter__label {
   padding: 6px;
   outline: none;
 }
+/* Inner list inside an outer scroll container (CommandMenu, BookMember): no nested scroll or padding. */
+.command__items {
+  display: block;
+}
 .command__group-label {
   padding: 6px 10px 4px;
   color: var(--color-ink-3);

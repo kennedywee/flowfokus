@@ -123,7 +123,7 @@ export function CommandMenu({
         aria-label="Search"
       />
       <div className="command__list" ref={listRef}>
-      <CommandList>
+      <CommandList className="command__items">
         {members.length ? (
           <CommandGroup heading="Members">
             {members.map((member) => (

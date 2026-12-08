@@ -356,6 +356,14 @@
   min-width: 158px;
   min-height: var(--control-height-compact);
 }
+.topbar__actions[data-reserve="wide"] {
+  min-width: 234px;
+  min-height: var(--control-height-compact);
+}
+.topbar__actions[data-reserve="triple"] {
+  min-width: 270px;
+  min-height: var(--control-height-compact);
+}
 
 /* Search. A compact button with its ⌘K hint, never a field in the chrome. */
 .topbar__search.button--compact {
