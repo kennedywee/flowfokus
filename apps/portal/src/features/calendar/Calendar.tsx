@@ -8,7 +8,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FilterChips, FilterMenu, nextListSearch, useSetListSearch } from "../../components/ListToolbar";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
-import { useDeskLocation, useOrganization } from "../../lib/organization";
+import { useLocationScope, useOrganization } from "../../lib/organization";
 import type { Failure, Result } from "../../lib/result";
 import { useNow } from "../../lib/use-now";
 import { atLocation, clockRange, clockTime, programCounts, readPrograms, sessionCount, sessionState } from "../schedule/facts";
@@ -52,6 +52,11 @@ const KEYS = ["date", "view", "group", "program", "hide"] as const;
 const HOUR = 64;
 const GROUP_LABEL: Record<CalendarGroup, string> = { none: "None", program: "Program", host: "Host" };
 
+function emptyTitle(view: string, scope: { name: string } | null): string {
+  const when = view === "week" ? "this week" : "on this day";
+  return scope ? `No sessions at ${scope.name} ${when}.` : `No sessions ${when}.`;
+}
+
 export function Calendar({
   schedule,
   today,
@@ -64,14 +69,14 @@ export function Calendar({
   search: CalendarSearch;
 }) {
   const organization = useOrganization();
-  const desk = useDeskLocation();
+  const scope = useLocationScope();
   const now = new Date(useNow(loadedAt, 60_000));
   const view = viewOf(search);
   const group = groupOf(search);
   const date = search.date ?? today;
   const programs = readPrograms(search.program);
   const hidden = readHidden(search.hide);
-  const here = schedule.ok ? atLocation(schedule.data, desk?.id ?? null) : [];
+  const here = schedule.ok ? atLocation(schedule.data, scope?.id ?? null) : [];
   const { counts, shown } = applyFilters(here, programs, hidden);
   const from = view === "week" ? weekStart(date) : date;
 
@@ -91,7 +96,7 @@ export function Calendar({
         <DidNotLoad error={schedule.error} />
       ) : !here.length ? (
         <div className="list-state" role="status">
-          <p className="list-state__title">{view === "week" ? "No sessions this week." : "No sessions on this day."}</p>
+          <p className="list-state__title">{emptyTitle(view, scope)}</p>
           <Link to="/$org/programs" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
             Add sessions from a program
           </Link>

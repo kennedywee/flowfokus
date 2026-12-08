@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Schemas } from "@flowfokus/api";
@@ -114,5 +114,52 @@ describe("SalesList", () => {
     const html = render({ ok: false, error: { status: 503, code: "api_unreachable", message: "Rails did not answer." } });
     expect(html).toContain("Sales did not load");
     expect(html).not.toContain("No sales yet");
+  });
+});
+
+describe("SalesList location scope", () => {
+  afterEach(() => {
+    state.locationScope = null;
+  });
+
+  const mixed = () => [
+    sale(1, { location_id: "loc-1" }),
+    sale(2, { location_id: "loc-2" }),
+    sale(3, { location_id: null, channel: "online" }),
+  ];
+
+  test("All locations shows sales from every branch and online sales", () => {
+    state.locationScope = null;
+    const html = render({ ok: true, data: mixed() });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">3</dd>');
+    expect(html).toContain("Buyer 01");
+    expect(html).toContain("Buyer 02");
+    expect(html).toContain("Buyer 03");
+  });
+
+  test("a branch shows only its own sales, and the count follows", () => {
+    state.locationScope = { id: "loc-2", name: "Mont Kiara" };
+    const html = render({ ok: true, data: mixed() });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">1</dd>');
+    expect(html).toContain("Buyer 02");
+    expect(html).not.toContain("Buyer 01");
+    expect(html).not.toContain("Buyer 03");
+  });
+
+  test("a branch with no sales says so and points to All locations", () => {
+    state.locationScope = { id: "loc-empty", name: "Subang" };
+    const html = render({ ok: true, data: mixed() });
+    expect(html).toContain("No sales at Subang");
+    expect(html).toContain("Switch to All locations to see sales from other branches and online.");
+    expect(html).not.toContain("Buyer 01");
+    expect(html).not.toContain("No sales yet");
+  });
+
+  test("a branch count keeps the plus suffix when the org list hits Rails' 100 limit", () => {
+    state.locationScope = { id: "loc-2", name: "Mont Kiara" };
+    const data = Array.from({ length: 100 }, (_, index) => sale(index + 1, { location_id: index < 12 ? "loc-2" : "loc-1" }));
+    const html = render({ ok: true, data });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">12+</dd>');
+    expect(html).toContain("1–12 of 12 sales shown");
   });
 });

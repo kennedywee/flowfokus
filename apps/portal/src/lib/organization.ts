@@ -1,5 +1,8 @@
 import { getRouteApi } from "@tanstack/react-router";
 import type { Permission } from "@flowfokus/api";
+import { ALL_LOCATIONS } from "./validate";
+
+export { ALL_LOCATIONS };
 
 const orgRoute = getRouteApi("/$org");
 
@@ -24,8 +27,19 @@ export function useLocationName() {
     id === null ? "All locations" : (organization.locations.find((location) => location.id === id)?.name ?? "Unknown location");
 }
 
-export function useDeskLocation() {
+export function resolveLocationScope<T extends { id: string }>(locations: readonly T[], deskLocationId: string | null): T | null {
+  if (locations.length <= 1) return locations[0] ?? null;
+  if (deskLocationId === null || deskLocationId === ALL_LOCATIONS) return null;
+  return locations.find((location) => location.id === deskLocationId) ?? null;
+}
+
+export function useLocationScope() {
   const organization = useOrganization();
   const { deskLocationId } = orgRoute.useLoaderData();
-  return organization.locations.find((location) => location.id === deskLocationId) ?? organization.locations[0] ?? null;
+  return resolveLocationScope(organization.locations, deskLocationId);
+}
+
+export function useDeskLocation() {
+  const organization = useOrganization();
+  return useLocationScope() ?? organization.locations[0] ?? null;
 }
