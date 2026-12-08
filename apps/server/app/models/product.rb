@@ -60,9 +60,11 @@ class Product < ApplicationRecord
   end
 
   def add_price!(label:, amount_minor:, duration_days:, variant_id: nil)
-    variant = find_live_variant!(variant_id)
-    variant.prices.create!(organization:, product: self, label:, amount_minor:, duration_days: (duration_days unless ticket?),
-      currency: organization.currency)
+    with_lock do
+      variant = find_live_variant!(variant_id)
+      variant.prices.create!(organization:, product: self, label:, amount_minor:, duration_days: (duration_days unless ticket?),
+        currency: organization.currency)
+    end
   end
 
   def covers?(program) = live_variants.any? { _1.covers?(program) }

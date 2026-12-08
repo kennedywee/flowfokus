@@ -206,13 +206,15 @@ function VariantRow({
 
   async function toggle() {
     if (!price) return;
-    const result = await change.run({ slug: organization.slug, id: price.id, available: !price.available });
-    if (result.ok) {
-      toast.show({ tone: "success", title: price.available ? "Taken off sale" : "On sale again", body: name });
-      void router.invalidate();
-    } else {
-      toast.show({ tone: "error", title: "The variant did not change", body: failureMessage(result.error) });
+    const matching = variant.prices.filter((item) => !item.archived_at && item.available === price.available);
+    let result = await change.run({ slug: organization.slug, id: price.id, available: !price.available });
+    for (const item of matching.filter((other) => other.id !== price.id)) {
+      if (!result.ok) break;
+      result = await change.run({ slug: organization.slug, id: item.id, available: !price.available });
     }
+    void router.invalidate();
+    if (result.ok) toast.show({ tone: "success", title: price.available ? "Taken off sale" : "On sale again", body: name });
+    else toast.show({ tone: "error", title: "The variant did not change", body: failureMessage(result.error) });
   }
 
   async function archiveNow() {

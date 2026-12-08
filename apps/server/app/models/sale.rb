@@ -241,7 +241,7 @@ class Sale < ApplicationRecord
 
   def as_member_api
     {
-      id:, number:, product_name: line_items.map(&:product_name).join(", "), variant_name: line_item.variant_name, price_label: line_item.price_label, currency:, channel:,
+      id:, number:, product_name: member_product_name, variant_name: (line_item.variant_name if line_items.one?), price_label: line_item.price_label, currency:, channel:,
       total_minor:, paid_minor:, balance_minor:, refunded_minor:, fulfilled: fulfilled?, purchased_at: api_time(purchased_at)
     }
   end
@@ -280,6 +280,12 @@ class Sale < ApplicationRecord
   end
 
   private
+    def member_product_name
+      return line_item.product_name if line_items.one?
+
+      line_items.map { [ _1.product_name, _1.variant_name ].compact.join(" · ") }.join(", ")
+    end
+
     def lines_shape
       errors.add(:lines, "must include a product") if line_items.empty?
       errors.add(:lines, "can hold up to #{MAX_LINES} products") if line_items.size > MAX_LINES

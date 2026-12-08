@@ -298,7 +298,8 @@ export function checkDraft(draft: ProductDraft, currency: string): DraftErrors {
   draft.variants.forEach((item, index) => {
     if (draft.variants.length > 1 && !names[index]) variant[item.key] = { name: "Enter a name." };
     else if (names[index] && names.indexOf(names[index]) !== index) variant[item.key] = { name: "Use a different name." };
-    const found = checkPrice(item.amount, item.days, currency);
+    const unpriced = item.id && !item.current && !item.amount.trim();
+    const found = unpriced ? {} : checkPrice(item.amount, item.days, currency);
     if (Object.keys(found).length) price[item.key] = found;
     for (const row of item.benefits) {
       const found: Partial<Record<"name" | "usage" | "programs", string>> = {};

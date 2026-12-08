@@ -206,6 +206,31 @@ RSpec.describe "Product variants" do
     expect(json.dig("error", "code")).to eq("last_variant")
   end
 
+  it "names each line of a purchase with its own variant" do
+    api :post, "/staff/products", body: body.merge(name: "Class pack", kind: "pass", variants: [
+      { name: "Morning", benefits: [ { name: "Classes", usage_limit: 5 } ] }, { name: "Evening", benefits: [ { name: "Classes", usage_limit: 5 } ] }
+    ])
+    product = data
+    gym, classes = product["variants"]
+    lines = [ gym, classes ].map { |variant| { price_id: add_price(product, variant, label: "Monthly", amount_minor: 9_000)["variants"].find { _1["id"] == variant["id"] }["prices"].first["id"], quantity: 1 } }
+
+    api :post, "/staff/sales", key: SecureRandom.uuid, body: { member_id: member.id, location_id: bangsar.id, lines: }
+
+    expect(Sale.find(data["id"]).as_member_api).to include(
+      product_name: "Class pack · Morning, Class pack · Evening", variant_name: nil
+    )
+  end
+
+  it "adds no price to a variant archived while the price was on its way" do
+    product = Product.find(create_product["id"])
+    stale = product.live_variants.second
+    ProductVariant.find(stale.id).archive!
+
+    expect { product.add_price!(label: "Late", amount_minor: 1, duration_days: 30, variant_id: stale.id) }
+      .to raise_error(ActiveRecord::RecordNotFound)
+    expect(stale.prices.reload).to be_empty
+  end
+
   it "leaves an archived variant's time alone when it is archived again" do
     product = create_product
     stale = ProductVariant.find(product["variants"].second["id"])

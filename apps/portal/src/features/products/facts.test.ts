@@ -205,6 +205,15 @@ describe("variants", () => {
     expect(termsText(product())).toBe("30 days");
   });
 
+  test("a variant with no price can be edited without adding one", () => {
+    const start = startDraft(product({ prices: [price("a", 22000, { archived_at: "2026-10-01T00:00:00Z", available: false })] }));
+    expect(checkDraft(start, "MYR")).toEqual({});
+    expect(changedVariants({ ...start, description: "New" }, start, "MYR")).toEqual([]);
+
+    const added = { ...start, variants: start.variants.map((variant) => ({ ...variant, amount: "12.345" })) };
+    expect(checkDraft(added, "MYR").price).toBeDefined();
+  });
+
   test("a new variant copies the last one's benefits and length, and asks for names", () => {
     const start = { ...startDraft(undefined), name: "Unlimited" };
     start.variants[0]!.amount = "120";

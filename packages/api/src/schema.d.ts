@@ -2028,7 +2028,7 @@ export interface components {
             id: string;
             number: string;
             product_name: string;
-            /** @description The first line's variant name. */
+            /** @description The variant name when the sale has one line. With several lines, product_name names each line's product and variant. */
             variant_name: string | null;
             price_label: string;
             currency: string;
