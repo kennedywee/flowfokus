@@ -4,6 +4,8 @@ abort "db/seeds.rb is local seed data and does not run in production." if Rails.
 # Specs build their own data. bin/rails db:prepare seeds new databases, so skip test.
 return if Rails.env.test?
 
+require_relative "seeds/history"
+
 demo = Flowfokus::DemoIdentity
 
 # Local staff identities. IDs and emails match workos-emulate.config.yaml at the
@@ -110,13 +112,14 @@ ActiveRecord::Base.transaction do
   # Chainsaw has its gym site, so the site checks and smoke runs work.
   chainsaw.change_feature!("gym_site", state: "on")
   bangsar = seed_location.(chainsaw, "Bangsar", "12 Jalan Telawi, Bangsar, Kuala Lumpur")
-  seed_location.(chainsaw, "Mont Kiara", "3 Jalan Kiara, Mont Kiara, Kuala Lumpur")
+  kiara = seed_location.(chainsaw, "Mont Kiara", "3 Jalan Kiara, Mont Kiara, Kuala Lumpur")
 
   unlimited = seed_product.(chainsaw, name: "Monthly Unlimited", position: 1,
     description: "Unlimited gym access and group classes at every Chainsaw location for 30 days.",
     benefits: [ { name: "Gym access", usage_limit: nil, location: nil },
                 { kind: "program_access", name: "Group classes", usage_limit: nil, program_kind: "group_class" } ])
-  seed_price.(unlimited, label: "Monthly (2025 rate)", amount_minor: 10_000, duration_days: 30, archived: true)
+  # The 2025 rate is archived after the history below, so long-time members keep renewing at it.
+  old_rate = seed_price.(unlimited, label: "Monthly (2025 rate)", amount_minor: 10_000, duration_days: 30)
   seed_price.(unlimited, label: "Monthly", amount_minor: 12_000, duration_days: 30)
 
   visits = seed_product.(chainsaw, name: "Monthly 8 Visits", position: 2,
@@ -129,6 +132,22 @@ ActiveRecord::Base.transaction do
     benefits: [ { name: "Trial visits", usage_limit: 3, location: nil } ])
   seed_price.(trial, label: "Trial", amount_minor: 0, duration_days: 7)
 
+  student = seed_product.(chainsaw, name: "Student Monthly", position: 4,
+    description: "Gym access and group classes at Bangsar for 30 days. Show a valid student card.",
+    benefits: [ { name: "Gym access", usage_limit: nil, location: bangsar },
+                { kind: "program_access", name: "Group classes", usage_limit: nil, program_kind: "group_class", location: bangsar } ])
+  seed_price.(student, label: "Monthly", amount_minor: 8_500, duration_days: 30)
+
+  day_pass = seed_product.(chainsaw, name: "Day Pass", kind: "pass", position: 5,
+    description: "One gym visit at any Chainsaw location.",
+    benefits: [ { name: "1 gym visit", usage_limit: 1, location: nil } ])
+  seed_price.(day_pass, label: "Day", amount_minor: 3_000, duration_days: 1)
+
+  pt_pack = seed_product.(chainsaw, name: "PT 5-Session Pack", kind: "pass", position: 6,
+    description: "Five one-to-one personal training sessions within 90 days.",
+    benefits: [ { kind: "program_access", name: "5 PT sessions", usage_limit: 5, program_kind: "appointment" } ])
+  seed_price.(pt_pack, label: "5 sessions", amount_minor: 65_000, duration_days: 90)
+
   # Programs at Bangsar: two weekly classes, a one-day event, and appointment slots.
   yoga = seed_program.(chainsaw, name: "Yoga Flow", kind: "group_class", location: bangsar, capacity: 12,
     duration_minutes: 60, host_name: "Aina", description: "A steady vinyasa class for every level. Mats provided.")
@@ -139,7 +158,18 @@ ActiveRecord::Base.transaction do
   coaching = seed_program.(chainsaw, name: "PT with Aina", kind: "appointment", location: bangsar, capacity: 1,
     duration_minutes: 60, host_name: "Aina", description: "One-to-one personal training.")
 
-  [ [ yoga, 2, "19:00" ], [ yoga, 4, "19:00" ], [ hiit, 1, "07:00" ], [ hiit, 3, "07:00" ] ].each do |program, wday, time|
+  kettlebell = seed_program.(chainsaw, name: "Kettlebell Basics", kind: "group_class", location: bangsar, capacity: 10,
+    duration_minutes: 45, host_name: "Farid", description: "Swings, cleans, and presses. Learn safe technique first.")
+  strength = seed_program.(chainsaw, name: "Strength Foundations", kind: "group_class", location: kiara, capacity: 14,
+    duration_minutes: 60, host_name: "Ravi", description: "Squat, bench, and deadlift in small groups. Coached loads.")
+  mobility = seed_program.(chainsaw, name: "Mobility & Stretch", kind: "group_class", location: kiara, capacity: 15,
+    duration_minutes: 45, host_name: "Sharmila", description: "Slow mobility work for hips, shoulders, and spine.")
+
+  weekly = [ [ yoga, 2, "19:00" ], [ yoga, 4, "19:00" ], [ hiit, 1, "07:00" ], [ hiit, 3, "07:00" ],
+             [ hiit, 5, "07:00" ], [ kettlebell, 2, "18:00" ], [ kettlebell, 6, "09:00" ],
+             [ strength, 1, "18:30" ], [ strength, 3, "18:30" ], [ strength, 5, "18:30" ], [ strength, 2, "07:00" ],
+             [ mobility, 4, "12:30" ], [ mobility, 0, "10:00" ] ]
+  weekly.each do |program, wday, time|
     program.schedule!(date: next_weekday.(chainsaw, wday).iso8601, time:, weeks: 4)
   end
   seminar.schedule!(date: next_weekday.(chainsaw, 6).+(7).iso8601, time: "10:00") if seminar.occurrences.upcoming.none?
@@ -156,12 +186,12 @@ ActiveRecord::Base.transaction do
     benefits: [ { kind: "program_access", name: "10 group classes", usage_limit: 10, program_kind: "group_class" } ])
   seed_price.(class_pass, label: "10 classes", amount_minor: 20_000, duration_days: 60)
 
-  seed_member.(chainsaw, "Aisyah Rahman", "aisyah@example.com")
-  seed_member.(chainsaw, "Ben Tan", "ben@example.com")
-  seed_member.(chainsaw, "Chloe Lim", "chloe@example.com")
+  aisyah = seed_member.(chainsaw, "Aisyah Rahman", "aisyah@example.com")
+  ben = seed_member.(chainsaw, "Ben Tan", "ben@example.com")
+  chloe = seed_member.(chainsaw, "Chloe Lim", "chloe@example.com")
   # Not linked to a sign-in. Staff give Patrick a link code; he signs in on the
   # gym site as patrick@example.com and enters it.
-  seed_member.(chainsaw, "Patrick Ng", "patrick@example.com")
+  patrick = seed_member.(chainsaw, "Patrick Ng", "patrick@example.com")
 
   # Irongate: a second gym for isolation and organization switching. The demo token has no access.
   irongate = seed_organization.(slug: "irongate", workos_id: "org_irongate", name: "Irongate", published: true)
@@ -175,8 +205,127 @@ ActiveRecord::Base.transaction do
     description: "Ten gym visits within 60 days.",
     benefits: [ { name: "10 gym visits", usage_limit: 10, location: nil } ])
   seed_price.(iron_visits, label: "10 visits", amount_minor: 15_000, duration_days: 60)
-  seed_member.(irongate, "Dinesh Kumar", "dinesh@example.com")
-  seed_member.(irongate, "Sofia Wong", "sofia@example.com")
+  dinesh = seed_member.(irongate, "Dinesh Kumar", "dinesh@example.com")
+  sofia = seed_member.(irongate, "Sofia Wong", "sofia@example.com")
+
+  # History runs once, into a gym with no sales. Chloe Lim and Patrick's sign-in stay untouched for the
+  # desk-sale and member-link checks.
+  if chainsaw.sales.none?
+    rachel = staff.fetch("user_rachel")
+    weekly.each do |program, wday, time|
+      program.schedule!(date: (next_weekday.(chainsaw, wday) - 84).iso8601, time:, weeks: 12)
+    end
+    %w[09:00 10:00 11:00].each { coaching.schedule!(date: (next_weekday.(chainsaw, 5) - 56).iso8601, time: _1, weeks: 8) }
+    sick_day = hiit.occurrences.where(starts_at: ..19.days.ago).order(starts_at: :desc).first
+    sick_day&.cancel!(actor: owner, reason: "Coach Farid is unwell.", at: sick_day.starts_at - 10.hours)
+
+    history = SeedHistory.new(organization: chainsaw, sellers: [ owner, rachel ], front_desk: staff.fetch("user_aiman"))
+    { aisyah => 113, ben => 125, patrick => 42, chloe => 18 }.each { |member, days| history.joined(member, days) }
+    history.rebuys(chainsaw.prices.find_by!(product: class_pass))
+    homes = { b: bangsar, k: kiara }
+    monthly = unlimited.prices.find_by!(label: "Monthly")
+    plans = {
+      unlimited: ->(member, from, home) { history.membership(member, price: monthly, location: home, from:) },
+      old_rate: ->(member, from, home) { history.membership(member, price: old_rate, location: home, from:) },
+      student: ->(member, from, home) { history.membership(member, price: student.prices.first, location: home, from:) },
+      visits: ->(member, from, home) { history.membership(member, price: visits.prices.first, location: home, from:) },
+      pass: ->(member, from, home) { history.on(history.some_time(from)) { history.sell(member, price: class_pass.prices.first, location: home, at: _1) } }
+    }
+    rates = { unlimited: 0.55, old_rate: 0.6, student: 0.65, pass: 0.6 }
+
+    [
+      [ aisyah, 112, :b, :unlimited ], [ ben, 124, :k, :old_rate ], [ patrick, 41, :k, :unlimited ],
+      [ "Nurul Huda Azman", 118, :b, :unlimited ], [ "Tan Wei Jie", 122, :b, :old_rate ], [ "Ho Kah Wai", 116, :k, :old_rate ],
+      [ "Priya Nair", 95, :k, :unlimited ], [ "Sarah Jenkins", 104, :k, :unlimited ], [ "Chong Yi Ling", 64, :k, :unlimited ],
+      [ "Syafiqah Omar", 58, :b, :unlimited ], [ "Deepa Krishnan", 77, :k, :unlimited ], [ "Vikram Pillai", 33, :b, :unlimited ],
+      [ "Faizal Hamdan", 20, :b, :unlimited ], [ "Kenneth Low", 12, :b, :unlimited ], [ "Grace Tham", 6, :b, :unlimited ],
+      [ "Amanda Lee", 108, :b, :unlimited ], [ "Rizal Hashim", 92, :k, :unlimited ], [ "Natalie Foo", 73, :b, :unlimited ],
+      [ "Gurpreet Singh", 67, :k, :unlimited ], [ "Chen Jia Wei", 49, :k, :unlimited ], [ "Aliya Kamal", 36, :b, :unlimited ],
+      [ "Joshua Tan", 28, :k, :unlimited ], [ "Sabrina Lau", 98, :b, :old_rate ],
+      [ "Arjun Menon", 100, :b, :unlimited, 2 ], [ "Lukas Becker", 120, :k, :unlimited, 3 ], [ "Lau Chee Keong", 52, :k, :unlimited, 1 ],
+      [ "Farah Nadia Yusof", 80, :b, :student ], [ "Izzat Danial Roslan", 50, :b, :student ],
+      [ "Teo Zhi Hao", 90, :k, :visits ], [ "Khairul Anuar", 66, :k, :visits ], [ "Suresh Subramaniam", 40, :b, :visits ],
+      [ "Goh Mei Xin", 85, :b, :visits, 2 ],
+      [ "Wong Kar Mun", 70, :k, :pass ], [ "Ng Pei Shan", 88, :b, :pass ], [ "Hana Sato", 45, :b, :pass ], [ "Melissa Chan", 25, :k, :pass ]
+    ].each do |who, from, home, plan, periods|
+      member = who.is_a?(String) ? history.member(who, from + 1) : who
+      if periods
+        history.membership(member, price: monthly, location: homes.fetch(home), from:, periods:)
+      else
+        plans.fetch(plan).(member, from, homes.fetch(home))
+      end
+      history.regular(member, home: homes.fetch(home), rate: rates.fetch(plan)) if rates.key?(plan)
+    end
+
+    [ [ "Kavitha Raj", 75 ], [ "Yap Jia Hui", 60 ] ].each do |name, from|
+      member = history.member(name, from + 1)
+      history.membership(member, price: monthly, location: bangsar, from:)
+      history.on(history.some_time(from - 2)) { history.sell(member, price: pt_pack.prices.first, location: bangsar, at: _1) }
+      history.regular(member, home: bangsar, rate: 0.6)
+    end
+
+    [ [ "Zulaikha Mansor", 70 ], [ "Haziq Rosli", 55 ], [ "Aiko Tanaka", 30 ] ].each do |name, from|
+      member = history.member(name, from)
+      history.ticket_buyer(member)
+      history.on(history.some_time(from)) { history.sell(member, price: day_pass.prices.first, location: bangsar, at: _1) }
+    end
+
+    daniel = history.member("Daniel Fernandes", 25)
+    history.on(history.at(24, 18, 40)) { history.sell(daniel, price: monthly, location: bangsar, at: _1) }
+    history.on(history.at(10, 11, 5)) do |time|
+      sale = daniel.sales.sole
+      sale.record_refund!(actor: owner, idempotency_key: SecureRandom.uuid, payment_id: sale.payments.sole.id,
+        amount_minor: sale.paid_minor, reason: "Relocated to Singapore for work.", at: time)
+      sale.revoke!(actor: owner, reason: "Relocated to Singapore for work.", at: time + 1.minute)
+    end
+
+    siti = history.member("Siti Mariam Daud", 31)
+    history.on(history.at(30, 9, 20)) { history.sell(siti, price: monthly, location: kiara, at: _1) }
+    history.on(history.at(21, 15, 0)) do |time|
+      sale = siti.sales.sole
+      sale.record_refund!(actor: rachel, idempotency_key: SecureRandom.uuid, payment_id: sale.payments.sole.id,
+        amount_minor: 2_000, reason: "Goodwill credit for the week the air conditioning was down.", at: time)
+    end
+
+    marcus = history.member("Marcus Yeoh", 9)
+    history.on(history.at(9, 17, 30)) do |time|
+      sale = history.sell(marcus, price: visits.prices.first, location: kiara, at: time, pay: 0, fulfill: false)
+      sale.void!(actor: rachel, reason: "Rang up the wrong member.", at: time + 3.minutes)
+    end
+
+    history.on(history.at(4, 12, 15)) { history.sell(history.member("Lee Jun Hao", 4), price: trial.prices.first, location: kiara, at: _1) }
+    history.on(history.at(5, 19, 10)) do |time|
+      history.sell(history.member("Kumar Selvam", 5), price: monthly, location: bangsar, at: time, pay: 6_000,
+        early_reason: "Pays the rest on payday, the 10th.")
+    end
+    history.on(history.at(1, 18, 45)) do |time|
+      history.sell(history.member("Jessica Ong", 1), price: class_pass.prices.first, location: kiara, at: time, pay: 10_000,
+        method: "bank_transfer", fulfill: false)
+    end
+    history.on(history.at(0, 10, 20)) do |time|
+      history.sell(history.member("Nadia Rahim", 0), location: bangsar, at: time, fulfill: false,
+        lines: [ { price_id: visits.prices.first.id }, { price_id: class_pass.prices.first.id } ])
+    end
+    history.on(history.at(0, 11, 40)) do |time|
+      history.sell(history.member("Jason Koh", 0), price: monthly, location: bangsar, at: time, pay: 0, fulfill: false)
+    end
+    history.member("Amirah Zainal", 2)
+    history.run
+
+    iron = SeedHistory.new(organization: irongate, sellers: [ rachel ], front_desk: rachel, seed: 2027)
+    { dinesh => 97, sofia => 71 }.each { |member, days| iron.joined(member, days) }
+    george_town = irongate.locations.first
+    [
+      [ dinesh, 96, iron_monthly ], [ sofia, 70, iron_monthly ], [ "Lim Chee Seng", 110, iron_monthly ],
+      [ "Ooi Bee Lian", 84, iron_monthly ], [ "Muthu Krishnan", 60, iron_visits ], [ "Tan Siew Ling", 45, iron_monthly ],
+      [ "Ahmad Faris", 38, iron_visits ], [ "Khoo Wei Ming", 15, iron_monthly ], [ "Nur Izzati", 100, iron_monthly, 2 ]
+    ].each do |who, from, product, periods|
+      member = who.is_a?(String) ? iron.member(who, from + 1) : who
+      iron.membership(member, price: product.prices.first, location: george_town, from:, periods:)
+    end
+    iron.run
+  end
+  old_rate.archive! if old_rate.archived_at.nil?
 end
 
 puts "Seeded: #{Organization.count} organizations, #{Location.count} locations, #{Member.count} members, " \

@@ -103,10 +103,14 @@ Every password is `123123qwe`. The emulator seed is `workos-emulate.config.yaml`
 | `dana@flowfokus.com` | Chainsaw | Developer. Owner permissions plus `features:manage`: sets feature flags in Settings, Developer, Features. |
 | `patrick@example.com` | Gym site | No staff access. Matches the seeded member Patrick Ng after a link code. |
 
-Seeded Chainsaw members: Aisyah Rahman, Ben Tan, Chloe Lim, and Patrick Ng. Seeded products:
-Monthly Unlimited (RM 120.00), Monthly 8 Visits, 10-Class Pass, and the unpublished Staff Trial.
-Locations: Bangsar and Mont Kiara. Irongate has the location George Town and the members Dinesh
-Kumar and Sofia Wong.
+Seeded Chainsaw products: Monthly Unlimited (RM 120.00), Monthly 8 Visits, 10-Class Pass, Student
+Monthly, Day Pass, PT 5-Session Pack, and the unpublished Staff Trial. Locations: Bangsar and Mont
+Kiara. A fresh database also gets about four months of history from `apps/server/db/seeds/history.rb`:
+about 50 members with renewals, lapsed memberships, passes, class bookings and attendance, a refund,
+a void, and a revoked sale. Sales waiting on staff today: Jason Koh (unpaid), Jessica Ong (part
+paid), and Nadia Rahim (paid, two items to fulfill). Chloe Lim has no purchases, and Patrick Ng has
+no sign-in link. Irongate has the location George Town and about ten members, including Dinesh
+Kumar and Sofia Wong. History runs only when the gym has no sales.
 
 ### Stable handles
 

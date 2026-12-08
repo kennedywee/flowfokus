@@ -7,8 +7,8 @@ this index before you drive the app. Then use the matching feature file as the r
 
 - Launch with `.agents/skills/verify-flowfokus/scripts/launch`. The portal is at
   `http://localhost:4001`, and the gym site is at `http://chainsaw.localhost:4002`.
-- The seeds create Chainsaw (`chainsaw`) with the locations Bangsar and Mont Kiara, the members
-  Aisyah Rahman, Ben Tan, Chloe Lim, and Patrick Ng, and the products listed in the skill. A second gym,
+- The seeds create Chainsaw (`chainsaw`) with the locations Bangsar and Mont Kiara, the products
+  listed in the skill, and a few months of members, sales, and class bookings. A second gym,
   Irongate (`irongate`), exists for tenant isolation.
 - Staff accounts and the member account are in the skill's Accounts table. The password is
   `123123qwe` for all of them.
