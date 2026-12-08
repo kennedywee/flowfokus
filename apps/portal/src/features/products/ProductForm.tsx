@@ -487,6 +487,7 @@ function BenefitsFields({
   onSet: (benefits: BenefitDraft[]) => void;
 }) {
   const organization = useOrganization();
+  const perPeriod = draft.kind === "membership";
   const programOptions = [
     { group: "Types", options: PROGRAM_KINDS.map((value) => ({ value: `${KIND_PREFIX}${value}`, label: `All ${PROGRAM_KIND_PLURAL[value]}` })) },
     ...(programs.length ? [{ group: "Programs", options: programs.map((item) => ({ value: item.id, label: item.name })) }] : []),
@@ -514,7 +515,7 @@ function BenefitsFields({
         <div className="product-rows__head" aria-hidden="true">
           <span>Name</span>
           <span>Gives</span>
-          <span>Limit</span>
+          <span>{perPeriod ? "Limit per period" : "Limit"}</span>
           <span>Location</span>
           <span>Programs</span>
           <span />
@@ -545,7 +546,7 @@ function BenefitsFields({
                   onValueChange={(kind) => onChange(benefit.key, { kind: kind as Schemas["BenefitKind"] })}
                 />
               </RowField>
-              <RowField id={id("usage")} label={program ? "Bookings" : "Visits per period"} error={found.usage}>
+              <RowField id={id("usage")} label={`${program ? "Bookings" : "Visits"}${perPeriod ? " per period" : ""}`} error={found.usage}>
                 <Input
                   id={id("usage")}
                   className="program-input"
