@@ -43,11 +43,9 @@ import {
   type RefundInput,
   renewInput,
   type RenewInput,
-  createPriceInput,
   createProductInput,
   updatePriceInput,
   updateProductInput,
-  type CreatePriceInput,
   type CreateProductInput,
   type UpdatePriceInput,
   type UpdateProductInput,
@@ -191,13 +189,6 @@ export const updateProduct = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Result<Schemas["StaffProduct"]>> => {
     const { slug, id, ...body } = data;
     return callStaff(slug, (api) => api.PATCH("/staff/products/{id}", { params: { path: { id } }, body }));
-  });
-
-export const createPrice = createServerFn({ method: "POST" })
-  .validator((input: CreatePriceInput) => createPriceInput(input))
-  .handler(async ({ data }): Promise<Result<Schemas["StaffProduct"]>> => {
-    const { slug, id, ...body } = data;
-    return callStaff(slug, (api) => api.POST("/staff/products/{id}/prices", { params: { path: { id } }, body }));
   });
 
 export const updatePrice = createServerFn({ method: "POST" })

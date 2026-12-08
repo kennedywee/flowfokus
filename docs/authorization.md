@@ -32,8 +32,8 @@ The API checks these permissions. `workos-emulate.config.yaml` gives the local D
 | `members:read`, `members:create` | List, view, and add members |
 | `members:link` | Create a member's one-time link code, and unlink a sign-in |
 | `products:read` | List offers and prices |
-| `products:create` | Add an offer with its benefits |
-| `products:update` | Edit an offer, add prices, change a price label or sale status, archive a price |
+| `products:create` | Add an offer with its variants, their benefits, and their first prices |
+| `products:update` | Edit an offer and its variants, change a variant's price, add prices, change a price label or sale status, archive a price or a variant |
 | `purchases:read`, `purchases:create` | List, view, and record sales. `purchases:read` also adds the money figures to `/staff/overview`. |
 | `purchases:fulfill` | Deliver a fully paid sale |
 | `purchases:fulfill_unpaid` | Deliver before full payment, with a reason. Needs `purchases:fulfill` too. |

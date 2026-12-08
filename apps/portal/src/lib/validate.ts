@@ -259,6 +259,14 @@ function benefitsField(input: Record<string, unknown>): Schemas["BenefitInput"][
   });
 }
 
+function variantPriceField(price: Record<string, unknown>): Schemas["VariantPriceInput"] {
+  return {
+    ...(price.label === undefined ? {} : { label: textField(price, "label", 200) }),
+    amount_minor: wholeNumber(price, "amount_minor", 0, Number.MAX_SAFE_INTEGER),
+    duration_days: wholeNumber(price, "duration_days", 1, 3660),
+  };
+}
+
 function variantsField(input: Record<string, unknown>): Schemas["VariantInput"][] {
   const list = input.variants;
   if (!Array.isArray(list) || !list.length || list.length > 10) throw new InputError("Invalid variants");
@@ -270,6 +278,7 @@ function variantsField(input: Record<string, unknown>): Schemas["VariantInput"][
       ...(variant.id === undefined ? {} : { id: uuidField(variant, "id") }),
       ...(name === undefined ? {} : { name: typeof name === "string" && name.trim() ? textField(variant, "name", 200) : null }),
       ...(variant.benefits === undefined ? {} : { benefits: benefitsField(variant) }),
+      ...(variant.price === undefined ? {} : { price: variantPriceField(record(variant.price)) }),
     };
   });
 }
@@ -310,20 +319,6 @@ export function updateProductInput(value: unknown): UpdateProductInput {
     ...(published === undefined ? {} : { published }),
     ...(input.benefits === undefined ? {} : { benefits: benefitsField(input) }),
     ...(input.variants === undefined ? {} : { variants: variantsField(input) }),
-  };
-}
-
-export type CreatePriceInput = IdInput & Schemas["PriceInput"];
-
-export function createPriceInput(value: unknown): CreatePriceInput {
-  const input = record(value);
-  return {
-    slug: slugField(input),
-    id: uuidField(input, "id"),
-    ...(input.variant_id === undefined ? {} : { variant_id: uuidField(input, "variant_id") }),
-    label: textField(input, "label", 200),
-    amount_minor: wholeNumber(input, "amount_minor", 0, Number.MAX_SAFE_INTEGER),
-    duration_days: wholeNumber(input, "duration_days", 1, 3660),
   };
 }
 

@@ -78,16 +78,16 @@ before it) is history. The visual rules live in
 - Products: the list (the product count, Filter by Type and Status, search,
   Display, sortable Status, Name, and Price, and a page range), Product details,
   and New and Edit product. Staff with `products:create` add products. Staff with
-  `products:update` edit products and benefits, add variants, add prices, take
-  prices off sale, and archive prices and variants. A product has one or more
-  variants, each with its own benefits and prices; a new amount or length is a
-  new price, added on the product page. The screens show only what Rails returns. They
+  `products:update` edit products, variants, benefits, and prices, take prices
+  off sale, and archive prices and variants. A product has one or more variants,
+  each with its own benefits and one price; a new amount or length on Edit
+  product becomes a new price, and the old one is archived. The screens show only what Rails returns. They
   leave out the active member or pass count, Revenue, Sales, and Average, credits
   left on passes, "Ending in 7 days", product activity and comments, and the
   active count and archive date of each price
   ([#21](https://github.com/kennedywee/flowfokus/issues/21)). The note is the
-  hero's line. Sell (S) and Edit (E) are in the top bar; Add price is in the Prices
-  header.
+  hero's line. Sell (S) and Edit (E) are in the top bar. A price changes on Edit
+  product.
 - Settings: a dialog over the current page, at `?settings=<page>` on any
   organization address (`/<org>/settings/<page>` redirects there). Appearance
   sets the theme cookie. General shows the name and currency and changes the

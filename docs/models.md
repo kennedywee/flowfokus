@@ -10,13 +10,14 @@ Domain records and their rules. Fields are conceptual, not a migration spec. Ide
 
 - A product keeps at least one live variant, and at most ten.
 - A variant name is needed when a product has more than one live variant. Live names differ within a product.
-- A ticket has one unnamed variant.
+- A membership or pass variant has one current price. A new amount or length archives it and adds a new price; past sales keep the old one.
+- A ticket has one unnamed variant. It can have several prices, such as Drop-in and Member guest.
 - Never delete a variant. Archive it to stop new sales. Archiving also archives its prices.
 
 **Price.** Belongs to one variant of one product. Has an amount, currency, availability, and commercial terms.
 
 - Amount, currency, product, variant, and commercial terms are immutable. A change creates a new price.
-- A variant can have many available prices.
+- Only a ticket variant has more than one available price.
 - Availability and labels can change.
 - Archive a price to stop new sales. Never delete a price that a sale references.
 

@@ -128,7 +128,7 @@ function Row({ id, label, error, children, top = false }: { id?: string; label: 
   );
 }
 
-export function DialogFailure({ title, error, next }: { title: string; error: Failure | null; next?: string }) {
+function DialogFailure({ title, error, next }: { title: string; error: Failure | null; next?: string }) {
   if (!error) return null;
   return (
     <div className="sale-dialog__failure" role="alert">

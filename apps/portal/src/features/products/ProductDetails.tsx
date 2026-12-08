@@ -31,12 +31,13 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Empty, Section } from "../members/Section";
 import { priceState, type PriceState } from "../programs/facts";
-import { AddPriceDialog } from "./PriceDialogs";
 import {
   PRICE_STATUS_LABEL,
   SALE_STATE_LABEL,
+  currentPrice,
   hasNamedVariants,
   liveVariants,
   mainPrice,
@@ -66,7 +67,6 @@ export function ProductDetails({ product, programs }: { product: Product; progra
   const manage = can("products:update");
   const price = mainPrice(product);
   const canSell = can("purchases:create") && price !== null && priceState(price) === "on_sale";
-  const [adding, setAdding] = useState<{ variant?: Schemas["Variant"] } | null>(null);
 
   const sell = () => {
     if (price) void navigate({ to: "/$org/sales/new", params: { org: organization.slug }, search: { price: price.id } });
@@ -126,25 +126,9 @@ export function ProductDetails({ product, programs }: { product: Product; progra
             </DropdownMenu>
           ) : null}
         </PageActions>
-        {hasNamedVariants(product) ? (
-          product.variants.map((variant) => (
-            <VariantSection
-              key={variant.id}
-              product={product}
-              variant={variant}
-              programs={programs}
-              manage={manage}
-              onAdd={() => setAdding({ variant })}
-            />
-          ))
-        ) : (
-          <>
-            <PricesSection product={product} manage={manage} onAdd={() => setAdding({})} />
-            <BenefitsSection product={product} programs={programs} manage={manage} />
-          </>
-        )}
+        {hasNamedVariants(product) ? <VariantsSection product={product} manage={manage} /> : <PricesSection product={product} manage={manage} />}
+        <BenefitsSection product={product} programs={programs} manage={manage} />
       </DetailLayout>
-      {adding ? <AddPriceDialog product={product} variant={adding.variant} onClose={() => setAdding(null)} /> : null}
     </>
   );
 }
@@ -170,60 +154,66 @@ const PRICE_COLUMNS: ListColumn[] = [
 
 const PRICE_TONE: Record<PriceState, DotTone> = { on_sale: "good", off_sale: "neutral", archived: "neutral" };
 
-function PricesSection({ product, manage, onAdd }: { product: Product; manage: boolean; onAdd: () => void }) {
+function PricesSection({ product, manage }: { product: Product; manage: boolean }) {
   const prices = sortedPrices(product);
   return (
-    <Section
-      id="prices"
-      title="Prices"
-      action={
-        manage ? (
-          <Button type="button" variant="secondary" size="compact" onClick={onAdd}>
-            <Icon name="plus" {...icon} />
-            Add price
-          </Button>
-        ) : null
-      }
-    >
-      <PricesTable prices={prices} manage={manage} />
+    <Section id="prices" title="Prices">
+      {prices.length ? (
+        <ListTable label="Prices" density="one-line" className="list-table--bare product-prices" columns={PRICE_COLUMNS}>
+          <ListTableBody>
+            {prices.map((price) => (
+              <PriceRow key={price.id} price={price} manage={manage} />
+            ))}
+          </ListTableBody>
+        </ListTable>
+      ) : (
+        <Empty>No price yet.</Empty>
+      )}
     </Section>
   );
 }
 
-function PricesTable({ prices, manage, label = "Prices" }: { prices: Price[]; manage: boolean; label?: string }) {
-  if (!prices.length) return <Empty>No price yet.</Empty>;
+function VariantsSection({ product, manage }: { product: Product; manage: boolean }) {
+  const variants = [...liveVariants(product), ...product.variants.filter((variant) => variant.archived_at)];
   return (
-    <ListTable label={label} density="one-line" className="list-table--bare product-prices" columns={PRICE_COLUMNS}>
-      <ListTableBody>
-        {prices.map((price) => (
-          <PriceRow key={price.id} price={price} manage={manage} />
-        ))}
-      </ListTableBody>
-    </ListTable>
+    <Section id="variants" title="Variants">
+      <ListTable label="Variants" density="one-line" className="list-table--bare product-prices" columns={PRICE_COLUMNS}>
+        <ListTableBody>
+          {variants.map((variant) => (
+            <VariantRow key={variant.id} product={product} variant={variant} manage={manage} />
+          ))}
+        </ListTableBody>
+      </ListTable>
+    </Section>
   );
 }
 
-function VariantSection({
-  product,
-  variant,
-  programs,
-  manage,
-  onAdd,
-}: {
-  product: Product;
-  variant: Schemas["Variant"];
-  programs: Schemas["ProgramListItem"][];
-  manage: boolean;
-  onAdd: () => void;
-}) {
+function VariantRow({ product, variant, manage }: { product: Product; variant: Schemas["Variant"]; manage: boolean }) {
   const organization = useOrganization();
+  const navigate = useNavigate();
   const router = useRouter();
   const toast = useToast();
+  const can = useCan();
+  const change = useAction(sendPrice);
   const archive = useAction(sendArchiveVariant);
   const [confirming, setConfirming] = useState(false);
   const name = variant.name ?? "Variant";
-  const live = !variant.archived_at;
-  const canArchive = manage && live && liveVariants(product).length > 1;
+  const price = variant.archived_at ? null : currentPrice(variant);
+  const state: PriceState = price ? priceState(price) : "archived";
+  const canSell = can("purchases:create") && state === "on_sale";
+  const canToggle = manage && price !== null;
+  const canArchive = manage && !variant.archived_at && liveVariants(product).length > 1;
+
+  async function toggle() {
+    if (!price) return;
+    const result = await change.run({ slug: organization.slug, id: price.id, available: !price.available });
+    if (result.ok) {
+      toast.show({ tone: "success", title: price.available ? "Taken off sale" : "On sale again", body: name });
+      void router.invalidate();
+    } else {
+      toast.show({ tone: "error", title: "The variant did not change", body: failureMessage(result.error) });
+    }
+  }
 
   async function archiveNow() {
     const result = await archive.run({ slug: organization.slug, id: variant.id });
@@ -237,52 +227,67 @@ function VariantSection({
   }
 
   return (
-    <Section
-      id={`variant-${variant.id}`}
-      title={live ? name : `${name} · Archived`}
-      action={
-        manage && live ? (
-          <span className="product-variant__actions">
-            <Button type="button" variant="secondary" size="compact" onClick={onAdd}>
-              <Icon name="plus" {...icon} />
-              Add price
-            </Button>
-            {canArchive ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  className={buttonVariants({ variant: "ghost", size: "icon-compact" })}
-                  aria-label={`More actions for ${name}`}
-                  disabled={archive.pending}
+    <ListTableRow className={state === "archived" ? "product-prices__row--archived" : undefined}>
+      <ListTableCell className="product-prices__name">{name}</ListTableCell>
+      <ListTableCell className="cell-muted">{price ? formatDuration(price.duration_days) : "—"}</ListTableCell>
+      <ListTableCell>
+        <span className="products-status">
+          <i className="dot" data-tone={PRICE_TONE[state]} aria-hidden="true" />
+          {variant.archived_at ? "Archived" : price ? PRICE_STATUS_LABEL[state] : "No price"}
+        </span>
+      </ListTableCell>
+      <ListTableCell align="end" className="cell-figure">
+        {price ? formatMoney(price.amount_minor, price.currency) : "—"}
+      </ListTableCell>
+      <ListTableCell align="end">
+        {canSell || canToggle || canArchive ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={buttonVariants({ variant: "ghost", size: "icon-compact" })}
+              aria-label={`Change ${name}`}
+              disabled={change.pending || archive.pending}
+            >
+              <Icon name="more" {...icon} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="sale-menu">
+              {canSell && price ? (
+                <DropdownMenuItem
+                  onClick={() => void navigate({ to: "/$org/sales/new", params: { org: organization.slug }, search: { price: price.id } })}
                 >
-                  <Icon name="more" {...icon} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="sale-menu">
+                  <Icon name="sales" {...icon} />
+                  Sell {name}
+                </DropdownMenuItem>
+              ) : null}
+              {canToggle && price ? (
+                <DropdownMenuItem onClick={() => void toggle()}>
+                  <Icon name="products" {...icon} />
+                  {price.available ? "Take off sale" : "Put on sale"}
+                </DropdownMenuItem>
+              ) : null}
+              {canArchive ? (
+                <>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem className="menu__item--critical" onClick={() => setConfirming(true)}>
                     <Icon name="close" {...icon} />
                     Archive variant…
                   </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-          </span>
-        ) : null
-      }
-    >
-      <div className="product-variant__tables">
-        <PricesTable prices={sortedPrices(variant)} manage={manage} label={`${name} prices`} />
-        <BenefitsTable benefits={variant.benefits} programs={programs} label={`${name} benefits`} />
-      </div>
-      <ConfirmDialog
-        open={confirming}
-        tone="critical"
-        title={`Archive ${name}?`}
-        confirmLabel="Archive variant"
-        pendingLabel="Archiving…"
-        pending={archive.pending}
-        onConfirm={() => void archiveNow()}
-        onCancel={() => setConfirming(false)}
-      />
-    </Section>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        <ConfirmDialog
+          open={confirming}
+          tone="critical"
+          title={`Archive ${name}?`}
+          confirmLabel="Archive variant"
+          pendingLabel="Archiving…"
+          pending={archive.pending}
+          onConfirm={() => void archiveNow()}
+          onCancel={() => setConfirming(false)}
+        />
+      </ListTableCell>
+    </ListTableRow>
   );
 }
 
@@ -393,6 +398,9 @@ const BENEFIT_COLUMNS: ListColumn[] = [
 
 function BenefitsSection({ product, programs, manage }: { product: Product; programs: Schemas["ProgramListItem"][]; manage: boolean }) {
   const organization = useOrganization();
+  const variants = liveVariants(product);
+  const [shown, setShown] = useState(variants[0]?.id);
+  const variant = variants.find((item) => item.id === shown) ?? variants[0];
   return (
     <Section
       id="benefits"
@@ -409,17 +417,26 @@ function BenefitsSection({ product, programs, manage }: { product: Product; prog
         ) : null
       }
     >
-      <BenefitsTable benefits={product.benefits} programs={programs} />
+      {variants.length > 1 ? (
+        <SegmentedControl className="product-switch" aria-label="Variant" value={variant?.id} onValueChange={(id) => id && setShown(id)}>
+          {variants.map((item) => (
+            <SegmentedControlItem key={item.id} value={item.id}>
+              {item.name}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      ) : null}
+      <BenefitsTable benefits={variant?.benefits ?? product.benefits} programs={programs} />
     </Section>
   );
 }
 
-function BenefitsTable({ benefits, programs, label = "Benefits" }: { benefits: Schemas["Benefit"][]; programs: Schemas["ProgramListItem"][]; label?: string }) {
+function BenefitsTable({ benefits, programs }: { benefits: Schemas["Benefit"][]; programs: Schemas["ProgramListItem"][] }) {
   const locationName = useLocationName();
   const programName = (id: string) => programs.find((program) => program.id === id)?.name ?? "A program";
   if (!benefits.length) return <Empty>No benefits</Empty>;
   return (
-    <ListTable label={label} density="two-line" className="list-table--bare product-benefits" columns={BENEFIT_COLUMNS}>
+    <ListTable label="Benefits" density="two-line" className="list-table--bare product-benefits" columns={BENEFIT_COLUMNS}>
       <ListTableBody>
         {benefits.map((benefit) => {
           const iconName: IconName = benefit.kind === "gym_access" ? "checkIns" : "schedule";
