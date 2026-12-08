@@ -96,9 +96,6 @@ function GymFrame({ name, signedIn, children }: { name: string; signedIn: boolea
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      <footer className="footer">
-        <div className="wrap">Memberships and bookings run on Flowfokus.</div>
-      </footer>
     </div>
   );
 }

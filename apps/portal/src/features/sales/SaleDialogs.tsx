@@ -512,7 +512,7 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
       toast.show({
         tone: "success",
         title: "Refund recorded",
-        body: `${formatMoney(minor, sale.currency)} back to ${sale.member.name}.${sale.line_items.some((line) => line.fulfillment && !line.fulfillment.revoked_at) ? " Access is unchanged." : ""}`,
+        body: `${formatMoney(minor, sale.currency)} back to ${sale.member.name}.`,
       });
       void router.invalidate();
       onClose();
