@@ -610,7 +610,8 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  max-width: 100%;
+  /* Accounts for the -6px horizontal hover-pill bleed so the text box keeps the full value width. */
+  max-width: calc(100% + 12px);
   margin: -4px -6px;
   padding: 4px 6px;
   border-radius: var(--radius-sm);
