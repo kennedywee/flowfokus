@@ -1029,7 +1029,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-3);
-  padding: 8px 4px;
+  margin-inline: -6px;
+  padding: 10px;
   border-radius: var(--radius-md);
 }
 .fulfill-items[data-choosing] .fulfill-item {
