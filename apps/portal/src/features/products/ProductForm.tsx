@@ -319,9 +319,9 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
               </span>
             </FieldBox>
           </div>
-          <FieldBox id="product-note" label="Note">
+          <FieldBox id="product-description" label="Description">
             <Textarea
-              id="product-note"
+              id="product-description"
               className="program-input"
               rows={2}
               maxLength={2000}
