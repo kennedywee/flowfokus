@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
@@ -20,7 +20,6 @@ import { createProduct, updateProduct } from "../../lib/staff.functions";
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -60,7 +59,6 @@ const KIND_OPTIONS = [
 ];
 const KIND_PREFIX = "kind:";
 const FORM_ID = "product-form";
-const MAX_SEGMENTS = 4;
 
 type Problem = { title: string; error: Failure; after?: string } | null;
 
@@ -125,7 +123,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
 
   const [start] = useState<ProductDraft>(() => startDraft(product));
   const [draft, setDraft] = useState<ProductDraft>(start);
-  const [shown, setShown] = useState(start.variants[0]!.key);
+  const [shown, setShown] = useState<number | null>(start.variants[0]!.key);
   const [local, setLocal] = useState<DraftErrors>({});
   const [server, setServer] = useState<DraftErrors>({});
   const [problem, setProblem] = useState<Problem>(null);
@@ -151,7 +149,6 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   useShortcut("Enter", () => form.current?.requestSubmit(), { mod: true, enabled: !pending && blocker.status !== "blocked" });
 
   const errors: DraftErrors = { ...server, ...local, benefit: local.benefit };
-  const selected = draft.variants.find((variant) => variant.key === shown) ?? draft.variants[0]!;
 
   function chooseKind(kind: ProductKind) {
     const plain = (list: BenefitDraft[]) => JSON.stringify(list.map(({ key: _key, ...rest }) => rest));
@@ -341,28 +338,21 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
 
         <VariantsFields
           draft={draft}
-          errors={errors}
-          onChange={setVariant}
-          onAdd={add}
-          onRemove={(key) => set("variants", draft.variants.filter((item) => item.key !== key))}
-        />
-
-        <BenefitsFields
-          kind={draft.kind}
-          variants={draft.variants}
-          variant={selected}
-          onShow={setShown}
           programs={programs}
           errors={errors}
-          onChange={setBenefit}
-          onAdd={() =>
+          shown={shown}
+          onShow={setShown}
+          onChange={setVariant}
+          onBenefit={setBenefit}
+          onAdd={add}
+          onRemove={(key) => set("variants", draft.variants.filter((item) => item.key !== key))}
+          onAddBenefit={(key) =>
             setDraft((value) => ({
               ...value,
-              variants: value.variants.map((item) => (item.key === selected.key ? { ...item, benefits: [...item.benefits, benefitDraft(value.nextKey)] } : item)),
+              variants: value.variants.map((item) => (item.key === key ? { ...item, benefits: [...item.benefits, benefitDraft(value.nextKey)] } : item)),
               nextKey: value.nextKey + 1,
             }))
           }
-          onSet={(benefits) => setVariant(selected.key, { benefits })}
         />
       </form>
 
@@ -381,19 +371,31 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
 
 function VariantsFields({
   draft,
+  programs,
   errors,
+  shown,
+  onShow,
   onChange,
+  onBenefit,
   onAdd,
   onRemove,
+  onAddBenefit,
 }: {
   draft: ProductDraft;
+  programs: Schemas["ProgramListItem"][];
   errors: DraftErrors;
+  shown: number | null;
+  onShow: (key: number | null) => void;
   onChange: (key: number, change: Partial<VariantDraft>) => void;
+  onBenefit: (key: number, change: Partial<BenefitDraft>) => void;
   onAdd: () => void;
   onRemove: (key: number) => void;
+  onAddBenefit: (key: number) => void;
 }) {
   const currency = useOrganization().currency;
   const lengthLabel = draft.kind === "pass" ? "Valid for" : "Length";
+  const single = draft.variants.length === 1;
+  const problems = [errors.variants, errors.benefits].filter(Boolean).join(" ");
   return (
     <Section
       id="product-variants"
@@ -407,13 +409,14 @@ function VariantsFields({
         ) : null
       }
     >
-      {errors.variants ? (
+      {problems ? (
         <p className="program-field__error product-rows__error" role="alert">
-          {errors.variants}
+          {problems}
         </p>
       ) : null}
-      <div className="product-rows">
+      <div className="product-rows product-rows--variants">
         <div className="product-rows__head" aria-hidden="true">
+          <span />
           <span>Name</span>
           <span>{lengthLabel}</span>
           <span>Price</span>
@@ -422,48 +425,79 @@ function VariantsFields({
         {draft.variants.map((variant, index) => {
           const found = { ...errors.variant?.[variant.key], ...errors.price?.[variant.key] };
           const id = (field: string) => `variant-${field}-${variant.key}`;
+          const title = variantTitle(variant, index);
+          const open = single || shown === variant.key;
           return (
-            <div key={variant.key} className="product-rows__row" role="group" aria-label={variantTitle(variant, index)}>
-              <RowField id={id("name")} label="Name" error={found.name}>
-                <Input
-                  id={id("name")}
-                  className="program-input"
-                  autoComplete="off"
-                  maxLength={200}
-                  placeholder={draft.variants.length === 1 ? daysLabel(variant.days) : undefined}
-                  value={variant.name}
-                  onChange={(event) => onChange(variant.key, { name: event.target.value })}
-                  aria-invalid={found.name ? true : undefined}
-                  aria-describedby={found.name ? `${id("name")}-error` : undefined}
+            <Fragment key={variant.key}>
+              <div className="product-rows__row" role="group" aria-label={title} data-open={open || undefined}>
+                {single ? (
+                  <span />
+                ) : (
+                  <button
+                    type="button"
+                    className="program-form__add product-rows__toggle"
+                    aria-expanded={open}
+                    aria-controls={open ? id("benefits") : undefined}
+                    aria-label={`Benefits of ${title}`}
+                    onClick={() => onShow(open ? null : variant.key)}
+                  >
+                    <Icon name={open ? "chevronDown" : "chevronRight"} {...icon} />
+                  </button>
+                )}
+                <RowField id={id("name")} label="Name" error={found.name}>
+                  <Input
+                    id={id("name")}
+                    className="program-input"
+                    autoComplete="off"
+                    maxLength={200}
+                    placeholder={single ? daysLabel(variant.days) : undefined}
+                    value={variant.name}
+                    onChange={(event) => onChange(variant.key, { name: event.target.value })}
+                    aria-invalid={found.name ? true : undefined}
+                    aria-describedby={found.name ? `${id("name")}-error` : undefined}
+                  />
+                </RowField>
+                <RowField id={id("days")} label={lengthLabel} error={found.days}>
+                  <DaysInput id={id("days")} value={variant.days} invalid={Boolean(found.days)} onChange={(days) => onChange(variant.key, { days })} />
+                </RowField>
+                <RowField id={id("amount")} label="Price" error={found.amount}>
+                  <MoneyInput
+                    id={id("amount")}
+                    currency={currency}
+                    value={variant.amount}
+                    invalid={Boolean(found.amount)}
+                    onChange={(event) => onChange(variant.key, { amount: event.target.value })}
+                    aria-describedby={found.amount ? `${id("amount")}-error` : undefined}
+                  />
+                </RowField>
+                {variant.id ? (
+                  <span />
+                ) : (
+                  <button
+                    type="button"
+                    className="program-form__add product-rows__remove"
+                    aria-label={`Remove ${title}`}
+                    disabled={single}
+                    onClick={() => onRemove(variant.key)}
+                  >
+                    <Icon name="close" {...icon} />
+                  </button>
+                )}
+              </div>
+              {open ? (
+                <VariantBenefits
+                  id={id("benefits")}
+                  title={title}
+                  kind={draft.kind}
+                  variant={variant}
+                  programs={programs}
+                  errors={errors}
+                  onChange={onBenefit}
+                  onAdd={() => onAddBenefit(variant.key)}
+                  onSet={(benefits) => onChange(variant.key, { benefits })}
                 />
-              </RowField>
-              <RowField id={id("days")} label={lengthLabel} error={found.days}>
-                <DaysInput id={id("days")} value={variant.days} invalid={Boolean(found.days)} onChange={(days) => onChange(variant.key, { days })} />
-              </RowField>
-              <RowField id={id("amount")} label="Price" error={found.amount}>
-                <MoneyInput
-                  id={id("amount")}
-                  currency={currency}
-                  value={variant.amount}
-                  invalid={Boolean(found.amount)}
-                  onChange={(event) => onChange(variant.key, { amount: event.target.value })}
-                  aria-describedby={found.amount ? `${id("amount")}-error` : undefined}
-                />
-              </RowField>
-              {variant.id ? (
-                <span />
-              ) : (
-                <button
-                  type="button"
-                  className="program-form__add product-rows__remove"
-                  aria-label={`Remove ${variantTitle(variant, index)}`}
-                  disabled={draft.variants.length === 1}
-                  onClick={() => onRemove(variant.key)}
-                >
-                  <Icon name="close" {...icon} />
-                </button>
-              )}
-            </div>
+              ) : null}
+            </Fragment>
           );
         })}
       </div>
@@ -496,45 +530,21 @@ function DaysInput({ id, value, invalid, onChange }: { id: string; value: string
   );
 }
 
-function VariantSwitch({ variants, value, onShow }: { variants: VariantDraft[]; value: number; onShow: (key: number) => void }) {
-  if (variants.length > MAX_SEGMENTS) {
-    return (
-      <Select
-        id="product-benefits-variant"
-        className="program-input product-switch product-switch--select"
-        aria-label="Variant"
-        value={String(value)}
-        options={variants.map((variant, index) => ({ value: String(variant.key), label: variantTitle(variant, index) }))}
-        onValueChange={(key) => onShow(Number(key))}
-      />
-    );
-  }
-  return (
-    <SegmentedControl className="product-switch" aria-label="Variant" value={String(value)} onValueChange={(key) => key && onShow(Number(key))}>
-      {variants.map((variant, index) => (
-        <SegmentedControlItem key={variant.key} value={String(variant.key)}>
-          {variantTitle(variant, index)}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-}
-
-function BenefitsFields({
+function VariantBenefits({
+  id,
+  title,
   kind,
-  variants,
   variant,
-  onShow,
   programs,
   errors,
   onChange,
   onAdd,
   onSet,
 }: {
+  id: string;
+  title: string;
   kind: ProductKind;
-  variants: VariantDraft[];
   variant: VariantDraft;
-  onShow: (key: number) => void;
   programs: Schemas["ProgramListItem"][];
   errors: DraftErrors;
   onChange: (key: number, change: Partial<BenefitDraft>) => void;
@@ -549,24 +559,16 @@ function BenefitsFields({
   ];
   const locations = [{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))];
   return (
-    <Section
-      id="product-benefits"
-      title="Benefits"
-      action={
-        variant.benefits.length < MAX_BENEFITS ? (
+    <div id={id} className="product-variant" role="group" aria-label={`Benefits of ${title}`}>
+      <div className="product-variant__head">
+        <h3 className="product-variant__title">Benefits</h3>
+        {variant.benefits.length < MAX_BENEFITS ? (
           <Button id="product-add-benefit" type="button" variant="secondary" size="compact" onClick={onAdd}>
             <Icon name="plus" {...icon} />
             Add benefit
           </Button>
-        ) : null
-      }
-    >
-      {variants.length > 1 ? <VariantSwitch variants={variants} value={variant.key} onShow={onShow} /> : null}
-      {errors.benefits ? (
-        <p className="program-field__error product-rows__error" role="alert">
-          {errors.benefits}
-        </p>
-      ) : null}
+        ) : null}
+      </div>
       <div className="product-rows product-rows--benefits">
         <div className="product-rows__head" aria-hidden="true">
           <span>Name</span>
@@ -655,7 +657,7 @@ function BenefitsFields({
           );
         })}
       </div>
-    </Section>
+    </div>
   );
 }
 

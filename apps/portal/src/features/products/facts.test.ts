@@ -19,7 +19,6 @@ import {
   searchFromFilters,
   showsVariants,
   sortProducts,
-  sortedPrices,
   startBenefits,
   startDraft,
   termsText,
@@ -262,15 +261,5 @@ describe("prices", () => {
   test("checks the amount and the length", () => {
     expect(checkPrice("12.345", "0", "MYR")).toEqual({ amount: "Enter a price, like 120.50.", days: "Enter 1 to 3660 days." });
     expect(checkPrice("120", "30", "MYR")).toEqual({});
-  });
-
-  test("the table lists prices on sale, then not on sale, then archived", () => {
-    const prices = [
-      price("a", 100, { archived_at: "2026-10-01T00:00:00Z", available: false }),
-      price("b", 200, { available: false }),
-      price("c", 300),
-      price("d", 400),
-    ];
-    expect(sortedPrices(prices).map((p) => p.id)).toEqual(["c", "d", "b", "a"]);
   });
 });

@@ -143,13 +143,22 @@
 .product-details .member-section {
   container: product-section / inline-size;
 }
-/* A price that can never be sold again is grey. */
-.product-prices__row--archived :is(.list-table__cell, .products-status) {
+/* A variant that can never be sold again is grey. */
+.product-variants__row--archived :is(.list-table__cell, .products-status) {
   color: var(--color-ink-3);
 }
-.product-prices__name {
+.product-variants__name {
   font-weight: var(--font-weight-medium);
   overflow-wrap: anywhere;
+}
+/* The open variant's benefits: one cell across the row. */
+.product-variants__open:is(:hover, :focus-within) {
+  background: none;
+  outline: 0;
+}
+.product-variants .product-variants__panel {
+  display: block;
+  grid-column: 1 / -1;
 }
 .product-allowance {
   display: inline-flex;
@@ -163,16 +172,16 @@
 }
 
 /*
- * Compact, by the section's own width: the header is gone. A price shows its
+ * Compact, by the section's own width: the header is gone. A variant shows its
  * name and amount on line 1, then its length and status. A benefit shows its
  * name, then its amount and location.
  */
 @container product-section (max-width: 640px) {
-  .product-prices .list-table__head,
+  .product-variants > .list-table__head,
   .product-benefits .list-table__head {
     display: none;
   }
-  .product-prices .list-table__row,
+  .product-variants > .list-table__body > .list-table__row,
   .product-benefits .list-table__row {
     display: flex;
     flex-wrap: wrap;
@@ -180,25 +189,37 @@
     gap: 2px var(--space-3);
     padding-block: var(--space-2);
   }
-  .product-prices .list-table__row > :first-child {
+  .product-variants > .list-table__body > .list-table__row > :first-child {
+    flex: 0 0 28px;
+  }
+  .product-variants > .list-table__body > .list-table__row > :nth-child(2) {
     flex: 1 1 0;
     min-width: 0;
   }
-  .product-prices .list-table__row > :nth-child(4) {
+  .product-variants > .list-table__body > .list-table__row > :nth-child(5) {
     order: 2;
   }
-  .product-prices .list-table__row > :nth-child(5) {
+  .product-variants > .list-table__body > .list-table__row > :nth-child(6) {
     order: 3;
   }
-  .product-prices .list-table__row::before {
+  .product-variants > .list-table__body > .list-table__row::before {
     content: "";
     order: 4;
     flex-basis: 100%;
     height: 0;
   }
-  .product-prices .list-table__row > :nth-child(2),
-  .product-prices .list-table__row > :nth-child(3) {
+  .product-variants > .list-table__body > .list-table__row > :nth-child(3),
+  .product-variants > .list-table__body > .list-table__row > :nth-child(4) {
     order: 5;
+  }
+  .product-variants > .list-table__body > .list-table__row > :nth-child(3) {
+    margin-left: calc(28px + var(--space-3));
+  }
+  .product-variants > .list-table__body > .list-table__row > .product-variants__panel {
+    flex: 1 1 100%;
+  }
+  .product-variants__open::before {
+    display: none;
   }
   .product-benefits .list-table__row > :first-child {
     flex-basis: 100%;
@@ -214,9 +235,10 @@
 
 /* ---------- New product and Edit product ---------- */
 /*
- * The product page's layout, one column: name, type, gym site and note, then
- * Prices and Benefits as sections. Price and benefit rows share one grid:
- * column heads on wide screens, a label on each field on phones.
+ * The product page's layout, one column: name, type, gym site and description,
+ * then Variants. Each variant row opens to show its benefits. Variant and
+ * benefit rows share one grid: column heads on wide screens, a label on each
+ * field on phones.
  */
 
 .product-form .detail__main {
@@ -241,14 +263,6 @@
 .product-form__top[data-edit] {
   grid-template-columns: minmax(0, 1fr) 200px;
 }
-/* A product with several variants: the benefits section shows one variant at a time. */
-.product-switch {
-  justify-self: start;
-  max-width: 100%;
-}
-.product-switch--select {
-  width: 240px;
-}
 .product-form__muted {
   color: var(--color-ink-3);
   font-size: var(--text-xs);
@@ -259,8 +273,32 @@
   --product-rows-columns: minmax(0, 1fr) 156px 156px 28px;
   display: grid;
 }
+.product-rows--variants {
+  --product-rows-columns: 28px minmax(0, 1fr) 156px 156px 28px;
+}
 .product-rows--benefits {
   --product-rows-columns: minmax(0, 4fr) 156px 104px minmax(0, 4fr) minmax(0, 5fr) 28px;
+}
+/* The open variant's benefits sit under its row, lined up with its name. */
+.product-variant {
+  display: grid;
+  gap: var(--space-1);
+  margin-left: 13px;
+  padding: 0 0 var(--space-4) 26px;
+  border-left: 1px solid var(--color-line);
+}
+.product-variant__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+.product-variant__title {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
 }
 .product-rows__head,
 .product-rows__row {
@@ -292,7 +330,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.product-rows__remove {
+.product-rows__remove,
+.product-rows__toggle {
   margin-top: 2px;
 }
 .product-rows__remove:disabled {
@@ -364,6 +403,23 @@
     grid-column: 3;
     grid-row: 1;
     margin-top: 28px;
+  }
+  .product-rows--variants > .product-rows__row {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 28px;
+  }
+  .product-rows--variants > .product-rows__row > :first-child {
+    grid-row: 1;
+    grid-column: 1;
+    margin-top: 28px;
+  }
+  .product-rows--variants > .product-rows__row > .product-rows__field:nth-child(2) {
+    grid-column: 2 / 4;
+  }
+  .product-rows--variants > .product-rows__row > .product-rows__field:nth-child(3) {
+    grid-column: 2;
+  }
+  .product-rows--variants > .product-rows__row > .product-rows__remove {
+    grid-column: 4;
   }
   .product-rows__label {
     position: static;

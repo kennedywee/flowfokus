@@ -15,10 +15,6 @@ export function offers(products: Product[]): Product[] {
   return products.filter((product) => product.kind !== "ticket");
 }
 
-export function productPrices(product: Pick<Product, "variants">): Price[] {
-  return product.variants.flatMap((variant) => variant.prices);
-}
-
 export function mainPrice(product: Pick<Product, "variants">): Price | null {
   return firstPrice(liveVariants(product).flatMap((variant) => variant.prices));
 }
@@ -33,11 +29,6 @@ function firstPrice(prices: Price[]): Price | null {
 }
 
 export const PRICE_STATUS_LABEL: Record<PriceState, string> = { on_sale: "On sale", off_sale: "Not on sale", archived: "Archived" };
-
-export function sortedPrices(prices: Price[]): Price[] {
-  const rank: Record<PriceState, number> = { on_sale: 0, off_sale: 1, archived: 2 };
-  return prices.map((price, index) => ({ price, index })).sort((a, b) => rank[priceState(a.price)] - rank[priceState(b.price)] || a.index - b.index).map(({ price }) => price);
-}
 
 export type SaleState = "on_sale" | "staff_only" | "not_sold";
 
@@ -387,10 +378,6 @@ export function draftChanged(draft: ProductDraft, start: ProductDraft): boolean 
       })),
     });
   return plain(draft) !== plain(start);
-}
-
-export function hasNamedVariants(product: Pick<Product, "variants">): boolean {
-  return liveVariants(product).length > 1 || product.variants.some((variant) => variant.name);
 }
 
 export interface PriceSpec {

@@ -924,12 +924,11 @@ no Paper frame; they use the same parts.
 
 - Each variant has one price. Rails never changes a price a sale may use, so a
   new amount or length on Edit product archives the old price and adds a new one.
-- Variants: New and Edit product have one Variants table (Name, Length, Price)
-  and one Benefits section. With two or more variants, a segmented control (a
-  select above four) picks whose benefits to edit. With one unnamed variant, the
-  product page shows Prices; otherwise it shows a Variants table with Sell, Take
-  off sale, and Archive variant, and the same switcher over Benefits. Sale
-  screens name a line "Product · Variant".
+- Variants: a product has variants, and each variant has its benefits. The
+  product page and New and Edit product show one Variants table. Each row opens
+  to show that variant's benefits under it, indented to the variant's name. One
+  row is open at a time. With one variant, its benefits are always open and the
+  row has no chevron. Sale screens name a line "Product · Variant".
 - Products: the title with the product count on the right, New product (N,
   products:create) in the top bar, the filter bar (Type and Status with counts,
   chips with "is" and "is not", search over names, and Display), the list table,
@@ -944,26 +943,22 @@ no Paper frame; they use the same parts.
   note as one muted line. Sell (S, purchases:create, a price on sale) opens New
   sale with the first price on sale chosen; Edit (E) and the more menu (Publish
   on the gym site or Make staff only) need products:update.
-  - Prices: a table of Name, Length, Status (On sale, Not on sale, Archived),
-    and Price. The row menu has Sell at this price
-    (purchases:create, price on sale), Take off sale or Put on sale, and Archive
-    price… (a confirm dialog that says members keep what they bought; products:update).
-    Archived rows are grey and have no menu: an archived price never goes back on
-    sale. A new price comes from Edit product.
-  - Benefits: a table of the benefit (tile, name, and the programs it books),
-    Amount (the allowance bar and the words, such as "10 bookings" or
-    "Unlimited visits"), and Location. "Changes apply to new sales." sits under
-    it. Edit benefits opens Edit product (products:update).
+  - Variants: a table of Name, Length, Status (On sale, Not on sale,
+    Archived), and Price. An unnamed variant shows its price's label. The row
+    menu has Sell (purchases:create, price on sale), Take off sale or Put on
+    sale, and Archive variant… (a confirm; products:update, not the last live
+    variant). Archived rows are grey. An open row shows the variant's benefits:
+    the benefit (tile, name, and the programs it books), Amount (the allowance
+    bar and the words, such as "10 bookings" or "Unlimited visits"), and
+    Location.
   - Panel: Kind and Visibility (Gym site and desk, or Staff only).
 - New product and Edit product: `DetailLayout` with the plus-grid pattern and the
-  record frame, as New member. Details (Name, and Type cards on a new product),
-  Price (Price and Length or Valid for, new products only), and Benefits (Name,
-  Gives, visits or bookings, Location, Programs). Where the product is sold (Gym
-  site) and the Note are in the right panel. ⌘↵ saves; leaving with changes asks
-  first. A new product needs products:create and products:update, because adding
-  its price needs update. If the price fails after the product exists, an error
-  toast says so and the product page opens, so staff never create it twice; Add
-  price sets it.
+  record frame, as New member. Name, Type (new products only), Gym site, and
+  Description, then Variants (Name, Length or Valid for, Price). The open
+  variant's Benefits (Name, Gives, visits or bookings, Location, Programs) sit
+  under its row. A field error in a closed variant opens it. ⌘↵ saves; leaving
+  with changes asks first. A new product is one request and needs only
+  products:create.
 - The note is the hero's muted line and is not repeated in the panel. Rails has
   no note author or date.
 - Not shown, because Rails has no data for them (all in

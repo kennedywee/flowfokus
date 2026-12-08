@@ -78,10 +78,11 @@ before it) is history. The visual rules live in
 - Products: the list (the product count, Filter by Type and Status, search,
   Display, sortable Status, Name, and Price, and a page range), Product details,
   and New and Edit product. Staff with `products:create` add products. Staff with
-  `products:update` edit products, variants, benefits, and prices, take prices
-  off sale, and archive prices and variants. A product has one or more variants,
-  each with its own benefits and one price; a new amount or length on Edit
-  product becomes a new price, and the old one is archived. The screens show only what Rails returns. They
+  `products:update` edit products, variants, benefits, and prices, take
+  variants off sale, and archive variants. A product has one or more variants,
+  each with its own benefits and one price. Each variant row opens to show its
+  benefits. A new amount or length on Edit product becomes a new price, and the
+  old one is archived. The screens show only what Rails returns. They
   leave out the active member or pass count, Revenue, Sales, and Average, credits
   left on passes, "Ending in 7 days", product activity and comments, and the
   active count and archive date of each price
