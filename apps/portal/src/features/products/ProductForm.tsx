@@ -3,9 +3,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
-import { DetailHero, DetailLayout, HeroTile } from "@/components/parts/DetailLayout";
-import { Plate } from "@/components/ui";
-import { Card, CardContent } from "@/components/ui/card";
+import { DetailHero, DetailLayout, HeroTile, PanelGroup } from "@/components/parts/DetailLayout";
+import { Section } from "../members/Section";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
@@ -241,8 +240,39 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const submitLabel = product ? "Save changes" : "Create product";
   const anyFieldError = hasErrors(errors);
 
+  const side = (
+    <>
+      <PanelGroup>
+        <FieldBox id="product-visibility" label="Gym site">
+          <span className="program-select">
+            {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
+            <Select
+              id="product-visibility"
+              className="program-input program-select__control"
+              value={draft.published ? "published" : "staff_only"}
+              options={VISIBILITY_OPTIONS}
+              onValueChange={(visibility) => set("published", visibility === "published")}
+            />
+          </span>
+        </FieldBox>
+      </PanelGroup>
+      <PanelGroup>
+        <FieldBox id="product-note" label="Note">
+          <Textarea
+            id="product-note"
+            className="program-input"
+            rows={4}
+            maxLength={2000}
+            value={draft.description}
+            onChange={(event) => set("description", event.target.value)}
+          />
+        </FieldBox>
+      </PanelGroup>
+    </>
+  );
+
   return (
-    <DetailLayout record="product" className="product-form">
+    <DetailLayout record="product" className="product-form" panel={side}>
       <FormHead title={product ? `Edit ${product.name}` : "New product"}>
         <Button
           type="submit"
@@ -275,93 +305,60 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
           </p>
         ) : null}
 
-        <div className="product-form__grid">
-          <div className="product-form__column">
-            <Card className="product-card">
-              <CardContent className="product-card__fields">
-                <FieldBox id="product-name" label="Name" error={errors.name}>
-                  <Input
-                    id="product-name"
-                    className="program-input"
-                    autoFocus={!product}
-                    autoComplete="off"
-                    maxLength={200}
-                    value={draft.name}
-                    onChange={(event) => set("name", event.target.value)}
-                    aria-invalid={errors.name ? true : undefined}
-                    aria-describedby={errors.name ? "product-name-error" : undefined}
-                  />
-                </FieldBox>
-                {product ? null : (
-                  <div className="program-field">
-                    <span id="product-kind-label" className="program-field__label">
-                      Type
-                    </span>
-                    <SegmentedControl
-                      aria-labelledby="product-kind-label"
-                      className="product-kind"
-                      value={draft.kind}
-                      onValueChange={(kind) => chooseKind(kind === "pass" ? "pass" : "membership")}
-                    >
-                      {(["membership", "pass"] as const).map((kind) => (
-                        <SegmentedControlItem key={kind} value={kind} className="product-kind__item">
-                          <Icon name={PRODUCT_ICON[kind]} size={14} {...icon} />
-                          {kind === "membership" ? "Membership" : "Pass"}
-                        </SegmentedControlItem>
-                      ))}
-                    </SegmentedControl>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {product ? null : (
-              <PricesFields
-                draft={draft}
-                errors={errors}
-                onChange={setPrice}
-                onAdd={() => setDraft((value) => ({ ...value, prices: [...value.prices, priceDraft(value.nextKey, value.prices.at(-1)?.days)], nextKey: value.nextKey + 1 }))}
-                onSet={(prices) => set("prices", prices)}
-              />
-            )}
-
-            <BenefitsFields
-              draft={draft}
-              programs={programs}
-              errors={errors}
-              onChange={setBenefit}
-              onAdd={() => setDraft((value) => ({ ...value, benefits: [...value.benefits, benefitDraft(value.nextKey)], nextKey: value.nextKey + 1 }))}
-              onSet={(benefits) => set("benefits", benefits)}
+        <div className="product-form__fields">
+          <FieldBox id="product-name" label="Name" error={errors.name}>
+            <Input
+              id="product-name"
+              className="program-input"
+              autoFocus={!product}
+              autoComplete="off"
+              maxLength={200}
+              value={draft.name}
+              onChange={(event) => set("name", event.target.value)}
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? "product-name-error" : undefined}
             />
-          </div>
-
-          <div className="product-form__column">
-            <Plate title="Gym site" labelledBy="product-visibility-title">
-              <span className="program-select">
-                {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-                <Select
-                  id="product-visibility"
-                  className="program-input program-select__control"
-                  aria-labelledby="product-visibility-title"
-                  value={draft.published ? "published" : "staff_only"}
-                  options={VISIBILITY_OPTIONS}
-                  onValueChange={(visibility) => set("published", visibility === "published")}
-                />
+          </FieldBox>
+          {product ? null : (
+            <div className="program-field">
+              <span id="product-kind-label" className="program-field__label">
+                Type
               </span>
-            </Plate>
-            <Plate title="Note" labelledBy="product-note-title">
-              <Textarea
-                id="product-note"
-                className="program-input"
-                rows={4}
-                maxLength={2000}
-                aria-labelledby="product-note-title"
-                value={draft.description}
-                onChange={(event) => set("description", event.target.value)}
-              />
-            </Plate>
-          </div>
+              <SegmentedControl
+                aria-labelledby="product-kind-label"
+                className="product-kind"
+                value={draft.kind}
+                onValueChange={(kind) => chooseKind(kind === "pass" ? "pass" : "membership")}
+              >
+                {(["membership", "pass"] as const).map((kind) => (
+                  <SegmentedControlItem key={kind} value={kind} className="product-kind__item">
+                    <Icon name={PRODUCT_ICON[kind]} size={14} {...icon} />
+                    {kind === "membership" ? "Membership" : "Pass"}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+          )}
         </div>
+
+        {product ? null : (
+          <PricesFields
+            draft={draft}
+            errors={errors}
+            onChange={setPrice}
+            onAdd={() => setDraft((value) => ({ ...value, prices: [...value.prices, priceDraft(value.nextKey, value.prices.at(-1)?.days)], nextKey: value.nextKey + 1 }))}
+            onSet={(prices) => set("prices", prices)}
+          />
+        )}
+
+        <BenefitsFields
+          draft={draft}
+          programs={programs}
+          errors={errors}
+          onChange={setBenefit}
+          onAdd={() => setDraft((value) => ({ ...value, benefits: [...value.benefits, benefitDraft(value.nextKey)], nextKey: value.nextKey + 1 }))}
+          onSet={(benefits) => set("benefits", benefits)}
+        />
       </form>
 
       <ConfirmDialog
@@ -392,41 +389,19 @@ function PricesFields({
 }) {
   const currency = useOrganization().currency;
   const lengthLabel = draft.kind === "pass" ? "Valid for" : "Length";
-  const first = draft.prices[0]!;
-  const table = draft.prices.length > 1 || first.name.trim() !== "";
-  const add =
-    draft.prices.length < MAX_PRICES ? (
-      <Button id="product-add-price" type="button" variant="secondary" size="compact" onClick={onAdd}>
-        <Icon name="plus" {...icon} />
-        Add price
-      </Button>
-    ) : null;
-
-  if (!table) {
-    const found = errors.price?.[first.key] ?? {};
-    return (
-      <Plate title="Price" labelledBy="product-price-title" action={add}>
-        <div className="product-form__row">
-          <FieldBox id={`price-amount-${first.key}`} label="Price" error={found.amount}>
-            <MoneyInput
-              id={`price-amount-${first.key}`}
-              currency={currency}
-              value={first.amount}
-              invalid={Boolean(found.amount)}
-              onChange={(event) => onChange(first.key, { amount: event.target.value })}
-              aria-describedby={found.amount ? `price-amount-${first.key}-error` : undefined}
-            />
-          </FieldBox>
-          <FieldBox id={`price-days-${first.key}`} label={lengthLabel} error={found.days}>
-            <DaysInput price={first} invalid={Boolean(found.days)} onChange={onChange} />
-          </FieldBox>
-        </div>
-      </Plate>
-    );
-  }
-
   return (
-    <Plate title="Prices" labelledBy="product-price-title" action={add} flush>
+    <Section
+      id="product-price"
+      title="Prices"
+      action={
+        draft.prices.length < MAX_PRICES ? (
+          <Button id="product-add-price" type="button" variant="secondary" size="compact" onClick={onAdd}>
+            <Icon name="plus" {...icon} />
+            Add price
+          </Button>
+        ) : null
+      }
+    >
       <div className="product-rows">
         <div className="product-rows__head" aria-hidden="true">
           <span>Name</span>
@@ -467,7 +442,8 @@ function PricesFields({
                 type="button"
                 className="program-form__add product-rows__remove"
                 aria-label={`Remove price ${index + 1}`}
-                onClick={() => onSet(draft.prices.length === 1 ? [{ ...price, name: "" }] : draft.prices.filter((item) => item.key !== price.key))}
+                disabled={draft.prices.length === 1}
+                onClick={() => onSet(draft.prices.filter((item) => item.key !== price.key))}
               >
                 <Icon name="close" {...icon} />
               </button>
@@ -475,7 +451,7 @@ function PricesFields({
           );
         })}
       </div>
-    </Plate>
+    </Section>
   );
 }
 
@@ -523,10 +499,9 @@ function BenefitsFields({
   const organization = useOrganization();
   const locations = [{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))];
   return (
-    <Plate
+    <Section
+      id="product-benefits"
       title="Benefits"
-      labelledBy="product-benefits-title"
-      flush
       action={
         draft.benefits.length < MAX_BENEFITS ? (
           <Button id="product-add-benefit" type="button" variant="secondary" size="compact" onClick={onAdd}>
@@ -657,7 +632,7 @@ function BenefitsFields({
           );
         })}
       </div>
-    </Plate>
+    </Section>
   );
 }
 

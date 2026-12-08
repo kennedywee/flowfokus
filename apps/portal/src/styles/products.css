@@ -214,10 +214,10 @@
 
 /* ---------- New product and Edit product ---------- */
 /*
- * Shopify's product page: cards in a main column (name and type, prices,
- * benefits) and a side column (gym site, note). Below 1100px the side cards
- * follow the main ones. Price and benefit rows share one grid: column heads
- * on wide screens, a label on each field on phones.
+ * The product page's layout: name and type, then Prices and Benefits as
+ * sections, with Gym site and Note in the side panel. Price and benefit rows
+ * share one grid: column heads on wide screens, a label on each field on
+ * phones.
  */
 
 .product-form .detail__main {
@@ -225,47 +225,14 @@
 }
 .product-form__form {
   display: grid;
-  gap: var(--space-4);
+  gap: 40px;
 }
-.product-form__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--detail-panel-width);
-  gap: var(--space-4);
-  align-items: start;
-}
-.product-form__column {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.product-form .plate__head {
-  padding: var(--space-4) var(--space-5) 0;
-}
-.product-form .plate__text h2 {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-}
-.product-form .plate__body {
-  padding: var(--space-4) var(--space-5) var(--space-5);
-}
-.product-form .plate__body--flush {
-  padding: 0;
-}
-.product-form .plate__head + .plate__body--flush {
-  margin-top: var(--space-4);
-}
-.product-form .plate__text {
-  flex-basis: auto;
-}
-.product-card__fields {
+.product-form__fields {
   display: grid;
   gap: var(--space-4);
 }
-.product-card__fields > * + * {
-  margin-top: 0;
-}
-.product-form .product-card .plate__body {
-  padding-top: var(--space-5);
+.product-form .member-section {
+  gap: var(--space-3);
 }
 .product-kind {
   justify-self: start;
@@ -276,11 +243,6 @@
   gap: 6px;
   padding: 5px 10px;
   font-size: var(--text-sm);
-}
-.product-form__row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
 }
 .product-form__muted {
   color: var(--color-ink-3);
@@ -301,12 +263,12 @@
   grid-template-columns: var(--product-rows-columns);
   gap: var(--space-2) var(--space-3);
   align-items: start;
-  padding: 10px var(--space-5);
+  padding-block: 10px;
   border-top: 1px solid var(--color-line);
 }
 .product-rows__head {
-  padding-block: 8px;
-  background: var(--color-well);
+  padding-block: 4px 8px;
+  border-top: 0;
   color: var(--color-ink-3);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
@@ -346,7 +308,7 @@
 }
 .product-rows__error {
   margin: 0;
-  padding: 0 var(--space-5) var(--space-3);
+  padding-bottom: var(--space-2);
 }
 .product-benefit-fields__programs {
   display: flex;
@@ -362,16 +324,7 @@
   gap: var(--space-2);
 }
 
-@media (max-width: 1099.98px) {
-  .product-form__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 767.98px) {
-  .product-form__row {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .product-rows__head {
     display: none;
   }
