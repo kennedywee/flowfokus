@@ -226,7 +226,7 @@ ActiveRecord::Base.transaction do
     monthly = unlimited.prices.find_by!(label: "Monthly")
     plans = {
       unlimited: ->(member, from, home) { history.membership(member, price: monthly, location: home, from:) },
-      old_rate: ->(member, from, home) { history.membership(member, price: old_rate, location: home, from:) },
+      old_rate: ->(member, from, home) { history.membership(member, price: old_rate.archived_at ? monthly : old_rate, location: home, from:) },
       student: ->(member, from, home) { history.membership(member, price: student.prices.first, location: home, from:) },
       visits: ->(member, from, home) { history.membership(member, price: visits.prices.first, location: home, from:) },
       pass: ->(member, from, home) { history.on(history.some_time(from)) { history.sell(member, price: class_pass.prices.first, location: home, at: _1) } }

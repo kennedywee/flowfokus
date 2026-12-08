@@ -284,6 +284,10 @@ describe("saleActions", () => {
     const split = sale({ line_items: [sale().line_item, pass] });
     expect(saleActions(split, everything)).toMatchObject({ fulfill: "early", revoke: true, void: false });
     expect(fulfillmentFact(split)).toEqual({ state: "waiting", label: "Partly fulfilled" });
+    expect(saleActivity(split).map((event) => event.text)).toContain("Fulfilled · 10-Class Pass");
+    const revoked = sale({ line_items: [sale().line_item, { ...pass, fulfillment: fulfillment({ revoked_at: iso(NOW), revoke_reason: "Moved away" }) }] });
+    expect(fulfillmentFact(revoked)).toEqual({ state: "revoked", label: "Access revoked" });
+    expect(saleActivity(revoked).map((event) => event.text)).toContain("Access revoked · 10-Class Pass · Moved away");
   });
 
   test("a void sale takes no payment, fulfillment, or second void", () => {
@@ -302,8 +306,9 @@ describe("saleActions", () => {
 
 describe("saleActivity", () => {
   test("lists what Rails recorded, newest first", () => {
+    const { line_items: _fulfilledLines, ...fulfilledFacts } = fulfilled;
     const refunded = sale({
-      ...fulfilled,
+      ...fulfilledFacts,
       refunds: [{ id: "r1", payment_id: "p1", amount_minor: 5000, currency: "MYR", reason: "Moving away", refunded_at: iso(NOW - HOUR / 2) }],
       fulfillment: fulfillment({ revoked_at: iso(NOW - HOUR / 4), revoke_reason: "Moving away" }),
     });

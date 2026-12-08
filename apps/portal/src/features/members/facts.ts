@@ -101,15 +101,18 @@ export function memberActivity(
         text: `Paid ${formatMoney(payment.amount_minor, payment.currency)} ${payment.method === "online" ? "online" : `by ${PAYMENT_METHOD_LABEL[payment.method].toLowerCase()}`} · ${product}`,
       });
     }
-    if (sale.fulfillment) {
+    for (const line of sale.line_items) {
+      const { fulfillment } = line;
+      if (!fulfillment) continue;
+      const name = sale.line_items.length > 1 ? line.product_name : product;
       events.push({
-        id: `fulfillment-${sale.fulfillment.id}`,
-        at: sale.fulfillment.fulfilled_at,
+        id: `fulfillment-${fulfillment.id}`,
+        at: fulfillment.fulfilled_at,
         tone: "neutral",
-        text: `${product} fulfilled${sale.fulfillment.early ? " before full payment" : ""}`,
+        text: `${name} fulfilled${fulfillment.early ? " before full payment" : ""}`,
       });
-      if (sale.fulfillment.revoked_at) {
-        events.push({ id: `revoke-${sale.fulfillment.id}`, at: sale.fulfillment.revoked_at, tone: "critical", text: `${product} access revoked` });
+      if (fulfillment.revoked_at) {
+        events.push({ id: `revoke-${fulfillment.id}`, at: fulfillment.revoked_at, tone: "critical", text: `${name} access revoked` });
       }
     }
     for (const refund of sale.refunds) {

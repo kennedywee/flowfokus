@@ -45,7 +45,7 @@ function sale(overrides: Partial<Schemas["Sale"]> = {}): Schemas["Sale"] {
     refunds: [],
     purchased_at: iso(NOW - 2 * DAY),
     line_item: line,
-    line_items: [overrides.line_item ?? line],
+    line_items: [{ ...(overrides.line_item ?? line), fulfillment: overrides.fulfillment ?? null }],
     payments: [],
     fulfillment: null,
     ...overrides,

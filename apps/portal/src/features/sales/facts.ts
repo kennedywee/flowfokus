@@ -21,7 +21,8 @@ export type FulfillmentState = "fulfilled" | "revoked" | "waiting" | "none";
 export type FulfillmentFact = { state: FulfillmentState; label: string };
 
 export function fulfillmentFact(sale: Schemas["Sale"]): FulfillmentFact {
-  if (sale.fulfillment?.revoked_at) return { state: "revoked", label: "Access revoked" };
+  const delivered = sale.line_items.flatMap((line) => (line.fulfillment ? [line.fulfillment] : []));
+  if (delivered.length && delivered.every((fulfillment) => fulfillment.revoked_at)) return { state: "revoked", label: "Access revoked" };
   if (sale.fulfilled) return { state: "fulfilled", label: "Fulfilled" };
   if (sale.voided_at) return { state: "none", label: "Unfulfilled" };
   if (sale.line_items.some((line) => line.fulfillment)) return { state: "waiting", label: "Partly fulfilled" };
@@ -272,22 +273,25 @@ export function saleActivity(sale: Schemas["Sale"]): SaleEvent[] {
   for (const refund of sale.refunds) {
     events.push({ id: `refund-${refund.id}`, at: refund.refunded_at, tone: "critical", text: `Refunded ${money(refund.amount_minor)} · ${refund.reason}` });
   }
-  if (sale.fulfillment) {
-    const { fulfillment } = sale;
+  const named = sale.line_items.length > 1;
+  for (const line of sale.line_items) {
+    const { fulfillment } = line;
+    if (!fulfillment) continue;
+    const item = named ? ` · ${line.product_name}` : "";
     events.push({
       id: `fulfillment-${fulfillment.id}`,
       at: fulfillment.fulfilled_at,
       tone: "good",
       text: fulfillment.early
-        ? `Fulfilled before full payment · ${money(fulfillment.unpaid_minor)} was due · ${fulfillment.early_reason ?? ""}`.replace(/ · $/, "")
-        : "Fulfilled",
+        ? `Fulfilled before full payment${item} · ${money(fulfillment.unpaid_minor)} was due · ${fulfillment.early_reason ?? ""}`.replace(/ · $/, "")
+        : `Fulfilled${item}`,
     });
     if (fulfillment.revoked_at) {
       events.push({
         id: `revoke-${fulfillment.id}`,
         at: fulfillment.revoked_at,
         tone: "critical",
-        text: `Access revoked${fulfillment.revoke_reason ? ` · ${fulfillment.revoke_reason}` : ""}`,
+        text: `Access revoked${item}${fulfillment.revoke_reason ? ` · ${fulfillment.revoke_reason}` : ""}`,
       });
     }
   }
