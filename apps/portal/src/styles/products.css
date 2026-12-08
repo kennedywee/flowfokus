@@ -252,7 +252,7 @@
   display: grid;
 }
 .product-rows--benefits {
-  --product-rows-columns: minmax(0, 1fr) 156px 104px 168px 200px 28px;
+  --product-rows-columns: minmax(0, 2fr) 156px 104px 168px minmax(0, 3fr) 28px;
 }
 .product-rows__head,
 .product-rows__row {
