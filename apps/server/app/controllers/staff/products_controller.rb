@@ -34,7 +34,9 @@ module Staff
     private
       def product_params = params.permit(:name, :description, :published)
       def benefit_params = params.permit(benefits: BENEFIT_FIELDS).fetch(:benefits, [])
-      def variant_params = params.permit(variants: [ :id, :name, { benefits: BENEFIT_FIELDS } ]).fetch(:variants, [])
+      def variant_params
+        params.permit(variants: [ :id, :name, { benefits: BENEFIT_FIELDS, price: %i[label amount_minor duration_days] } ]).fetch(:variants, [])
+      end
 
       def offer_kind
         kind = params.fetch(:kind, "membership").to_s

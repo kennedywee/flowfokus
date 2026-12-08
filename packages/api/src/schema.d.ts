@@ -1827,6 +1827,17 @@ export interface components {
             name?: string | null;
             /** @description Replaces the variant's benefits. Needed for a new variant. */
             benefits?: components["schemas"]["BenefitInput"][];
+            price?: components["schemas"]["VariantPriceInput"];
+        };
+        /**
+         * @description The variant's price. A new amount or length archives the current price and adds a new one;
+         *     past sales keep the old price. The same amount and length only changes the label.
+         */
+        VariantPriceInput: {
+            /** @description Defaults to the length in days. */
+            label?: string;
+            amount_minor: number;
+            duration_days: number;
         };
         /** @description Send variants, or benefits for a product with one variant. */
         ProductInput: {

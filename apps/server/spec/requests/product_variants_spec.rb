@@ -42,6 +42,41 @@ RSpec.describe "Product variants" do
     expect(product["prices"].map { _1["variant_id"] }).to eq([ gym["id"], classes["id"] ])
   end
 
+  it "creates each variant with its price in one request" do
+    api :post, "/staff/products", body: body.merge(variants: [
+      { name: "Monthly", benefits: [ { name: "Gym access" } ], price: { label: "30 days", amount_minor: 12_000, duration_days: 30 } },
+      { name: "Quarterly", benefits: [ { name: "Gym access" } ], price: { amount_minor: 33_000, duration_days: 90 } }
+    ])
+
+    expect(response).to have_http_status(:created)
+    expect(data["variants"].map { |variant| variant["prices"].map { _1.slice("label", "amount_minor", "duration_days", "available") } }).to eq([
+      [ { "label" => "30 days", "amount_minor" => 12_000, "duration_days" => 30, "available" => true } ],
+      [ { "label" => "90 days", "amount_minor" => 33_000, "duration_days" => 90, "available" => true } ]
+    ])
+  end
+
+  it "replaces a variant's price with a new one and keeps the old one for past sales" do
+    product = create_product
+    gym, = product["variants"]
+    api :patch, "/staff/products/#{product['id']}", body: { variants: [ { id: gym["id"], price: { label: "30 days", amount_minor: 9_000, duration_days: 30 } } ] }
+    old = Price.find(data["variants"].first["prices"].first["id"])
+    sale = record_sale(chainsaw, member:, price: old, location: bangsar)
+
+    api :patch, "/staff/products/#{product['id']}", body: { variants: [ { id: gym["id"], price: { label: "Monthly", amount_minor: 9_000, duration_days: 30 } } ] }
+    expect(data["variants"].first["prices"].map { _1["label"] }).to eq([ "Monthly" ])
+    expect(old.reload.archived_at).to be_nil
+
+    api :patch, "/staff/products/#{product['id']}", body: { variants: [ { id: gym["id"], price: { label: "Monthly", amount_minor: 9_900, duration_days: 30 } } ] }
+
+    expect(response).to have_http_status(:ok)
+    prices = data["variants"].first["prices"]
+    expect(prices.map { _1.slice("amount_minor", "available") }).to contain_exactly(
+      { "amount_minor" => 9_000, "available" => false }, { "amount_minor" => 9_900, "available" => true }
+    )
+    expect(old.reload).to have_attributes(archived_at: be_present, amount_minor: 9_000)
+    expect(sale.reload.line_item).to have_attributes(price_id: old.id, unit_amount_minor: 9_000)
+  end
+
   it "needs a different name for every variant when there are several" do
     api :post, "/staff/products", body: body.merge(variants: [
       { benefits: [ { name: "Gym access" } ] }, { name: "Classes", benefits: [ { name: "Classes" } ] }

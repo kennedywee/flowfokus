@@ -3879,6 +3879,29 @@ components:
           description: Replaces the variant's benefits. Needed for a new variant.
           items:
             $ref: "#/components/schemas/BenefitInput"
+        price:
+          $ref: "#/components/schemas/VariantPriceInput"
+
+    VariantPriceInput:
+      type: object
+      additionalProperties: false
+      required: [amount_minor, duration_days]
+      description: |
+        The variant's price. A new amount or length archives the current price and adds a new one;
+        past sales keep the old price. The same amount and length only changes the label.
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Defaults to the length in days.
+        amount_minor:
+          type: integer
+          minimum: 0
+        duration_days:
+          type: integer
+          minimum: 1
+          maximum: 3660
 
     ProductInput:
       type: object

@@ -49,6 +49,7 @@ class Product < ApplicationRecord
       variant ||= variants.build(organization:, position: (variants.map(&:position).max || -1) + 1)
       variant.name = attributes[:name] if attributes.key?(:name)
       variant.replace_benefits(attributes[:benefits]) if attributes.key?(:benefits) || variant.new_record?
+      variant.set_price(attributes[:price]) if attributes[:price].present?
     end
   end
 

@@ -7,7 +7,7 @@ class ProductVariant < ApplicationRecord
   has_many :benefits, -> { order(:created_at) }, class_name: "ProductBenefit", foreign_key: :variant_id,
     inverse_of: :variant, autosave: true, dependent: :restrict_with_exception
   has_many :prices, -> { order(:amount_minor, :created_at) }, foreign_key: :variant_id, inverse_of: :variant,
-    dependent: :restrict_with_exception
+    autosave: true, dependent: :restrict_with_exception
   same_organization_as :product
   attr_readonly :product_id
 
@@ -28,6 +28,23 @@ class ProductVariant < ApplicationRecord
   end
 
   def sellable? = live? && prices.any?(&:sellable?)
+
+  def current_price = prices.select { _1.persisted? && _1.archived_at.nil? }.max_by(&:created_at)
+
+  # WHY: Price terms never change, so a new amount or length is a new price. The old one is archived and past sales keep it.
+  def set_price(attributes, at: Time.current)
+    attributes = attributes.to_h.symbolize_keys
+    amount_minor, duration_days = attributes.values_at(:amount_minor, :duration_days)
+    label = attributes[:label].presence || "#{duration_days} days"
+    current = current_price
+    if current && current.amount_minor == amount_minor && current.duration_days == duration_days
+      current.label = label if attributes[:label].present?
+      return current
+    end
+
+    prices.each { _1.assign_attributes(available: false, archived_at: at) if _1.persisted? && _1.archived_at.nil? }
+    prices.build(organization:, product:, label:, amount_minor:, duration_days:, currency: organization&.currency)
+  end
 
   def replace_benefits(list)
     @benefits_replaced = true
