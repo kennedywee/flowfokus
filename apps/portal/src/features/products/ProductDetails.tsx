@@ -10,7 +10,7 @@ import { PRODUCT_KIND_LABEL, failureMessage, formatBenefitUsage, formatDuration,
 import { useAction } from "../../lib/hooks";
 import { useCan, useLocationName, useOrganization } from "../../lib/organization";
 import { useShortcut } from "../../lib/shortcuts";
-import { archivePrice, updatePrice, updateProduct } from "../../lib/staff.functions";
+import { archivePrice, archiveVariant, updatePrice, updateProduct } from "../../lib/staff.functions";
 import { DetailHero, DetailLayout, HeroTile, PanelGroup, PanelRow, PanelRows } from "@/components/parts/DetailLayout";
 import {
   CellStack,
@@ -34,7 +34,17 @@ import {
 import { Empty, Section } from "../members/Section";
 import { priceState, type PriceState } from "../programs/facts";
 import { AddPriceDialog } from "./PriceDialogs";
-import { PRICE_STATUS_LABEL, SALE_STATE_LABEL, mainPrice, saleState, sortedPrices, type Product, type SaleState } from "./facts";
+import {
+  PRICE_STATUS_LABEL,
+  SALE_STATE_LABEL,
+  hasNamedVariants,
+  liveVariants,
+  mainPrice,
+  saleState,
+  sortedPrices,
+  type Product,
+  type SaleState,
+} from "./facts";
 import { PRODUCT_ICON } from "./kinds";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
@@ -42,6 +52,7 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 const sendProduct = (input: Parameters<typeof updateProduct>[0]["data"]) => updateProduct({ data: input });
 const sendPrice = (input: Parameters<typeof updatePrice>[0]["data"]) => updatePrice({ data: input });
 const sendArchive = (input: Parameters<typeof archivePrice>[0]["data"]) => archivePrice({ data: input });
+const sendArchiveVariant = (input: Parameters<typeof archiveVariant>[0]["data"]) => archiveVariant({ data: input });
 
 type Price = Schemas["Price"];
 
@@ -55,7 +66,7 @@ export function ProductDetails({ product, programs }: { product: Product; progra
   const manage = can("products:update");
   const price = mainPrice(product);
   const canSell = can("purchases:create") && price !== null && priceState(price) === "on_sale";
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<{ variant?: Schemas["Variant"] } | null>(null);
 
   const sell = () => {
     if (price) void navigate({ to: "/$org/sales/new", params: { org: organization.slug }, search: { price: price.id } });
@@ -115,10 +126,25 @@ export function ProductDetails({ product, programs }: { product: Product; progra
             </DropdownMenu>
           ) : null}
         </PageActions>
-        <PricesSection product={product} manage={manage} onAdd={() => setAdding(true)} />
-        <BenefitsSection product={product} programs={programs} manage={manage} />
+        {hasNamedVariants(product) ? (
+          product.variants.map((variant) => (
+            <VariantSection
+              key={variant.id}
+              product={product}
+              variant={variant}
+              programs={programs}
+              manage={manage}
+              onAdd={() => setAdding({ variant })}
+            />
+          ))
+        ) : (
+          <>
+            <PricesSection product={product} manage={manage} onAdd={() => setAdding({})} />
+            <BenefitsSection product={product} programs={programs} manage={manage} />
+          </>
+        )}
       </DetailLayout>
-      {adding ? <AddPriceDialog product={product} onClose={() => setAdding(false)} /> : null}
+      {adding ? <AddPriceDialog product={product} variant={adding.variant} onClose={() => setAdding(null)} /> : null}
     </>
   );
 }
@@ -159,17 +185,103 @@ function PricesSection({ product, manage, onAdd }: { product: Product; manage: b
         ) : null
       }
     >
-      {prices.length ? (
-        <ListTable label="Prices" density="one-line" className="list-table--bare product-prices" columns={PRICE_COLUMNS}>
-          <ListTableBody>
-            {prices.map((price) => (
-              <PriceRow key={price.id} price={price} manage={manage} />
-            ))}
-          </ListTableBody>
-        </ListTable>
-      ) : (
-        <Empty>No price yet.</Empty>
-      )}
+      <PricesTable prices={prices} manage={manage} />
+    </Section>
+  );
+}
+
+function PricesTable({ prices, manage, label = "Prices" }: { prices: Price[]; manage: boolean; label?: string }) {
+  if (!prices.length) return <Empty>No price yet.</Empty>;
+  return (
+    <ListTable label={label} density="one-line" className="list-table--bare product-prices" columns={PRICE_COLUMNS}>
+      <ListTableBody>
+        {prices.map((price) => (
+          <PriceRow key={price.id} price={price} manage={manage} />
+        ))}
+      </ListTableBody>
+    </ListTable>
+  );
+}
+
+function VariantSection({
+  product,
+  variant,
+  programs,
+  manage,
+  onAdd,
+}: {
+  product: Product;
+  variant: Schemas["Variant"];
+  programs: Schemas["ProgramListItem"][];
+  manage: boolean;
+  onAdd: () => void;
+}) {
+  const organization = useOrganization();
+  const router = useRouter();
+  const toast = useToast();
+  const archive = useAction(sendArchiveVariant);
+  const [confirming, setConfirming] = useState(false);
+  const name = variant.name ?? "Variant";
+  const live = !variant.archived_at;
+  const canArchive = manage && live && liveVariants(product).length > 1;
+
+  async function archiveNow() {
+    const result = await archive.run({ slug: organization.slug, id: variant.id });
+    setConfirming(false);
+    if (result.ok) {
+      toast.show({ tone: "success", title: `${name} archived` });
+      void router.invalidate();
+    } else {
+      toast.show({ tone: "error", title: "The variant was not archived", body: failureMessage(result.error) });
+    }
+  }
+
+  return (
+    <Section
+      id={`variant-${variant.id}`}
+      title={live ? name : `${name} · Archived`}
+      action={
+        manage && live ? (
+          <span className="product-variant__actions">
+            <Button type="button" variant="secondary" size="compact" onClick={onAdd}>
+              <Icon name="plus" {...icon} />
+              Add price
+            </Button>
+            {canArchive ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={buttonVariants({ variant: "ghost", size: "icon-compact" })}
+                  aria-label={`More actions for ${name}`}
+                  disabled={archive.pending}
+                >
+                  <Icon name="more" {...icon} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="sale-menu">
+                  <DropdownMenuItem className="menu__item--critical" onClick={() => setConfirming(true)}>
+                    <Icon name="close" {...icon} />
+                    Archive variant…
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </span>
+        ) : null
+      }
+    >
+      <div className="product-variant__tables">
+        <PricesTable prices={sortedPrices(variant)} manage={manage} label={`${name} prices`} />
+        <BenefitsTable benefits={variant.benefits} programs={programs} label={`${name} benefits`} />
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        tone="critical"
+        title={`Archive ${name}?`}
+        confirmLabel="Archive variant"
+        pendingLabel="Archiving…"
+        pending={archive.pending}
+        onConfirm={() => void archiveNow()}
+        onCancel={() => setConfirming(false)}
+      />
     </Section>
   );
 }
@@ -281,8 +393,6 @@ const BENEFIT_COLUMNS: ListColumn[] = [
 
 function BenefitsSection({ product, programs, manage }: { product: Product; programs: Schemas["ProgramListItem"][]; manage: boolean }) {
   const organization = useOrganization();
-  const locationName = useLocationName();
-  const programName = (id: string) => programs.find((program) => program.id === id)?.name ?? "A program";
   return (
     <Section
       id="benefits"
@@ -299,43 +409,46 @@ function BenefitsSection({ product, programs, manage }: { product: Product; prog
         ) : null
       }
     >
-      {product.benefits.length ? (
-        <>
-          <ListTable label="Benefits" density="two-line" className="list-table--bare product-benefits" columns={BENEFIT_COLUMNS}>
-            <ListTableBody>
-              {product.benefits.map((benefit) => {
-                const iconName: IconName = benefit.kind === "gym_access" ? "checkIns" : "schedule";
-                const scope = formatProgramScope(benefit, programName);
-                return (
-                  <ListTableRow key={benefit.id}>
-                    <ListTableCell>
-                      <CellStack
-                        lead={
-                          <Tile square>
-                            <Icon name={iconName} size={16} {...icon} />
-                          </Tile>
-                        }
-                        title={benefit.name}
-                        sub={scope ?? undefined}
-                      />
-                    </ListTableCell>
-                    <ListTableCell>
-                      <span className="product-allowance">
-                        <AllowanceBar limit={benefit.usage_limit} label={formatBenefitUsage(benefit)} />
-                        <span>{formatBenefitUsage(benefit)}</span>
-                      </span>
-                    </ListTableCell>
-                    <ListTableCell className="cell-muted">{locationName(benefit.location_id)}</ListTableCell>
-                  </ListTableRow>
-                );
-              })}
-            </ListTableBody>
-          </ListTable>
-        </>
-      ) : (
-        <Empty>No benefits</Empty>
-      )}
+      <BenefitsTable benefits={product.benefits} programs={programs} />
     </Section>
+  );
+}
+
+function BenefitsTable({ benefits, programs, label = "Benefits" }: { benefits: Schemas["Benefit"][]; programs: Schemas["ProgramListItem"][]; label?: string }) {
+  const locationName = useLocationName();
+  const programName = (id: string) => programs.find((program) => program.id === id)?.name ?? "A program";
+  if (!benefits.length) return <Empty>No benefits</Empty>;
+  return (
+    <ListTable label={label} density="two-line" className="list-table--bare product-benefits" columns={BENEFIT_COLUMNS}>
+      <ListTableBody>
+        {benefits.map((benefit) => {
+          const iconName: IconName = benefit.kind === "gym_access" ? "checkIns" : "schedule";
+          const scope = formatProgramScope(benefit, programName);
+          return (
+            <ListTableRow key={benefit.id}>
+              <ListTableCell>
+                <CellStack
+                  lead={
+                    <Tile square>
+                      <Icon name={iconName} size={16} {...icon} />
+                    </Tile>
+                  }
+                  title={benefit.name}
+                  sub={scope ?? undefined}
+                />
+              </ListTableCell>
+              <ListTableCell>
+                <span className="product-allowance">
+                  <AllowanceBar limit={benefit.usage_limit} label={formatBenefitUsage(benefit)} />
+                  <span>{formatBenefitUsage(benefit)}</span>
+                </span>
+              </ListTableCell>
+              <ListTableCell className="cell-muted">{locationName(benefit.location_id)}</ListTableCell>
+            </ListTableRow>
+          );
+        })}
+      </ListTableBody>
+    </ListTable>
   );
 }
 

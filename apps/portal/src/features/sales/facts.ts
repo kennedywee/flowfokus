@@ -13,8 +13,12 @@ export function paymentFact(sale: Schemas["Sale"]): PaymentFact {
   return { state: "unpaid", label: PAYMENT_STATUS_LABEL.unpaid };
 }
 
+export function lineName(line: Pick<Schemas["SaleLineItem"], "product_name" | "variant_name">): string {
+  return line.variant_name ? `${line.product_name} · ${line.variant_name}` : line.product_name;
+}
+
 export function saleName(sale: Pick<Schemas["Sale"], "line_items">): string {
-  return sale.line_items.map((line) => (line.quantity > 1 ? `${line.product_name} × ${line.quantity}` : line.product_name)).join(", ");
+  return sale.line_items.map((line) => (line.quantity > 1 ? `${lineName(line)} × ${line.quantity}` : lineName(line))).join(", ");
 }
 
 export type FulfillmentState = "fulfilled" | "revoked" | "waiting" | "none";
@@ -125,7 +129,7 @@ export function filterSales(sales: Schemas["Sale"][], filter: SalesFilter, q = "
     if (filter.payment.length && filter.payment.includes(paymentFact(sale).state) === filter.paymentNot) return false;
     if (filter.fulfillment.length && filter.fulfillment.includes(fulfillmentFact(sale).state) === filter.fulfillmentNot) return false;
     if (!needle) return true;
-    return [sale.number, sale.member.name, sale.member.email, ...sale.line_items.flatMap((line) => [line.product_name, line.price_label])].some((text) =>
+    return [sale.number, sale.member.name, sale.member.email, ...sale.line_items.flatMap((line) => [line.product_name, line.variant_name ?? "", line.price_label])].some((text) =>
       text.toLowerCase().includes(needle),
     );
   });
@@ -277,7 +281,7 @@ export function saleActivity(sale: Schemas["Sale"]): SaleEvent[] {
   for (const line of sale.line_items) {
     const { fulfillment } = line;
     if (!fulfillment) continue;
-    const item = named ? ` · ${line.product_name}` : "";
+    const item = named ? ` · ${lineName(line)}` : "";
     events.push({
       id: `fulfillment-${fulfillment.id}`,
       at: fulfillment.fulfilled_at,

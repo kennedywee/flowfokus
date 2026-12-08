@@ -214,6 +214,13 @@ export const archivePrice = createServerFn({ method: "POST" })
       callStaff(data.slug, (api) => api.POST("/staff/prices/{id}/archive", { params: { path: { id: data.id } } })),
   );
 
+export const archiveVariant = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["StaffProduct"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/variants/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
 export const listSales = createServerFn({ method: "GET" })
   .validator((input: OptionalMemberInput) => optionalMemberInput(input))
   .handler(

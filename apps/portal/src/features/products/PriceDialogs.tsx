@@ -10,11 +10,12 @@ import { createPrice } from "../../lib/staff.functions";
 import { useRestoreFocus } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DialogFailure, SaleDialog } from "../sales/SaleDialogs";
+import type { Schemas } from "@flowfokus/api";
 import { checkPrice, priceSpec, type Product } from "./facts";
 
 const sendPrice = (input: Parameters<typeof createPrice>[0]["data"]) => createPrice({ data: input });
 
-export function AddPriceDialog({ product, onClose }: { product: Product; onClose: () => void }) {
+export function AddPriceDialog({ product, variant, onClose }: { product: Product; variant?: Schemas["Variant"]; onClose: () => void }) {
   const restoreFocus = useRestoreFocus();
   const organization = useOrganization();
   const currency = organization.currency;
@@ -36,7 +37,13 @@ export function AddPriceDialog({ product, onClose }: { product: Product; onClose
     setErrors(found);
     const spec = priceSpec(amount, days, currency);
     if (!spec || found.amount || found.days) return;
-    const result = await action.run({ slug: organization.slug, id: product.id, ...spec, label: name.trim() || spec.label });
+    const result = await action.run({
+      slug: organization.slug,
+      id: product.id,
+      ...(variant ? { variant_id: variant.id } : {}),
+      ...spec,
+      label: name.trim() || spec.label,
+    });
     if (result.ok) {
       toast.show({
         tone: "success",
@@ -50,7 +57,7 @@ export function AddPriceDialog({ product, onClose }: { product: Product; onClose
 
   return (
     <SaleDialog
-      title="Add price"
+      title={variant?.name ? `Add price to ${variant.name}` : "Add price"}
       wide
       pending={action.pending}
       onClose={onClose}

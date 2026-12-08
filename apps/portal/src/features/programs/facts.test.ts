@@ -124,6 +124,7 @@ describe("program page", () => {
 
   test("lists ticket prices by name and sells only those on sale", () => {
     const price = (label: string, available: boolean, archived_at: string | null = null) => ({
+      variant_id: "v",
       id: label,
       label,
       amount_minor: 2500,

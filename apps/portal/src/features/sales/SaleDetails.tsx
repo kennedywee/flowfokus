@@ -39,7 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { fulfillmentFact, saleActions, saleActivity, type SaleActions } from "./facts";
+import { fulfillmentFact, lineName, saleActions, saleActivity, type SaleActions } from "./facts";
 import { FulfillDialog, KIND_ICON, ReasonDialog, RecordPaymentDialog, RefundDialog } from "./SaleDialogs";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
@@ -206,7 +206,7 @@ function ItemsSection({ sale, actions, now, onFulfill }: { sale: Schemas["Sale"]
                     </Tile>
                     <span className="cell-stack__text">
                       <span className="cell-stack__title">
-                        <span>{line.product_name}</span>
+                        <span>{lineName(line)}</span>
                       </span>
                       <span className="cell-stack__sub" suppressHydrationWarning>
                         {termsOf(line)}

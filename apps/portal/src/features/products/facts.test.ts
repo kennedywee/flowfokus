@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
 import {
   activeFilters,
+  addVariant,
+  changedVariants,
   checkDraft,
   checkPrice,
   draftChanged,
@@ -17,6 +19,7 @@ import {
   readProductsSearch,
   saleState,
   searchFromFilters,
+  showsVariants,
   sortProducts,
   sortedPrices,
   startBenefits,
@@ -27,8 +30,10 @@ import {
 type Price = Schemas["Price"];
 
 function price(id: string, amount: number, extra: Partial<Price> = {}): Price {
-  return { id, label: "30 days", amount_minor: amount, currency: "MYR", duration_days: 30, available: true, archived_at: null, ...extra };
+  return { id, variant_id: "v1", label: "30 days", amount_minor: amount, currency: "MYR", duration_days: 30, available: true, archived_at: null, ...extra };
 }
+
+const gym: Schemas["Benefit"] = { id: "b1", kind: "gym_access", name: "Gym access", usage_limit: null, location_id: null, program_ids: [], program_kind: null };
 
 function product(overrides: Partial<Schemas["StaffProduct"]> = {}): Schemas["StaffProduct"] {
   return {
@@ -38,8 +43,9 @@ function product(overrides: Partial<Schemas["StaffProduct"]> = {}): Schemas["Sta
     name: "Monthly unlimited",
     description: null,
     published: true,
-    benefits: [{ id: "b1", kind: "gym_access", name: "Gym access", usage_limit: null, location_id: null, program_ids: [], program_kind: null }],
+    benefits: [gym],
     prices: [price("a", 22000)],
+    variants: [{ id: "v1", name: null, archived_at: null, benefits: [gym], prices: [price("a", 22000)] }],
     ...overrides,
   };
 }
@@ -127,63 +133,127 @@ describe("the list", () => {
 });
 
 describe("the form", () => {
-  test("starts from the product's fields", () => {
-    const draft = startDraft(product(), "MYR");
+  test("starts from the product's fields and live variants", () => {
+    const item = product({
+      variants: [
+        { id: "v1", name: "Gym", archived_at: null, benefits: [gym], prices: [] },
+        { id: "v0", name: "Old", archived_at: "2026-10-01T00:00:00Z", benefits: [gym], prices: [] },
+      ],
+    });
+    const draft = startDraft(item);
     expect(draft).toMatchObject({ name: "Monthly unlimited", published: true });
-    expect(draftChanged(draft, startDraft(product(), "MYR"))).toBe(false);
+    expect(draft.variants.map((variant) => [variant.id, variant.name, variant.prices.length])).toEqual([["v1", "Gym", 0]]);
+    expect(draftChanged(draft, startDraft(item))).toBe(false);
     expect(draftChanged({ ...draft, name: "Other" }, draft)).toBe(true);
   });
 
   test("numbers rows from the draft, so the server and the browser render the same ids", () => {
-    const draft = startDraft(undefined, "MYR");
-    expect(startDraft(undefined, "MYR")).toEqual(draft);
-    expect([...draft.benefits, ...draft.prices].map((item) => item.key)).toEqual([1, 2]);
-    expect(draft.nextKey).toBe(3);
+    const draft = startDraft(undefined);
+    const variant = draft.variants[0]!;
+    expect(startDraft(undefined)).toEqual(draft);
+    expect([variant.key, ...variant.benefits.map((item) => item.key), ...variant.prices.map((item) => item.key)]).toEqual([1, 2, 3]);
+    expect(draft.nextKey).toBe(4);
   });
 
-  test("an edit does not check the price", () => {
-    const draft = startDraft(product(), "MYR");
-    expect(checkDraft(draft, "MYR").price?.[draft.prices[0]!.key]?.amount).toBeDefined();
-    expect(checkDraft(draft, "MYR", { price: false })).toEqual({});
+  test("an edit has no price rows for the variants it already has", () => {
+    const draft = startDraft(product());
+    expect(draft.variants[0]!.prices).toEqual([]);
+    expect(checkDraft(draft, "MYR")).toEqual({});
   });
 
   test("checks name, price, length, and benefits", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: " " };
-    draft.prices[0] = { ...draft.prices[0]!, amount: "12.345", days: "0" };
-    draft.benefits[0]!.name = "";
-    draft.benefits[0]!.usage = "-1";
+    const draft = { ...startDraft(undefined), name: " " };
+    const variant = draft.variants[0]!;
+    variant.prices[0] = { ...variant.prices[0]!, amount: "12.345", days: "0" };
+    variant.benefits[0]!.name = "";
+    variant.benefits[0]!.usage = "-1";
     const errors = checkDraft(draft, "MYR");
     expect(errors.name).toBeDefined();
-    expect(errors.price?.[draft.prices[0]!.key]).toEqual({ amount: "Enter a price, like 120.50.", days: "Enter 1 to 3660 days." });
-    expect(errors.benefit?.[draft.benefits[0]!.key]).toMatchObject({ name: "Enter a name.", usage: expect.any(String) });
-    expect(checkDraft({ ...draft, benefits: [] }, "MYR").benefits).toBe("Add at least one benefit.");
+    expect(errors.price?.[variant.prices[0]!.key]).toEqual({ amount: "Enter a price, like 120.50.", days: "Enter 1 to 3660 days." });
+    expect(errors.benefit?.[variant.benefits[0]!.key]).toMatchObject({ name: "Enter a name.", usage: expect.any(String) });
+    expect(checkDraft({ ...draft, variants: [{ ...variant, benefits: [] }] }, "MYR").benefits).toBe("Add at least one benefit.");
   });
 
   test("asks for programs when a benefit books selected programs", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: "Pass", benefits: startBenefits("pass", 1) };
-    draft.prices[0]!.amount = "10";
-    draft.benefits[0]!.scope = "selected";
-    expect(checkDraft(draft, "MYR").benefit?.[draft.benefits[0]!.key]?.programs).toBe("Pick at least one program.");
+    const draft = { ...startDraft(undefined), name: "Pass" };
+    const variant = draft.variants[0]!;
+    variant.benefits = startBenefits("pass", 9);
+    variant.prices[0]!.amount = "10";
+    variant.benefits[0]!.scope = "selected";
+    expect(checkDraft(draft, "MYR").benefit?.[9]?.programs).toBe("Pick at least one program.");
   });
 
-  test("sends benefits in Rails' shape", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: " Pass ", benefits: startBenefits("pass", 1) };
+  test("sends variants in Rails' shape", () => {
+    const draft = { ...startDraft(undefined), name: " Pass " };
+    draft.variants[0]!.benefits = startBenefits("pass", 9);
     expect(productFields(draft)).toEqual({
       name: "Pass",
       description: null,
       published: false,
-      benefits: [{ kind: "program_access", name: "Group classes", usage_limit: 10, location_id: null, program_ids: [], program_kind: "group_class" }],
+      variants: [
+        {
+          name: null,
+          benefits: [{ kind: "program_access", name: "Group classes", usage_limit: 10, location_id: null, program_ids: [], program_kind: "group_class" }],
+        },
+      ],
     });
+  });
+});
+
+describe("variants", () => {
+  test("the list counts live variants", () => {
+    const variant = (id: string, archived_at: string | null = null) => ({ id, name: id, archived_at, benefits: [gym], prices: [] });
+    expect(termsText(product({ variants: [variant("a"), variant("b"), variant("c", "2026-10-01T00:00:00Z")] }))).toBe("2 variants · 30 days");
+    expect(termsText(product())).toBe("30 days");
+  });
+
+  test("a new variant copies the last one's benefits and asks for names", () => {
+    const start = { ...startDraft(undefined), name: "Unlimited" };
+    start.variants[0]!.prices[0]!.amount = "120";
+    expect(showsVariants(start)).toBe(false);
+
+    const draft = addVariant(start);
+    const [first, second] = draft.variants;
+    expect(showsVariants(draft)).toBe(true);
+    expect(second!.benefits.map((item) => item.name)).toEqual(first!.benefits.map((item) => item.name));
+    expect(new Set(draft.variants.flatMap((variant) => [variant.key, ...variant.benefits.map((item) => item.key), ...variant.prices.map((item) => item.key)])).size).toBe(draft.nextKey - 1);
+
+    second!.prices[0]!.amount = "150";
+    expect(checkDraft(draft, "MYR").variant).toEqual({ [first!.key]: { name: "Enter a name." }, [second!.key]: { name: "Enter a name." } });
+    first!.name = "Gym";
+    second!.name = " gym ";
+    expect(checkDraft(draft, "MYR").variant).toEqual({ [second!.key]: { name: "Use a different name." } });
+    second!.name = "Gym and classes";
+    expect(checkDraft(draft, "MYR")).toEqual({});
+  });
+
+  test("an edit sends only new and changed variants", () => {
+    const item = product({
+      variants: [
+        { id: "v1", name: "Gym", archived_at: null, benefits: [gym], prices: [] },
+        { id: "v2", name: "Classes", archived_at: null, benefits: [gym], prices: [] },
+      ],
+    });
+    const start = startDraft(item);
+    expect(changedVariants(start, start)).toEqual([]);
+
+    const draft = addVariant({ ...start, variants: start.variants.map((variant) => (variant.id === "v2" ? { ...variant, name: "All classes" } : variant)) });
+    draft.variants[2]!.name = "Weekend";
+    expect(changedVariants(draft, start).map((variant) => [variant.id, variant.name])).toEqual([
+      ["v2", "All classes"],
+      [undefined, "Weekend"],
+    ]);
   });
 });
 
 describe("prices", () => {
   test("checks every price staff add", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: "Monthly" };
-    draft.prices = [{ ...draft.prices[0]!, amount: "120" }, { ...priceDraft(9, "90"), amount: "" }];
+    const draft = { ...startDraft(undefined), name: "Monthly" };
+    const variant = draft.variants[0]!;
+    variant.prices = [{ ...variant.prices[0]!, amount: "120" }, { ...priceDraft(9, "90"), amount: "" }];
     const errors = checkDraft(draft, "MYR");
-    expect(errors.price?.[draft.prices[0]!.key]).toBeUndefined();
-    expect(errors.price?.[draft.prices[1]!.key]?.amount).toBeDefined();
+    expect(errors.price?.[variant.prices[0]!.key]).toBeUndefined();
+    expect(errors.price?.[9]?.amount).toBeDefined();
   });
 
   test("a named price keeps its name, an unnamed one is named by its length", () => {
@@ -192,8 +262,9 @@ describe("prices", () => {
   });
 
   test("a new price row counts as a change", () => {
-    const draft = startDraft(undefined, "MYR");
-    expect(draftChanged({ ...draft, prices: [...draft.prices, priceDraft(draft.nextKey)], nextKey: draft.nextKey + 1 }, draft)).toBe(true);
+    const draft = startDraft(undefined);
+    const variant = draft.variants[0]!;
+    expect(draftChanged({ ...draft, variants: [{ ...variant, prices: [...variant.prices, priceDraft(draft.nextKey)] }], nextKey: draft.nextKey + 1 }, draft)).toBe(true);
   });
 
   test("a new price is the amount and the length staff typed", () => {

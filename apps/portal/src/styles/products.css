@@ -241,6 +241,32 @@
 .product-form__top[data-edit] {
   grid-template-columns: minmax(0, 1fr) 200px;
 }
+/* A product with several variants: each variant's name, then its prices and benefits. */
+.product-variant {
+  display: grid;
+  gap: var(--space-6);
+}
+.product-variant__head {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto;
+  justify-content: space-between;
+  align-items: end;
+  gap: var(--space-3);
+}
+.product-form__more {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.product-variant__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.product-variant__tables {
+  display: grid;
+  gap: var(--space-2);
+}
 .product-form__muted {
   color: var(--color-ink-3);
   font-size: var(--text-xs);

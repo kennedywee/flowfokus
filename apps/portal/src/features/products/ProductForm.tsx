@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
@@ -25,7 +25,10 @@ import {
   BENEFIT_KIND_OPTIONS,
   MAX_BENEFITS,
   MAX_PRICES,
+  MAX_VARIANTS,
+  addVariant,
   benefitDraft,
+  changedVariants,
   checkDraft,
   draftChanged,
   draftPriceSpec,
@@ -33,15 +36,18 @@ import {
   priceDraft,
   priceLabel,
   productFields,
+  showsVariants,
   startBenefits,
   startDraft,
   type BenefitDraft,
   type DraftErrors,
   type PriceDraft,
+  type PriceSpec,
   type Product,
   type ProductDraft,
   type ProductKind,
   type Scope,
+  type VariantDraft,
 } from "./facts";
 import { PRODUCT_ICON } from "./kinds";
 import { onlySettingsChanged } from "../settings/sections";
@@ -70,9 +76,11 @@ function focusField(id: string) {
 function serverErrors(details: Record<string, string[]> | undefined): DraftErrors {
   if (!details) return {};
   const join = (messages?: string[]) => (messages?.length ? `${messages.join(", ")}.`.replace(/^./, (c) => c.toUpperCase()) : undefined);
+  const nested = (prefix: string) => Object.entries(details).filter(([key]) => key.startsWith(prefix)).flatMap(([, list]) => list);
   const errors: DraftErrors = {
     name: join(details.name),
-    benefits: join([...(details.benefits ?? []), ...Object.entries(details).filter(([key]) => key.startsWith("benefits.")).flatMap(([, list]) => list)]),
+    variants: join([...(details.variants ?? []), ...nested("variants.name")]),
+    benefits: join([...(details.benefits ?? []), ...nested("benefits."), ...nested("variants.benefits")]),
   };
   return Object.fromEntries(Object.entries(errors).filter(([, value]) => value)) as DraftErrors;
 }
@@ -116,17 +124,20 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const saved = useRef(false);
   const created = useRef<Product | null>(null);
 
-  const [start] = useState<ProductDraft>(() => startDraft(product, currency));
+  const [start] = useState<ProductDraft>(() => startDraft(product));
   const [draft, setDraft] = useState<ProductDraft>(start);
   const [local, setLocal] = useState<DraftErrors>({});
   const [server, setServer] = useState<DraftErrors>({});
   const [problem, setProblem] = useState<Problem>(null);
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const setPrice = (key: number, change: Partial<PriceDraft>) =>
-    setDraft((value) => ({ ...value, prices: value.prices.map((item) => (item.key === key ? { ...item, ...change } : item)) }));
-  const setBenefit = (key: number, change: Partial<BenefitDraft>) =>
-    setDraft((value) => ({ ...value, benefits: value.benefits.map((item) => (item.key === key ? { ...item, ...change } : item)) }));
+  const setVariant = (key: number, change: (variant: VariantDraft) => Partial<VariantDraft>) =>
+    setDraft((value) => ({ ...value, variants: value.variants.map((item) => (item.key === key ? { ...item, ...change(item) } : item)) }));
+  const setRow = <K extends "prices" | "benefits">(field: K, key: number, change: Partial<VariantDraft[K][number]>) =>
+    setDraft((value) => ({
+      ...value,
+      variants: value.variants.map((variant) => ({ ...variant, [field]: variant[field].map((item) => (item.key === key ? { ...item, ...change } : item)) })),
+    }));
 
   const dirty = draftChanged(draft, start);
   const blocker = useBlocker({
@@ -137,15 +148,16 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   useShortcut("Enter", () => form.current?.requestSubmit(), { mod: true, enabled: !pending && blocker.status !== "blocked" });
 
   const errors: DraftErrors = { ...server, ...local, benefit: local.benefit };
+  const named = showsVariants(draft);
 
   function chooseKind(kind: ProductKind) {
     const plain = (list: BenefitDraft[]) => JSON.stringify(list.map(({ key: _key, ...rest }) => rest));
-    setDraft((value) => ({
-      ...value,
-      kind,
-      benefits: plain(value.benefits) === plain(startBenefits(value.kind, 0)) ? startBenefits(kind, value.nextKey) : value.benefits,
-      nextKey: value.nextKey + 1,
-    }));
+    const untouched = plain(startBenefits(draft.kind, 0));
+    setDraft((value) => {
+      let key = value.nextKey;
+      const variants = value.variants.map((variant) => (plain(variant.benefits) === untouched ? { ...variant, benefits: startBenefits(kind, key++) } : variant));
+      return { ...value, kind, variants, nextKey: key };
+    });
   }
 
   function finish(target: Product, toastInput: Parameters<typeof toast.show>[0]) {
@@ -157,27 +169,43 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const found = checkDraft(draft, currency, { price: !product });
+    const found = checkDraft(draft, currency);
     setLocal(found);
     setServer({});
     setProblem(null);
     if (hasErrors(found)) {
-      const firstPrice = draft.prices.find((price) => found.price?.[price.key]);
-      const firstBenefit = draft.benefits.find((benefit) => found.benefit?.[benefit.key]);
-      const priceField = firstPrice && (found.price?.[firstPrice.key]?.amount ? "amount" : "days");
-      const benefitField = firstBenefit && (["name", "usage", "programs"] as const).find((field) => found.benefit?.[firstBenefit.key]?.[field]);
-      const id = found.name
-        ? "product-name"
-        : firstPrice
-          ? `price-${priceField}-${firstPrice.key}`
-          : firstBenefit
-            ? `benefit-${benefitField === "programs" ? "scope" : benefitField}-${firstBenefit.key}`
-            : "product-add-benefit";
-      focusField(id);
+      focusField(firstErrorId(draft, found));
       return;
     }
     if (product) await save(product);
     else await create();
+  }
+
+  async function addPrices(item: Product, variants: VariantDraft[]) {
+    const fresh = item.variants.filter((variant) => !variant.archived_at && !start.variants.some((before) => before.id === variant.id));
+    const specs = variants
+      .filter((variant) => !variant.id)
+      .flatMap((variant, index) => variant.prices.map((price) => ({ variant_id: fresh[index]?.id, ...draftPriceSpec(price, currency)! })));
+    let added = 0;
+    let refused = false;
+    for (const spec of specs) {
+      const priced = await addingPrice.run({ slug: organization.slug, id: item.id, ...spec });
+      if (priced.ok) added += 1;
+      else refused ||= priced.error.code === "validation_failed";
+    }
+    return { specs, added, refused };
+  }
+
+  function priceToast(item: Product, verb: string, { specs, added, refused }: { specs: PriceSpec[]; added: number; refused: boolean }) {
+    if (added < specs.length) {
+      finish(item, {
+        tone: "error",
+        title: added ? `${item.name} ${verb}. ${specs.length - added} of ${specs.length} prices were not added` : `${item.name} ${verb}. No price was added`,
+        body: refused ? "A price was not accepted." : undefined,
+      });
+      return true;
+    }
+    return false;
   }
 
   async function create() {
@@ -192,22 +220,9 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
       item = result.data;
       created.current = item;
     }
-    const specs = draft.prices.map((price) => draftPriceSpec(price, currency)!);
-    let added = 0;
-    let refused = false;
-    for (const spec of specs) {
-      const priced = await addingPrice.run({ slug: organization.slug, id: item.id, ...spec });
-      if (priced.ok) added += 1;
-      else refused ||= priced.error.code === "validation_failed";
-    }
-    if (added < specs.length) {
-      finish(item, {
-        tone: "error",
-        title: added ? `${item.name} created. ${specs.length - added} of ${specs.length} prices were not added` : `${item.name} created. No price was added`,
-        body: refused ? "A price was not accepted." : undefined,
-      });
-      return;
-    }
+    const outcome = await addPrices(item, draft.variants);
+    if (priceToast(item, "created", outcome)) return;
+    const { specs } = outcome;
     const where = item.published ? "On sale" : "On sale at the desk";
     finish(item, {
       tone: "success",
@@ -219,25 +234,27 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   async function save(item: Product) {
     const fields = productFields(draft);
     const startFields = productFields(start);
-    const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(startFields);
-    if (fieldsChanged) {
-      const sameBenefits = JSON.stringify(fields.benefits) === JSON.stringify(startFields.benefits);
-      const result = await editing.run({
+    const variants = changedVariants(draft, start);
+    const productChanged = fields.name !== startFields.name || fields.description !== startFields.description || fields.published !== startFields.published;
+    let result: Product = item;
+    if (productChanged || variants.length) {
+      const sent = await editing.run({
         slug: organization.slug,
         id: item.id,
         name: fields.name,
         description: fields.description,
         published: fields.published,
-        ...(sameBenefits ? {} : { benefits: fields.benefits }),
+        ...(variants.length ? { variants } : {}),
       });
-      if (!result.ok) {
-        if (result.error.code === "validation_failed") setServer(serverErrors(result.error.details));
-        else setProblem({ title: "The changes were not saved", error: result.error, after: "Your details are kept." });
+      if (!sent.ok) {
+        if (sent.error.code === "validation_failed") setServer(serverErrors(sent.error.details));
+        else setProblem({ title: "The changes were not saved", error: sent.error, after: "Your details are kept." });
         return;
       }
+      result = sent.data;
     }
-
-    finish(item, { tone: "success", title: "Product saved" });
+    if (priceToast(result, "saved", await addPrices(result, draft.variants))) return;
+    finish(result, { tone: "success", title: "Product saved" });
   }
 
   const submitLabel = product ? "Save changes" : "Create product";
@@ -331,24 +348,91 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
           </FieldBox>
         </div>
 
-        {product ? null : (
-          <PricesFields
-            draft={draft}
-            errors={errors}
-            onChange={setPrice}
-            onAdd={() => setDraft((value) => ({ ...value, prices: [...value.prices, priceDraft(value.nextKey, value.prices.at(-1)?.days)], nextKey: value.nextKey + 1 }))}
-            onSet={(prices) => set("prices", prices)}
-          />
-        )}
+        {draft.variants.map((variant, index) => {
+          const rows = (
+            <>
+              {variant.id ? null : (
+                <PricesFields
+                  kind={draft.kind}
+                  variant={variant}
+                  errors={errors}
+                  onChange={(key, change) => setRow("prices", key, change)}
+                  onAdd={() =>
+                    setDraft((value) => ({
+                      ...value,
+                      variants: value.variants.map((item) =>
+                        item.key === variant.key ? { ...item, prices: [...item.prices, priceDraft(value.nextKey, item.prices.at(-1)?.days)] } : item,
+                      ),
+                      nextKey: value.nextKey + 1,
+                    }))
+                  }
+                  onSet={(prices) => setVariant(variant.key, () => ({ prices }))}
+                />
+              )}
+              <BenefitsFields
+                kind={draft.kind}
+                variant={variant}
+                programs={programs}
+                errors={errors}
+                onChange={(key, change) => setRow("benefits", key, change)}
+                onAdd={() =>
+                  setDraft((value) => ({
+                    ...value,
+                    variants: value.variants.map((item) => (item.key === variant.key ? { ...item, benefits: [...item.benefits, benefitDraft(value.nextKey)] } : item)),
+                    nextKey: value.nextKey + 1,
+                  }))
+                }
+                onSet={(benefits) => setVariant(variant.key, () => ({ benefits }))}
+              />
+            </>
+          );
+          if (!named) return <Fragment key={variant.key}>{rows}</Fragment>;
+          const nameId = `variant-name-${variant.key}`;
+          const nameError = errors.variant?.[variant.key]?.name;
+          return (
+            <div key={variant.key} className="product-variant" role="group" aria-label={variant.name.trim() || `Variant ${index + 1}`}>
+              <div className="product-variant__head">
+                <FieldBox id={nameId} label="Variant" error={nameError}>
+                  <Input
+                    id={nameId}
+                    className="program-input"
+                    autoComplete="off"
+                    maxLength={200}
+                    value={variant.name}
+                    onChange={(event) => setVariant(variant.key, () => ({ name: event.target.value }))}
+                    aria-invalid={nameError ? true : undefined}
+                    aria-describedby={nameError ? `${nameId}-error` : undefined}
+                  />
+                </FieldBox>
+                {variant.id || draft.variants.length === 1 ? null : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="compact"
+                    onClick={() => set("variants", draft.variants.filter((item) => item.key !== variant.key))}
+                  >
+                    Remove variant
+                  </Button>
+                )}
+              </div>
+              {rows}
+            </div>
+          );
+        })}
 
-        <BenefitsFields
-          draft={draft}
-          programs={programs}
-          errors={errors}
-          onChange={setBenefit}
-          onAdd={() => setDraft((value) => ({ ...value, benefits: [...value.benefits, benefitDraft(value.nextKey)], nextKey: value.nextKey + 1 }))}
-          onSet={(benefits) => set("benefits", benefits)}
-        />
+        {draft.variants.length < MAX_VARIANTS ? (
+          <div className="product-form__more">
+            {errors.variants ? (
+              <p className="program-field__error" role="alert">
+                {errors.variants}
+              </p>
+            ) : null}
+            <Button id="product-add-variant" type="button" variant="secondary" size="compact" onClick={() => setDraft(addVariant)}>
+              <Icon name="plus" {...icon} />
+              Add variant
+            </Button>
+          </div>
+        ) : null}
       </form>
 
       <ConfirmDialog
@@ -364,28 +448,43 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   );
 }
 
+function firstErrorId(draft: ProductDraft, found: DraftErrors): string {
+  if (found.name) return "product-name";
+  for (const variant of draft.variants) {
+    if (found.variant?.[variant.key]) return `variant-name-${variant.key}`;
+    const price = variant.prices.find((item) => found.price?.[item.key]);
+    if (price) return `price-${found.price?.[price.key]?.amount ? "amount" : "days"}-${price.key}`;
+    const benefit = variant.benefits.find((item) => found.benefit?.[item.key]);
+    const field = benefit && (["name", "usage", "programs"] as const).find((name) => found.benefit?.[benefit.key]?.[name]);
+    if (benefit && field) return `benefit-${field === "programs" ? "scope" : field}-${benefit.key}`;
+  }
+  return "product-add-variant";
+}
+
 function PricesFields({
-  draft,
+  kind,
+  variant,
   errors,
   onChange,
   onAdd,
   onSet,
 }: {
-  draft: ProductDraft;
+  kind: ProductKind;
+  variant: VariantDraft;
   errors: DraftErrors;
   onChange: (key: number, change: Partial<PriceDraft>) => void;
   onAdd: () => void;
   onSet: (prices: PriceDraft[]) => void;
 }) {
   const currency = useOrganization().currency;
-  const lengthLabel = draft.kind === "pass" ? "Valid for" : "Length";
+  const lengthLabel = kind === "pass" ? "Valid for" : "Length";
   return (
     <Section
-      id="product-price"
+      id={`product-price-${variant.key}`}
       title="Prices"
       action={
-        draft.prices.length < MAX_PRICES ? (
-          <Button id="product-add-price" type="button" variant="secondary" size="compact" onClick={onAdd}>
+        variant.prices.length < MAX_PRICES ? (
+          <Button type="button" variant="secondary" size="compact" onClick={onAdd}>
             <Icon name="plus" {...icon} />
             Add price
           </Button>
@@ -399,7 +498,7 @@ function PricesFields({
           <span>Price</span>
           <span />
         </div>
-        {draft.prices.map((price, index) => {
+        {variant.prices.map((price, index) => {
           const found = errors.price?.[price.key] ?? {};
           const id = (field: string) => `price-${field}-${price.key}`;
           return (
@@ -432,8 +531,8 @@ function PricesFields({
                 type="button"
                 className="program-form__add product-rows__remove"
                 aria-label={`Remove price ${index + 1}`}
-                disabled={draft.prices.length === 1}
-                onClick={() => onSet(draft.prices.filter((item) => item.key !== price.key))}
+                disabled={variant.prices.length === 1}
+                onClick={() => onSet(variant.prices.filter((item) => item.key !== price.key))}
               >
                 <Icon name="close" {...icon} />
               </button>
@@ -472,14 +571,16 @@ function DaysInput({ price, invalid, onChange }: { price: PriceDraft; invalid: b
 }
 
 function BenefitsFields({
-  draft,
+  kind,
+  variant,
   programs,
   errors,
   onChange,
   onAdd,
   onSet,
 }: {
-  draft: ProductDraft;
+  kind: ProductKind;
+  variant: VariantDraft;
   programs: Schemas["ProgramListItem"][];
   errors: DraftErrors;
   onChange: (key: number, change: Partial<BenefitDraft>) => void;
@@ -487,7 +588,7 @@ function BenefitsFields({
   onSet: (benefits: BenefitDraft[]) => void;
 }) {
   const organization = useOrganization();
-  const perPeriod = draft.kind === "membership";
+  const perPeriod = kind === "membership";
   const programOptions = [
     { group: "Types", options: PROGRAM_KINDS.map((value) => ({ value: `${KIND_PREFIX}${value}`, label: `All ${PROGRAM_KIND_PLURAL[value]}` })) },
     ...(programs.length ? [{ group: "Programs", options: programs.map((item) => ({ value: item.id, label: item.name })) }] : []),
@@ -495,11 +596,11 @@ function BenefitsFields({
   const locations = [{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))];
   return (
     <Section
-      id="product-benefits"
+      id={`product-benefits-${variant.key}`}
       title="Benefits"
       action={
-        draft.benefits.length < MAX_BENEFITS ? (
-          <Button id="product-add-benefit" type="button" variant="secondary" size="compact" onClick={onAdd}>
+        variant.benefits.length < MAX_BENEFITS ? (
+          <Button type="button" variant="secondary" size="compact" onClick={onAdd}>
             <Icon name="plus" {...icon} />
             Add benefit
           </Button>
@@ -520,7 +621,7 @@ function BenefitsFields({
           <span>Programs</span>
           <span />
         </div>
-        {draft.benefits.map((benefit, index) => {
+        {variant.benefits.map((benefit, index) => {
           const found = errors.benefit?.[benefit.key] ?? {};
           const id = (field: string) => `benefit-${field}-${benefit.key}`;
           const program = benefit.kind === "program_access";
@@ -590,8 +691,8 @@ function BenefitsFields({
                 type="button"
                 className="program-form__add product-rows__remove"
                 aria-label={`Remove benefit ${index + 1}`}
-                disabled={draft.benefits.length === 1}
-                onClick={() => onSet(draft.benefits.filter((item) => item.key !== benefit.key))}
+                disabled={variant.benefits.length === 1}
+                onClick={() => onSet(variant.benefits.filter((item) => item.key !== benefit.key))}
               >
                 <Icon name="close" {...icon} />
               </button>

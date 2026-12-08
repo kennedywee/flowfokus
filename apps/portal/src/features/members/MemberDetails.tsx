@@ -37,7 +37,7 @@ import {
 import { Horizon } from "./Horizon";
 import { Empty, Section } from "./Section";
 import { horizonFor } from "./timeline";
-import { paymentFact, paymentMethods, saleName } from "../sales/facts";
+import { lineName, paymentFact, paymentMethods, saleName } from "../sales/facts";
 import { METHOD_ICON } from "../sales/SaleFacts";
 import { ActivityFeed, type FeedItem } from "@/components/parts/Activity";
 import { DetailHero, DetailLayout, HeroTile, PanelGroup, PanelRow, PanelRows } from "@/components/parts/DetailLayout";
@@ -277,7 +277,7 @@ function RenewDialog({
       }}
     >
       <p>
-        {renewal.product_name}, {renewal.price_label}: {formatDuration(renewal.duration_days)}. Starts{" "}
+        {lineName(renewal)}, {renewal.price_label}: {formatDuration(renewal.duration_days)}. Starts{" "}
         {formatDate(renewal.starts_at, organization.timezone)}.
       </p>
       <p>{location ? `Sold at ${location.name}.` : "Add a location before you renew."}</p>
@@ -293,7 +293,10 @@ const HOLD_COLUMNS: ListColumn[] = [
 
 function HorizonSection({ member, sales, now }: { member: Schemas["MemberDetail"]; sales: Schemas["Sale"][]; now: number }) {
   const { timezone } = useOrganization();
-  const productName = (saleId: string) => sales.find((sale) => sale.id === saleId)?.line_items.find((line) => line.terms.kind === "membership")?.product_name ?? "Membership period";
+  const productName = (saleId: string) => {
+    const line = sales.find((sale) => sale.id === saleId)?.line_items.find((line) => line.terms.kind === "membership");
+    return line ? lineName(line) : "Membership period";
+  };
   const horizon = horizonFor(member, productName, now, timezone);
   if (horizon.events.length < 2) return null;
   return <Horizon horizon={horizon} timezone={timezone} />;

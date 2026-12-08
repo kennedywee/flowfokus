@@ -259,6 +259,21 @@ function benefitsField(input: Record<string, unknown>): Schemas["BenefitInput"][
   });
 }
 
+function variantsField(input: Record<string, unknown>): Schemas["VariantInput"][] {
+  const list = input.variants;
+  if (!Array.isArray(list) || !list.length || list.length > 10) throw new InputError("Invalid variants");
+  return list.map((item) => {
+    const variant = record(item);
+    const name = variant.name;
+    if (name !== null && name !== undefined && typeof name !== "string") throw new InputError("Invalid name");
+    return {
+      ...(variant.id === undefined ? {} : { id: uuidField(variant, "id") }),
+      ...(name === undefined ? {} : { name: typeof name === "string" && name.trim() ? textField(variant, "name", 200) : null }),
+      ...(variant.benefits === undefined ? {} : { benefits: benefitsField(variant) }),
+    };
+  });
+}
+
 function descriptionField(input: Record<string, unknown>): string | null {
   const value = input.description;
   if (value === null || value === "") return null;
@@ -278,7 +293,7 @@ export function createProductInput(value: unknown): CreateProductInput {
     name: textField(input, "name", 200),
     description: input.description === undefined ? null : descriptionField(input),
     ...(published === undefined ? {} : { published }),
-    benefits: benefitsField(input),
+    ...(input.variants === undefined ? { benefits: benefitsField(input) } : { variants: variantsField(input) }),
   };
 }
 
@@ -294,6 +309,7 @@ export function updateProductInput(value: unknown): UpdateProductInput {
     ...(input.description === undefined ? {} : { description: descriptionField(input) }),
     ...(published === undefined ? {} : { published }),
     ...(input.benefits === undefined ? {} : { benefits: benefitsField(input) }),
+    ...(input.variants === undefined ? {} : { variants: variantsField(input) }),
   };
 }
 
@@ -304,6 +320,7 @@ export function createPriceInput(value: unknown): CreatePriceInput {
   return {
     slug: slugField(input),
     id: uuidField(input, "id"),
+    ...(input.variant_id === undefined ? {} : { variant_id: uuidField(input, "variant_id") }),
     label: textField(input, "label", 200),
     amount_minor: wholeNumber(input, "amount_minor", 0, Number.MAX_SAFE_INTEGER),
     duration_days: wholeNumber(input, "duration_days", 1, 3660),
