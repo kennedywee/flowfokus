@@ -6,7 +6,7 @@ Flowfokus's domain has exactly four stages:
 
 | Stage | Meaning | Models |
 | --- | --- | --- |
-| Product | What the business offers. | Product, Price, ProductBenefit |
+| Product | What the business offers. | Product, ProductVariant, Price, ProductBenefit |
 | Purchase | What the customer bought. | Sale, SaleLineItem, Payment, Refund, Checkout |
 | Fulfillment | How Flowfokus delivers it. | Fulfillment, Membership, MembershipPeriod, BenefitGrant |
 | Entitlement | What the member can now use. | Entitlement, EntitlementUsage, Booking |
@@ -17,8 +17,9 @@ Programs and their occurrences sit beside the cycle. They describe what people a
 
 ```mermaid
 flowchart TD
-  Product --> Price
-  Product --> ProductBenefit
+  Product --> ProductVariant
+  ProductVariant --> Price
+  ProductVariant --> ProductBenefit
   Sale --> SaleLineItem
   Sale --> Payment
   Payment --> Refund

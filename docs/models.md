@@ -4,12 +4,19 @@ Domain records and their rules. Fields are conceptual, not a migration spec. Ide
 
 ## Product stage
 
-**Product.** The offer. Has many prices and product benefits. Its kind is `membership`, `pass`, or `ticket`. A ticket is made from a program's page, keeps its program, and buys one spot at one time. The kind never changes.
+**Product.** The offer. Has one or more variants. Its kind is `membership`, `pass`, or `ticket`. A ticket is made from a program's page, keeps its program, and buys one spot at one time. The kind never changes.
 
-**Price.** Belongs to one product. Has an amount, currency, availability, and commercial terms.
+**ProductVariant.** One choice within a product, such as "Gym only" or "Gym and classes". Owns its product benefits and prices.
 
-- Amount, currency, product, and commercial terms are immutable. A change creates a new price.
-- A product can have many available prices.
+- A product keeps at least one live variant, and at most ten.
+- A variant name is needed when a product has more than one live variant. Live names differ within a product.
+- A ticket has one unnamed variant.
+- Never delete a variant. Archive it to stop new sales. Archiving also archives its prices.
+
+**Price.** Belongs to one variant of one product. Has an amount, currency, availability, and commercial terms.
+
+- Amount, currency, product, variant, and commercial terms are immutable. A change creates a new price.
+- A variant can have many available prices.
 - Availability and labels can change.
 - Archive a price to stop new sales. Never delete a price that a sale references.
 
@@ -17,7 +24,7 @@ This follows [Stripe's product and price model](https://docs.stripe.com/products
 
 - A ticket price has no duration. Its validity comes from the time it is bought for.
 
-**ProductBenefit.** A promised benefit, such as gym access for a period or ten class bookings. A catalog template, not a usable right. `gym_access` is gym access that a product grants. No screen records a visit against it. `program_access` books programs: every program, every program of one kind, or selected programs.
+**ProductBenefit.** Belongs to one variant. A promised benefit, such as gym access for a period or ten class bookings. A catalog template, not a usable right. `gym_access` is gym access that a product grants. No screen records a visit against it. `program_access` books programs: every program, every program of one kind, or selected programs.
 
 ## Program stage
 
@@ -31,7 +38,7 @@ Programs sit beside the cycle. They describe what people attend. They sell nothi
 
 **Sale.** Groups line items and payments. Belongs to an organization. Has a number such as `#1058`, taken from the organization's running counter and its prefix and suffix when the sale is created. The number never changes, and later settings changes do not renumber it. Records the buyer and the channel. A desk sale records the staff member and the sale location. An online sale has neither. A ticket sale names its occurrence.
 
-**SaleLineItem.** Belongs to a sale. A sale has one or more lines. References the selected price. A ticket line can buy up to ten spots. A pass line with a limited use can buy up to ten passes. A membership line buys one. Keeps quantity, discounts, taxes, totals, a product name snapshot, and the purchased benefit terms. Does not require a membership. Later catalog edits never change it.
+**SaleLineItem.** Belongs to a sale. A sale has one or more lines. References the selected price. A ticket line can buy up to ten spots. A pass line with a limited use can buy up to ten passes. A membership line buys one. Keeps quantity, discounts, taxes, totals, a product name and variant name snapshot, and the benefit terms of the price's variant. A renewal keeps the same variant. Does not require a membership. Later catalog edits never change it.
 
 **Payment.** Money received toward a sale: amount, currency, method, external reference. A sale can be partly paid or unpaid. Staff record cash and bank transfers. An `online` payment comes from a payment provider and has no staff actor.
 

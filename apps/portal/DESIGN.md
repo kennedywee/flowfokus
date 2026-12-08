@@ -924,7 +924,13 @@ no Paper frame; they use the same parts.
 
 - A product has many prices, as in Paper. Rails never changes a price a sale may use, so a new amount or
   length is a new price. Staff add it from the product page, then take the old
-  one off sale or archive it. Edit product has no price fields.
+  one off sale or archive it. Edit product has price fields only for a new
+  variant.
+- Variants: with one unnamed variant, the form and the product page show one
+  Prices and one Benefits section. Add variant turns on named blocks, each with
+  its own prices and benefits. The product page then has one section per
+  variant, with Add price and Archive variant. Sale screens name a line
+  "Product · Variant".
 - Products: the title with the product count on the right, New product (N,
   products:create) in the top bar, the filter bar (Type and Status with counts,
   chips with "is" and "is not", search over names, and Display), the list table,
