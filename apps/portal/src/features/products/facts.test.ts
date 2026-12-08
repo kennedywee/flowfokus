@@ -248,6 +248,9 @@ describe("variants", () => {
       ["v2", "Classes", { label: "90 days", amount_minor: 18000, duration_days: 90 }],
       [undefined, "Weekend", { label: "90 days", amount_minor: 6000, duration_days: 90 }],
     ]);
+
+    const renamed = { ...start, variants: start.variants.map((variant) => (variant.id === "v1" ? { ...variant, name: "Gym floor" } : variant)) };
+    expect(changedVariants(renamed, start, "MYR").map((variant) => [variant.id, variant.name, "price" in variant])).toEqual([["v1", "Gym floor", false]]);
   });
 });
 

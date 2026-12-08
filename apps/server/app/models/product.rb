@@ -19,7 +19,8 @@ class Product < ApplicationRecord
   validate :variants_shape
   after_validation :report_benefit_errors_flat, if: -> { @single_benefit_list }
 
-  before_validation(on: :create) { variants.build(organization:) if variants.empty? }
+  before_validation(on: :create) { variants.build(organization:) if variants.empty? && !@variants_missing }
+  before_save :release_renamed_variant_names
   before_create { self.position = (organization.products.maximum(:position) || -1) + 1 }
 
   scope :published, -> { where(published: true) }
@@ -39,6 +40,7 @@ class Product < ApplicationRecord
 
   # WHY: A variant left out is kept. Archiving is its own action, so a stale form never archives one.
   def apply_variants(list)
+    @variants_missing = Array(list).empty?
     Array(list).each do |attributes|
       attributes = attributes.to_h.symbolize_keys
       variant = attributes[:id].present? ? live_variants.find { _1.id == attributes[:id] } : nil
@@ -91,9 +93,15 @@ class Product < ApplicationRecord
       nested.map(&:attribute).uniq.each { errors.delete(_1) }
     end
 
+    # WHY: Live names are unique in the database and variants save one at a time, so swapping two names would collide midway.
+    def release_renamed_variant_names
+      renamed = variants.select { _1.persisted? && _1.name_changed? }.map(&:id)
+      variants.where(id: renamed).update_all(name: nil) if renamed.any?
+    end
+
     def variants_shape
       live = live_variants
-      return errors.add(:variants, "must include at least one variant") if live.empty?
+      return errors.add(:variants, "must include at least one variant") if live.empty? || @variants_missing
 
       errors.add(:variants, "can include at most #{MAX_VARIANTS} variants") if live.size > MAX_VARIANTS
       errors.add(:variants, "each need a name when a product has more than one") if live.size > 1 && live.any? { _1.name.blank? }

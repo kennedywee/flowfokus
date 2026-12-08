@@ -199,11 +199,16 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
     else await create();
   }
 
+  function reject(error: Failure, title: string) {
+    const found = error.code === "validation_failed" ? serverErrors(error.details) : {};
+    if (hasErrors(found)) setServer(found);
+    else setProblem({ title, error, after: "Your details are kept." });
+  }
+
   async function create() {
     const result = await creating.run({ slug: organization.slug, kind: draft.kind, ...productFields(draft, currency) });
     if (!result.ok) {
-      if (result.error.code === "validation_failed") setServer(serverErrors(result.error.details));
-      else setProblem({ title: "The product was not created", error: result.error, after: "Your details are kept." });
+      reject(result.error, "The product was not created");
       return;
     }
     const item = result.data;
@@ -231,8 +236,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
         ...(variants.length ? { variants } : {}),
       });
       if (!result.ok) {
-        if (result.error.code === "validation_failed") setServer(serverErrors(result.error.details));
-        else setProblem({ title: "The changes were not saved", error: result.error, after: "Your details are kept." });
+        reject(result.error, "The changes were not saved");
         return;
       }
     }

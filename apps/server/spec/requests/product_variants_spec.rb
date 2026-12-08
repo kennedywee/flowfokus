@@ -77,6 +77,56 @@ RSpec.describe "Product variants" do
     expect(sale.reload.line_item).to have_attributes(price_id: old.id, unit_amount_minor: 9_000)
   end
 
+  it "keeps a variant off sale when its price changes" do
+    product = create_product
+    gym, = product["variants"]
+    price = add_price(product, gym, label: "Monthly", amount_minor: 9_000)["variants"].first["prices"].first
+    api :patch, "/staff/prices/#{price['id']}", body: { available: false }
+
+    api :patch, "/staff/products/#{product['id']}", body: { variants: [ { id: gym["id"], price: { amount_minor: 9_900, duration_days: 30 } } ] }
+
+    expect(response).to have_http_status(:ok)
+    expect(data["variants"].first["prices"].map { _1.slice("amount_minor", "available", "archived_at") }).to contain_exactly(
+      a_hash_including("amount_minor" => 9_000, "archived_at" => be_present),
+      a_hash_including("amount_minor" => 9_900, "available" => false, "archived_at" => nil)
+    )
+  end
+
+  it "keeps a variant's other prices when the price staff see is sent unchanged" do
+    product = create_product
+    gym, = product["variants"]
+    add_price(product, gym, label: "Monthly", amount_minor: 9_000)
+    add_price(product, gym, label: "Premium", amount_minor: 19_000)
+
+    api :patch, "/staff/products/#{product['id']}", body: { variants: [ { id: gym["id"], price: { label: "Monthly", amount_minor: 9_000, duration_days: 30 } } ] }
+
+    expect(response).to have_http_status(:ok)
+    expect(data["variants"].first["prices"].map { _1.slice("label", "available") }).to eq([
+      { "label" => "Monthly", "available" => true }, { "label" => "Premium", "available" => true }
+    ])
+  end
+
+  it "swaps two variants' names in one request" do
+    product = create_product
+    gym, classes = product["variants"]
+
+    api :patch, "/staff/products/#{product['id']}", body: { variants: [
+      { id: gym["id"], name: "Gym and classes" }, { id: classes["id"], name: "Gym only" }
+    ] }
+
+    expect(response).to have_http_status(:ok)
+    expect(data["variants"].to_h { [ _1["id"], _1["name"] ] }).to eq(gym["id"] => "Gym and classes", classes["id"] => "Gym only")
+  end
+
+  it "refuses an empty variant list" do
+    api :post, "/staff/products", body: body.merge(variants: [])
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json.dig("error", "details", "variants")).to include("must include at least one variant")
+
+    api :patch, "/staff/products/#{create_product['id']}", body: { variants: [] }
+    expect(response).to have_http_status(:unprocessable_content)
+  end
+
   it "needs a different name for every variant when there are several" do
     api :post, "/staff/products", body: body.merge(variants: [
       { benefits: [ { name: "Gym access" } ] }, { name: "Classes", benefits: [ { name: "Classes" } ] }
@@ -154,6 +204,17 @@ RSpec.describe "Product variants" do
     api :post, "/staff/variants/#{gym['id']}/archive"
     expect(response).to have_http_status(:unprocessable_content)
     expect(json.dig("error", "code")).to eq("last_variant")
+  end
+
+  it "leaves an archived variant's time alone when it is archived again" do
+    product = create_product
+    stale = ProductVariant.find(product["variants"].second["id"])
+    fresh = ProductVariant.find(stale.id)
+    fresh.archive!(at: 2.days.ago)
+
+    stale.archive!(at: Time.current)
+
+    expect(fresh.reload.archived_at).to be_within(1.second).of(2.days.ago)
   end
 
   it "keeps a ticket's one unnamed variant" do

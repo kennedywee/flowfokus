@@ -362,10 +362,16 @@ export function productFields(draft: ProductDraft, currency: string) {
 }
 
 export function changedVariants(draft: ProductDraft, start: ProductDraft, currency: string): Schemas["VariantInput"][] {
-  const before = new Map(start.variants.map((variant) => [variant.id, JSON.stringify(variantInput(variant, currency))]));
-  return draft.variants
-    .map((variant) => variantInput(variant, currency))
-    .filter((variant) => !variant.id || before.get(variant.id) !== JSON.stringify(variant));
+  const before = new Map(start.variants.map((variant) => [variant.id, variantInput(variant, currency)]));
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  return draft.variants.flatMap((variant) => {
+    const input = variantInput(variant, currency);
+    const old = variant.id ? before.get(variant.id) : undefined;
+    if (!old) return [input];
+    if (same(input, old)) return [];
+    const { price, ...rest } = input;
+    return [same(price, old.price) ? rest : input];
+  });
 }
 
 export function draftChanged(draft: ProductDraft, start: ProductDraft): boolean {

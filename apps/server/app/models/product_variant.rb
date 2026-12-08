@@ -29,7 +29,10 @@ class ProductVariant < ApplicationRecord
 
   def sellable? = live? && prices.any?(&:sellable?)
 
-  def current_price = prices.select { _1.persisted? && _1.archived_at.nil? }.max_by(&:created_at)
+  def current_price
+    live = prices.select { _1.persisted? && _1.archived_at.nil? }
+    live.find(&:available) || live.first
+  end
 
   # WHY: Price terms never change, so a new amount or length is a new price. The old one is archived and past sales keep it.
   def set_price(attributes, at: Time.current)
@@ -42,8 +45,9 @@ class ProductVariant < ApplicationRecord
       return current
     end
 
+    available = current.nil? || current.available
     prices.each { _1.assign_attributes(available: false, archived_at: at) if _1.persisted? && _1.archived_at.nil? }
-    prices.build(organization:, product:, label:, amount_minor:, duration_days:, currency: organization&.currency)
+    prices.build(organization:, product:, label:, amount_minor:, duration_days:, available:, currency: organization&.currency)
   end
 
   def replace_benefits(list)
@@ -62,6 +66,9 @@ class ProductVariant < ApplicationRecord
   def archive!(at: Time.current)
     transaction do
       product.lock!
+      reload
+      next if archived_at
+
       raise LastLiveVariant, "A product keeps at least one variant." if product.variants.where(archived_at: nil).where.not(id:).none?
 
       update!(archived_at: at)
