@@ -1065,6 +1065,40 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/variants/{id}/archive:
+    post:
+      tags: [staff]
+      operationId: archiveStaffVariant
+      summary: Archive a variant. Needs products:update.
+      description: |
+        Stops new sales of the variant and archives its prices. Past sales keep their terms.
+        A product keeps at least one live variant. Repeating the call changes nothing.
+        Returns the whole product.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/sales:
     get:
       tags: [staff]
@@ -2454,7 +2488,7 @@ components:
           `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
           `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
           `schedule_invalid`, `occurrence_full`, `occurrence_unavailable`, `occurrence_required`,
-          `booking_not_allowed`, `checkout_closed`, `attendees_invalid` (422)
+          `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant` (422)
         - `member_not_linked` (403)
         - `rate_limited` (429)
         - `internal_error` (500)
@@ -2490,6 +2524,7 @@ components:
         - booking_not_allowed
         - checkout_closed
         - attendees_invalid
+        - last_variant
         - payments_unavailable
         - rate_limited
         - internal_error
@@ -3201,11 +3236,15 @@ components:
     Price:
       type: object
       additionalProperties: false
-      required: [id, label, amount_minor, currency, duration_days, available, archived_at]
+      required: [id, variant_id, label, amount_minor, currency, duration_days, available, archived_at]
       properties:
         id:
           type: string
           format: uuid
+        variant_id:
+          type: string
+          format: uuid
+          description: The variant whose benefits this price sells.
         label:
           type: string
         amount_minor:
@@ -3229,9 +3268,12 @@ components:
     PublicPrice:
       type: object
       additionalProperties: false
-      required: [id, label, amount_minor, currency, duration_days]
+      required: [id, variant_id, label, amount_minor, currency, duration_days]
       properties:
         id:
+          type: string
+          format: uuid
+        variant_id:
           type: string
           format: uuid
         label:
@@ -3247,7 +3289,7 @@ components:
     PublicProduct:
       type: object
       additionalProperties: false
-      required: [id, name, description, kind, benefits, prices]
+      required: [id, name, description, kind, benefits, prices, variants]
       properties:
         kind:
           $ref: "#/components/schemas/ProductKind"
@@ -3261,6 +3303,35 @@ components:
           nullable: true
         benefits:
           type: array
+          deprecated: true
+          description: The first variant's benefits. Read them from variants instead.
+          items:
+            $ref: "#/components/schemas/PublicBenefit"
+        prices:
+          type: array
+          description: Every price on sale, across variants.
+          items:
+            $ref: "#/components/schemas/PublicPrice"
+        variants:
+          type: array
+          description: Variants with a price on sale.
+          items:
+            $ref: "#/components/schemas/PublicVariant"
+
+    PublicVariant:
+      type: object
+      additionalProperties: false
+      required: [id, name, benefits, prices]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          description: Null when the product has one unnamed variant.
+        benefits:
+          type: array
           items:
             $ref: "#/components/schemas/PublicBenefit"
         prices:
@@ -3271,7 +3342,7 @@ components:
     StaffProduct:
       type: object
       additionalProperties: false
-      required: [id, name, description, published, kind, program_id, benefits, prices]
+      required: [id, name, description, published, kind, program_id, benefits, prices, variants]
       properties:
         kind:
           $ref: "#/components/schemas/ProductKind"
@@ -3290,6 +3361,40 @@ components:
           nullable: true
         published:
           type: boolean
+        benefits:
+          type: array
+          deprecated: true
+          description: The first live variant's benefits. Read them from variants instead.
+          items:
+            $ref: "#/components/schemas/Benefit"
+        prices:
+          type: array
+          description: Every price, across variants.
+          items:
+            $ref: "#/components/schemas/Price"
+        variants:
+          type: array
+          description: Live and archived variants, in order.
+          items:
+            $ref: "#/components/schemas/Variant"
+
+    Variant:
+      type: object
+      additionalProperties: false
+      required: [id, name, archived_at, benefits, prices]
+      description: A choice within a product. It owns its benefits and prices.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          description: Null when the product has one unnamed variant.
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
         benefits:
           type: array
           items:
@@ -3478,6 +3583,7 @@ components:
         - price_id
         - product_id
         - product_name
+        - variant_name
         - price_label
         - quantity
         - unit_amount_minor
@@ -3497,6 +3603,10 @@ components:
           format: uuid
         product_name:
           type: string
+        variant_name:
+          type: string
+          nullable: true
+          description: The variant name when the sale was made. Null for an unnamed variant or an older sale.
         price_label:
           type: string
         quantity:
@@ -3749,10 +3859,32 @@ components:
           nullable: true
           description: Null or absent means every location.
 
+    VariantInput:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: A live variant to change. Absent adds a variant.
+        name:
+          type: string
+          nullable: true
+          maxLength: 200
+          description: Needed when the product has more than one live variant.
+        benefits:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: Replaces the variant's benefits. Needed for a new variant.
+          items:
+            $ref: "#/components/schemas/BenefitInput"
+
     ProductInput:
       type: object
       additionalProperties: false
-      required: [name, benefits]
+      required: [name]
+      description: Send variants, or benefits for a product with one variant.
       properties:
         kind:
           type: string
@@ -3775,6 +3907,13 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/BenefitInput"
+        variants:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: Variants to add or change. A variant left out is kept; archive it on its own.
+          items:
+            $ref: "#/components/schemas/VariantInput"
 
     ProductUpdate:
       type: object
@@ -3796,12 +3935,23 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/BenefitInput"
+        variants:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: Variants to add or change. A variant left out is kept; archive it on its own.
+          items:
+            $ref: "#/components/schemas/VariantInput"
 
     PriceInput:
       type: object
       additionalProperties: false
       required: [label, amount_minor, duration_days]
       properties:
+        variant_id:
+          type: string
+          format: uuid
+          description: A live variant of the product. Absent means the first live variant.
         label:
           type: string
           minLength: 1
@@ -3846,11 +3996,14 @@ components:
     RenewalTerms:
       type: object
       additionalProperties: false
-      required: [product_name, price_label, amount_minor, currency, duration_days, starts_at]
+      required: [product_name, variant_name, price_label, amount_minor, currency, duration_days, starts_at]
       description: What a renewal sells now. Null on the member when nothing was delivered yet.
       properties:
         product_name:
           type: string
+        variant_name:
+          type: string
+          nullable: true
         price_label:
           type: string
         amount_minor:
@@ -4142,7 +4295,7 @@ components:
     MemberSale:
       type: object
       additionalProperties: false
-      required: [id, number, product_name, price_label, currency, channel, total_minor, paid_minor, balance_minor, refunded_minor, fulfilled, purchased_at]
+      required: [id, number, product_name, variant_name, price_label, currency, channel, total_minor, paid_minor, balance_minor, refunded_minor, fulfilled, purchased_at]
       properties:
         channel:
           $ref: "#/components/schemas/SaleChannel"
@@ -4153,6 +4306,10 @@ components:
           type: string
         product_name:
           type: string
+        variant_name:
+          type: string
+          nullable: true
+          description: The first line's variant name.
         price_label:
           type: string
         currency:
@@ -4908,6 +5065,7 @@ components:
         - completed_at
         - product_name
         - product_kind
+        - variant_name
         - price_label
         - occurrence
         - sale_id
@@ -4915,6 +5073,9 @@ components:
         - quantity
         - attendees
       properties:
+        variant_name:
+          type: string
+          nullable: true
         quantity:
           type: integer
         attendees:

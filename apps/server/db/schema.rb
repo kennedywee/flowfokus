@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -364,9 +364,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.datetime "updated_at", null: false
     t.string "idempotency_key"
     t.string "request_fingerprint"
+    t.uuid "variant_id"
     t.index ["id", "organization_id"], name: "index_prices_on_id_and_organization_id", unique: true
     t.index ["organization_id", "idempotency_key"], name: "index_prices_on_organization_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
     t.index ["product_id"], name: "index_prices_on_product_id"
+    t.index ["variant_id"], name: "index_prices_on_variant_id"
     t.check_constraint "amount_minor >= 0", name: "prices_amount_non_negative"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "prices_currency_format"
     t.check_constraint "duration_days IS NULL OR duration_days > 0", name: "prices_duration_positive"
@@ -383,11 +385,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.datetime "updated_at", null: false
     t.uuid "program_ids", default: [], null: false, array: true
     t.string "program_kind"
+    t.uuid "variant_id"
     t.index ["product_id"], name: "index_product_benefits_on_product_id"
+    t.index ["variant_id"], name: "index_product_benefits_on_variant_id"
     t.check_constraint "kind::text = 'program_access'::text OR program_ids = '{}'::uuid[] AND program_kind IS NULL", name: "product_benefits_gym_access_unscoped"
     t.check_constraint "kind::text = ANY (ARRAY['gym_access'::character varying::text, 'program_access'::character varying::text])", name: "product_benefits_kind"
     t.check_constraint "program_kind IS NULL OR (program_kind::text = ANY (ARRAY['group_class'::character varying::text, 'event'::character varying::text, 'appointment'::character varying::text]))", name: "product_benefits_program_kind"
     t.check_constraint "usage_limit IS NULL OR usage_limit > 0", name: "product_benefits_usage_limit_positive"
+  end
+
+  create_table "product_variants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "product_id", null: false
+    t.string "name"
+    t.integer "position", default: 0, null: false
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "product_id, lower((name)::text)", name: "index_product_variants_on_live_name", unique: true, where: "((archived_at IS NULL) AND (name IS NOT NULL))"
+    t.index ["id", "organization_id"], name: "index_product_variants_on_id_and_organization_id", unique: true
+    t.index ["id", "product_id", "organization_id"], name: "idx_on_id_product_id_organization_id_6ef26a8a59", unique: true
+    t.index ["product_id", "position"], name: "index_product_variants_on_product_id_and_position"
+    t.check_constraint "name IS NULL OR length(btrim(name::text)) > 0", name: "product_variants_name_present"
   end
 
   create_table "products", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -464,6 +483,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.jsonb "terms", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "variant_id"
+    t.string "variant_name"
     t.index ["id", "organization_id"], name: "index_sale_line_items_on_id_and_organization_id", unique: true
     t.index ["price_id"], name: "index_sale_line_items_on_price_id"
     t.index ["sale_id"], name: "index_sale_line_items_on_sale_id"
@@ -608,10 +629,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
   add_foreign_key "payments", "sales", column: ["sale_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "payments", "users", column: "recorded_by_user_id"
   add_foreign_key "prices", "organizations"
+  add_foreign_key "prices", "product_variants", column: ["variant_id", "product_id", "organization_id"], primary_key: ["id", "product_id", "organization_id"]
   add_foreign_key "prices", "products", column: ["product_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "product_benefits", "locations", column: ["location_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "product_benefits", "organizations"
+  add_foreign_key "product_benefits", "product_variants", column: ["variant_id", "product_id", "organization_id"], primary_key: ["id", "product_id", "organization_id"]
   add_foreign_key "product_benefits", "products", column: ["product_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "product_variants", "organizations"
+  add_foreign_key "product_variants", "products", column: ["product_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "products", "organizations"
   add_foreign_key "products", "programs", column: ["program_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "programs", "locations", column: ["location_id", "organization_id"], primary_key: ["id", "organization_id"]
@@ -622,6 +647,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
   add_foreign_key "refunds", "users", column: "recorded_by_user_id"
   add_foreign_key "sale_line_items", "organizations"
   add_foreign_key "sale_line_items", "prices", column: ["price_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "sale_line_items", "product_variants", column: ["variant_id", "product_id", "organization_id"], primary_key: ["id", "product_id", "organization_id"]
   add_foreign_key "sale_line_items", "products", column: ["product_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "sale_line_items", "sales", column: ["sale_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "sales", "locations", column: ["location_id", "organization_id"], primary_key: ["id", "organization_id"]
@@ -640,6 +666,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
       BEGIN
         IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
           OR NEW.product_id IS DISTINCT FROM OLD.product_id
+          OR NEW.variant_id IS DISTINCT FROM OLD.variant_id
           OR NEW.amount_minor IS DISTINCT FROM OLD.amount_minor
           OR NEW.currency IS DISTINCT FROM OLD.currency
           OR NEW.duration_days IS DISTINCT FROM OLD.duration_days THEN
@@ -680,12 +707,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
       $function$
   SQL
 
+  create_function :assign_product_variant, sql_definition: <<-'SQL'
+      CREATE OR REPLACE FUNCTION public.assign_product_variant()
+       RETURNS trigger
+       LANGUAGE plpgsql
+      AS $function$
+      BEGIN
+        IF NEW.variant_id IS NULL THEN
+          SELECT id INTO NEW.variant_id FROM product_variants
+            WHERE product_id = NEW.product_id AND organization_id = NEW.organization_id AND archived_at IS NULL
+            ORDER BY position, created_at
+            LIMIT 1;
+          IF NEW.variant_id IS NULL THEN
+            INSERT INTO product_variants (organization_id, product_id, position, created_at, updated_at)
+              VALUES (NEW.organization_id, NEW.product_id, 0, now(), now())
+              RETURNING id INTO NEW.variant_id;
+          END IF;
+        END IF;
+        RETURN NEW;
+      END;
+      $function$
+  SQL
+
   create_trigger :payments_immutable, sql_definition: <<-SQL
       CREATE TRIGGER payments_immutable BEFORE UPDATE ON public.payments FOR EACH ROW EXECUTE FUNCTION prevent_update()
   SQL
 
   create_trigger :prices_immutable_terms, sql_definition: <<-SQL
       CREATE TRIGGER prices_immutable_terms BEFORE UPDATE ON public.prices FOR EACH ROW EXECUTE FUNCTION prevent_price_term_changes()
+  SQL
+
+  create_trigger :prices_assign_variant, sql_definition: <<-SQL
+      CREATE TRIGGER prices_assign_variant BEFORE INSERT ON public.prices FOR EACH ROW EXECUTE FUNCTION assign_product_variant()
+  SQL
+
+  create_trigger :product_benefits_assign_variant, sql_definition: <<-SQL
+      CREATE TRIGGER product_benefits_assign_variant BEFORE INSERT ON public.product_benefits FOR EACH ROW EXECUTE FUNCTION assign_product_variant()
   SQL
 
   create_trigger :refunds_immutable, sql_definition: <<-SQL

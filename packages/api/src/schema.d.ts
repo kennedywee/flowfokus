@@ -529,6 +529,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/variants/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a variant. Needs products:update.
+         * @description Stops new sales of the variant and archives its prices. Past sales keep their terms.
+         *     A product keeps at least one live variant. Repeating the call changes nothing.
+         *     Returns the whole product.
+         */
+        post: operations["archiveStaffVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/sales": {
         parameters: {
             query?: never;
@@ -1156,13 +1178,13 @@ export interface components {
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
          *       `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
          *       `schedule_invalid`, `occurrence_full`, `occurrence_unavailable`, `occurrence_required`,
-         *       `booking_not_allowed`, `checkout_closed`, `attendees_invalid` (422)
+         *       `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant` (422)
          *     - `member_not_linked` (403)
          *     - `rate_limited` (429)
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -1502,6 +1524,11 @@ export interface components {
         Price: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description The variant whose benefits this price sells.
+             */
+            variant_id: string;
             label: string;
             amount_minor: number;
             currency: string;
@@ -1515,6 +1542,8 @@ export interface components {
         PublicPrice: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            variant_id: string;
             label: string;
             amount_minor: number;
             currency: string;
@@ -1526,6 +1555,21 @@ export interface components {
             id: string;
             name: string;
             description: string | null;
+            /**
+             * @deprecated
+             * @description The first variant's benefits. Read them from variants instead.
+             */
+            benefits: components["schemas"]["PublicBenefit"][];
+            /** @description Every price on sale, across variants. */
+            prices: components["schemas"]["PublicPrice"][];
+            /** @description Variants with a price on sale. */
+            variants: components["schemas"]["PublicVariant"][];
+        };
+        PublicVariant: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null when the product has one unnamed variant. */
+            name: string | null;
             benefits: components["schemas"]["PublicBenefit"][];
             prices: components["schemas"]["PublicPrice"][];
         };
@@ -1541,6 +1585,24 @@ export interface components {
             name: string;
             description: string | null;
             published: boolean;
+            /**
+             * @deprecated
+             * @description The first live variant's benefits. Read them from variants instead.
+             */
+            benefits: components["schemas"]["Benefit"][];
+            /** @description Every price, across variants. */
+            prices: components["schemas"]["Price"][];
+            /** @description Live and archived variants, in order. */
+            variants: components["schemas"]["Variant"][];
+        };
+        /** @description A choice within a product. It owns its benefits and prices. */
+        Variant: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null when the product has one unnamed variant. */
+            name: string | null;
+            /** Format: date-time */
+            archived_at: string | null;
             benefits: components["schemas"]["Benefit"][];
             prices: components["schemas"]["Price"][];
         };
@@ -1640,6 +1702,8 @@ export interface components {
             /** Format: uuid */
             product_id: string;
             product_name: string;
+            /** @description The variant name when the sale was made. Null for an unnamed variant or an older sale. */
+            variant_name: string | null;
             price_label: string;
             /** @description Spots on a ticket line, or passes on a pass line. Always 1 for a membership. */
             quantity: number;
@@ -1753,6 +1817,18 @@ export interface components {
              */
             location_id?: string | null;
         };
+        VariantInput: {
+            /**
+             * Format: uuid
+             * @description A live variant to change. Absent adds a variant.
+             */
+            id?: string;
+            /** @description Needed when the product has more than one live variant. */
+            name?: string | null;
+            /** @description Replaces the variant's benefits. Needed for a new variant. */
+            benefits?: components["schemas"]["BenefitInput"][];
+        };
+        /** @description Send variants, or benefits for a product with one variant. */
         ProductInput: {
             /**
              * @description Defaults to membership. Tickets are added from a program.
@@ -1763,15 +1839,24 @@ export interface components {
             description?: string | null;
             /** @description Shown on the gym site. Defaults to false. */
             published?: boolean;
-            benefits: components["schemas"]["BenefitInput"][];
+            benefits?: components["schemas"]["BenefitInput"][];
+            /** @description Variants to add or change. A variant left out is kept; archive it on its own. */
+            variants?: components["schemas"]["VariantInput"][];
         };
         ProductUpdate: {
             name?: string;
             description?: string | null;
             published?: boolean;
             benefits?: components["schemas"]["BenefitInput"][];
+            /** @description Variants to add or change. A variant left out is kept; archive it on its own. */
+            variants?: components["schemas"]["VariantInput"][];
         };
         PriceInput: {
+            /**
+             * Format: uuid
+             * @description A live variant of the product. Absent means the first live variant.
+             */
+            variant_id?: string;
             label: string;
             amount_minor: number;
             duration_days: number;
@@ -1793,6 +1878,7 @@ export interface components {
         /** @description What a renewal sells now. Null on the member when nothing was delivered yet. */
         RenewalTerms: {
             product_name: string;
+            variant_name: string | null;
             price_label: string;
             amount_minor: number;
             currency: string;
@@ -1925,6 +2011,8 @@ export interface components {
             id: string;
             number: string;
             product_name: string;
+            /** @description The first line's variant name. */
+            variant_name: string | null;
             price_label: string;
             currency: string;
             total_minor: number;
@@ -2275,6 +2363,7 @@ export interface components {
          */
         CheckoutStatus: "open" | "paid" | "cancelled" | "expired";
         Checkout: {
+            variant_name: string | null;
             quantity: number;
             attendees: components["schemas"]["CheckoutAttendee"][];
             /** Format: uuid */
@@ -3301,6 +3390,34 @@ export interface operations {
         };
     };
     archiveStaffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProductResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveStaffVariant: {
         parameters: {
             query?: never;
             header?: never;

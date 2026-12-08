@@ -74,10 +74,14 @@ ActiveRecord::Base.transaction do
 
   seed_product = lambda do |organization, name:, description:, published: true, position: 0, kind: "membership", benefits:|
     product = organization.products.find_or_initialize_by(name:)
-    product.kind = kind if product.new_record?
+    if product.new_record?
+      product.kind = kind
+      product.variants.build(organization:)
+    end
     product.update!(description:, published:, position:)
+    variant = product.default_variant
     benefits.each do |benefit|
-      product.benefits.find_or_initialize_by(name: benefit[:name]) { |record| record.organization = organization }
+      variant.benefits.find_or_initialize_by(name: benefit[:name]) { |record| record.assign_attributes(organization:, product:) }
         .update!(kind: benefit.fetch(:kind, "gym_access"), usage_limit: benefit[:usage_limit], location: benefit[:location],
           program_kind: benefit[:program_kind], program_ids: benefit.fetch(:program_ids, []))
     end

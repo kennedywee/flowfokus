@@ -35,7 +35,7 @@ class Member < ApplicationRecord
     return nil unless line
 
     {
-      product_name: line.product_name, price_label: line.price_label, amount_minor: line.total_minor,
+      product_name: line.product_name, variant_name: line.variant_name, price_label: line.price_label, amount_minor: line.total_minor,
       currency: line.currency, duration_days: line.terms.fetch("duration_days"),
       starts_at: api_time(membership.next_start(at))
     }

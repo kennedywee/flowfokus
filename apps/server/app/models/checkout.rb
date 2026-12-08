@@ -25,7 +25,7 @@ class Checkout < ApplicationRecord
       **(quantity.to_i > 1 || entries.any? ? { quantity: quantity.to_s, attendees: entries.to_json } : {}))
 
     with_idempotency(organization.checkouts, key: idempotency_key, fingerprint:) do
-      price = organization.prices.includes(product: :benefits).find_by(id: price_id)
+      price = organization.prices.includes(:product, variant: :benefits).find_by(id: price_id)
       raise ActiveRecord::RecordNotFound unless price && price.product.published?
       raise Sale::PriceUnavailable unless price.sellable?
 
@@ -96,7 +96,7 @@ class Checkout < ApplicationRecord
     {
       id:, status: effective_status(at), provider:, payment_url: payment_url,
       amount_minor:, currency:, expires_at: api_time(expires_at), completed_at: api_time(completed_at),
-      product_name: product.name, product_kind: product.kind, price_label: price.label,
+      product_name: product.name, product_kind: product.kind, variant_name: price.variant.name, price_label: price.label,
       occurrence: occurrence && {
         id: occurrence.id, program_name: occurrence.program.name,
         starts_at: api_time(occurrence.starts_at), ends_at: api_time(occurrence.ends_at)

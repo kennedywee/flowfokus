@@ -4,6 +4,7 @@ class SaleLineItem < ApplicationRecord
   belongs_to :sale
   belongs_to :price
   belongs_to :product
+  belongs_to :variant, class_name: "ProductVariant", optional: true
   has_one :fulfillment, dependent: :restrict_with_exception
   same_organization_as :sale, :price, :product
 
@@ -17,11 +18,14 @@ class SaleLineItem < ApplicationRecord
 
   def self.snapshot(price, quantity: 1)
     product = price.product
+    variant = price.variant
     {
       organization: price.organization,
       price:,
       product:,
       product_name: product.name,
+      variant:,
+      variant_name: variant.name,
       price_label: price.label,
       quantity:,
       unit_amount_minor: price.amount_minor,
@@ -29,13 +33,13 @@ class SaleLineItem < ApplicationRecord
       currency: price.currency,
       terms: {
         "kind" => product.kind, "duration_days" => price.duration_days,
-        "benefits" => product.benefits.map { |b| b.terms.stringify_keys }
+        "benefits" => variant.benefits.map { |b| b.terms.stringify_keys }
       }
     }
   end
 
   def renewal_snapshot
-    attributes.slice(*%w[organization_id price_id product_id product_name price_label quantity
+    attributes.slice(*%w[organization_id price_id product_id variant_id product_name variant_name price_label quantity
       unit_amount_minor total_minor currency terms]).symbolize_keys
   end
 
@@ -50,7 +54,7 @@ class SaleLineItem < ApplicationRecord
 
   def as_api
     {
-      id:, price_id:, product_id:, product_name:, price_label:, quantity:,
+      id:, price_id:, product_id:, product_name:, variant_name:, price_label:, quantity:,
       unit_amount_minor:, total_minor:, currency:, fulfillment: fulfillment&.as_api,
       terms: { kind:, duration_days: terms["duration_days"], benefits: benefit_terms.map { _1.symbolize_keys.reverse_merge(program_ids: [], program_kind: nil) } }
     }

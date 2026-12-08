@@ -31,6 +31,9 @@ Rails.application.routes.draw do
     resources :prices, only: :update do
       post :archive, on: :member
     end
+    resources :variants, only: [] do
+      post :archive, on: :member
+    end
     resources :sales, only: %i[index show create] do
       resources :payments, only: :create
       resources :refunds, only: :create
