@@ -38,17 +38,16 @@ export function General() {
   return (
     <SettingsPage title="General">
       <SettingsSection title="Gym">
-        <SettingsRow title="Name" description="Staff and members see this name.">
+        <SettingsRow title="Name">
           <span className="settings-row__value">{organization.name}</span>
         </SettingsRow>
-        <SettingsRow title="Currency" description="Prices and payments use this currency.">
+        <SettingsRow title="Currency">
           <span className="settings-row__value">{organization.currency}</span>
         </SettingsRow>
       </SettingsSection>
       <SettingsSection title="Region">
         <SettingsRow
           title="Time zone"
-          description="Session times and sale dates use this zone."
           htmlFor={editable ? "org-timezone" : undefined}
         >
           {editable ? (
@@ -60,7 +59,6 @@ export function General() {
               disabled={action.pending}
               options={zoneChoices(organization.timezone).map((zone) => ({ value: zone, label: zoneLabel(zone) }))}
               searchLabel="Search time zones"
-              aria-describedby="org-timezone-description"
               aria-busy={action.pending || undefined}
               onValueChange={(zone) => void chooseZone(zone)}
             />
@@ -69,7 +67,7 @@ export function General() {
           )}
         </SettingsRow>
       </SettingsSection>
-      {editable ? null : <LockLine>View only. Changing these needs a role that can change settings.</LockLine>}
+      {editable ? null : <LockLine>View only.</LockLine>}
     </SettingsPage>
   );
 }

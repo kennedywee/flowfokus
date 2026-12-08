@@ -58,7 +58,7 @@ function Start() {
     return (
       <Blocked
         title="No staff access yet"
-        message="You are not staff at any organization. Ask an owner to invite you, then sign in again."
+        message="You are not staff at any organization."
         account={user.email}
       />
     );

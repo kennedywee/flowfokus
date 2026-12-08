@@ -35,7 +35,7 @@ export function Locations() {
       action={editable ? <SettingsPageAction onClick={() => setEditing("new")}>New location</SettingsPageAction> : null}
     >
       {locations.length === 0 ? (
-        <p className="settings-empty">No locations yet. Add one before the first sale.</p>
+        <p className="settings-empty">No locations yet.</p>
       ) : (
         <section className="settings-list" aria-label="Locations">
           <ul className="settings-rows">
@@ -76,7 +76,7 @@ export function Locations() {
         </section>
       )}
       {editable ? null : (
-        <LockLine>View only. Adding and editing locations needs a role that can change settings.</LockLine>
+        <LockLine>View only.</LockLine>
       )}
       {editing ? (
         <LocationDialog location={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />

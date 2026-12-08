@@ -10,7 +10,7 @@ import type { Failure } from "../../lib/result";
 import { cancelBooking, cancelOccurrence } from "../../lib/staff.functions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { sessionName } from "./facts";
@@ -21,7 +21,6 @@ const sendCancelBooking = (input: Parameters<typeof cancelBooking>[0]["data"]) =
 function ReasonDialog({
   id,
   title,
-  text,
   keepLabel,
   confirmLabel,
   pendingLabel,
@@ -35,7 +34,6 @@ function ReasonDialog({
 }: {
   id: string;
   title: string;
-  text: string;
   keepLabel: string;
   confirmLabel: string;
   pendingLabel: string;
@@ -79,7 +77,6 @@ function ReasonDialog({
         <form noValidate onSubmit={submit} onKeyDown={onKeyDown}>
           <div className="reason-dialog__body">
             <DialogTitle className="reason-dialog__title">{title}</DialogTitle>
-            <DialogDescription className="reason-dialog__text">{text}</DialogDescription>
             <div className="reason-dialog__field">
               <label htmlFor={id}>Reason</label>
               <Textarea
@@ -140,11 +137,6 @@ export function CancelSessionDialog({ roster, onClose }: { roster: Schemas["Rost
     <ReasonDialog
       id="session-cancel-reason"
       title={`Cancel ${sessionName(roster.starts_at, organization.timezone)}?`}
-      text={
-        booked
-          ? `${booked === 1 ? "The 1 booked member loses the spot" : `The ${booked} booked members lose their spots`}. Credits go back to their passes. Paid drop-ins stay on their sales for you to refund.`
-          : "Nobody is booked yet."
-      }
       keepLabel="Keep session"
       confirmLabel="Cancel session"
       pendingLabel="Cancelling…"
@@ -183,11 +175,6 @@ export function CancelBookingDialog({ booking, onClose }: { booking: Schemas["Bo
     <ReasonDialog
       id={`booking-cancel-reason-${booking.id}`}
       title={`Cancel ${name}'s booking?`}
-      text={
-        withRight
-          ? "The spot opens for someone else."
-          : `The spot opens for someone else. The ${booking.entitlement?.name ?? "ticket"} stays on its sale for you to refund.`
-      }
       keepLabel="Keep booking"
       confirmLabel="Cancel booking"
       pendingLabel="Cancelling…"

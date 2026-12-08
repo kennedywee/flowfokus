@@ -262,15 +262,10 @@ function Loaded({
               })}
             </ListTableBody>
           ) : allCount === 0 ? (
-            <ListTableEmpty title="No sales yet" text="Desk sales and online purchases show up here." action={<NewSaleLink variant="secondary" />} />
+            <ListTableEmpty title="No sales yet" action={<NewSaleLink variant="secondary" />} />
           ) : scope && sales.length === 0 ? (
             <ListTableEmpty
               title={allCount >= SALE_LIMIT ? `No recent sales at ${scope.name}` : `No sales at ${scope.name}`}
-              text={
-                allCount >= SALE_LIMIT
-                  ? `None of the latest ${SALE_LIMIT} organization sales are from ${scope.name}. Switch to All locations to see them.`
-                  : "Switch to All locations to see sales from other branches and online."
-              }
               action={<NewSaleLink variant="secondary" />}
             />
           ) : (

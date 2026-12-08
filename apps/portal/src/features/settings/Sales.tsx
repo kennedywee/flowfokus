@@ -59,11 +59,11 @@ export function Sales() {
     return (
       <SettingsPage title="Sales">
         <SettingsSection title="Sale numbers">
-          <SettingsRow title="Next sale" description="New sales count up from here.">
+          <SettingsRow title="Next sale">
             <span className="settings-row__value">{saleNumberPreview(saved.prefix, saved.next, saved.suffix)}</span>
           </SettingsRow>
         </SettingsSection>
-        <LockLine>View only. Changing these needs a role that can change settings.</LockLine>
+        <LockLine>View only.</LockLine>
       </SettingsPage>
     );
   }
@@ -75,7 +75,7 @@ export function Sales() {
           <NumberingField
             id="sale-number-prefix"
             title="Prefix"
-            description="Goes before the number, for example INV-."
+            description="For example INV-."
             value={draft.prefix}
             error={errors.prefix}
             disabled={action.pending}
@@ -84,7 +84,7 @@ export function Sales() {
           <NumberingField
             id="sale-number-suffix"
             title="Suffix"
-            description="Goes after the number, for example -KL."
+            description="For example -KL."
             value={draft.suffix}
             error={errors.suffix}
             disabled={action.pending}
@@ -93,14 +93,13 @@ export function Sales() {
           <NumberingField
             id="sale-number-next"
             title="Next number"
-            description="It can only go up."
             numeric
             value={draft.next}
             error={errors.next}
             disabled={action.pending}
             onChange={(value) => edit("next", value)}
           />
-          <SettingsRow title="Next sale" description="Existing sales keep their numbers.">
+          <SettingsRow title="Next sale">
             <span className="settings-row__value settings-row__value--strong">
               {saleNumberPreview(draft.prefix, draft.next, draft.suffix)}
             </span>
@@ -131,7 +130,7 @@ function NumberingField({
 }: {
   id: string;
   title: string;
-  description: string;
+  description?: string;
   value: string;
   error: string | undefined;
   disabled: boolean;

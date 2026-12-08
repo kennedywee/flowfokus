@@ -845,15 +845,6 @@
   padding: 0 12px 0 16px;
   border-top: 1px solid var(--color-line);
 }
-.sale-dialog__text {
-  font-size: var(--text-xs);
-  line-height: 16px;
-}
-.sale-dialog__note {
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  line-height: 16px;
-}
 .sale-dialog__failure {
   display: grid;
   gap: 2px;

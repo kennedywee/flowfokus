@@ -296,7 +296,7 @@ function WaysToBook({ program, manage, onAddTicket }: { program: Program; manage
             ))}
           </ListTableBody>
         ) : (
-          <ListTableEmpty title="Nothing books this program yet" text={manage ? "Add a ticket, or sell a pass or membership that covers it." : undefined} />
+          <ListTableEmpty title="Nothing books this program yet" />
         )}
       </ListTable>
     </Section>

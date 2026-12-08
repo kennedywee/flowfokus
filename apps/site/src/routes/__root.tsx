@@ -110,13 +110,11 @@ function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
     return (
       <Message title="Open a gym site by its address">
         <p>
-          Each gym has its own address. In development, put the gym's slug in front of{" "}
-          <span className="code-line">localhost</span>.
+          Put the gym's slug in front of <span className="code-line">localhost</span>.
         </p>
         <p>
           For the seeded gym, open <a href={example}>{example}</a>.
         </p>
-        <p>Browsers send every *.localhost name to this computer, so no hosts file change is needed.</p>
       </Message>
     );
   }

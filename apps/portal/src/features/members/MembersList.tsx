@@ -177,7 +177,7 @@ function MemberList({ members, q }: { members: Schemas["Member"][]; q: string })
         ) : q ? (
           <NoResults q={q} />
         ) : (
-          <ListTableEmpty title="No members yet" text="Members you add or who join online show up here." action={<NewMemberLink variant="secondary" />} />
+          <ListTableEmpty title="No members yet" action={<NewMemberLink variant="secondary" />} />
         )}
       </ListTable>
       {rows.length ? (

@@ -198,16 +198,14 @@ function MemberActions({ record }: { record: MemberRecord }) {
           const result = await unlink.run({ slug: organization.slug, id: member.id });
           setUnlinking(false);
           if (result.ok) {
-            toast.show({ tone: "success", title: "Sign-in unlinked", body: "The member record and its history stay." });
+            toast.show({ tone: "success", title: "Sign-in unlinked" });
             void router.invalidate();
           } else {
             toast.show({ tone: "error", title: "The sign-in was not unlinked", body: failureMessage(result.error) });
           }
         }}
         onCancel={() => setUnlinking(false)}
-      >
-        <p>They can no longer see this membership on the gym site until they link again with a new code.</p>
-      </ConfirmDialog>
+      />
     </>
   );
 }
@@ -221,8 +219,7 @@ function LinkCodeDialog({ member, code, onClose }: { member: Schemas["MemberDeta
           <DialogTitle>Link code for {member.name}</DialogTitle>
           <DialogDescription>
             <p role="status">
-              Give {member.name} this code: <strong className="link-code">{code.code}</strong>. It works once, until{" "}
-              {formatDate(code.expires_at, organization.timezone)}. They enter it after signing in on the gym site.
+              <strong className="link-code">{code.code}</strong> expires {formatDate(code.expires_at, organization.timezone)}.
             </p>
           </DialogDescription>
         </DialogBody>
@@ -261,7 +258,7 @@ function RenewDialog({
     if (result.ok) {
       renewKey();
       onClose();
-      toast.show({ tone: "success", title: "Renewal recorded", body: "Record payment, then fulfill the sale to start the new period." });
+      toast.show({ tone: "success", title: "Renewal recorded" });
       void navigate({ to: "/$org/sales/$saleId", params: { org: organization.slug, saleId: result.data.id } });
     }
   }
@@ -280,8 +277,8 @@ function RenewDialog({
       }}
     >
       <p>
-        {renewal.product_name}, {renewal.price_label}: {formatDuration(renewal.duration_days)} at the agreed price. If
-        fulfilled now, the new period starts {formatDate(renewal.starts_at, organization.timezone)}.
+        {renewal.product_name}, {renewal.price_label}: {formatDuration(renewal.duration_days)}. Starts{" "}
+        {formatDate(renewal.starts_at, organization.timezone)}.
       </p>
       <p>{location ? `Sold at ${location.name}.` : "Add a location before you renew."}</p>
       {action.error ? <p role="alert">{failureMessage(action.error)}</p> : null}
@@ -504,13 +501,7 @@ function Bookings({ bookings, now }: { bookings: Schemas["Booking"][]; now: numb
           </ListTableBody>
         </ListTable>
       ) : (
-        <Empty>
-          No bookings yet. Book from a session on the{" "}
-          <Link to="/$org/calendar" params={{ org: organization.slug }}>
-            Calendar
-          </Link>
-          .
-        </Empty>
+        <Empty>No bookings yet.</Empty>
       )}
     </Section>
   );

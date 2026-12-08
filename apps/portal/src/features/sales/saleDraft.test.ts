@@ -4,7 +4,6 @@ import {
   checkNewSale,
   clampQuantity,
   createdText,
-  discardText,
   draftBalance,
   paymentsWithin,
   draftTotal,
@@ -157,21 +156,6 @@ describe("lines", () => {
   test("totals each price times its quantity", () => {
     expect(draftTotal([])).toBe(0);
     expect(draftTotal([{ option: membership, quantity: 1 }, { option: passOption, quantity: 2 }])).toBe(22000 + 2 * 28000);
-  });
-});
-
-describe("discardText", () => {
-  const option = membership;
-  test("names the lines and the payment", () => {
-    expect(discardText([{ option, quantity: 1 }], [cash(22000)], "MYR")).toBe(
-      `The Monthly unlimited and the ${formatMoney(22000, "MYR")} cash payment you added will be lost.`,
-    );
-    expect(discardText([{ option, quantity: 1 }], [], "MYR")).toBe("The Monthly unlimited you added will be lost.");
-    expect(discardText([{ option, quantity: 1 }, { option: passOption, quantity: 2 }], [], "MYR")).toBe("The 2 products you added will be lost.");
-    expect(discardText([{ option, quantity: 1 }], [cash(10000), cash(12000)], "MYR")).toBe(
-      "The Monthly unlimited and the 2 payments you added will be lost.",
-    );
-    expect(discardText([], [], "MYR")).toBe("The member you chose will be cleared.");
   });
 });
 

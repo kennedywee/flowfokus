@@ -43,7 +43,6 @@ function Schedule() {
         {days.size === 0 ? (
           <div className="empty">
             <p className="empty__title">Nothing on the schedule yet</p>
-            <p>Check back soon, or ask at the front desk.</p>
           </div>
         ) : (
           [...days.entries()].map(([key, list]) => (

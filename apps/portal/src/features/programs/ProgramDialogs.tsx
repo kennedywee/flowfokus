@@ -204,7 +204,6 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
           />
         </DialogField>
       </div>
-      <p className="program-dialog__note">Each ticket buys a spot in one session. The price is fixed once saved.</p>
       {action.error && action.error.code !== "validation_failed" ? (
         <FormNotice title="The ticket price was not added" error={action.error} />
       ) : null}
@@ -234,7 +233,7 @@ export function TicketMenu({ price }: { price: Schemas["Price"] }) {
     const result = await archive.run({ slug: organization.slug, id: price.id });
     if (result.ok) {
       setConfirming(false);
-      toast.show({ tone: "success", title: "Price archived", body: "Past sales keep it." });
+      toast.show({ tone: "success", title: "Price archived" });
       void router.invalidate();
     } else {
       setConfirming(false);
@@ -270,9 +269,7 @@ export function TicketMenu({ price }: { price: Schemas["Price"] }) {
         pending={archive.pending}
         onConfirm={() => void archiveNow()}
         onCancel={() => setConfirming(false)}
-      >
-        <p>It can never go back on sale. Past sales keep this price.</p>
-      </ConfirmDialog>
+      />
     </>
   );
 }

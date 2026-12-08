@@ -117,7 +117,7 @@ describe("SaleDetails", () => {
     const html = render(sale(), ["purchases:fulfill", "payments:create"]);
     expect(html).not.toContain("Fulfill early");
     expect(html).not.toContain("Fulfill items");
-    expect(html).toContain("Fulfillment opens when the sale is paid in full. RM 100.00 is still due.");
+    expect(html).toContain("RM 100.00 is still due.");
   });
 
   test("a paid sale offers Fulfill items, and no Record payment", () => {

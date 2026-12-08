@@ -30,9 +30,7 @@ export function NewMember() {
     return (
       <NewMemberLayout>
         <NewMemberHead />
-        <Notice tone="warning" title="You cannot add members">
-          <p>Adding members needs the members:create permission. Ask an owner to change your role.</p>
-        </Notice>
+        <Notice tone="warning" title="You cannot add members" />
       </NewMemberLayout>
     );
   }
@@ -204,9 +202,7 @@ function NewMemberForm() {
         cancelLabel="Keep editing"
         onConfirm={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
-      >
-        <p>The details you entered{name.trim() ? ` for ${name.trim()}` : ""} will be lost.</p>
-      </ConfirmDialog>
+      />
     </NewMemberLayout>
   );
 }

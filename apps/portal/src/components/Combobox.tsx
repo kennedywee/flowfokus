@@ -22,7 +22,7 @@ export function Combobox({
   value,
   onChange,
   placeholder,
-  emptyText = "Nothing matches. Check the spelling or clear the search.",
+  emptyText = "Nothing matches.",
   name,
   hint,
   error,
@@ -121,7 +121,7 @@ export function Combobox({
           </ComboboxList>
           {matches.length > MAX_VISIBLE ? (
             <p className="combobox__empty">
-              Showing {MAX_VISIBLE} of {matches.length}. Keep typing to narrow the list.
+              Showing {MAX_VISIBLE} of {matches.length}.
             </p>
           ) : null}
         </ComboboxContent>

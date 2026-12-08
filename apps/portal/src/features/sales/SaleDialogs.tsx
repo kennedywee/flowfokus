@@ -12,7 +12,6 @@ import {
   failureMessage,
   formatBenefitUsage,
   formatDate,
-  formatDateTime,
   formatDuration,
   formatMoney,
   formatWhen,
@@ -236,7 +235,7 @@ export function RecordPaymentDialog({ sale, onClose }: { sale: Schemas["Sale"]; 
           edited();
         }}
       />
-      <DialogFailure title="The payment was not recorded" error={otherError} next="Nothing was saved. Check the details and try again." />
+      <DialogFailure title="The payment was not recorded" error={otherError} />
     </SaleDialog>
   );
 }
@@ -328,17 +327,6 @@ export function checkPaymentAmount(amount: string, balance_minor: number, curren
   if (typed === null || typed <= 0) return { error: "Enter an amount above zero, for example 50 or 50.00." };
   if (typed > balance_minor) return { error: `The amount is more than the balance of ${formatMoney(balance_minor, currency)}.` };
   return { minor: typed };
-}
-
-function fulfillmentConsequence(sale: Schemas["Sale"], timeZone: string): string {
-  const kind = PRODUCT_KIND_LABEL[sale.line_item.terms.kind].toLowerCase();
-  if (sale.occurrence) {
-    const spots = sale.attendees.length > 1 ? `${sale.attendees.length} people get spots` : `${sale.attendees[0]?.name ?? sale.member.name} gets a spot`;
-    return `${spots} in ${sale.occurrence.program_name} on ${formatDateTime(sale.occurrence.starts_at, timeZone)}. This books ${
-      sale.attendees.length > 1 ? "every spot if they all fit" : "the spot if one is free"
-    }.`;
-  }
-  return `${sale.member.name} gets ${sale.line_item.product_name} for ${formatDuration(sale.line_item.terms.duration_days)}. This creates the ${kind}'s access rights.`;
 }
 
 export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"]; early: boolean; onClose: () => void }) {
@@ -441,10 +429,8 @@ export function FulfillDialog({ sale, early, onClose }: { sale: Schemas["Sale"];
             onChange={(event) => setReason(event.target.value)}
           />
         </Row>
-      ) : sale.line_items.length === 1 ? (
-        <p className="sale-dialog__text">{fulfillmentConsequence(sale, organization.timezone)}</p>
       ) : null}
-      <DialogFailure title="The sale was not fulfilled" error={action.error} next="Payments are kept. Try again." />
+      <DialogFailure title="The sale was not fulfilled" error={action.error} />
     </SaleDialog>
   );
 }
@@ -599,10 +585,6 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
           }}
         />
       </Row>
-      <p className="sale-dialog__note">
-        Records money you give back. Flowfokus does not send it.
-        {sale.fulfillment && !sale.fulfillment.revoked_at ? " Access stays; revoke it separately if needed." : ""}
-      </p>
       <DialogFailure title="The refund was not recorded" error={action.error && !server ? action.error : null} />
     </SaleDialog>
   );
@@ -611,14 +593,12 @@ export function RefundDialog({ sale, onClose }: { sale: Schemas["Sale"]; onClose
 const REASON_COPY = {
   void: {
     title: "Void this sale?",
-    body: "No money is kept on this sale. It stays in history as void, takes no payments, and cannot be fulfilled.",
     submit: "Void sale",
     pending: "Voiding…",
     done: "Sale voided",
   },
   revoke: {
     title: "Revoke access?",
-    body: "The period and access rights from this sale end now. Payments, other periods, and past bookings stay.",
     submit: "Revoke access",
     pending: "Revoking…",
     done: "Access revoked",
@@ -639,7 +619,7 @@ export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; k
 
   async function submit() {
     if (!reason.trim()) {
-      setError("Enter a reason. It stays on the record.");
+      setError("Enter a reason.");
       reasonRef.current?.focus();
       return;
     }
@@ -666,7 +646,6 @@ export function ReasonDialog({ sale, kind, onClose }: { sale: Schemas["Sale"]; k
         </SubmitButton>
       )}
     >
-      <p className="sale-dialog__text">{copy.body}</p>
       <Row id="correction-reason" label="Reason" error={error} top>
         <Textarea
           ref={reasonRef}

@@ -6,7 +6,7 @@ export function AccessUnavailable(_props: { reason: UnavailableReason }) {
     <Blocked
       title="Staff access is turned off"
       tone="warning"
-      message="Staff sign-in is not set up yet, so staff pages stay closed. Ask the person who runs Flowfokus for your gym to finish the setup, then reload."
+      message="Staff sign-in is not set up yet, so staff pages stay closed."
     />
   );
 }

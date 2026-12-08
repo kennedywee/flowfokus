@@ -152,7 +152,6 @@ export function BookMemberDialog({
     toast.show({
       tone: "success",
       title: "Ticket sale recorded",
-      body: `Take payment, then fulfill it to book the ${count > 1 ? "spots" : "spot"}.`,
       action: { label: "Open sale", onClick: () => void navigate({ to: "/$org/sales/$saleId", params: { org: organization.slug, saleId } }) },
     });
     void router.invalidate();
@@ -340,11 +339,6 @@ export function BookMemberDialog({
                   </label>
                 ))}
               </div>
-              <p className="book-dialog__note">
-                {count > 1
-                  ? "A ticket opens a new sale. The spots are booked when the sale is fulfilled."
-                  : "A ticket opens a new sale. The spot is booked when the sale is fulfilled."}
-              </p>
               {!desk ? <Line tone="warning">Add a location before selling tickets.</Line> : null}
             </fieldset>
           ) : null}

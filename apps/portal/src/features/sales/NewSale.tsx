@@ -28,7 +28,6 @@ import {
   checkNewSale,
   clampQuantity,
   createdText,
-  discardText,
   draftBalance,
   draftTotal,
   paymentsWithin,
@@ -70,9 +69,7 @@ export function NewSale({ data, memberId, priceId }: { data: NewSaleData; member
   if (!can("purchases:create")) {
     return (
       <NewSaleLayout>
-        <Notice tone="warning" title="You cannot sell">
-          <p>Selling needs the purchases:create permission. Ask an owner to change your role.</p>
-        </Notice>
+        <Notice tone="warning" title="You cannot sell" />
       </NewSaleLayout>
     );
   }
@@ -227,7 +224,7 @@ function NewSaleForm({
         toast.show({
           tone: "error",
           title: missed > 1 ? `Sale created, ${missed} payments not recorded` : "Sale created, payment not recorded",
-          body: `${paid.error.message} Record ${missed > 1 ? "them" : "it"} on the sale.`,
+          body: paid.error.message,
         });
         break;
       }
@@ -406,9 +403,7 @@ function NewSaleForm({
           }
         >
           {!lines.length ? (
-            <Empty title="No payment yet" icon="payments">
-              <p>Add a product to record a payment.</p>
-            </Empty>
+            <Empty title="No payment yet" icon="payments" />
           ) : payments.length ? (
             <ListTable label="Payment" density="two-line" className="list-table--bare new-sale__lines" columns={LINE_COLUMNS}>
               <ListTableBody>
@@ -475,9 +470,7 @@ function NewSaleForm({
         cancelLabel="Keep editing"
         onConfirm={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
-      >
-        <p>{discardText(lines, payments, currency)}</p>
-      </ConfirmDialog>
+      />
     </NewSaleLayout>
   );
 }
@@ -542,7 +535,7 @@ function MemberPanel({
         id="sale-member"
         label="Member"
         placeholder="Search name or email"
-        emptyText="No member matches. Check the spelling."
+        emptyText="No member matches."
         options={members.map((item) => ({ value: item.id, label: item.name, detail: item.email }))}
         value={null}
         onChange={(value) => {
@@ -748,7 +741,7 @@ function AddProductDialog({
       ) : null}
       <fieldset className="new-sale__options" aria-describedby={error ? "sale-product-error" : undefined}>
         <legend className="visually-hidden">Product</legend>
-        {groups.length === 0 ? <p className="new-sale__hint">No product matches. Clear the search.</p> : null}
+        {groups.length === 0 ? <p className="new-sale__hint">No product matches.</p> : null}
         {groups.map((group) => (
           <div key={group.kind} className="new-sale__option-group">
             <p className="new-sale__option-kind" aria-hidden="true">

@@ -53,12 +53,6 @@ const sendSchedule = (input: Parameters<typeof scheduleProgram>[0]["data"]) => s
 const icon = { "aria-hidden": true, focusable: false } as const;
 const FORM_ID = "program-form";
 
-const KIND_META: Record<Kind, string> = {
-  group_class: "Many people, on repeat",
-  event: "A few set dates",
-  appointment: "One person at a time",
-};
-
 const START_WEEKS: Record<Kind, string> = { group_class: "4", event: "1", appointment: "4" };
 
 function focusField(id: string) {
@@ -74,7 +68,6 @@ export function ProgramForm({ program }: { program?: Schemas["ProgramDetail"] })
       <FormFrame program={program}>
         <div className="list-state" role="status">
           <p className="list-state__title">Your role cannot change programs.</p>
-          <p className="list-state__text">A manager adds and edits programs.</p>
         </div>
       </FormFrame>
     );
@@ -197,7 +190,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
       const result = await editing.run({ slug: organization.slug, id: program.id, ...draftFields(draft) });
       if (!result.ok) return;
       saved.current = true;
-      toast.show({ tone: "success", title: "Program saved", body: "New sessions use these details. Existing sessions keep their spots." });
+      toast.show({ tone: "success", title: "Program saved" });
       void navigate({ to: "/$org/programs/$programId", params: { org: organization.slug, programId: program.id }, replace: true });
       return;
     }
@@ -213,7 +206,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
         toast.show({
           tone: "error",
           title: "Program created. No sessions were added",
-          body: `${failureMessage(scheduled.error)} Add sessions from the program page.`,
+          body: failureMessage(scheduled.error),
         });
       } else {
         const added = sessionsAdded(scheduled.data.occurrences.length, weeks, created.capacity);
@@ -382,7 +375,6 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
                         />
                         <Icon name={iconName} className="program-kind__icon" {...icon} />
                         <span className="program-kind__title">{PROGRAM_KIND_LABEL[kind]}</span>
-                        <span className="program-kind__meta">{KIND_META[kind]}</span>
                       </label>
                     );
                   })}
@@ -501,9 +493,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
         cancelLabel="Keep editing"
         onConfirm={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
-      >
-        <p>{program ? `Your changes to ${program.name} will be lost.` : `The details you entered${draft.name.trim() ? ` for ${draft.name.trim()}` : ""} will be lost.`}</p>
-      </ConfirmDialog>
+      />
     </FormFrame>
   );
 }

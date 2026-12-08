@@ -47,10 +47,10 @@ Steps:
   `dialog.getByRole('button', { name: 'Add payment' }).click()`. Payment shows
   `Balance due RM 0.00`. Nothing is saved yet.
 - **Create the sale.** Run `page.getByRole('button', { name: 'Create sale' }).click()`. The URL matches
-  `/chainsaw/sales/<uuid>`. The heading reads `Sale #1001` on a fresh database (the next number in
-  Settings, Sales), with `Paid` and `Unfulfilled`. A toast reads `Sale #1001 created`.
+  `/chainsaw/sales/<uuid>`. The heading reads the next number in Settings, Sales (the seeded history uses the
+  numbers before it), with `Paid` and `Unfulfilled`. A toast reads `Sale #<number> created`.
 - **Fulfill.** Run `page.getByRole('region', { name: 'Items' }).getByRole('button', { name: 'Fulfill' }).click()`.
-  The `Fulfill` dialog says the member gets Monthly Unlimited for 30 days. Run
+  The `Fulfill` dialog lists Monthly Unlimited. Run
   `dialog.getByRole('button', { name: 'Fulfill' }).click()`. The page shows `Paid` and `Fulfilled`,
   the date range from today to 30 days later, and the link `See Chloe Lim's access`. Activity lists
   `Fulfilled`, `Paid RM 120.00 by cash`, and `Sold · RM 120.00`.

@@ -38,20 +38,19 @@ export function GymSite() {
   return (
     <SettingsPage title="Gym site">
       <SettingsSection title="Publication">
-        <SettingsRow title="Address" description="Members sign in and buy here.">
+        <SettingsRow title="Address">
           <span className="settings-row__value">{gymSiteAddress(organization.slug)}</span>
         </SettingsRow>
-        <SettingsRow title="Public" description="Anyone can open the gym site and its shop." htmlFor="gym-site-public">
+        <SettingsRow title="Public" htmlFor="gym-site-public">
           <Switch
             id="gym-site-public"
             checked={published}
             disabled={!editable || action.pending}
-            aria-describedby="gym-site-public-description"
             onCheckedChange={(value) => void publish(value)}
           />
         </SettingsRow>
       </SettingsSection>
-      {editable ? null : <LockLine>View only. Changing these needs a role that can change settings.</LockLine>}
+      {editable ? null : <LockLine>View only.</LockLine>}
     </SettingsPage>
   );
 }

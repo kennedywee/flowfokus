@@ -18,7 +18,7 @@ export function Labs() {
           <LabsRow key={feature.key} feature={feature} editable={editable} />
         ))}
       </SettingsSection>
-      {editable ? null : <LockLine>View only. Changing these needs a role that can change settings.</LockLine>}
+      {editable ? null : <LockLine>View only.</LockLine>}
     </SettingsPage>
   );
 }
