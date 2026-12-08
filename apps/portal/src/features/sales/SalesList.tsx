@@ -65,16 +65,18 @@ function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
 }
 
 export function SalesList({ sales, search, loadedAt = 0 }: { sales: Result<Schemas["Sale"][]>; search: SalesSearch; loadedAt?: number }) {
+  const organization = useOrganization();
   const scope = useLocationScope();
+  const branchScope = organization.locations.length > 1 ? scope : null;
   const q = search.q ?? "";
   const filtered = Boolean(search.payment || search.fulfillment || q);
-  const scoped = sales.ok ? (scope ? sales.data.filter((sale) => sale.location_id === scope.id) : sales.data) : [];
+  const scoped = sales.ok ? (branchScope ? sales.data.filter((sale) => sale.location_id === branchScope.id) : sales.data) : [];
   return (
     <div className="page sales-list">
       <RecordBackdrop record="sale" />
       <ListHead count={sales.ok && !filtered ? countLabel(scoped.length, sales.data.length) : null} />
       {sales.ok ? (
-        <Loaded sales={scoped} allCount={sales.data.length} scope={scope} search={search} loadedAt={loadedAt} />
+        <Loaded sales={scoped} allCount={sales.data.length} scope={branchScope} search={search} loadedAt={loadedAt} />
       ) : (
         <>
           <Bar search={search} counts={null} />
@@ -263,8 +265,12 @@ function Loaded({
             <ListTableEmpty title="No sales yet" text="Desk sales and online purchases show up here." action={<NewSaleLink variant="secondary" />} />
           ) : scope && sales.length === 0 ? (
             <ListTableEmpty
-              title={`No sales at ${scope.name}`}
-              text="Switch to All locations to see sales from other branches and online."
+              title={allCount >= SALE_LIMIT ? `No recent sales at ${scope.name}` : `No sales at ${scope.name}`}
+              text={
+                allCount >= SALE_LIMIT
+                  ? `None of the latest ${SALE_LIMIT} organization sales are from ${scope.name}. Switch to All locations to see them.`
+                  : "Switch to All locations to see sales from other branches and online."
+              }
               action={<NewSaleLink variant="secondary" />}
             />
           ) : (
@@ -306,7 +312,7 @@ function NoMatch({ q, filtered }: { q: string; filtered: boolean }) {
 }
 
 function countLabel(count: number, total: number): string {
-  return count > 0 && total >= SALE_LIMIT ? `${count}+` : String(count);
+  return total >= SALE_LIMIT ? `${count}+` : String(count);
 }
 
 export function SalesListLoading() {

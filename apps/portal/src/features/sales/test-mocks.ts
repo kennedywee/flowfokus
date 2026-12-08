@@ -2,8 +2,13 @@ import { mock } from "bun:test";
 import { createElement } from "react";
 import type { Permission } from "@flowfokus/api";
 
-export const state: { allowed: Permission[]; locationScope: { id: string; name: string } | null } = {
+export const state: {
+  allowed: Permission[];
+  locations: { id: string; name: string }[];
+  locationScope: { id: string; name: string } | null;
+} = {
   allowed: [],
+  locations: [],
   locationScope: null,
 };
 
@@ -14,7 +19,7 @@ void mock.module("@tanstack/react-router", () => ({
   useBlocker: () => ({ status: "idle" }),
 }));
 void mock.module("../../lib/organization", () => ({
-  useOrganization: () => ({ slug: "chainsaw", timezone: "Asia/Kuala_Lumpur", currency: "MYR", locations: [] }),
+  useOrganization: () => ({ slug: "chainsaw", timezone: "Asia/Kuala_Lumpur", currency: "MYR", locations: state.locations }),
   useCan: () => (permission: Permission) => state.allowed.includes(permission),
   useLocationName: () => () => "Bangsar",
   useLocationScope: () => state.locationScope,
