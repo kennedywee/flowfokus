@@ -1,6 +1,7 @@
 import type { Schemas } from "@flowfokus/api";
 
 export const MAX_LINES = 20;
+export const ALL_LOCATIONS = "all" as const;
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,7 +57,8 @@ export interface DeskLocationInput extends SlugInput {
 
 export function deskLocationInput(value: unknown): DeskLocationInput {
   const input = record(value);
-  return { slug: slugField(input), location_id: uuidField(input, "location_id") };
+  const location_id = input.location_id === ALL_LOCATIONS ? ALL_LOCATIONS : uuidField(input, "location_id");
+  return { slug: slugField(input), location_id };
 }
 
 const THEMES = ["system", "light", "dark"] as const;

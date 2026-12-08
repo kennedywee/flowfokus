@@ -52,6 +52,12 @@ describe("write inputs", () => {
     expect(() => deskLocationInput({ slug: "chainsaw", location_id: "front-desk" })).toThrow();
   });
 
+  test("desk location input accepts All locations only in lowercase", () => {
+    expect(deskLocationInput({ slug: "chainsaw", location_id: "all" })).toEqual({ slug: "chainsaw", location_id: "all" });
+    expect(() => deskLocationInput({ slug: "chainsaw", location_id: "ALL" })).toThrow();
+    expect(() => deskLocationInput({ slug: "chainsaw", location_id: "front-desk" })).toThrow();
+  });
+
   test("theme input accepts only system, light, or dark", () => {
     expect(themeInput({ theme: "light", extra: "x" } as never)).toEqual({ theme: "light" });
     expect(() => themeInput({ theme: "sepia" })).toThrow();

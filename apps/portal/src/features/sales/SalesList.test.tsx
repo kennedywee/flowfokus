@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Schemas } from "@flowfokus/api";
@@ -114,5 +114,82 @@ describe("SalesList", () => {
     const html = render({ ok: false, error: { status: 503, code: "api_unreachable", message: "Rails did not answer." } });
     expect(html).toContain("Sales did not load");
     expect(html).not.toContain("No sales yet");
+  });
+});
+
+describe("SalesList location scope", () => {
+  const bangsar = { id: "loc-1", name: "Bangsar" };
+  const montKiara = { id: "loc-2", name: "Mont Kiara" };
+  const subang = { id: "loc-empty", name: "Subang" };
+
+  afterEach(() => {
+    state.locations = [];
+    state.locationScope = null;
+  });
+
+  const mixed = () => [
+    sale(1, { location_id: "loc-1" }),
+    sale(2, { location_id: "loc-2" }),
+    sale(3, { location_id: null, channel: "online" }),
+  ];
+
+  test("All locations shows sales from every branch and online sales", () => {
+    state.locations = [bangsar, montKiara];
+    state.locationScope = null;
+    const html = render({ ok: true, data: mixed() });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">3</dd>');
+    expect(html).toContain("Buyer 01");
+    expect(html).toContain("Buyer 02");
+    expect(html).toContain("Buyer 03");
+  });
+
+  test("a single-location organization keeps online purchases visible", () => {
+    state.locations = [bangsar];
+    state.locationScope = bangsar;
+    const data = [sale(1, { location_id: "loc-1" }), sale(2, { location_id: null, channel: "online" })];
+    const html = render({ ok: true, data });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">2</dd>');
+    expect(html).toContain("Buyer 01");
+    expect(html).toContain("Buyer 02");
+  });
+
+  test("a branch shows only its own sales, and the count follows", () => {
+    state.locations = [bangsar, montKiara];
+    state.locationScope = montKiara;
+    const html = render({ ok: true, data: mixed() });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">1</dd>');
+    expect(html).toContain("Buyer 02");
+    expect(html).not.toContain("Buyer 01");
+    expect(html).not.toContain("Buyer 03");
+  });
+
+  test("a branch with no sales says so and points to All locations", () => {
+    state.locations = [bangsar, subang];
+    state.locationScope = subang;
+    const html = render({ ok: true, data: mixed() });
+    expect(html).toContain("No sales at Subang");
+    expect(html).toContain("Switch to All locations to see sales from other branches and online.");
+    expect(html).not.toContain("Buyer 01");
+    expect(html).not.toContain("No sales yet");
+  });
+
+  test("a branch count keeps the plus suffix when the org list hits Rails' 100 limit", () => {
+    state.locations = [bangsar, montKiara];
+    state.locationScope = montKiara;
+    const data = Array.from({ length: 100 }, (_, index) => sale(index + 1, { location_id: index < 12 ? "loc-2" : "loc-1" }));
+    const html = render({ ok: true, data });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">12+</dd>');
+    expect(html).toContain("1–12 of 12 sales shown");
+  });
+
+  test("a branch with zero matches in a 100-sale slice warns that older sales may exist", () => {
+    state.locations = [bangsar, subang];
+    state.locationScope = subang;
+    const data = Array.from({ length: 100 }, (_, index) => sale(index + 1, { location_id: "loc-1" }));
+    const html = render({ ok: true, data });
+    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">0+</dd>');
+    expect(html).toContain("No recent sales at Subang");
+    expect(html).toContain("None of the latest 100 organization sales are from Subang.");
+    expect(html).not.toContain("No sales at Subang");
   });
 });

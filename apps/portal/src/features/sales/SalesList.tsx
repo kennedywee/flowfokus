@@ -19,7 +19,7 @@ import {
 } from "@/components/parts/ListTable";
 import { StatusMark, Tile } from "@/components/parts/marks";
 import { FailureNotice, initials } from "../../components/ui";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useLocationScope, useOrganization } from "../../lib/organization";
 import { NEW_SALE_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Result } from "../../lib/result";
@@ -65,14 +65,18 @@ function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
 }
 
 export function SalesList({ sales, search, loadedAt = 0 }: { sales: Result<Schemas["Sale"][]>; search: SalesSearch; loadedAt?: number }) {
+  const organization = useOrganization();
+  const scope = useLocationScope();
+  const branchScope = organization.locations.length > 1 ? scope : null;
   const q = search.q ?? "";
   const filtered = Boolean(search.payment || search.fulfillment || q);
+  const scoped = sales.ok ? (branchScope ? sales.data.filter((sale) => sale.location_id === branchScope.id) : sales.data) : [];
   return (
     <div className="page sales-list">
       <RecordBackdrop record="sale" />
-      <ListHead count={sales.ok && !filtered ? countLabel(sales.data.length) : null} />
+      <ListHead count={sales.ok && !filtered ? countLabel(scoped.length, sales.data.length) : null} />
       {sales.ok ? (
-        <Loaded sales={sales.data} search={search} loadedAt={loadedAt} />
+        <Loaded sales={scoped} allCount={sales.data.length} scope={branchScope} search={search} loadedAt={loadedAt} />
       ) : (
         <>
           <Bar search={search} counts={null} />
@@ -134,14 +138,26 @@ function Bar({ search, counts, display }: { search: SalesSearch; counts: ReturnT
   );
 }
 
-function Loaded({ sales, search, loadedAt }: { sales: Schemas["Sale"][]; search: SalesSearch; loadedAt: number }) {
+function Loaded({
+  sales,
+  allCount,
+  scope,
+  search,
+  loadedAt,
+}: {
+  sales: Schemas["Sale"][];
+  allCount: number;
+  scope: ReturnType<typeof useLocationScope>;
+  search: SalesSearch;
+  loadedAt: number;
+}) {
   const organization = useOrganization();
   const filter = filterFromSearch(search);
   const q = search.q ?? "";
   const [sort, setSort] = useState<SortState>(DEFAULT_SALE_SORT);
   const [columns, setColumns] = useState(DEFAULT_SALE_COLUMNS);
   const [chosenPage, setPage] = useState(1);
-  const key = `${filter.paymentNot ? "!" : ""}${filter.payment.join()}|${filter.fulfillmentNot ? "!" : ""}${filter.fulfillment.join()}|${q}`;
+  const key = `${scope?.id ?? ""}|${filter.paymentNot ? "!" : ""}${filter.payment.join()}|${filter.fulfillmentNot ? "!" : ""}${filter.fulfillment.join()}|${q}`;
   const [lastKey, setLastKey] = useState(key);
   if (lastKey !== key) {
     setLastKey(key);
@@ -245,17 +261,27 @@ function Loaded({ sales, search, loadedAt }: { sales: Schemas["Sale"][]; search:
                 );
               })}
             </ListTableBody>
-          ) : sales.length ? (
-            <NoMatch q={q} filtered={Boolean(filter.payment.length || filter.fulfillment.length)} />
-          ) : (
+          ) : allCount === 0 ? (
             <ListTableEmpty title="No sales yet" text="Desk sales and online purchases show up here." action={<NewSaleLink variant="secondary" />} />
+          ) : scope && sales.length === 0 ? (
+            <ListTableEmpty
+              title={allCount >= SALE_LIMIT ? `No recent sales at ${scope.name}` : `No sales at ${scope.name}`}
+              text={
+                allCount >= SALE_LIMIT
+                  ? `None of the latest ${SALE_LIMIT} organization sales are from ${scope.name}. Switch to All locations to see them.`
+                  : "Switch to All locations to see sales from other branches and online."
+              }
+              action={<NewSaleLink variant="secondary" />}
+            />
+          ) : (
+            <NoMatch q={q} filtered={Boolean(filter.payment.length || filter.fulfillment.length)} />
           )}
         </ListTable>
       </div>
       {rows.length ? (
         <ListPager
           label="Sales pages"
-          range={rangeLabel(page, PAGE_SIZE, shown.length, sales.length >= SALE_LIMIT ? "sales shown" : "sales")}
+          range={rangeLabel(page, PAGE_SIZE, shown.length, allCount >= SALE_LIMIT ? "sales shown" : "sales")}
           page={page}
           pages={pages}
           onPage={setPage}
@@ -285,8 +311,8 @@ function NoMatch({ q, filtered }: { q: string; filtered: boolean }) {
   );
 }
 
-function countLabel(count: number): string {
-  return count >= SALE_LIMIT ? `${SALE_LIMIT}+` : String(count);
+function countLabel(count: number, total: number): string {
+  return total >= SALE_LIMIT ? `${count}+` : String(count);
 }
 
 export function SalesListLoading() {

@@ -25,7 +25,7 @@ import { TabBar } from "../../components/TabBar";
 import { useToast } from "../../components/Toast";
 import { Kbd, initials } from "../../components/ui";
 import { getDeskLocation, setDeskLocation } from "../../lib/desk.functions";
-import { useDeskLocation } from "../../lib/organization";
+import { ALL_LOCATIONS, useLocationScope } from "../../lib/organization";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { getAccess, getStaffOrganization, listMyOrganizations, type StaffOrganizationChoice } from "../../lib/staff.functions";
 import { resolveActionsReserve, resolveTopbarLink, type ActionsReserveSize, type TopbarLink } from "../../lib/topbar-actions";
@@ -151,13 +151,30 @@ function Shell({
   const router = useRouter();
   const navigate = useNavigate();
   const toast = useToast();
-  const desk = useDeskLocation();
+  const locationScope = useLocationScope();
   const [pendingLocation, setPendingLocation] = useState<string | null>(null);
   const locationRequest = useRef(0);
-  if (pendingLocation !== null && desk?.id === pendingLocation) {
+  const settledLocation = locationScope ? locationScope.id : ALL_LOCATIONS;
+  if (pendingLocation !== null && settledLocation === pendingLocation) {
     setPendingLocation(null);
   }
-  const shownLocation = data.locations.find((location) => location.id === pendingLocation) ?? desk;
+  const shownLocation = pendingLocation ?? settledLocation;
+  const shownLocationName =
+    shownLocation === ALL_LOCATIONS
+      ? "All locations"
+      : (data.locations.find((location) => location.id === shownLocation)?.name ?? "All locations");
+  const locationOptions = data.locations.map((location) => ({
+    value: location.id,
+    label: location.name,
+    icon: <Icon name="location" aria-hidden="true" focusable="false" />,
+  }));
+  if (data.locations.length > 1) {
+    locationOptions.unshift({
+      value: ALL_LOCATIONS,
+      label: "All locations",
+      icon: <Icon name="location" aria-hidden="true" focusable="false" />,
+    });
+  }
   const [searching, setSearching] = useState(false);
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   const modKey = useModKeyLabel();
@@ -273,17 +290,13 @@ function Shell({
                 <span className="topbar__slash" aria-hidden="true">
                   /
                 </span>
-                {shownLocation ? (
+                {data.locations.length > 0 ? (
                   <ContextSwitcher
                     label="Location"
                     icon={<Icon name="location" aria-hidden="true" focusable="false" />}
-                    current={shownLocation.name}
-                    options={data.locations.map((location) => ({
-                      value: location.id,
-                      label: location.name,
-                      icon: <Icon name="location" aria-hidden="true" focusable="false" />,
-                    }))}
-                    value={shownLocation.id}
+                    current={shownLocationName}
+                    options={locationOptions}
+                    value={shownLocation}
                     onSelect={(id) => void chooseLocation(id)}
                     searchLabel="Switch location…"
                     emptyText="No location matches."

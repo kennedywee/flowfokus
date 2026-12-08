@@ -19,7 +19,7 @@ import {
 import { TagChip, Tile } from "@/components/parts/marks";
 import { initials } from "../../components/ui";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
-import { useCan, useLocationName, useOrganization } from "../../lib/organization";
+import { useCan, useLocationName, useLocationScope, useOrganization } from "../../lib/organization";
 import { NEW_PROGRAM_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Failure, Result } from "../../lib/result";
@@ -55,12 +55,14 @@ function programColumns(columns: Record<ProgramColumnId, boolean>): ListColumn[]
 }
 
 export function ProgramsList({ programs, search }: { programs: Result<Program[]>; search: ProgramsSearch }) {
+  const scope = useLocationScope();
+  const scoped = programs.ok ? (scope ? programs.data.filter((program) => program.location_id === scope.id) : programs.data) : [];
   return (
     <div className="page programs-list">
       <RecordBackdrop record="program" />
-      <ListHead count={programs.ok ? String(programs.data.length) : null} />
+      <ListHead count={programs.ok ? String(scoped.length) : null} />
       {programs.ok ? (
-        <Loaded programs={programs.data} search={search} />
+        <Loaded programs={scoped} allCount={programs.data.length} scope={scope} search={search} />
       ) : (
         <>
           <Bar search={search} programs={null} />
@@ -122,7 +124,17 @@ function Bar({ search, programs, display }: { search: ProgramsSearch; programs: 
   );
 }
 
-function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSearch }) {
+function Loaded({
+  programs,
+  allCount,
+  scope,
+  search,
+}: {
+  programs: Program[];
+  allCount: number;
+  scope: ReturnType<typeof useLocationScope>;
+  search: ProgramsSearch;
+}) {
   const organization = useOrganization();
   const locationName = useLocationName();
   const filter = filterFromSearch(search);
@@ -130,7 +142,7 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
   const [sort, setSort] = useState<SortState>(DEFAULT_PROGRAM_SORT);
   const [columns, setColumns] = useState(DEFAULT_PROGRAM_COLUMNS);
   const [chosenPage, setPage] = useState(1);
-  const key = `${filter.kindNot ? "!" : ""}${filter.kind.join()}|${filter.visibilityNot ? "!" : ""}${filter.visibility.join()}|${q}`;
+  const key = `${scope?.id ?? ""}|${filter.kindNot ? "!" : ""}${filter.kind.join()}|${filter.visibilityNot ? "!" : ""}${filter.visibility.join()}|${q}`;
   const [lastKey, setLastKey] = useState(key);
   if (lastKey !== key) {
     setLastKey(key);
@@ -186,7 +198,7 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
                       lead={<KindTile kind={program.kind} />}
                       title={program.name}
                       tags={program.published ? null : <TagChip>Staff only</TagChip>}
-                      sub={[PROGRAM_KIND_LABEL[program.kind], lengthText(program.duration_minutes), manyLocations ? locationName(program.location_id) : null]
+                      sub={[PROGRAM_KIND_LABEL[program.kind], lengthText(program.duration_minutes), manyLocations && !scope ? locationName(program.location_id) : null]
                         .filter(Boolean)
                         .join(" · ")}
                     />
@@ -212,10 +224,16 @@ function Loaded({ programs, search }: { programs: Program[]; search: ProgramsSea
               </ListTableRow>
             ))}
           </ListTableBody>
-        ) : programs.length ? (
-          <NoMatch q={q} filtered={Boolean(filter.kind.length || filter.visibility.length)} />
-        ) : (
+        ) : allCount === 0 ? (
           <NoPrograms />
+        ) : scope && programs.length === 0 ? (
+          <ListTableEmpty
+            title={`No programs at ${scope.name}`}
+            text="Switch to All locations to see programs at other branches."
+            action={<NewProgramLink variant="secondary" />}
+          />
+        ) : (
+          <NoMatch q={q} filtered={Boolean(filter.kind.length || filter.visibility.length)} />
         )}
       </ListTable>
       {rows.length ? (
