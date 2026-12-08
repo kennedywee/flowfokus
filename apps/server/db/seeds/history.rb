@@ -166,7 +166,7 @@ class SeedHistory
     end
 
     def drop_in(occurrence)
-      price = occurrence.program.ticket_product&.prices&.where(archived_at: nil)&.order(:amount_minor)&.first
+      price = occurrence.program.ticket_product&.default_variant&.prices&.where(archived_at: nil)&.first
       buyer = @ticket_buyers.sample(random: rng)
       return unless price && buyer && occurrence.spots_left(occurrence.starts_at - 1.hour).positive?
       return if occurrence.bookings.live.exists?(member: buyer)
