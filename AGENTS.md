@@ -69,7 +69,8 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 ## Simplicity
 
 - Give each screen one clear purpose. Use layout and action names to explain it.
-- Cut taglines, instructional subtitles, routine helper text, and repeated secondary labels. Keep field labels, record facts, errors, and consequences needed for a decision.
+- Cut taglines, instructional subtitles, routine helper text, and repeated secondary labels. Keep field labels, record facts, and errors.
+- Do not explain a feature in UI text. A sentence that says what an action does, what a record will become, or how a screen works ("It stays in history as void, takes no payments, and cannot be fulfilled.") means the design is not clear. Fix the design instead: a clear title, action name, layout, or status. A confirmation needs only its question, the fields it requires, and the action.
 - Prefer changes that make the app easier to use, the code easier to change, and the next agent's work easier to understand. Remove indirection instead of adding a framework.
 - Keep Ruby, JS, and TS self-explanatory. Write no comments except non-suppression machine directives (`frozen_string_literal`, `@ts-expect-error`) and `WHY:` comments explaining non-obvious reasons. Inline lint disables (`rubocop:disable`, `rubocop:todo`, `oxlint-disable`, `eslint-disable`) are forbidden; fix offenses instead.
 - Do not use `useEffect`. Compute derived values during render, handle side effects in event handlers or route loaders, use `useSyncExternalStore` for external subscriptions, or use React 19 ref cleanup callbacks for DOM bindings.
