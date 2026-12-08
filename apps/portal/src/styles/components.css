@@ -770,6 +770,7 @@ textarea.input {
 .select {
   display: flex;
   align-items: center;
+  min-width: 0;
   text-align: start;
 }
 .select__value {
