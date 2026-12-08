@@ -93,7 +93,7 @@ export function FilterBar({
             field={field}
             filter={filter}
             onChange={(next) => {
-              if (!next) requestAnimationFrame(() => filterButton.current?.focus());
+              if (!next) requestAnimationFrame(() => filterButton.current?.focus({ preventScroll: true }));
               setFilter(filter.field, next);
             }}
           />

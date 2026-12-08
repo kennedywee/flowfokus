@@ -365,7 +365,22 @@ function ProductPanel({ product }: { product: Product }) {
 
 export function ProductLoading() {
   return (
-    <DetailLayout record="product" className="product-details">
+    <DetailLayout
+      record="product"
+      className="product-details"
+      panel={
+        <PanelGroup title="Details">
+          <PanelRows>
+            {[0, 1].map((row) => (
+              <div key={row} className="panel-row">
+                <dt className="skeleton panel-loading__label" />
+                <dd className="skeleton panel-loading__value" />
+              </div>
+            ))}
+          </PanelRows>
+        </PanelGroup>
+      }
+    >
       <div role="status" aria-busy="true" aria-label="Loading the product" className="sale-loading">
         <header className="hero">
           <span className="tile tile--hero skeleton" />

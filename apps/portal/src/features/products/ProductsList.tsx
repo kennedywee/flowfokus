@@ -3,7 +3,6 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { PageActions } from "../../components/PageActions";
 import { RecordBackdrop } from "@/components/parts/Backdrop";
 import { HeroStats } from "@/components/parts/DetailLayout";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
@@ -18,12 +17,12 @@ import {
   type ListColumn,
 } from "@/components/parts/ListTable";
 import { Dot, Tile, type DotTone } from "@/components/parts/marks";
-import { FailureNotice, Kbd } from "../../components/ui";
+import { FailureNotice } from "../../components/ui";
 import { PRODUCT_KIND_LABEL, formatMoney } from "../../lib/format";
 import { useCan, useOrganization } from "../../lib/organization";
+import { NEW_PRODUCT_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Result } from "../../lib/result";
-import { useShortcut } from "../../lib/shortcuts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ActiveFilter, SortState } from "@/lib/list-parts";
 import {
@@ -93,29 +92,20 @@ function ListHead({ count }: { count: string | null }) {
     <header className="products-head">
       <h1>Products</h1>
       {count !== null ? <HeroStats stats={[{ value: count, label: "products" }]} /> : null}
-      <PageActions>
-        <NewProductLink shortcut />
-      </PageActions>
+      <div className="page-actions page-actions--phone">
+        <NewProductLink />
+      </div>
     </header>
   );
 }
 
-function NewProductLink({ variant = "default", shortcut = false }: { variant?: "default" | "secondary"; shortcut?: boolean }) {
+function NewProductLink({ variant = "default" }: { variant?: "default" | "secondary" }) {
   const organization = useOrganization();
   const can = useCan();
-  const navigate = useNavigate();
-  const allowed = can("products:read") && can("products:create") && can("products:update");
-  useShortcut("n", () => void navigate({ to: "/$org/products/new", params: { org: organization.slug } }), { enabled: shortcut && allowed });
-  if (!allowed) return null;
+  if (!NEW_PRODUCT_PERMISSIONS.every(can)) return null;
   return (
-    <Link
-      to="/$org/products/new"
-      params={{ org: organization.slug }}
-      className={buttonVariants({ variant, size: "compact" })}
-      aria-keyshortcuts={shortcut ? "N" : undefined}
-    >
+    <Link to="/$org/products/new" params={{ org: organization.slug }} className={buttonVariants({ variant, size: "compact" })}>
       New product
-      {shortcut ? <Kbd>N</Kbd> : null}
     </Link>
   );
 }

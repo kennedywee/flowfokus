@@ -608,11 +608,18 @@
 .sale-details__member {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
+  max-width: 100%;
   margin: -4px -6px;
   padding: 4px 6px;
   border-radius: var(--radius-sm);
+}
+.sale-details__member-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sale-details .sale-details__member:hover {
   background: var(--color-hover);
@@ -706,7 +713,30 @@
 .sale-loading__title {
   display: block;
   width: 180px;
+  height: 28px;
+}
+/* The two pills sit 2px under the title, as the loaded hero's facts do. */
+.sale-loading__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.sale-loading__pill {
+  display: block;
+  width: 72px;
   height: 24px;
+  border-radius: var(--radius-md);
+}
+.sale-loading__pill[data-wide] {
+  width: 96px;
+}
+.sale-loading__sum {
+  display: block;
+  width: 160px;
+  height: 14px;
+  margin-left: auto;
 }
 .sale-loading__line {
   display: block;

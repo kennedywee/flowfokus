@@ -15,6 +15,9 @@ export const Route = createFileRoute("/$org/calendar/")({
     const { from, days } = rangeFor(deps.view, deps.date ?? today);
     return { today, loadedAt, schedule: await listSchedule({ data: { slug: params.org, from, days } }) };
   },
+  staticData: {
+    topbarLink: { label: "Programs", to: "/$org/programs", icon: "programs", variant: "secondary" },
+  },
   pendingComponent: CalendarLoading,
   component: CalendarPage,
 });

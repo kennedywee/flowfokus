@@ -1,14 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useRouter, useRouterState, rootRouteId, useLoaderData } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/Toast";
-import { setTheme } from "@/lib/theme.functions";
-import { applyTheme } from "@/lib/theme";
-import { isTheme, type Theme } from "@/lib/validate";
+import { useThemeChoice } from "@/lib/use-theme-choice";
+import { isTheme } from "@/lib/validate";
 import { loadExample } from "./examples";
 import { GALLERY, PAPER_PAGES, groupedEntries, type GalleryEntry, type GalleryExample } from "./registry";
 
@@ -78,26 +77,7 @@ function PhoneJump({ path }: { path: string }) {
 }
 
 function ThemeChoice() {
-  const router = useRouter();
-  const toast = useToast();
-  const saved = useLoaderData({ from: rootRouteId }) as Theme;
-  const [pending, setPending] = useState<Theme | null>(null);
-  const theme = pending ?? saved;
-
-  async function choose(next: Theme) {
-    if (next === theme) return;
-    setPending(next);
-    applyTheme(next);
-    try {
-      await setTheme({ data: { theme: next } });
-      await router.invalidate({ filter: (match) => match.routeId === rootRouteId });
-    } catch {
-      applyTheme(saved);
-      toast.show({ tone: "error", title: "Theme not changed", body: "The choice was not saved. Try again." });
-    } finally {
-      setPending(null);
-    }
-  }
+  const { theme, choose } = useThemeChoice();
 
   return (
     <ToggleGroup

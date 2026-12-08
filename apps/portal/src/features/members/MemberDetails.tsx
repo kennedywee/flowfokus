@@ -543,7 +543,22 @@ function Contact({ member }: { member: Schemas["MemberDetail"] }) {
 
 export function MemberDetailsLoading() {
   return (
-    <DetailLayout record="member" className="member-details">
+    <DetailLayout
+      record="member"
+      className="member-details"
+      panel={
+        <PanelGroup title="Contact">
+          <PanelRows>
+            {[0, 1].map((row) => (
+              <div key={row} className="panel-row">
+                <dt className="skeleton panel-loading__label" />
+                <dd className="skeleton panel-loading__value" />
+              </div>
+            ))}
+          </PanelRows>
+        </PanelGroup>
+      }
+    >
       <div role="status" aria-busy="true" aria-label="Loading member" className="member-loading">
         <header className="hero">
           <span className="tile tile--hero skeleton" />

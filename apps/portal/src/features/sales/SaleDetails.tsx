@@ -373,7 +373,7 @@ function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
         <PanelRow label="Member">
           <Link className="panel-link sale-details__member" to="/$org/members/$memberId" params={{ org: organization.slug, memberId: sale.member.id }}>
             <Tile size="small">{initials(sale.member.name)}</Tile>
-            {sale.member.name}
+            <span className="sale-details__member-name">{sale.member.name}</span>
           </Link>
         </PanelRow>
         <PanelRow label={sale.channel === "online" ? "Channel" : "Location"}>
@@ -392,13 +392,31 @@ function SaleDetailsPanel({ sale }: { sale: Schemas["Sale"] }) {
 
 export function SaleDetailsLoading() {
   return (
-    <DetailLayout record="sale" className="sale-details">
+    <DetailLayout
+      record="sale"
+      className="sale-details"
+      panel={
+        <PanelGroup title="Details">
+          <PanelRows>
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="panel-row">
+                <dt className="skeleton panel-loading__label" />
+                <dd className="skeleton panel-loading__value" />
+              </div>
+            ))}
+          </PanelRows>
+        </PanelGroup>
+      }
+    >
       <div role="status" aria-busy="true" aria-label="Loading sale" className="sale-loading">
         <header className="hero">
           <span className="tile tile--hero skeleton" />
           <div className="hero__text">
             <span className="skeleton sale-loading__title" />
-            <span className="skeleton sale-loading__line" />
+            <div className="sale-loading__pills">
+              <span className="skeleton sale-loading__pill" />
+              <span className="skeleton sale-loading__pill" data-wide />
+            </div>
           </div>
         </header>
         <section className="member-section">
@@ -408,6 +426,15 @@ export function SaleDetailsLoading() {
           <ListTable label="Items (loading)" density="two-line" className="list-table--bare" columns={ITEM_COLUMNS}>
             <ListTableLoading rows={2} label="Loading items" />
           </ListTable>
+        </section>
+        <section className="member-section">
+          <div className="member-section__head">
+            <h2>Payments</h2>
+          </div>
+          <ListTable label="Payments (loading)" density="two-line" className="list-table--bare" columns={PAYMENT_COLUMNS}>
+            <ListTableLoading rows={1} label="Loading payments" />
+          </ListTable>
+          <span className="skeleton sale-loading__sum" />
         </section>
       </div>
     </DetailLayout>

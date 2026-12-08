@@ -24,6 +24,14 @@ export const Route = createFileRoute("/$org/programs/$programId")({
     return { ...program, history, loadedAt };
   },
   staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as Loaded | undefined;
+      if (!loaded?.ok) return undefined;
+      const canBook = permissions.includes("bookings:create");
+      const canManage = permissions.includes("programs:manage");
+      if (canBook) return "pair";
+      return canManage ? "icon" : undefined;
+    },
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
       return loaded?.ok ? loaded.data.name : undefined;

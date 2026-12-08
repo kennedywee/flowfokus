@@ -3,10 +3,17 @@ import { ProductDidNotLoad, ProductLoading } from "../../../features/products/Pr
 import { ProductForm } from "../../../features/products/ProductForm";
 import { failureMessage } from "../../../lib/format";
 import { loadProduct, productCrumb } from "../../../features/products/load";
+import { NEW_PRODUCT_PERMISSIONS, hasAllPermissions } from "../../../lib/topbar-actions";
 
 export const Route = createFileRoute("/$org/products/$productId_/edit")({
   loader: ({ params }) => loadProduct(params.org, params.productId),
-  staticData: { crumb: productCrumb },
+  staticData: {
+    actionsReserve: (data, permissions) => {
+      const loaded = data as { product: { ok: boolean } } | undefined;
+      return loaded?.product.ok && hasAllPermissions(permissions, NEW_PRODUCT_PERMISSIONS) ? "button" : undefined;
+    },
+    crumb: productCrumb,
+  },
   pendingComponent: ProductLoading,
   component: EditProductPage,
 });

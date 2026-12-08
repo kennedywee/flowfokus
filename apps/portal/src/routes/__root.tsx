@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
 import sansFont from "@fontsource-variable/geist/index.css?url";
 import monoFont from "@fontsource-variable/geist-mono/index.css?url";
+// WHY: Preload the Latin Geist files the stylesheets use, so text does not swap fonts after first paint.
+import geistFontUrl from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import geistMonoFontUrl from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 // WHY: Emit font files as external assets instead of inlining so browsers cache them.
 import faviconSvg from "../assets/flowfokus-mark.svg?url&no-inline";
 import faviconPng from "../assets/favicon-32.png?url&no-inline";
@@ -42,6 +45,8 @@ export const Route = createRootRoute({
       { rel: "icon", type: "image/svg+xml", href: faviconSvg },
       { rel: "icon", type: "image/png", sizes: "32x32", href: faviconPng },
       { rel: "apple-touch-icon", href: appleTouchIcon },
+      { rel: "preload", href: geistFontUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: geistMonoFontUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: sansFont },
       { rel: "stylesheet", href: monoFont },
       { rel: "stylesheet", href: appCss },

@@ -377,7 +377,22 @@ function Panel({ program }: { program: Program }) {
 
 export function ProgramLoading() {
   return (
-    <DetailLayout record="program" className="program-details">
+    <DetailLayout
+      record="program"
+      className="program-details"
+      panel={
+        <PanelGroup title="Details">
+          <PanelRows>
+            {[0, 1, 2, 3].map((row) => (
+              <div key={row} className="panel-row">
+                <dt className="skeleton panel-loading__label" />
+                <dd className="skeleton panel-loading__value" />
+              </div>
+            ))}
+          </PanelRows>
+        </PanelGroup>
+      }
+    >
       <div role="status" aria-busy="true" aria-label="Loading the program" className="program-loading">
         <header className="hero" data-size="display">
           <div className="hero__text">

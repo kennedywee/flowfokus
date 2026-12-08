@@ -491,7 +491,22 @@ function Panel({ roster, now }: { roster: Roster; now: number }) {
 
 export function SessionLoading() {
   return (
-    <DetailLayout record="session" className="session-details">
+    <DetailLayout
+      record="session"
+      className="session-details"
+      panel={
+        <PanelGroup title="Details">
+          <PanelRows>
+            {[0, 1, 2, 3].map((row) => (
+              <div key={row} className="panel-row">
+                <dt className="skeleton panel-loading__label" />
+                <dd className="skeleton panel-loading__value" />
+              </div>
+            ))}
+          </PanelRows>
+        </PanelGroup>
+      }
+    >
       <div role="status" aria-busy="true" aria-label="Loading the session" className="session-loading">
         <header className="hero" data-size="display">
           <div className="hero__text">
