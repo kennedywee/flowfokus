@@ -5,10 +5,12 @@ import {
   checkDraft,
   checkPrice,
   draftChanged,
+  draftPriceSpec,
   filterFromSearch,
   filterProducts,
   mainPrice,
   priceLabel,
+  priceDraft,
   priceSpec,
   productCounts,
   productFields,
@@ -132,32 +134,40 @@ describe("the form", () => {
     expect(draftChanged({ ...draft, name: "Other" }, draft)).toBe(true);
   });
 
+  test("numbers rows from the draft, so the server and the browser render the same ids", () => {
+    const draft = startDraft(undefined, "MYR");
+    expect(startDraft(undefined, "MYR")).toEqual(draft);
+    expect([...draft.benefits, ...draft.prices].map((item) => item.key)).toEqual([1, 2]);
+    expect(draft.nextKey).toBe(3);
+  });
+
   test("an edit does not check the price", () => {
     const draft = startDraft(product(), "MYR");
-    expect(checkDraft(draft, "MYR").amount).toBeDefined();
+    expect(checkDraft(draft, "MYR").price?.[draft.prices[0]!.key]?.amount).toBeDefined();
     expect(checkDraft(draft, "MYR", { price: false })).toEqual({});
   });
 
   test("checks name, price, length, and benefits", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: " ", amount: "12.345", days: "0" };
+    const draft = { ...startDraft(undefined, "MYR"), name: " " };
+    draft.prices[0] = { ...draft.prices[0]!, amount: "12.345", days: "0" };
     draft.benefits[0]!.name = "";
     draft.benefits[0]!.usage = "-1";
     const errors = checkDraft(draft, "MYR");
     expect(errors.name).toBeDefined();
-    expect(errors.amount).toBe("Enter a price, like 120.50.");
-    expect(errors.days).toBe("Enter 1 to 3660 days.");
+    expect(errors.price?.[draft.prices[0]!.key]).toEqual({ amount: "Enter a price, like 120.50.", days: "Enter 1 to 3660 days." });
     expect(errors.benefit?.[draft.benefits[0]!.key]).toMatchObject({ name: "Enter a name.", usage: expect.any(String) });
     expect(checkDraft({ ...draft, benefits: [] }, "MYR").benefits).toBe("Add at least one benefit.");
   });
 
   test("asks for programs when a benefit books selected programs", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: "Pass", amount: "10", benefits: startBenefits("pass") };
+    const draft = { ...startDraft(undefined, "MYR"), name: "Pass", benefits: startBenefits("pass", 1) };
+    draft.prices[0]!.amount = "10";
     draft.benefits[0]!.scope = "selected";
     expect(checkDraft(draft, "MYR").benefit?.[draft.benefits[0]!.key]?.programs).toBe("Pick at least one program.");
   });
 
   test("sends benefits in Rails' shape", () => {
-    const draft = { ...startDraft(undefined, "MYR"), name: " Pass ", benefits: startBenefits("pass") };
+    const draft = { ...startDraft(undefined, "MYR"), name: " Pass ", benefits: startBenefits("pass", 1) };
     expect(productFields(draft)).toEqual({
       name: "Pass",
       description: null,
@@ -168,6 +178,24 @@ describe("the form", () => {
 });
 
 describe("prices", () => {
+  test("checks every price staff add", () => {
+    const draft = { ...startDraft(undefined, "MYR"), name: "Monthly" };
+    draft.prices = [{ ...draft.prices[0]!, amount: "120" }, { ...priceDraft(9, "90"), amount: "" }];
+    const errors = checkDraft(draft, "MYR");
+    expect(errors.price?.[draft.prices[0]!.key]).toBeUndefined();
+    expect(errors.price?.[draft.prices[1]!.key]?.amount).toBeDefined();
+  });
+
+  test("a named price keeps its name, an unnamed one is named by its length", () => {
+    expect(draftPriceSpec({ ...priceDraft(1, "90"), amount: "330", name: " Quarterly " }, "MYR")).toEqual({ label: "Quarterly", amount_minor: 33000, duration_days: 90 });
+    expect(draftPriceSpec({ ...priceDraft(1, "30"), amount: "120" }, "MYR")?.label).toBe("30 days");
+  });
+
+  test("a new price row counts as a change", () => {
+    const draft = startDraft(undefined, "MYR");
+    expect(draftChanged({ ...draft, prices: [...draft.prices, priceDraft(draft.nextKey)], nextKey: draft.nextKey + 1 }, draft)).toBe(true);
+  });
+
   test("a new price is the amount and the length staff typed", () => {
     expect(priceSpec("240", "30", "MYR")).toEqual({ label: "30 days", amount_minor: 24000, duration_days: 30 });
     expect(priceSpec("12.345", "30", "MYR")).toBeNull();

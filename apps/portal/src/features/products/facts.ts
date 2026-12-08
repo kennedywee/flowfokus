@@ -186,14 +186,21 @@ export interface BenefitDraft {
   programIds: string[];
 }
 
+export interface PriceDraft {
+  key: number;
+  name: string;
+  amount: string;
+  days: string;
+}
+
 export interface ProductDraft {
   name: string;
   kind: ProductKind;
-  amount: string;
-  days: string;
+  prices: PriceDraft[];
   published: boolean;
   description: string;
   benefits: BenefitDraft[];
+  nextKey: number;
 }
 
 export const BENEFIT_KIND_OPTIONS = [
@@ -201,11 +208,9 @@ export const BENEFIT_KIND_OPTIONS = [
   { value: "program_access", label: "Program bookings" },
 ];
 
-let nextKey = 1;
-
-export function benefitDraft(benefit?: Schemas["Benefit"]): BenefitDraft {
+export function benefitDraft(key: number, benefit?: Schemas["Benefit"]): BenefitDraft {
   return {
-    key: nextKey++,
+    key,
     kind: benefit?.kind ?? "gym_access",
     name: benefit?.name ?? "Gym access",
     usage: benefit?.usage_limit ? String(benefit.usage_limit) : "",
@@ -215,34 +220,48 @@ export function benefitDraft(benefit?: Schemas["Benefit"]): BenefitDraft {
   };
 }
 
-export function startBenefits(kind: ProductKind): BenefitDraft[] {
-  if (kind === "membership") return [benefitDraft()];
-  return [{ ...benefitDraft(), kind: "program_access", name: "Group classes", usage: "10", scope: "group_class" }];
+export function priceDraft(key: number, days = "30"): PriceDraft {
+  return { key, name: "", amount: "", days };
+}
+
+export function startBenefits(kind: ProductKind, key: number): BenefitDraft[] {
+  if (kind === "membership") return [benefitDraft(key)];
+  return [{ ...benefitDraft(key), kind: "program_access", name: "Group classes", usage: "10", scope: "group_class" }];
 }
 
 export function startDraft(product: Product | undefined, _currency: string): ProductDraft {
+  const benefits = product?.benefits.length ? product.benefits.map((benefit, index) => benefitDraft(index + 1, benefit)) : startBenefits("membership", 1);
   return {
     name: product?.name ?? "",
     kind: product?.kind === "pass" ? "pass" : "membership",
-    amount: "",
-    days: "30",
+    prices: [priceDraft(benefits.length + 1)],
     published: product?.published ?? false,
     description: product?.description ?? "",
-    benefits: product?.benefits.length ? product.benefits.map(benefitDraft) : startBenefits("membership"),
+    benefits,
+    nextKey: benefits.length + 2,
   };
 }
 
-export type DraftErrors = Partial<Record<"name" | "amount" | "days" | "benefits", string>> & {
+export type DraftErrors = Partial<Record<"name" | "benefits", string>> & {
+  price?: Record<number, Partial<Record<"amount" | "days", string>>>;
   benefit?: Record<number, Partial<Record<"name" | "usage" | "programs", string>>>;
 };
 
 const MAX_DAYS = 3660;
 export const MAX_BENEFITS = 10;
+export const MAX_PRICES = 10;
 
 export function checkDraft(draft: ProductDraft, currency: string, options: { price?: boolean } = {}): DraftErrors {
   const errors: DraftErrors = {};
   if (!draft.name.trim()) errors.name = "Enter a name.";
-  if (options.price !== false) Object.assign(errors, checkPrice(draft.amount, draft.days, currency));
+  if (options.price !== false) {
+    const price: NonNullable<DraftErrors["price"]> = {};
+    for (const item of draft.prices) {
+      const found = checkPrice(item.amount, item.days, currency);
+      if (Object.keys(found).length) price[item.key] = found;
+    }
+    if (Object.keys(price).length) errors.price = price;
+  }
   if (!draft.benefits.length) errors.benefits = "Add at least one benefit.";
   const benefit: NonNullable<DraftErrors["benefit"]> = {};
   for (const item of draft.benefits) {
@@ -267,7 +286,7 @@ export function checkPrice(amount: string, days: string, currency: string): Part
 }
 
 export function hasErrors(errors: DraftErrors): boolean {
-  return Boolean(errors.name || errors.amount || errors.days || errors.benefits || errors.benefit);
+  return Boolean(errors.name || errors.price || errors.benefits || errors.benefit);
 }
 
 export function productFields(draft: ProductDraft) {
@@ -290,7 +309,8 @@ export function productFields(draft: ProductDraft) {
 }
 
 export function draftChanged(draft: ProductDraft, start: ProductDraft): boolean {
-  const plain = (value: ProductDraft) => JSON.stringify({ ...value, benefits: value.benefits.map(({ key: _key, ...rest }) => rest) });
+  const plain = ({ nextKey: _nextKey, ...value }: ProductDraft) =>
+    JSON.stringify({ ...value, prices: value.prices.map(({ key: _key, ...rest }) => rest), benefits: value.benefits.map(({ key: _key, ...rest }) => rest) });
   return plain(draft) !== plain(start);
 }
 
@@ -309,4 +329,9 @@ export function priceSpec(amount: string, days: string, currency: string): Price
   const length = Number(days.trim());
   if (minor === null || !Number.isInteger(length)) return null;
   return { label: priceLabel(length), amount_minor: minor, duration_days: length };
+}
+
+export function draftPriceSpec(price: PriceDraft, currency: string): PriceSpec | null {
+  const spec = priceSpec(price.amount, price.days, currency);
+  return spec ? { ...spec, label: price.name.trim() || spec.label } : null;
 }

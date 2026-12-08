@@ -3,8 +3,10 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
-import { DetailHero, DetailLayout, HeroTile, PanelGroup } from "@/components/parts/DetailLayout";
-import { Section } from "../members/Section";
+import { DetailHero, DetailLayout, HeroTile } from "@/components/parts/DetailLayout";
+import { Plate } from "@/components/ui";
+import { Card, CardContent } from "@/components/ui/card";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { PageActions } from "../../components/PageActions";
@@ -25,16 +27,20 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BENEFIT_KIND_OPTIONS,
   MAX_BENEFITS,
+  MAX_PRICES,
   benefitDraft,
   checkDraft,
   draftChanged,
+  draftPriceSpec,
   hasErrors,
-  priceSpec,
+  priceDraft,
+  priceLabel,
   productFields,
   startBenefits,
   startDraft,
   type BenefitDraft,
   type DraftErrors,
+  type PriceDraft,
   type Product,
   type ProductDraft,
   type ProductKind,
@@ -64,8 +70,6 @@ function serverErrors(details: Record<string, string[]> | undefined): DraftError
   const join = (messages?: string[]) => (messages?.length ? `${messages.join(", ")}.`.replace(/^./, (c) => c.toUpperCase()) : undefined);
   const errors: DraftErrors = {
     name: join(details.name),
-    amount: join(details.amount_minor),
-    days: join(details.duration_days),
     benefits: join([...(details.benefits ?? []), ...Object.entries(details).filter(([key]) => key.startsWith("benefits.")).flatMap(([, list]) => list)]),
   };
   return Object.fromEntries(Object.entries(errors).filter(([, value]) => value)) as DraftErrors;
@@ -117,6 +121,8 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const [problem, setProblem] = useState<Problem>(null);
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
+  const setPrice = (key: number, change: Partial<PriceDraft>) =>
+    setDraft((value) => ({ ...value, prices: value.prices.map((item) => (item.key === key ? { ...item, ...change } : item)) }));
   const setBenefit = (key: number, change: Partial<BenefitDraft>) =>
     setDraft((value) => ({ ...value, benefits: value.benefits.map((item) => (item.key === key ? { ...item, ...change } : item)) }));
 
@@ -135,7 +141,8 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
     setDraft((value) => ({
       ...value,
       kind,
-      benefits: plain(value.benefits) === plain(startBenefits(value.kind)) ? startBenefits(kind) : value.benefits,
+      benefits: plain(value.benefits) === plain(startBenefits(value.kind, 0)) ? startBenefits(kind, value.nextKey) : value.benefits,
+      nextKey: value.nextKey + 1,
     }));
   }
 
@@ -153,16 +160,17 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
     setServer({});
     setProblem(null);
     if (hasErrors(found)) {
-      const firstBenefit = found.benefit ? Object.keys(found.benefit)[0] : undefined;
+      const firstPrice = draft.prices.find((price) => found.price?.[price.key]);
+      const firstBenefit = draft.benefits.find((benefit) => found.benefit?.[benefit.key]);
+      const priceField = firstPrice && (found.price?.[firstPrice.key]?.amount ? "amount" : "days");
+      const benefitField = firstBenefit && (["name", "usage", "programs"] as const).find((field) => found.benefit?.[firstBenefit.key]?.[field]);
       const id = found.name
         ? "product-name"
-        : found.amount
-          ? "product-amount"
-          : found.days
-            ? "product-days"
-            : firstBenefit
-              ? `benefit-name-${firstBenefit}`
-              : "product-add-benefit";
+        : firstPrice
+          ? `price-${priceField}-${firstPrice.key}`
+          : firstBenefit
+            ? `benefit-${benefitField === "programs" ? "scope" : benefitField}-${firstBenefit.key}`
+            : "product-add-benefit";
       focusField(id);
       return;
     }
@@ -182,21 +190,27 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
       item = result.data;
       created.current = item;
     }
-    const spec = priceSpec(draft.amount, draft.days, currency)!;
-    const priced = await addingPrice.run({ slug: organization.slug, id: item.id, ...spec });
-    if (!priced.ok) {
+    const specs = draft.prices.map((price) => draftPriceSpec(price, currency)!);
+    let added = 0;
+    let refused = false;
+    for (const spec of specs) {
+      const priced = await addingPrice.run({ slug: organization.slug, id: item.id, ...spec });
+      if (priced.ok) added += 1;
+      else refused ||= priced.error.code === "validation_failed";
+    }
+    if (added < specs.length) {
       finish(item, {
         tone: "error",
-        title: `${item.name} created. No price was added`,
-        body: priced.error.code === "validation_failed" ? "The price was not accepted." : undefined,
+        title: added ? `${item.name} created. ${specs.length - added} of ${specs.length} prices were not added` : `${item.name} created. No price was added`,
+        body: refused ? "A price was not accepted." : undefined,
       });
       return;
     }
-    const money = formatMoney(spec.amount_minor, currency);
+    const where = item.published ? "On sale" : "On sale at the desk";
     finish(item, {
       tone: "success",
       title: `${item.name} created`,
-      body: item.published ? `On sale at ${money}` : `On sale at the desk at ${money}`,
+      body: specs.length === 1 ? `${where} at ${formatMoney(specs[0]!.amount_minor, currency)}` : `${where} with ${specs.length} prices`,
     });
   }
 
@@ -227,39 +241,8 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const submitLabel = product ? "Save changes" : "Create product";
   const anyFieldError = hasErrors(errors);
 
-  const side = (
-    <>
-      <PanelGroup>
-        <FieldBox id="product-visibility" label="Gym site">
-          <span className="program-select">
-            {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-            <Select
-              id="product-visibility"
-              className="program-input program-select__control"
-              value={draft.published ? "published" : "staff_only"}
-              options={VISIBILITY_OPTIONS}
-              onValueChange={(visibility) => set("published", visibility === "published")}
-            />
-          </span>
-        </FieldBox>
-      </PanelGroup>
-      <PanelGroup>
-        <FieldBox id="product-note" label="Note">
-          <Textarea
-            id="product-note"
-            className="program-input"
-            rows={3}
-            maxLength={2000}
-            value={draft.description}
-            onChange={(event) => set("description", event.target.value)}
-          />
-        </FieldBox>
-      </PanelGroup>
-    </>
-  );
-
   return (
-    <DetailLayout record="product" className="product-form" panel={side}>
+    <DetailLayout record="product" className="product-form">
       <FormHead title={product ? `Edit ${product.name}` : "New product"}>
         <Button
           type="submit"
@@ -292,88 +275,93 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
           </p>
         ) : null}
 
-        <Section id="product-details" title="Details">
-          <div className="product-form__fields">
-            <div>
-              <FieldBox id="product-name" label="Name" error={errors.name}>
-                <Input
-                  id="product-name"
-                  className="program-input"
-                  autoFocus={!product}
-                  autoComplete="off"
-                  maxLength={200}
-                  value={draft.name}
-                  onChange={(event) => set("name", event.target.value)}
-                  aria-invalid={errors.name ? true : undefined}
-                  aria-describedby={errors.name ? "product-name-error" : undefined}
-                />
-              </FieldBox>
-            </div>
-
-            {product ? null : (
-              <fieldset className="program-kinds">
-                <legend className="program-field__label">Type</legend>
-                <div className="program-kinds__cards product-kinds">
-                  {(["membership", "pass"] as const).map((kind) => {
-                    const iconName = PRODUCT_ICON[kind];
-                    return (
-                      <label key={kind} className="program-kind">
-                        <input
-                          type="radio"
-                          name="product-kind"
-                          className="program-kind__input"
-                          value={kind}
-                          checked={draft.kind === kind}
-                          onChange={() => chooseKind(kind)}
-                        />
-                        <Icon name={iconName} className="program-kind__icon" {...icon} />
-                        <span className="program-kind__title">{kind === "membership" ? "Membership" : "Pass"}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
-          </div>
-        </Section>
-
-        {product ? null : (
-          <Section id="product-price" title="Price">
-            <div className="product-form__fields">
-              <div className="product-form__row">
-                <FieldBox id="product-amount" label="Price" error={errors.amount}>
-                  <MoneyInput
-                    id="product-amount"
-                    currency={currency}
-                    value={draft.amount}
-                    invalid={Boolean(errors.amount)}
-                    onChange={(event) => set("amount", event.target.value)}
-                    aria-describedby={errors.amount ? "product-amount-error" : undefined}
+        <div className="product-form__grid">
+          <div className="product-form__column">
+            <Card className="product-card">
+              <CardContent className="product-card__fields">
+                <FieldBox id="product-name" label="Name" error={errors.name}>
+                  <Input
+                    id="product-name"
+                    className="program-input"
+                    autoFocus={!product}
+                    autoComplete="off"
+                    maxLength={200}
+                    value={draft.name}
+                    onChange={(event) => set("name", event.target.value)}
+                    aria-invalid={errors.name ? true : undefined}
+                    aria-describedby={errors.name ? "product-name-error" : undefined}
                   />
                 </FieldBox>
-                <FieldBox id="product-days" label={draft.kind === "pass" ? "Valid for" : "Length"} error={errors.days}>
-                  <span className="program-input program-input--suffix" data-invalid={errors.days ? true : undefined}>
-                    <input
-                      id="product-days"
-                      className="program-input__bare"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={draft.days}
-                      onChange={(event) => set("days", event.target.value)}
-                      aria-invalid={errors.days ? true : undefined}
-                      aria-describedby={errors.days ? "product-days-error product-days-unit" : "product-days-unit"}
-                    />
-                    <span id="product-days-unit" className="program-input__unit">
-                      days from fulfillment
+                {product ? null : (
+                  <div className="program-field">
+                    <span id="product-kind-label" className="program-field__label">
+                      Type
                     </span>
-                  </span>
-                </FieldBox>
-              </div>
-            </div>
-          </Section>
-        )}
+                    <SegmentedControl
+                      aria-labelledby="product-kind-label"
+                      className="product-kind"
+                      value={draft.kind}
+                      onValueChange={(kind) => chooseKind(kind === "pass" ? "pass" : "membership")}
+                    >
+                      {(["membership", "pass"] as const).map((kind) => (
+                        <SegmentedControlItem key={kind} value={kind} className="product-kind__item">
+                          <Icon name={PRODUCT_ICON[kind]} size={14} {...icon} />
+                          {kind === "membership" ? "Membership" : "Pass"}
+                        </SegmentedControlItem>
+                      ))}
+                    </SegmentedControl>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-        <BenefitsFields draft={draft} programs={programs} errors={errors} onChange={setBenefit} onSet={(benefits) => set("benefits", benefits)} />
+            {product ? null : (
+              <PricesFields
+                draft={draft}
+                errors={errors}
+                onChange={setPrice}
+                onAdd={() => setDraft((value) => ({ ...value, prices: [...value.prices, priceDraft(value.nextKey, value.prices.at(-1)?.days)], nextKey: value.nextKey + 1 }))}
+                onSet={(prices) => set("prices", prices)}
+              />
+            )}
+
+            <BenefitsFields
+              draft={draft}
+              programs={programs}
+              errors={errors}
+              onChange={setBenefit}
+              onAdd={() => setDraft((value) => ({ ...value, benefits: [...value.benefits, benefitDraft(value.nextKey)], nextKey: value.nextKey + 1 }))}
+              onSet={(benefits) => set("benefits", benefits)}
+            />
+          </div>
+
+          <div className="product-form__column">
+            <Plate title="Gym site" labelledBy="product-visibility-title">
+              <span className="program-select">
+                {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
+                <Select
+                  id="product-visibility"
+                  className="program-input program-select__control"
+                  aria-labelledby="product-visibility-title"
+                  value={draft.published ? "published" : "staff_only"}
+                  options={VISIBILITY_OPTIONS}
+                  onValueChange={(visibility) => set("published", visibility === "published")}
+                />
+              </span>
+            </Plate>
+            <Plate title="Note" labelledBy="product-note-title">
+              <Textarea
+                id="product-note"
+                className="program-input"
+                rows={4}
+                maxLength={2000}
+                aria-labelledby="product-note-title"
+                value={draft.description}
+                onChange={(event) => set("description", event.target.value)}
+              />
+            </Plate>
+          </div>
+        </div>
       </form>
 
       <ConfirmDialog
@@ -389,27 +377,159 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   );
 }
 
+function PricesFields({
+  draft,
+  errors,
+  onChange,
+  onAdd,
+  onSet,
+}: {
+  draft: ProductDraft;
+  errors: DraftErrors;
+  onChange: (key: number, change: Partial<PriceDraft>) => void;
+  onAdd: () => void;
+  onSet: (prices: PriceDraft[]) => void;
+}) {
+  const currency = useOrganization().currency;
+  const lengthLabel = draft.kind === "pass" ? "Valid for" : "Length";
+  const first = draft.prices[0]!;
+  const table = draft.prices.length > 1 || first.name.trim() !== "";
+  const add =
+    draft.prices.length < MAX_PRICES ? (
+      <Button id="product-add-price" type="button" variant="secondary" size="compact" onClick={onAdd}>
+        <Icon name="plus" {...icon} />
+        Add price
+      </Button>
+    ) : null;
+
+  if (!table) {
+    const found = errors.price?.[first.key] ?? {};
+    return (
+      <Plate title="Price" labelledBy="product-price-title" action={add}>
+        <div className="product-form__row">
+          <FieldBox id={`price-amount-${first.key}`} label="Price" error={found.amount}>
+            <MoneyInput
+              id={`price-amount-${first.key}`}
+              currency={currency}
+              value={first.amount}
+              invalid={Boolean(found.amount)}
+              onChange={(event) => onChange(first.key, { amount: event.target.value })}
+              aria-describedby={found.amount ? `price-amount-${first.key}-error` : undefined}
+            />
+          </FieldBox>
+          <FieldBox id={`price-days-${first.key}`} label={lengthLabel} error={found.days}>
+            <DaysInput price={first} invalid={Boolean(found.days)} onChange={onChange} />
+          </FieldBox>
+        </div>
+      </Plate>
+    );
+  }
+
+  return (
+    <Plate title="Prices" labelledBy="product-price-title" action={add} flush>
+      <div className="product-rows">
+        <div className="product-rows__head" aria-hidden="true">
+          <span>Name</span>
+          <span>{lengthLabel}</span>
+          <span>Price</span>
+          <span />
+        </div>
+        {draft.prices.map((price, index) => {
+          const found = errors.price?.[price.key] ?? {};
+          const id = (field: string) => `price-${field}-${price.key}`;
+          return (
+            <div key={price.key} className="product-rows__row" role="group" aria-label={`Price ${index + 1}`}>
+              <RowField id={id("name")} label="Name">
+                <Input
+                  id={id("name")}
+                  className="program-input"
+                  autoComplete="off"
+                  maxLength={200}
+                  placeholder={priceDraftLabel(price)}
+                  value={price.name}
+                  onChange={(event) => onChange(price.key, { name: event.target.value })}
+                />
+              </RowField>
+              <RowField id={id("days")} label={lengthLabel} error={found.days}>
+                <DaysInput price={price} invalid={Boolean(found.days)} onChange={onChange} />
+              </RowField>
+              <RowField id={id("amount")} label="Price" error={found.amount}>
+                <MoneyInput
+                  id={id("amount")}
+                  currency={currency}
+                  value={price.amount}
+                  invalid={Boolean(found.amount)}
+                  onChange={(event) => onChange(price.key, { amount: event.target.value })}
+                  aria-describedby={found.amount ? `${id("amount")}-error` : undefined}
+                />
+              </RowField>
+              <button
+                type="button"
+                className="program-form__add product-rows__remove"
+                aria-label={`Remove price ${index + 1}`}
+                onClick={() => onSet(draft.prices.length === 1 ? [{ ...price, name: "" }] : draft.prices.filter((item) => item.key !== price.key))}
+              >
+                <Icon name="close" {...icon} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </Plate>
+  );
+}
+
+function priceDraftLabel(price: PriceDraft): string {
+  const days = Number(price.days.trim());
+  return Number.isInteger(days) && days > 0 ? priceLabel(days) : "";
+}
+
+function DaysInput({ price, invalid, onChange }: { price: PriceDraft; invalid: boolean; onChange: (key: number, change: Partial<PriceDraft>) => void }) {
+  const id = `price-days-${price.key}`;
+  return (
+    <span className="program-input program-input--suffix" data-invalid={invalid || undefined}>
+      <input
+        id={id}
+        className="program-input__bare"
+        inputMode="numeric"
+        autoComplete="off"
+        value={price.days}
+        onChange={(event) => onChange(price.key, { days: event.target.value })}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-error ${id}-unit` : `${id}-unit`}
+      />
+      <span id={`${id}-unit`} className="program-input__unit">
+        days
+      </span>
+    </span>
+  );
+}
+
 function BenefitsFields({
   draft,
   programs,
   errors,
   onChange,
+  onAdd,
   onSet,
 }: {
   draft: ProductDraft;
   programs: Schemas["ProgramListItem"][];
   errors: DraftErrors;
   onChange: (key: number, change: Partial<BenefitDraft>) => void;
+  onAdd: () => void;
   onSet: (benefits: BenefitDraft[]) => void;
 }) {
   const organization = useOrganization();
+  const locations = [{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))];
   return (
-    <Section
-      id="product-benefits"
+    <Plate
       title="Benefits"
+      labelledBy="product-benefits-title"
+      flush
       action={
         draft.benefits.length < MAX_BENEFITS ? (
-          <Button id="product-add-benefit" type="button" variant="secondary" size="compact" onClick={() => onSet([...draft.benefits, benefitDraft()])}>
+          <Button id="product-add-benefit" type="button" variant="secondary" size="compact" onClick={onAdd}>
             <Icon name="plus" {...icon} />
             Add benefit
           </Button>
@@ -417,75 +537,78 @@ function BenefitsFields({
       }
     >
       {errors.benefits ? (
-        <p className="program-field__error" role="alert">
+        <p className="program-field__error product-rows__error" role="alert">
           {errors.benefits}
         </p>
       ) : null}
-      <div className="product-form__benefits">
+      <div className="product-rows product-rows--benefits">
+        <div className="product-rows__head" aria-hidden="true">
+          <span>Name</span>
+          <span>Gives</span>
+          <span>Limit</span>
+          <span>Location</span>
+          <span />
+        </div>
         {draft.benefits.map((benefit, index) => {
           const found = errors.benefit?.[benefit.key] ?? {};
           const id = (field: string) => `benefit-${field}-${benefit.key}`;
+          const program = benefit.kind === "program_access";
           return (
-            <fieldset key={benefit.key} className="product-benefit-fields">
-              <legend className="product-benefit-fields__legend">
-                Benefit {index + 1}
-                <button
-                  type="button"
-                  className="program-form__add"
-                  aria-label={`Remove benefit ${index + 1}`}
-                  disabled={draft.benefits.length === 1}
-                  onClick={() => onSet(draft.benefits.filter((item) => item.key !== benefit.key))}
-                >
-                  <Icon name="close" {...icon} />
-                </button>
-              </legend>
-              <div className="product-benefit-fields__row">
-                <FieldBox id={id("name")} label="Name" error={found.name}>
-                  <Input
-                    id={id("name")}
-                    className="program-input"
-                    maxLength={200}
-                    value={benefit.name}
-                    onChange={(event) => onChange(benefit.key, { name: event.target.value })}
-                    aria-invalid={found.name ? true : undefined}
-                    aria-describedby={found.name ? `${id("name")}-error` : undefined}
-                  />
-                </FieldBox>
-                <FieldBox id={id("kind")} label="Gives">
-                  <Select
-                    id={id("kind")}
-                    className="program-input"
-                    value={benefit.kind}
-                    options={BENEFIT_KIND_OPTIONS}
-                    onValueChange={(kind) => onChange(benefit.key, { kind: kind as Schemas["BenefitKind"] })}
-                  />
-                </FieldBox>
-              </div>
-              <div className="product-benefit-fields__row product-benefit-fields__row--three">
-                <FieldBox id={id("usage")} label={benefit.kind === "gym_access" ? "Visits per period" : "Bookings"} error={found.usage}>
-                  <Input
-                    id={id("usage")}
-                    className="program-input"
-                    inputMode="numeric"
-                    placeholder="Unlimited"
-                    value={benefit.usage}
-                    onChange={(event) => onChange(benefit.key, { usage: event.target.value })}
-                    aria-invalid={found.usage ? true : undefined}
-                    aria-describedby={found.usage ? `${id("usage")}-error` : undefined}
-                  />
-                </FieldBox>
-                <FieldBox id={id("location")} label="Location">
-                  <Select
-                    id={id("location")}
-                    searchable
-                    searchLabel="Search locations"
-                    className="program-input"
-                    value={benefit.locationId}
-                    options={[{ value: "", label: "All locations" }, ...organization.locations.map((location) => ({ value: location.id, label: location.name }))]}
-                    onValueChange={(locationId) => onChange(benefit.key, { locationId })}
-                  />
-                </FieldBox>
-                {benefit.kind === "program_access" ? (
+            <div key={benefit.key} className="product-rows__row" role="group" aria-label={`Benefit ${index + 1}`}>
+              <RowField id={id("name")} label="Name" error={found.name}>
+                <Input
+                  id={id("name")}
+                  className="program-input"
+                  maxLength={200}
+                  value={benefit.name}
+                  onChange={(event) => onChange(benefit.key, { name: event.target.value })}
+                  aria-invalid={found.name ? true : undefined}
+                  aria-describedby={found.name ? `${id("name")}-error` : undefined}
+                />
+              </RowField>
+              <RowField id={id("kind")} label="Gives">
+                <Select
+                  id={id("kind")}
+                  className="program-input"
+                  value={benefit.kind}
+                  options={BENEFIT_KIND_OPTIONS}
+                  onValueChange={(kind) => onChange(benefit.key, { kind: kind as Schemas["BenefitKind"] })}
+                />
+              </RowField>
+              <RowField id={id("usage")} label={program ? "Bookings" : "Visits per period"} error={found.usage}>
+                <Input
+                  id={id("usage")}
+                  className="program-input"
+                  inputMode="numeric"
+                  placeholder="Unlimited"
+                  value={benefit.usage}
+                  onChange={(event) => onChange(benefit.key, { usage: event.target.value })}
+                  aria-invalid={found.usage ? true : undefined}
+                  aria-describedby={found.usage ? `${id("usage")}-error` : undefined}
+                />
+              </RowField>
+              <RowField id={id("location")} label="Location">
+                <Select
+                  id={id("location")}
+                  searchable
+                  searchLabel="Search locations"
+                  className="program-input"
+                  value={benefit.locationId}
+                  options={locations}
+                  onValueChange={(locationId) => onChange(benefit.key, { locationId })}
+                />
+              </RowField>
+              <button
+                type="button"
+                className="program-form__add product-rows__remove"
+                aria-label={`Remove benefit ${index + 1}`}
+                disabled={draft.benefits.length === 1}
+                onClick={() => onSet(draft.benefits.filter((item) => item.key !== benefit.key))}
+              >
+                <Icon name="close" {...icon} />
+              </button>
+              {program ? (
+                <div className="product-rows__more">
                   <FieldBox id={id("scope")} label="Programs" error={found.programs}>
                     <Select
                       id={id("scope")}
@@ -501,44 +624,60 @@ function BenefitsFields({
                       aria-describedby={found.programs ? `${id("scope")}-error` : undefined}
                     />
                   </FieldBox>
-                ) : null}
-              </div>
-              {benefit.kind === "program_access" && benefit.scope === "selected" ? (
-                programs.length ? (
-                  <fieldset className="product-benefit-fields__programs">
-                    <legend className="visually-hidden">Programs benefit {index + 1} books</legend>
-                    {programs.map((program) => {
-                      const checked = benefit.programIds.includes(program.id);
-                      return (
-                        <label key={program.id} className="product-benefit-fields__program">
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(value) =>
-                              onChange(benefit.key, {
-                                programIds: value === true ? [...benefit.programIds, program.id] : benefit.programIds.filter((item) => item !== program.id),
-                              })
-                            }
-                          />
-                          {program.name}
-                        </label>
-                      );
-                    })}
-                  </fieldset>
-                ) : (
-                  <p className="product-form__muted">
-                    {benefit.programIds.length} {benefit.programIds.length === 1 ? "program" : "programs"} chosen.
-                  </p>
-                )
+                  {benefit.scope === "selected" ? (
+                    programs.length ? (
+                      <fieldset className="product-benefit-fields__programs">
+                        <legend className="visually-hidden">Programs benefit {index + 1} books</legend>
+                        {programs.map((item) => {
+                          const checked = benefit.programIds.includes(item.id);
+                          return (
+                            <label key={item.id} className="product-benefit-fields__program">
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={(value) =>
+                                  onChange(benefit.key, {
+                                    programIds: value === true ? [...benefit.programIds, item.id] : benefit.programIds.filter((programId) => programId !== item.id),
+                                  })
+                                }
+                              />
+                              {item.name}
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    ) : (
+                      <p className="product-form__muted">
+                        {benefit.programIds.length} {benefit.programIds.length === 1 ? "program" : "programs"} chosen.
+                      </p>
+                    )
+                  ) : null}
+                </div>
               ) : null}
-            </fieldset>
+            </div>
           );
         })}
       </div>
-    </Section>
+    </Plate>
   );
 }
 
-function FieldBox({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
+function RowField({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
+  return (
+    <div className="product-rows__field">
+      <label className="product-rows__label" htmlFor={id}>
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="program-field__error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function FieldBox({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
     <div className="program-field">
       <label className="program-field__label" htmlFor={id}>
@@ -548,10 +687,6 @@ function FieldBox({ id, label, error, hint, children }: { id: string; label: str
       {error ? (
         <p id={`${id}-error`} className="program-field__error">
           {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="product-form__hint" aria-live="polite">
-          {hint}
         </p>
       ) : null}
     </div>
