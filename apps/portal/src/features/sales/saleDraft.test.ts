@@ -40,8 +40,10 @@ function product(overrides: Partial<Schemas["StaffProduct"]> = {}): Schemas["Sta
     published: true,
     benefits: [],
     prices: [price()],
-    variants: [],
     ...overrides,
+    variants: overrides.variants ?? [
+      { id: "variant-1", name: null, archived_at: null, benefits: overrides.benefits ?? [], prices: overrides.prices ?? [price()] },
+    ],
   };
 }
 
@@ -80,8 +82,10 @@ describe("option text", () => {
     const options = saleOptions([
       product({
         kind: "pass",
-        variants: [{ id: "variant-1", name: "Gym", archived_at: null, prices: [], benefits: [] }, classes],
-        prices: [price(), price({ id: "c1", variant_id: "variant-2" }), price({ id: "c2", variant_id: "variant-2", label: "Yearly" })],
+        variants: [
+          { id: "variant-1", name: "Gym", archived_at: null, prices: [price()], benefits: [] },
+          { ...classes, prices: [price({ id: "c1", variant_id: "variant-2" }), price({ id: "c2", variant_id: "variant-2", label: "Yearly" })] },
+        ],
       }),
     ]);
     expect(options.map((option) => optionTitle(option, options))).toEqual([

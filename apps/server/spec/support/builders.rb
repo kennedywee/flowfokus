@@ -34,8 +34,8 @@ module Builders
   # A published membership product with one benefit and one available price.
   def create_offer(organization, amount_minor: 12_000, duration_days: 30, usage_limit: nil, location: nil, published: true, name: "Offer #{SecureRandom.hex(3)}")
     product = organization.products.create!(name:, description: "Test offer", published:)
-    product.benefits.create!(organization:, kind: "gym_access", name: "Gym access", usage_limit:, location:)
-    product.prices.create!(organization:, label: "Standard", amount_minor:, currency: organization.currency, duration_days:)
+    product.default_variant.benefits.create!(organization:, product:, kind: "gym_access", name: "Gym access", usage_limit:, location:)
+    product.default_variant.prices.create!(organization:, product:, label: "Standard", amount_minor:, currency: organization.currency, duration_days:)
   end
 
   def record_sale(organization, member:, price:, location:, at: Time.current, key: SecureRandom.uuid)
@@ -70,8 +70,8 @@ module Builders
   def create_pass(organization, usage_limit: 10, duration_days: 30, program_kind: nil, program_ids: [],
     published: true, amount_minor: 20_000, name: "Pass #{SecureRandom.hex(3)}")
     product = organization.products.create!(name:, kind: "pass", published:)
-    product.benefits.create!(organization:, kind: "program_access", name: "Classes", usage_limit:, program_kind:, program_ids:)
-    product.prices.create!(organization:, label: "Standard", amount_minor:, currency: organization.currency, duration_days:)
+    product.default_variant.benefits.create!(organization:, product:, kind: "program_access", name: "Classes", usage_limit:, program_kind:, program_ids:)
+    product.default_variant.prices.create!(organization:, product:, label: "Standard", amount_minor:, currency: organization.currency, duration_days:)
   end
 
   # Sells a price, pays it, and delivers it. Returns the sale.

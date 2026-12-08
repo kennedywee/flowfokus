@@ -6,7 +6,7 @@ RSpec.describe "Catalog" do
   let!(:limited) { create_offer(chainsaw, name: "Bangsar 8", amount_minor: 8_000, usage_limit: 8, location: bangsar) }
   let!(:hidden) { create_offer(chainsaw, name: "Staff Trial", amount_minor: 0, published: false) }
   let!(:archived) do
-    unlimited.product.prices.create!(organization: chainsaw, label: "Old", amount_minor: 10_000, currency: "MYR", duration_days: 30).tap(&:archive!)
+    unlimited.variant.prices.create!(organization: chainsaw, product: unlimited.product, label: "Old", amount_minor: 10_000, currency: "MYR", duration_days: 30).tap(&:archive!)
   end
 
   before { demo_user }
@@ -79,7 +79,7 @@ RSpec.describe "Catalog" do
     end
 
     it "must use the organization currency" do
-      price = unlimited.product.prices.new(organization: chainsaw, label: "USD", amount_minor: 100, currency: "USD", duration_days: 1)
+      price = unlimited.variant.prices.new(organization: chainsaw, product: unlimited.product, label: "USD", amount_minor: 100, currency: "USD", duration_days: 1)
 
       expect(price).not_to be_valid
       expect(price.errors[:currency]).to be_present

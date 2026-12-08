@@ -34,6 +34,8 @@ function price(id: string, amount: number, extra: Partial<Price> = {}): Price {
 const gym: Schemas["Benefit"] = { id: "b1", kind: "gym_access", name: "Gym access", usage_limit: null, location_id: null, program_ids: [], program_kind: null };
 
 function product(overrides: Partial<Schemas["StaffProduct"]> = {}): Schemas["StaffProduct"] {
+  const benefits = overrides.benefits ?? [gym];
+  const prices = overrides.prices ?? [price("a", 22000)];
   return {
     id: "p1",
     kind: "membership",
@@ -41,9 +43,9 @@ function product(overrides: Partial<Schemas["StaffProduct"]> = {}): Schemas["Sta
     name: "Monthly unlimited",
     description: null,
     published: true,
-    benefits: [gym],
-    prices: [price("a", 22000)],
-    variants: [{ id: "v1", name: null, archived_at: null, benefits: [gym], prices: [price("a", 22000)] }],
+    benefits,
+    prices,
+    variants: [{ id: "v1", name: null, archived_at: null, benefits, prices }],
     ...overrides,
   };
 }
@@ -199,7 +201,7 @@ describe("the form", () => {
 
 describe("variants", () => {
   test("the list counts live variants", () => {
-    const variant = (id: string, archived_at: string | null = null) => ({ id, name: id, archived_at, benefits: [gym], prices: [] });
+    const variant = (id: string, archived_at: string | null = null) => ({ id, name: id, archived_at, benefits: [gym], prices: [price(id, 22000)] });
     expect(termsText(product({ variants: [variant("a"), variant("b"), variant("c", "2026-10-01T00:00:00Z")] }))).toBe("2 variants · 30 days");
     expect(termsText(product())).toBe("30 days");
   });
@@ -269,6 +271,6 @@ describe("prices", () => {
       price("c", 300),
       price("d", 400),
     ];
-    expect(sortedPrices({ prices }).map((p) => p.id)).toEqual(["c", "d", "b", "a"]);
+    expect(sortedPrices(prices).map((p) => p.id)).toEqual(["c", "d", "b", "a"]);
   });
 });

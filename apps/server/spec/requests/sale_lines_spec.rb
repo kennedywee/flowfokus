@@ -119,8 +119,8 @@ RSpec.describe "Sales with several lines" do
   it "sells a ticket only on its own" do
     program = create_program(chainsaw, location:)
     ticket = chainsaw.products.create!(name: "Drop-in", kind: "ticket", program:, published: true)
-    ticket.benefits.create!(organization: chainsaw, kind: "program_access", name: "Class", usage_limit: 1, program_ids: [ program.id ])
-    ticket_price = ticket.prices.create!(organization: chainsaw, label: "Standard", amount_minor: 3_000, currency: "MYR")
+    ticket.default_variant.benefits.create!(organization: chainsaw, product: ticket, kind: "program_access", name: "Class", usage_limit: 1, program_ids: [ program.id ])
+    ticket_price = ticket.default_variant.prices.create!(organization: chainsaw, product: ticket, label: "Standard", amount_minor: 3_000, currency: "MYR")
 
     api :post, "/staff/sales", key: SecureRandom.uuid, body: body.merge(lines: [ { price_id: ticket_price.id }, { price_id: pass.id } ])
 

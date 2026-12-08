@@ -187,7 +187,7 @@ RSpec.describe "Product variants" do
     it "refuses a variant from another product" do
       foreign = create_offer(chainsaw)
 
-      expect { price.product.benefits.create!(organization: chainsaw, name: "X", variant: foreign.variant) }
+      expect { foreign.variant.benefits.create!(organization: chainsaw, product: price.product, name: "X") }
         .to raise_error(ActiveRecord::RecordInvalid, /must belong to the product/)
       expect do
         ActiveRecord::Base.connection.execute(<<~SQL)
@@ -203,7 +203,7 @@ RSpec.describe "Product variants" do
         VALUES (gen_random_uuid(), '#{chainsaw.id}', '#{product.id}', 'gym_access', 'Old server', now(), now())
       SQL
 
-      expect(product.benefits.reload.find_by(name: "Old server").variant_id).to eq(price.variant_id)
+      expect(ProductBenefit.find_by(product:, name: "Old server").variant_id).to eq(price.variant_id)
     end
   end
 end

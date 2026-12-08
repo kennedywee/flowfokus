@@ -15,8 +15,15 @@ export function offers(products: Product[]): Product[] {
   return products.filter((product) => product.kind !== "ticket");
 }
 
-export function mainPrice(product: Pick<Product, "prices">): Price | null {
-  const { prices } = product;
+export function productPrices(product: Pick<Product, "variants">): Price[] {
+  return product.variants.flatMap((variant) => variant.prices);
+}
+
+export function mainPrice(product: Pick<Product, "variants">): Price | null {
+  return firstPrice(liveVariants(product).flatMap((variant) => variant.prices));
+}
+
+function firstPrice(prices: Price[]): Price | null {
   return (
     prices.find((price) => priceState(price) === "on_sale") ??
     prices.find((price) => priceState(price) === "off_sale") ??
@@ -27,29 +34,29 @@ export function mainPrice(product: Pick<Product, "prices">): Price | null {
 
 export const PRICE_STATUS_LABEL: Record<PriceState, string> = { on_sale: "On sale", off_sale: "Not on sale", archived: "Archived" };
 
-export function sortedPrices(product: Pick<Product, "prices">): Price[] {
+export function sortedPrices(prices: Price[]): Price[] {
   const rank: Record<PriceState, number> = { on_sale: 0, off_sale: 1, archived: 2 };
-  return product.prices.map((price, index) => ({ price, index })).sort((a, b) => rank[priceState(a.price)] - rank[priceState(b.price)] || a.index - b.index).map(({ price }) => price);
+  return prices.map((price, index) => ({ price, index })).sort((a, b) => rank[priceState(a.price)] - rank[priceState(b.price)] || a.index - b.index).map(({ price }) => price);
 }
 
 export type SaleState = "on_sale" | "staff_only" | "not_sold";
 
 export const SALE_STATE_LABEL: Record<SaleState, string> = { on_sale: "On sale", staff_only: "Staff only", not_sold: "Not sold" };
 
-export function saleState(product: Pick<Product, "published" | "prices">): SaleState {
-  if (!product.prices.some((price) => priceState(price) === "on_sale")) return "not_sold";
+export function saleState(product: Pick<Product, "published" | "variants">): SaleState {
+  if (!liveVariants(product).some((variant) => variant.prices.some((price) => priceState(price) === "on_sale"))) return "not_sold";
   return product.published ? "on_sale" : "staff_only";
 }
 
-function passUses(product: Pick<Product, "kind" | "benefits">): Schemas["Benefit"] | null {
+function passUses(product: Pick<Product, "kind" | "variants">): Schemas["Benefit"] | null {
   if (product.kind !== "pass") return null;
-  return product.benefits.find((benefit) => benefit.usage_limit !== null) ?? null;
+  return liveVariants(product)[0]?.benefits.find((benefit) => benefit.usage_limit !== null) ?? null;
 }
 
-export function termsText(product: Pick<Product, "kind" | "benefits" | "prices" | "variants">): string {
+export function termsText(product: Pick<Product, "kind" | "variants">): string {
   const price = mainPrice(product);
   const uses = passUses(product);
-  const variants = product.variants.filter((variant) => !variant.archived_at).length;
+  const variants = liveVariants(product).length;
   return (
     [variants > 1 ? `${variants} variants` : null, uses ? formatBenefitUsage(uses) : null, price ? formatDuration(price.duration_days) : null]
       .filter(Boolean)
@@ -237,7 +244,7 @@ export function liveVariants(product: Pick<Product, "variants">): Schemas["Varia
 }
 
 export function currentPrice(variant: Pick<Schemas["Variant"], "prices">): Price | null {
-  return mainPrice({ prices: variant.prices.filter((price) => priceState(price) !== "archived") });
+  return firstPrice(variant.prices.filter((price) => priceState(price) !== "archived"));
 }
 
 export function startDraft(product: Product | undefined): ProductDraft {

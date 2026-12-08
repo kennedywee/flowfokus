@@ -9,8 +9,6 @@ class Product < ApplicationRecord
 
   has_many :variants, -> { order(:position, :created_at) }, class_name: "ProductVariant", inverse_of: :product,
     autosave: true, dependent: :restrict_with_exception
-  has_many :benefits, -> { order(:created_at) }, class_name: "ProductBenefit", dependent: :restrict_with_exception
-  has_many :prices, -> { order(:amount_minor, :created_at) }, dependent: :restrict_with_exception
 
   MAX_VARIANTS = 10
 
@@ -61,7 +59,7 @@ class Product < ApplicationRecord
 
   def add_price!(label:, amount_minor:, duration_days:, variant_id: nil)
     variant = find_live_variant!(variant_id)
-    prices.create!(organization:, variant:, label:, amount_minor:, duration_days: (duration_days unless ticket?),
+    variant.prices.create!(organization:, product: self, label:, amount_minor:, duration_days: (duration_days unless ticket?),
       currency: organization.currency)
   end
 

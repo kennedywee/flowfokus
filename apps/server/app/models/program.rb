@@ -51,7 +51,7 @@ class Program < ApplicationRecord
         created.replace_benefits([ { kind: "program_access", name: "Entry to #{name}", usage_limit: 1, location_id:, program_ids: [ id ] } ])
         created.save!
       end
-      price = product.prices.create!(organization:, label:, amount_minor:, currency: organization.currency, duration_days: nil,
+      price = product.default_variant.prices.create!(organization:, product:, label:, amount_minor:, currency: organization.currency, duration_days: nil,
         idempotency_key:, request_fingerprint: (fingerprint if idempotency_key))
       [ price, true ]
     end
@@ -85,7 +85,7 @@ class Program < ApplicationRecord
     products.select { _1.covers?(self) }
   end
 
-  def ticket_prices = ticket_product&.prices&.select(&:sellable?) || []
+  def ticket_prices = ticket_product&.default_variant&.prices&.select(&:sellable?) || []
 
   def as_detail_api(at: Time.current)
     upcoming = occurrences.where("ends_at > ?", at.in_time_zone(organization.time_zone).beginning_of_day).limit(200).to_a
@@ -93,7 +93,7 @@ class Program < ApplicationRecord
     as_api.merge(
       location_name: location.name,
       occurrences: upcoming.map { _1.as_api(at:, taken: taken.fetch(_1.id, 0)) },
-      ticket: ticket_product&.then { |product| { product_id: product.id, prices: product.prices.map(&:as_api) } },
+      ticket: ticket_product&.then { |product| { product_id: product.id, prices: product.default_variant.prices.map(&:as_api) } },
       accepted_by: accepted_products.map { { id: _1.id, name: _1.name, kind: _1.kind } }
     )
   end

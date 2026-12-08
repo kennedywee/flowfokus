@@ -15,12 +15,13 @@ export interface SaleOption {
 export function saleOptions(products: Schemas["StaffProduct"][]): SaleOption[] {
   return products.flatMap((product) => {
     if (product.kind === "ticket") return [];
-    return product.prices
-      .filter((price) => price.available)
-      .map((price) => {
-        const variant = product.variants.find((item) => item.id === price.variant_id);
-        return { product, price, kind: product.kind as SaleKind, variantName: variant?.name ?? null, benefits: variant?.benefits ?? product.benefits };
-      });
+    return product.variants
+      .filter((variant) => !variant.archived_at)
+      .flatMap((variant) =>
+        variant.prices
+          .filter((price) => price.available)
+          .map((price) => ({ product, price, kind: product.kind as SaleKind, variantName: variant.name, benefits: variant.benefits })),
+      );
   });
 }
 

@@ -15,7 +15,7 @@ RSpec.describe "Renewals" do
     first = travel_to(start) { grant_access(chainsaw, member:, location:, amount_minor: 9_000, usage_limit: 8, duration_days: 30) }
     price = first.line_item.price
     price.product.update!(name: "Renamed")
-    price.product.benefits.first.update!(usage_limit: 2)
+    price.variant.benefits.first.update!(usage_limit: 2)
     price.archive!
     price.product.add_price!(label: "New rate", amount_minor: 15_000, duration_days: 30)
 

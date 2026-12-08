@@ -41,6 +41,7 @@ import {
   hasNamedVariants,
   liveVariants,
   mainPrice,
+  productPrices,
   saleState,
   sortedPrices,
   type Product,
@@ -155,7 +156,7 @@ const PRICE_COLUMNS: ListColumn[] = [
 const PRICE_TONE: Record<PriceState, DotTone> = { on_sale: "good", off_sale: "neutral", archived: "neutral" };
 
 function PricesSection({ product, manage }: { product: Product; manage: boolean }) {
-  const prices = sortedPrices(product);
+  const prices = sortedPrices(productPrices(product));
   return (
     <Section id="prices" title="Prices">
       {prices.length ? (
@@ -426,7 +427,7 @@ function BenefitsSection({ product, programs, manage }: { product: Product; prog
           ))}
         </SegmentedControl>
       ) : null}
-      <BenefitsTable benefits={variant?.benefits ?? product.benefits} programs={programs} />
+      <BenefitsTable benefits={variant?.benefits ?? []} programs={programs} />
     </Section>
   );
 }

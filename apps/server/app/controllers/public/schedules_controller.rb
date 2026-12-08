@@ -10,7 +10,7 @@ module Public
       organization = current_organization
       zone = organization.time_zone
       from = zone.now.beginning_of_day
-      programs = organization.programs.published.includes(:location, ticket_products: :prices).by_name.to_a
+      programs = organization.programs.published.includes(:location, ticket_products: { variants: :prices }).by_name.to_a
       occurrences = organization.occurrences.where(program_id: programs.map(&:id))
         .where(starts_at: from...(from + days.days)).chronological.to_a
       taken = Occurrence.taken_counts(occurrences.map(&:id))
