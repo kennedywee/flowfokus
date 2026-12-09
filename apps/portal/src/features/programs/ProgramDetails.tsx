@@ -32,7 +32,6 @@ import { Empty, Section } from "../members/Section";
 import { BookMemberDialog } from "../schedule/BookMember";
 import { clockRange, dayKey, sessionName } from "../schedule/facts";
 import { bookableSessions, lengthText, pricesOnSale, PRICE_STATE_LABEL, priceState } from "./facts";
-import { setupComplete, setupState } from "./setup";
 import { KIND_ICON } from "./kinds";
 import { AddSessionsDialog, NewTicketDialog, TicketMenu } from "./ProgramDialogs";
 import { usePublishProgram } from "./publish";
@@ -81,7 +80,6 @@ export function ProgramDetails({
   const canSell = bookable.length > 0 && onSale.length > 0 && can("purchases:create");
   const rate = fillRate(sessions, now, tz, history !== null);
   const chart = useMemo(() => (sessions.some((session) => isOver(session, now)) ? chartFor(sessions, now, tz) : null), [sessions, now, tz]);
-  const setup = setupState(program);
 
   async function togglePublished() {
     if (publishing) return;
@@ -103,11 +101,6 @@ export function ProgramDetails({
         stats={rate ? [{ value: `${rate.percent}%`, label: "filled, last 4 weeks" }] : undefined}
       />
       <PageActions>
-        {manage && !setupComplete(setup) ? (
-          <Link to="/$org/programs/$programId/setup" params={{ org: organization.slug, programId: program.id }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
-            Finish setup
-          </Link>
-        ) : null}
         {canSell ? (
           <Button type="button" variant="secondary" size="compact" aria-keyshortcuts="S" aria-haspopup="dialog" onClick={() => setOpen("sell")}>
             Sell ticket

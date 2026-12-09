@@ -1,0 +1,682 @@
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useBlocker, useNavigate } from "@tanstack/react-router";
+import type { Schemas } from "@flowfokus/api";
+import { Icon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { FormNotice } from "../../components/FormNotice";
+import { useToast } from "../../components/Toast";
+import { Kbd } from "../../components/ui";
+import { PROGRAM_KIND_LABEL, parseAmountToMinor } from "../../lib/format";
+import { useAction, useIdempotencyKey } from "../../lib/hooks";
+import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
+import type { Failure } from "../../lib/result";
+import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
+import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../lib/staff.functions";
+import { PROGRAM_KINDS } from "../../lib/validate";
+import { onlySettingsChanged } from "../settings/sections";
+import { useSettings } from "../settings/SettingsDialog";
+import { draftFields, kindCapacity, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
+import { KIND_ICON } from "./kinds";
+import { SessionFields, TicketFields } from "./ProgramDialogs";
+import { FieldBox } from "./ProgramForm";
+import {
+  WEEKS_FOR_KIND,
+  WIZARD_STEPS,
+  WIZARD_STEP_LABEL,
+  createdFacts,
+  hasErrors,
+  reachableStep,
+  scheduleSummary,
+  stepErrors,
+  ticketSummary,
+  type SchedulePlan,
+  type TicketPlan,
+  type WizardDraft,
+  type WizardErrors,
+  type WizardStep,
+} from "./wizard";
+
+type Kind = Schemas["ProgramKind"];
+type CreatePart = "program" | "sessions" | "ticket" | "publish";
+type Created = { id?: string; sessions?: boolean; ticket?: boolean; published?: boolean };
+
+const sendNew = (input: Parameters<typeof createProgram>[0]["data"]) => createProgram({ data: input });
+const sendSchedule = (input: Parameters<typeof scheduleProgram>[0]["data"]) => scheduleProgram({ data: input });
+const sendTicket = (input: Parameters<typeof addTicket>[0]["data"]) => addTicket({ data: input });
+const sendPublish = (input: Parameters<typeof updateProgram>[0]["data"]) => updateProgram({ data: input });
+
+const icon = { "aria-hidden": true, focusable: false } as const;
+
+const STEP_TITLE: Record<WizardStep, string> = {
+  kind: "Choose a kind",
+  details: "Add the details",
+  schedule: "Set the schedule",
+  ticket: "Set a ticket price",
+  review: "Review and create",
+};
+
+const KIND_HINT: Record<Kind, string> = {
+  group_class: "Many members at a set time, every week.",
+  event: "A one-off or a short run, like a seminar.",
+  appointment: "One member at a time, like personal training.",
+};
+
+const FAILED_TITLE: Record<CreatePart, string> = {
+  program: "The program was not created",
+  sessions: "The program was created. The sessions were not added",
+  ticket: "The program was created. The ticket was not added",
+  publish: "The program was created. It was not published",
+};
+
+const FIELD_ORDER = ["name", "capacity", "duration", "location", "time", "date", "weeks", "label", "amount"] as const;
+const FIELD_ID: Record<(typeof FIELD_ORDER)[number], string> = {
+  name: "program-name",
+  capacity: "program-capacity",
+  duration: "program-duration",
+  location: "program-location",
+  time: "sessions-time",
+  date: "sessions-date",
+  weeks: "sessions-weeks",
+  label: "ticket-label",
+  amount: "ticket-amount",
+};
+
+function focusFirstError(errors: WizardErrors) {
+  const first = FIELD_ORDER.find((key) => errors[key]);
+  if (!first) return;
+  const field = document.getElementById(FIELD_ID[first]);
+  field?.scrollIntoView({ block: "center" });
+  field?.focus();
+}
+
+function focusOnMount(node: HTMLElement | null) {
+  node?.focus();
+}
+
+function withStepOn(draft: WizardDraft, step: WizardStep): WizardDraft {
+  if (step === "schedule") return { ...draft, schedule: { ...draft.schedule, on: true } };
+  if (step === "ticket") return { ...draft, ticket: { ...draft.ticket, on: true } };
+  return draft;
+}
+
+export function NewProgram({ step, onStep }: { step?: WizardStep; onStep: (step: WizardStep) => void }) {
+  const can = useCan();
+  if (!can("programs:manage")) {
+    return (
+      <div className="page program-wizard">
+        <h1 className="program-wizard__heading">New program</h1>
+        <div className="list-state" role="status">
+          <p className="list-state__title">Your role cannot change programs.</p>
+        </div>
+      </div>
+    );
+  }
+  return <Wizard requested={step} onStep={onStep} />;
+}
+
+function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: WizardStep) => void }) {
+  const organization = useOrganization();
+  const desk = useDeskLocation();
+  const settings = useSettings();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const modKey = useModKeyLabel();
+  const creating = useAction(sendNew);
+  const scheduling = useAction(sendSchedule);
+  const ticketing = useAction(sendTicket);
+  const publishing = useAction(sendPublish);
+  const [programKey] = useIdempotencyKey();
+  const [ticketKey] = useIdempotencyKey();
+  const currency = organization.currency;
+  const form = useRef<HTMLFormElement>(null);
+
+  const [draft, setDraft] = useState<WizardDraft>(() => ({
+    program: {
+      name: "",
+      kind: "group_class",
+      locationId: desk?.id ?? organization.locations[0]?.id ?? "",
+      host: "",
+      duration: "60",
+      capacity: "12",
+      description: "",
+      published: false,
+    },
+    schedule: { on: true, date: todayIn(organization.timezone), time: "18:30", weeks: WEEKS_FOR_KIND.group_class },
+    ticket: { on: true, label: "", amount: "" },
+  }));
+  const [touched, setTouched] = useState(false);
+  const [scheduleTouched, setScheduleTouched] = useState(false);
+  const [checked, setChecked] = useState<Partial<Record<WizardStep, boolean>>>({});
+  const [furthest, setFurthest] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState<{ part: CreatePart; error: Failure } | null>(null);
+  const [created, setCreated] = useState<Created>({});
+
+  const firstLocation = organization.locations[0]?.id;
+  if (firstLocation && draft.program.locationId === "") {
+    setDraft((current) => ({ ...current, program: { ...current.program, locationId: firstLocation } }));
+  }
+
+  const step = reachableStep(requested, draft, currency);
+  const index = WIZARD_STEPS.indexOf(step);
+  const reached = Math.max(furthest, index);
+  const locked = Boolean(created.id);
+  const errors = stepErrors(step, withStepOn(draft, step), currency);
+  const shown: WizardErrors = checked[step] ? errors : {};
+
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => touched && !locked && current.pathname !== next.pathname && !onlySettingsChanged(current, next),
+    enableBeforeUnload: () => touched && !locked,
+    withResolver: true,
+  });
+  useShortcut("Enter", () => form.current?.requestSubmit(), { mod: true, enabled: !pending && blocker.status !== "blocked" });
+
+  function go(next: WizardStep) {
+    setFurthest((current) => Math.max(current, WIZARD_STEPS.indexOf(next)));
+    onStep(next);
+  }
+
+  function setProgram<K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) {
+    setDraft((current) => ({ ...current, program: { ...current.program, [key]: value } }));
+    setTouched(true);
+  }
+
+  function setSchedule(change: Partial<SchedulePlan>) {
+    setDraft((current) => ({ ...current, schedule: { ...current.schedule, ...change } }));
+    setScheduleTouched(true);
+    setTouched(true);
+  }
+
+  function setTicket(change: Partial<TicketPlan>) {
+    setDraft((current) => ({ ...current, ticket: { ...current.ticket, ...change } }));
+    setTouched(true);
+  }
+
+  function chooseKind(kind: Kind) {
+    setDraft((current) => ({
+      ...current,
+      program: { ...current.program, kind, capacity: kindCapacity(kind, current.program.kind === "appointment" ? "12" : current.program.capacity) },
+      schedule: scheduleTouched ? current.schedule : { ...current.schedule, weeks: WEEKS_FOR_KIND[kind] },
+    }));
+    setTouched(true);
+  }
+
+  function advance() {
+    if (hasErrors(errors)) {
+      setChecked((current) => ({ ...current, [step]: true }));
+      focusFirstError(errors);
+      return;
+    }
+    if (step === "schedule") setSchedule({ on: true });
+    if (step === "ticket") setTicket({ on: true });
+    const next = WIZARD_STEPS[index + 1];
+    if (next) go(next);
+  }
+
+  function skip() {
+    if (step === "schedule") setSchedule({ on: false });
+    if (step === "ticket") setTicket({ on: false });
+    setChecked((current) => ({ ...current, [step]: false }));
+    const next = WIZARD_STEPS[index + 1];
+    if (next) go(next);
+  }
+
+  async function create(publish: boolean) {
+    if (pending) return;
+    setPending(true);
+    setFailure(null);
+    const done: Created = { ...created };
+    const slug = organization.slug;
+    const stop = (part: CreatePart, error: Failure) => {
+      setPending(false);
+      setFailure({ part, error });
+    };
+
+    if (!done.id) {
+      const result = await creating.run({ slug, idempotencyKey: programKey, kind: draft.program.kind, ...draftFields({ ...draft.program, published: false }) });
+      if (!result.ok) {
+        if (result.error.code === "validation_failed") {
+          setPending(false);
+          setChecked((current) => ({ ...current, details: true }));
+          go("details");
+          return;
+        }
+        return stop("program", result.error);
+      }
+      done.id = result.data.id;
+      setCreated({ ...done });
+    }
+    const id = done.id;
+
+    if (draft.schedule.on && !done.sessions) {
+      const { date, time, weeks } = draft.schedule;
+      const result = await scheduling.run({ slug, id, date, time, weeks: Number(weeks) });
+      if (!result.ok) return stop("sessions", result.error);
+      done.sessions = true;
+      setCreated({ ...done });
+    }
+
+    if (draft.ticket.on && !done.ticket) {
+      const amountMinor = parseAmountToMinor(draft.ticket.amount, currency) ?? 0;
+      const result = await ticketing.run({ slug, id, idempotencyKey: ticketKey, label: draft.ticket.label.trim(), amount_minor: amountMinor });
+      if (!result.ok) return stop("ticket", result.error);
+      done.ticket = true;
+      setCreated({ ...done });
+    }
+
+    if (publish && !done.published) {
+      const result = await publishing.run({ slug, id, published: true });
+      if (!result.ok) return stop("publish", result.error);
+      done.published = true;
+      setCreated({ ...done });
+    }
+
+    toast.show({ tone: "success", title: "Program created", body: createdFacts(draft, publish) });
+    // WHY: Replace the new-program route in history so Back returns to the list.
+    void navigate({ to: "/$org/programs/$programId", params: { org: slug, programId: id }, replace: true });
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    if (step === "review") void create(draft.ticket.on);
+    else advance();
+  }
+
+  const server = creating.error?.code === "validation_failed" ? creating.error.details : undefined;
+  const ticketServer = ticketing.error?.code === "validation_failed" ? ticketing.error.details : undefined;
+  const next = WIZARD_STEPS[index + 1];
+  const previous = WIZARD_STEPS[index - 1];
+  const canGoBack = Boolean(previous) && !(locked && index <= 2);
+
+  return (
+    <div className="page program-wizard">
+      <h1 className="program-wizard__heading">New program</h1>
+      <Progress step={step} reached={reached} locked={locked} draft={draft} currency={currency} onGo={go} />
+
+      <form ref={form} className="program-wizard__form" onSubmit={onSubmit} noValidate>
+        <h2 key={step} className="program-wizard__title" tabIndex={-1} ref={step === "review" ? focusOnMount : undefined}>
+          {STEP_TITLE[step]}
+        </h2>
+
+        {step === "kind" ? (
+          <fieldset className="program-wizard__kinds">
+            <legend className="visually-hidden">Kind</legend>
+            {PROGRAM_KINDS.map((kind) => (
+              <label key={kind} className="program-wizard__kind">
+                <input
+                  type="radio"
+                  name="program-kind"
+                  className="program-kind__input"
+                  value={kind}
+                  checked={draft.program.kind === kind}
+                  autoFocus={draft.program.kind === kind}
+                  onChange={() => chooseKind(kind)}
+                />
+                <Icon name={KIND_ICON[kind]} className="program-wizard__kind-icon" {...icon} />
+                <span className="program-wizard__kind-title">{PROGRAM_KIND_LABEL[kind]}</span>
+                <span className="program-wizard__kind-hint">{KIND_HINT[kind]}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+
+        {step === "details" ? (
+          <DetailsStep
+            draft={draft.program}
+            errors={{
+              name: shown.name ?? serverField(server?.name, "Name"),
+              location: shown.location ?? serverField(server?.location_id, "Location"),
+              duration: shown.duration ?? serverField(server?.duration_minutes, "Length"),
+              capacity: shown.capacity ?? serverField(server?.capacity, "Spots"),
+              host: serverField(server?.host_name, "Host"),
+              description: serverField(server?.description, "Note"),
+            }}
+            onChange={setProgram}
+            onAddLocation={() => settings.open("locations")}
+          />
+        ) : null}
+
+        {step === "schedule" ? (
+          <div className="program-form__fields">
+            <SessionFields
+              duration={Number(draft.program.duration) || 0}
+              capacity={Number(draft.program.capacity) || 0}
+              plan={{
+                date: draft.schedule.date,
+                setDate: (date) => setSchedule({ date }),
+                time: draft.schedule.time,
+                setTime: (time) => setSchedule({ time }),
+                weeks: draft.schedule.weeks,
+                setWeeks: (weeks) => setSchedule({ weeks }),
+                errors: { date: shown.date, time: shown.time, weeks: shown.weeks },
+                summary: scheduleSummary(draft.schedule),
+              }}
+            />
+          </div>
+        ) : null}
+
+        {step === "ticket" ? (
+          <div className="program-form__fields">
+            <TicketFields
+              ticket={{
+                label: draft.ticket.label,
+                setLabel: (label) => setTicket({ label }),
+                amount: draft.ticket.amount,
+                setAmount: (amount) => setTicket({ amount }),
+                labelError: shown.label ?? serverField(ticketServer?.label, "Name"),
+                amountError: shown.amount ?? serverField(ticketServer?.amount_minor, "Price"),
+                currency,
+              }}
+            />
+          </div>
+        ) : null}
+
+        {step === "review" ? <Review draft={draft} currency={currency} locked={locked} done={created} onEdit={go} /> : null}
+
+        {failure ? <FormNotice title={FAILED_TITLE[failure.part]} error={failure.error} after="Your details are kept." /> : null}
+
+        <div className="program-wizard__footer">
+          {canGoBack && previous ? (
+            <Button type="button" variant="ghost" size="compact" onClick={() => go(previous)}>
+              <Icon name="chevronLeft" size={14} {...icon} />
+              Back
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="program-wizard__actions">
+            {step === "schedule" || step === "ticket" ? (
+              <Button type="button" variant="ghost" size="compact" onClick={skip}>
+                Skip for now
+              </Button>
+            ) : null}
+            {next ? (
+              <>
+                <span className="program-wizard__next">Next: {WIZARD_STEP_LABEL[next]}</span>
+                <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">
+                  Continue
+                  <Kbd>{modKey}↵</Kbd>
+                </Button>
+              </>
+            ) : (
+              <CreateActions ticket={draft.ticket.on} pending={pending} onCreate={(publish) => void create(publish)} />
+            )}
+          </div>
+        </div>
+      </form>
+
+      <ConfirmDialog
+        open={blocker.status === "blocked"}
+        tone="critical"
+        title="Discard this program?"
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
+      />
+    </div>
+  );
+}
+
+function Progress({
+  step,
+  reached,
+  locked,
+  draft,
+  currency,
+  onGo,
+}: {
+  step: WizardStep;
+  reached: number;
+  locked: boolean;
+  draft: WizardDraft;
+  currency: string;
+  onGo: (step: WizardStep) => void;
+}) {
+  const index = WIZARD_STEPS.indexOf(step);
+  return (
+    <nav aria-label="New program steps" className="program-wizard__progress">
+      <p className="program-wizard__count">
+        Step {index + 1} of {WIZARD_STEPS.length}
+      </p>
+      <ol className="program-wizard__track">
+        {WIZARD_STEPS.map((item, position) => {
+          const current = item === step;
+          const done = !current && position <= reached && (position < index || !hasErrors(stepErrors(item, draft, currency)));
+          const open = !current && position <= reached && !(locked && position < 2) && reachableStep(item, draft, currency) === item;
+          const label = (
+            <>
+              <span className="program-wizard__mark" aria-hidden="true">
+                {done ? <Icon name="check" size={12} {...icon} /> : position + 1}
+              </span>
+              <span className="program-wizard__label">{WIZARD_STEP_LABEL[item]}</span>
+            </>
+          );
+          return (
+            <li key={item} className="program-wizard__stop" data-state={current ? "current" : done ? "done" : "todo"}>
+              {open ? (
+                <button type="button" className="program-wizard__stop-button" onClick={() => onGo(item)}>
+                  {label}
+                </button>
+              ) : (
+                <span className="program-wizard__stop-button" aria-current={current ? "step" : undefined}>
+                  {label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function DetailsStep({
+  draft,
+  errors,
+  onChange,
+  onAddLocation,
+}: {
+  draft: ProgramDraft;
+  errors: { name?: string; location?: string; duration?: string; capacity?: string; host?: string; description?: string };
+  onChange: <K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) => void;
+  onAddLocation: () => void;
+}) {
+  const organization = useOrganization();
+  const lengths = lengthChoices(Number(draft.duration));
+  return (
+    <div className="program-form__fields">
+      <FieldBox id="program-name" label="Name" error={errors.name} wide>
+        <Input
+          id="program-name"
+          className="program-input"
+          autoFocus
+          autoComplete="off"
+          maxLength={200}
+          placeholder={draft.kind === "appointment" ? "PT with Aina" : draft.kind === "event" ? "Deadlift Seminar" : "Yoga Flow"}
+          value={draft.name}
+          onChange={(event) => onChange("name", event.target.value)}
+          aria-invalid={errors.name ? true : undefined}
+          aria-describedby={errors.name ? "program-name-error" : undefined}
+        />
+      </FieldBox>
+      <div className="program-form__row">
+        <FieldBox id="program-host" label="Host" optional error={errors.host}>
+          <Input
+            id="program-host"
+            className="program-input"
+            autoComplete="off"
+            maxLength={200}
+            placeholder="Coach or host"
+            value={draft.host}
+            onChange={(event) => onChange("host", event.target.value)}
+            aria-invalid={errors.host ? true : undefined}
+            aria-describedby={errors.host ? "program-host-error" : undefined}
+          />
+        </FieldBox>
+        <FieldBox id="program-duration" label="Length" error={errors.duration}>
+          <Select
+            id="program-duration"
+            className="program-input"
+            value={draft.duration}
+            options={lengths.map((minutes) => ({ value: String(minutes), label: lengthText(minutes) }))}
+            onValueChange={(duration) => onChange("duration", duration)}
+            aria-invalid={errors.duration ? true : undefined}
+            aria-describedby={errors.duration ? "program-duration-error" : undefined}
+          />
+        </FieldBox>
+        <FieldBox id="program-capacity" label="Spots" error={errors.capacity}>
+          <span className="program-input program-input--suffix" data-invalid={errors.capacity ? true : undefined}>
+            <input
+              id="program-capacity"
+              className="program-input__bare"
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.capacity}
+              onChange={(event) => onChange("capacity", event.target.value)}
+              aria-invalid={errors.capacity ? true : undefined}
+              aria-describedby={errors.capacity ? "program-capacity-error program-capacity-unit" : "program-capacity-unit"}
+            />
+            <span id="program-capacity-unit" className="program-input__unit">
+              per session
+            </span>
+          </span>
+        </FieldBox>
+      </div>
+      <FieldBox id="program-location" label="Location" error={errors.location}>
+        <Select
+          id="program-location"
+          searchable
+          searchLabel="Search locations"
+          className="program-input"
+          value={draft.locationId}
+          placeholder="No locations"
+          options={organization.locations.map((location) => ({ value: location.id, label: location.name }))}
+          onValueChange={(locationId) => onChange("locationId", locationId)}
+          aria-invalid={errors.location ? true : undefined}
+          aria-describedby={errors.location ? "program-location-error" : undefined}
+        />
+        {organization.locations.length ? null : (
+          <button type="button" className="program-form__link" onClick={onAddLocation}>
+            Add a location
+          </button>
+        )}
+      </FieldBox>
+      <FieldBox id="program-note" label="Note" optional error={errors.description}>
+        <Textarea
+          id="program-note"
+          className="program-input"
+          rows={3}
+          maxLength={2000}
+          value={draft.description}
+          onChange={(event) => onChange("description", event.target.value)}
+          aria-invalid={errors.description ? true : undefined}
+          aria-describedby={errors.description ? "program-note-error" : undefined}
+        />
+      </FieldBox>
+    </div>
+  );
+}
+
+function Review({
+  draft,
+  currency,
+  locked,
+  done,
+  onEdit,
+}: {
+  draft: WizardDraft;
+  currency: string;
+  locked: boolean;
+  done: { sessions?: boolean; ticket?: boolean };
+  onEdit: (step: WizardStep) => void;
+}) {
+  const organization = useOrganization();
+  const program = draft.program;
+  const location = organization.locations.find((item) => item.id === program.locationId)?.name;
+  const schedule = scheduleSummary(draft.schedule);
+  return (
+    <div className="program-wizard__review">
+      <ReviewGroup title="Details" onEdit={locked ? undefined : () => onEdit("details")}>
+        <dl className="program-wizard__facts">
+          <ReviewFact label="Name">{program.name.trim()}</ReviewFact>
+          <ReviewFact label="Kind">{PROGRAM_KIND_LABEL[program.kind]}</ReviewFact>
+          <ReviewFact label="Host">{program.host.trim() || "No host"}</ReviewFact>
+          <ReviewFact label="Length">{lengthText(Number(program.duration))}</ReviewFact>
+          <ReviewFact label="Spots">{program.capacity} per session</ReviewFact>
+          {location ? <ReviewFact label="Location">{location}</ReviewFact> : null}
+          {program.description.trim() ? <ReviewFact label="Note">{program.description.trim()}</ReviewFact> : null}
+        </dl>
+      </ReviewGroup>
+      <ReviewGroup title="Schedule" onEdit={done.sessions ? undefined : () => onEdit("schedule")}>
+        <p className="program-wizard__summary">
+          {draft.schedule.on ? (
+            <>
+              <strong>{schedule.count}</strong> · {schedule.detail}
+            </>
+          ) : (
+            "No sessions yet. You can add them on the program page."
+          )}
+        </p>
+      </ReviewGroup>
+      <ReviewGroup title="Ticket" onEdit={done.ticket ? undefined : () => onEdit("ticket")}>
+        <p className="program-wizard__summary">
+          {draft.ticket.on ? ticketSummary(draft.ticket, currency) : "No ticket yet. Members cannot book until it has one."}
+        </p>
+      </ReviewGroup>
+    </div>
+  );
+}
+
+function ReviewGroup({ title, onEdit, children }: { title: string; onEdit?: () => void; children: ReactNode }) {
+  return (
+    <section className="program-wizard__group" aria-label={title}>
+      <div className="program-wizard__group-head">
+        <h3>{title}</h3>
+        {onEdit ? (
+          <Button type="button" variant="ghost" size="compact" onClick={onEdit} aria-label={`Edit ${title.toLowerCase()}`}>
+            Edit
+          </Button>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ReviewFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function CreateActions({ ticket, pending, onCreate }: { ticket: boolean; pending: boolean; onCreate: (publish: boolean) => void }) {
+  if (!ticket) {
+    return (
+      <>
+        <span className="program-wizard__next">Add a ticket to publish</span>
+        <Button type="submit" size="compact" disabled={pending} aria-busy={pending || undefined}>
+          {pending ? "Creating…" : "Create program"}
+        </Button>
+      </>
+    );
+  }
+  return (
+    <>
+      <Button type="button" variant="secondary" size="compact" disabled={pending} onClick={() => onCreate(false)}>
+        Create as staff only
+      </Button>
+      <Button type="submit" size="compact" disabled={pending} aria-busy={pending || undefined}>
+        {pending ? "Creating…" : "Create and publish"}
+      </Button>
+    </>
+  );
+}

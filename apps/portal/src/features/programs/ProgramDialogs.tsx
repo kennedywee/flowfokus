@@ -52,7 +52,7 @@ function DialogField({ id, label, error, children }: { id: string; label: string
   );
 }
 
-export function useAddSessions(program: Schemas["ProgramDetail"], onAdded: () => void) {
+function useAddSessions(program: Schemas["ProgramDetail"], onAdded: () => void) {
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
@@ -78,9 +78,18 @@ export function useAddSessions(program: Schemas["ProgramDetail"], onAdded: () =>
   return { date, setDate, time, setTime, weeks, setWeeks, errors, action, submit, summary: planSummary({ date, time, weeks: Number(weeks) || 1 }) };
 }
 
-export type SessionsPlan = ReturnType<typeof useAddSessions>;
+export interface SessionFieldsState {
+  date: string;
+  setDate: (date: string) => void;
+  time: string;
+  setTime: (time: string) => void;
+  weeks: string;
+  setWeeks: (weeks: string) => void;
+  errors: PlanErrors;
+  summary: { count: string; detail: string };
+}
 
-export function SessionFields({ program, plan }: { program: Schemas["ProgramDetail"]; plan: SessionsPlan }) {
+export function SessionFields({ duration, capacity, plan }: { duration: number; capacity: number; plan: SessionFieldsState }) {
   return (
     <>
       <div className="program-dialog__row">
@@ -97,7 +106,7 @@ export function SessionFields({ program, plan }: { program: Schemas["ProgramDeta
               aria-invalid={plan.errors.time ? true : undefined}
               aria-describedby={plan.errors.time ? "sessions-time-error" : undefined}
             />
-            <span className="program-input__unit">to {endClock(plan.time, program.duration_minutes)}</span>
+            <span className="program-input__unit">to {endClock(plan.time, duration)}</span>
           </span>
         </DialogField>
         <DialogField id="sessions-date" label="From" error={plan.errors.date}>
@@ -118,7 +127,7 @@ export function SessionFields({ program, plan }: { program: Schemas["ProgramDeta
       <p className="program-form__summary" aria-live="polite">
         <span className="program-form__summary-count">{plan.summary.count}</span>
         <span className="program-form__summary-detail">
-          {plan.summary.detail} · {program.capacity} {program.capacity === 1 ? "spot" : "spots"} each
+          {plan.summary.detail} · {capacity} {capacity === 1 ? "spot" : "spots"} each
         </span>
       </p>
     </>
@@ -144,13 +153,13 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
         </SubmitButton>
       )}
     >
-      <SessionFields program={program} plan={plan} />
+      <SessionFields duration={program.duration_minutes} capacity={program.capacity} plan={plan} />
       {action.error ? <FormNotice title="No sessions were added" error={action.error} /> : null}
     </SaleDialog>
   );
 }
 
-export function useNewTicket(program: Schemas["ProgramDetail"], onAdded: () => void) {
+function useNewTicket(program: Schemas["ProgramDetail"], onAdded: () => void) {
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
@@ -182,7 +191,17 @@ export function useNewTicket(program: Schemas["ProgramDetail"], onAdded: () => v
   return { label, setLabel, amount, setAmount, labelError, amountError, currency, action, submit };
 }
 
-export function TicketFields({ ticket }: { ticket: ReturnType<typeof useNewTicket> }) {
+export interface TicketFieldsState {
+  label: string;
+  setLabel: (label: string) => void;
+  amount: string;
+  setAmount: (amount: string) => void;
+  labelError?: string;
+  amountError?: string;
+  currency: string;
+}
+
+export function TicketFields({ ticket }: { ticket: TicketFieldsState }) {
   return (
     <div className="program-dialog__row program-dialog__row--ticket">
       <DialogField id="ticket-label" label="Name" error={ticket.labelError}>

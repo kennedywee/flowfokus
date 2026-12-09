@@ -49,7 +49,7 @@ Questions that are not decided are GitHub issues with the [`decision` label](htt
 | Early renewal keeps the cycle. Renewal keeps the agreed price. | [Workflows](workflows.md#renew) |
 | Programs (group classes, events, appointments) with dated occurrences. Not "listing" or "activity". | [Models](models.md#program-stage) |
 | Product stays. A ticket is a product kind made from a program. Passes are a product kind too. | [Models](models.md#product-stage) |
-| A program needs a ticket on sale before it can be published. Rails rejects publishing without one. A new program is set up in steps: sessions, ticket, then publish. | [Workflows](workflows.md) |
+| A program needs a ticket on sale before it can be published. Rails rejects publishing without one. A new program is created in five steps: kind, details, schedule, ticket, then review. Nothing is saved until the review step. | [Workflows](workflows.md) |
 | A booking always uses one entitlement. Program benefits cover every program, one kind, or selected programs. | [Workflows](workflows.md#book) |
 | Members book and pay on the gym site. Online checkout holds the spot; the sale is created when payment succeeds. | [Workflows](workflows.md#buy-online) |
 | One ticket purchase can book up to ten spots. The buyer holds the right; attendees are members or guests by name. Online buyers name only themselves and guests. | [Workflows](workflows.md#book) |

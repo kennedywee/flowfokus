@@ -7,13 +7,11 @@ import { FormNotice } from "../../components/FormNotice";
 import { PageActions } from "../../components/PageActions";
 import { useToast } from "../../components/Toast";
 import { Kbd } from "../../components/ui";
-import { PROGRAM_KIND_LABEL } from "../../lib/format";
-import { useAction, useIdempotencyKey } from "../../lib/hooks";
+import { useAction } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { useWide } from "../../lib/use-wide";
-import { createProgram, updateProgram } from "../../lib/staff.functions";
-import { PROGRAM_KINDS } from "../../lib/validate";
+import { updateProgram } from "../../lib/staff.functions";
 import { DetailHero, DetailLayout, HeroTile, PanelAddGroup } from "@/components/parts/DetailLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +22,6 @@ import {
   checkDraft,
   draftChanged,
   draftFields,
-  kindCapacity,
   lengthChoices,
   lengthText,
   serverField,
@@ -36,9 +33,6 @@ import { KIND_ICON } from "./kinds";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
 
-type Kind = Schemas["ProgramKind"];
-
-const sendNew = (input: Parameters<typeof createProgram>[0]["data"]) => createProgram({ data: input });
 const sendEdit = (input: Parameters<typeof updateProgram>[0]["data"]) => updateProgram({ data: input });
 
 const icon = { "aria-hidden": true, focusable: false } as const;
@@ -50,7 +44,7 @@ function focusField(id: string) {
   field?.focus();
 }
 
-export function ProgramForm({ program }: { program?: Schemas["ProgramDetail"] }) {
+export function ProgramForm({ program }: { program: Schemas["ProgramDetail"] }) {
   const can = useCan();
   if (!can("programs:manage")) {
     return (
@@ -70,7 +64,7 @@ function FormFrame({
   actions,
   children,
 }: {
-  program?: Schemas["ProgramDetail"];
+  program: Schemas["ProgramDetail"];
   panel?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -78,7 +72,7 @@ function FormFrame({
   const wide = useWide();
   return (
     <DetailLayout record="program" className="program-form" panel={wide ? panel : undefined}>
-      <DetailHero tile={<HeroTile icon={program ? KIND_ICON[program.kind] : "programs"} />} title={program ? `Edit ${program.name}` : "New program"} />
+      <DetailHero tile={<HeroTile icon={KIND_ICON[program.kind]} />} title={`Edit ${program.name}`} />
       {!wide && panel ? (
         <aside className="detail__panel" aria-label="Location, visibility, and note">
           {panel}
@@ -90,30 +84,27 @@ function FormFrame({
   );
 }
 
-function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
+function Form({ program }: { program: Schemas["ProgramDetail"] }) {
   const organization = useOrganization();
   const settings = useSettings();
   const desk = useDeskLocation();
   const navigate = useNavigate();
   const toast = useToast();
   const modKey = useModKeyLabel();
-  const creating = useAction(sendNew);
-  const editing = useAction(sendEdit);
-  const [programKey] = useIdempotencyKey();
-  const action = program ? editing : creating;
+  const action = useAction(sendEdit);
   const pending = action.pending;
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
 
   const [start, setStart] = useState<ProgramDraft>(() => ({
-    name: program?.name ?? "",
-    kind: program?.kind ?? "group_class",
-    locationId: program?.location_id ?? desk?.id ?? organization.locations[0]?.id ?? "",
-    host: program?.host_name ?? "",
-    duration: String(program?.duration_minutes ?? 60),
-    capacity: String(program?.capacity ?? 12),
-    description: program?.description ?? "",
-    published: program?.published ?? false,
+    name: program.name,
+    kind: program.kind,
+    locationId: program.location_id || (desk?.id ?? organization.locations[0]?.id ?? ""),
+    host: program.host_name ?? "",
+    duration: String(program.duration_minutes),
+    capacity: String(program.capacity),
+    description: program.description ?? "",
+    published: program.published,
   }));
   const [draft, setDraft] = useState<ProgramDraft>(start);
   const [noteOpen, setNoteOpen] = useState(start.description !== "");
@@ -145,10 +136,6 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     description: serverField(server?.description, "Note"),
   };
 
-  function chooseKind(kind: Kind) {
-    setDraft((current) => ({ ...current, kind, capacity: kindCapacity(kind, current.kind === "appointment" ? start.capacity : current.capacity) }));
-  }
-
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -161,25 +148,13 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
       return;
     }
 
-    if (program) {
-      const result = await editing.run({ slug: organization.slug, id: program.id, ...draftFields(draft) });
-      if (!result.ok) return;
-      saved.current = true;
-      toast.show({ tone: "success", title: "Program saved" });
-      void navigate({ to: "/$org/programs/$programId", params: { org: organization.slug, programId: program.id }, replace: true });
-      return;
-    }
-
-    const result = await creating.run({ slug: organization.slug, idempotencyKey: programKey, kind: draft.kind, ...draftFields(draft) });
+    const result = await action.run({ slug: organization.slug, id: program.id, ...draftFields(draft) });
     if (!result.ok) return;
-    const created = result.data;
     saved.current = true;
-    toast.show({ tone: "success", title: "Program created" });
-    // WHY: Replace the new-program route in history so Back returns to the list.
-    void navigate({ to: "/$org/programs/$programId/setup", params: { org: organization.slug, programId: created.id }, replace: true });
+    toast.show({ tone: "success", title: "Program saved" });
+    void navigate({ to: "/$org/programs/$programId", params: { org: organization.slug, programId: program.id }, replace: true });
   }
 
-  const submitLabel = program ? "Save changes" : "Create program";
   const lengths = lengthChoices(Number(draft.duration));
   const failed = action.error && action.error.code !== "validation_failed" ? action.error : null;
   const anyFieldError = Object.values(errors).some(Boolean);
@@ -210,22 +185,20 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
           )}
         </FieldBox>
       </div>
-      {program ? (
-        <div className="panel-group">
-          <FieldBox id="program-visibility" label="Visibility">
-            <span className="program-select">
-              {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-              <Select
-                id="program-visibility"
-                className="program-input program-select__control"
-                value={draft.published ? "published" : "staff_only"}
-                options={VISIBILITY_OPTIONS}
-                onValueChange={(visibility) => set("published", visibility === "published")}
-              />
-            </span>
-          </FieldBox>
-        </div>
-      ) : null}
+      <div className="panel-group">
+        <FieldBox id="program-visibility" label="Visibility">
+          <span className="program-select">
+            {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
+            <Select
+              id="program-visibility"
+              className="program-input program-select__control"
+              value={draft.published ? "published" : "staff_only"}
+              options={VISIBILITY_OPTIONS}
+              onValueChange={(visibility) => set("published", visibility === "published")}
+            />
+          </span>
+        </FieldBox>
+      </div>
       {noteOpen ? (
         <div className="panel-group">
           <FieldBox id="program-note" label="Note" error={errors.description}>
@@ -273,11 +246,11 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
           {pending ? (
             <>
               <span className="spinner" aria-hidden="true" />
-              {program ? "Saving…" : "Creating…"}
+              Saving…
             </>
           ) : (
             <>
-              {submitLabel}
+              Save changes
               <Kbd>{modKey}↵</Kbd>
             </>
           )}
@@ -286,10 +259,10 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     >
       <form id={FORM_ID} ref={form} className="program-form__form" onSubmit={onSubmit} noValidate>
         {failed ? (
-          <FormNotice title={program ? "The changes were not saved" : "The program was not saved"} error={failed} after="Your details are kept." />
+          <FormNotice title="The changes were not saved" error={failed} after="Your details are kept." />
         ) : anyFieldError ? (
           <p className="visually-hidden" role="alert">
-            {program ? "The changes were not saved." : "The program was not created."} Fix the marked fields.
+            The changes were not saved. Fix the marked fields.
           </p>
         ) : null}
 
@@ -308,31 +281,6 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
                 aria-describedby={errors.name ? "program-name-error" : undefined}
               />
             </FieldBox>
-
-            {program ? null : (
-              <fieldset className="program-kinds">
-                <legend className="program-field__label">Kind</legend>
-                <div className="program-kinds__cards">
-                  {PROGRAM_KINDS.map((kind) => {
-                    const iconName = KIND_ICON[kind];
-                    return (
-                      <label key={kind} className="program-kind">
-                        <input
-                          type="radio"
-                          name="program-kind"
-                          className="program-kind__input"
-                          value={kind}
-                          checked={draft.kind === kind}
-                          onChange={() => chooseKind(kind)}
-                        />
-                        <Icon name={iconName} className="program-kind__icon" {...icon} />
-                        <span className="program-kind__title">{PROGRAM_KIND_LABEL[kind]}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
 
             <div className="program-form__row">
               <FieldBox id="program-host" label="Host" optional error={errors.host}>
@@ -385,7 +333,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
       <ConfirmDialog
         open={blocker.status === "blocked"}
         tone="critical"
-        title={program ? "Discard these changes?" : "Discard this program?"}
+        title="Discard these changes?"
         confirmLabel="Discard"
         cancelLabel="Keep editing"
         onConfirm={() => blocker.proceed?.()}
@@ -395,7 +343,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
   );
 }
 
-function FieldBox({
+export function FieldBox({
   id,
   label,
   optional = false,
