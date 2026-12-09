@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { firstOpenStep, parseSetupStep, setupComplete, setupState } from "./setup";
+import { firstOpenStep, parseSetupStep, reachableStep, setupComplete, setupState } from "./setup";
 
 const price = { available: true, archived_at: null };
 const program = (overrides: Partial<{ occurrences: unknown[]; ticket: unknown; published: boolean }> = {}) =>
@@ -31,5 +31,17 @@ describe("setup", () => {
     expect(parseSetupStep("ticket")).toBe("ticket");
     expect(parseSetupStep("members")).toBeUndefined();
     expect(parseSetupStep(undefined)).toBeUndefined();
+  });
+
+  test("staff can reach a done step or the first open step, never a later one", () => {
+    const fresh = setupState(program({ occurrences: [], ticket: null }));
+    expect(reachableStep("publish", fresh)).toBe("sessions");
+    expect(reachableStep("ticket", fresh)).toBe("sessions");
+    expect(reachableStep(undefined, fresh)).toBe("sessions");
+    const ticketed = setupState(program({ ticket: { product_id: "p", prices: [price] } }));
+    expect(reachableStep("sessions", ticketed)).toBe("sessions");
+    expect(reachableStep("ticket", ticketed)).toBe("ticket");
+    expect(reachableStep("publish", ticketed)).toBe("publish");
+    expect(reachableStep("ticket", setupState(program({ published: true })))).toBe("ticket");
   });
 });

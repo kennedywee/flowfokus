@@ -33,3 +33,9 @@ export function firstOpenStep(state: SetupState): SetupStep | undefined {
 export function parseSetupStep(value: unknown): SetupStep | undefined {
   return SETUP_STEPS.find((step) => step === value);
 }
+
+export function reachableStep(requested: SetupStep | undefined, state: SetupState): SetupStep {
+  const open = firstOpenStep(state) ?? SETUP_STEPS[SETUP_STEPS.length - 1]!;
+  if (!requested) return open;
+  return SETUP_STEPS.indexOf(requested) <= SETUP_STEPS.indexOf(open) ? requested : open;
+}
