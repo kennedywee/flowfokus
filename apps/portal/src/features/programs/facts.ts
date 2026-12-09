@@ -250,6 +250,20 @@ export function planDates(plan: SessionPlan): string[] {
   return Array.from({ length: Math.max(plan.weeks, 1) }, (_, week) => lastDate(plan.date, week + 1));
 }
 
+export function datesByMonth(dates: readonly string[]): { month: string; days: { date: string; label: string }[] }[] {
+  const monthName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
+  const dayName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric" });
+  const months: { month: string; days: { date: string; label: string }[] }[] = [];
+  for (const date of dates) {
+    const month = monthName.format(dateAt(date));
+    const day = { date, label: dayName.format(dateAt(date)).replace(",", "") };
+    const last = months.at(-1);
+    if (last?.month === month) last.days.push(day);
+    else months.push({ month, days: [day] });
+  }
+  return months;
+}
+
 export type PlanErrors = Partial<Record<"date" | "time" | "weeks", string>>;
 
 export function checkPlan(plan: { date: string; time: string; weeks: string }): PlanErrors {

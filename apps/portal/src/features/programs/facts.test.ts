@@ -14,6 +14,7 @@ import {
   activeFilters,
   filterFromSearch,
   filterPrograms,
+  datesByMonth,
   hostNames,
   planDates,
   hostOptions,
@@ -234,5 +235,12 @@ describe("plan dates", () => {
   test("lists one date a week from the first date, across a month end", () => {
     expect(planDates({ date: "2026-12-23", time: "18:30", weeks: 3 })).toEqual(["2026-12-23", "2026-12-30", "2027-01-06"]);
     expect(planDates({ date: "2026-12-23", time: "18:30", weeks: 1 })).toEqual(["2026-12-23"]);
+  });
+
+  test("groups dates by month with the year, so a run across New Year stays clear", () => {
+    expect(datesByMonth(["2026-12-23", "2026-12-30", "2027-01-06"])).toEqual([
+      { month: "December 2026", days: [{ date: "2026-12-23", label: "Wed 23" }, { date: "2026-12-30", label: "Wed 30" }] },
+      { month: "January 2027", days: [{ date: "2027-01-06", label: "Wed 6" }] },
+    ]);
   });
 });

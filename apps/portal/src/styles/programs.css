@@ -1499,7 +1499,7 @@ button.program-wizard__stop-button:hover {
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
-.program-wizard__sessions {
+.program-wizard__months {
   display: grid;
   margin: 0;
   padding: 0;
@@ -1507,28 +1507,48 @@ button.program-wizard__stop-button:hover {
   border-radius: var(--radius-lg);
   list-style: none;
 }
-.program-wizard__session {
+.program-wizard__month {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: 160px minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-4);
-  min-height: 40px;
-  padding: 0 var(--space-4);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+  padding: var(--space-3) var(--space-4);
 }
-.program-wizard__session + .program-wizard__session {
+.program-wizard__month + .program-wizard__month {
   border-top: 1px solid var(--color-line);
 }
-.program-wizard__session-number {
-  color: var(--color-ink-3);
-}
-.program-wizard__session-day {
+.program-wizard__month-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
   color: var(--color-ink);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
 }
-.program-wizard__session-time {
+.program-wizard__month-count {
+  color: var(--color-ink-3);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+.program-wizard__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.program-wizard__day {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-well);
   color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 .program-wizard__review {
   display: grid;
@@ -1675,6 +1695,10 @@ button.program-wizard__stop-button:hover {
     flex: 1 1 auto;
   }
   .program-wizard__kinds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .program-wizard__month {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }

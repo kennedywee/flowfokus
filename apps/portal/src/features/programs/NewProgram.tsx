@@ -18,7 +18,7 @@ import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
-import { checkPlan, dayLabel, draftFields, endClock, hostNames, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
+import { checkPlan, datesByMonth, draftFields, hostNames, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
 import { KIND_ICON } from "./kinds";
 import { SessionFields, TicketFields } from "./ProgramDialogs";
 import { FieldBox, HostField } from "./ProgramForm";
@@ -398,11 +398,7 @@ function Wizard({
                 }}
               />
               {hasErrors(checkPlan(draft.schedule)) ? null : (
-                <SessionList
-                  dates={planDates({ date: draft.schedule.date, time: draft.schedule.time, weeks: Number(draft.schedule.weeks) })}
-                  time={draft.schedule.time}
-                  end={endClock(draft.schedule.time, Number(draft.program.duration) || 0)}
-                />
+                <SessionList dates={planDates({ date: draft.schedule.date, time: draft.schedule.time, weeks: Number(draft.schedule.weeks) })} />
               )}
             </div>
           ) : null}
@@ -521,19 +517,25 @@ function Progress({
   );
 }
 
-function SessionList({ dates, time, end }: { dates: string[]; time: string; end: string }) {
+function SessionList({ dates }: { dates: string[] }) {
   return (
-    <ol className="program-wizard__sessions" aria-label="Sessions">
-      {dates.map((date, index) => (
-        <li key={date} className="program-wizard__session">
-          <span className="program-wizard__session-number">{index + 1}</span>
-          <span className="program-wizard__session-day">{dayLabel(date)}</span>
-          <span className="program-wizard__session-time">
-            {time} to {end}
+    <ul className="program-wizard__months" aria-label="Sessions by month">
+      {datesByMonth(dates).map(({ month, days }) => (
+        <li key={month} className="program-wizard__month">
+          <span className="program-wizard__month-name">
+            {month}
+            <span className="program-wizard__month-count">{days.length}</span>
           </span>
+          <ul className="program-wizard__days">
+            {days.map((day) => (
+              <li key={day.date} className="program-wizard__day">
+                {day.label}
+              </li>
+            ))}
+          </ul>
         </li>
       ))}
-    </ol>
+    </ul>
   );
 }
 
