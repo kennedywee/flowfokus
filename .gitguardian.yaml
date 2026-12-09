@@ -1,0 +1,6 @@
+version: 2
+
+secret:
+  # WHY: The local WorkOS emulator uses fake users and fake passwords. Docker dev only.
+  ignored_paths:
+    - workos-emulate.config.yaml
