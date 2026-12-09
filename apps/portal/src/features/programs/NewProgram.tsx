@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
-import { Kbd } from "../../components/ui";
+import { Kbd, PageHead } from "../../components/ui";
 import { PROGRAM_KIND_LABEL, parseAmountToMinor } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
@@ -97,6 +97,22 @@ function focusOnMount(node: HTMLElement | null) {
   node?.focus();
 }
 
+const STEP_HINT: Record<WizardStep, string> = {
+  kind: "Class, event, or appointment",
+  details: "Name, length, spots, location",
+  schedule: "First sessions, or skip",
+  ticket: "A price to sell, or skip",
+  review: "Check it, then create",
+};
+
+function stepChoice(step: WizardStep, draft: WizardDraft, currency: string): string {
+  if (step === "kind") return PROGRAM_KIND_LABEL[draft.program.kind];
+  if (step === "details") return draft.program.name.trim();
+  if (step === "schedule") return draft.schedule.on ? scheduleSummary(draft.schedule).count : "Skipped";
+  if (step === "ticket") return draft.ticket.on ? ticketSummary(draft.ticket, currency) : "Skipped";
+  return STEP_HINT.review;
+}
+
 function withStepOn(draft: WizardDraft, step: WizardStep): WizardDraft {
   if (step === "schedule") return { ...draft, schedule: { ...draft.schedule, on: true } };
   if (step === "ticket") return { ...draft, ticket: { ...draft.ticket, on: true } };
@@ -108,7 +124,7 @@ export function NewProgram({ step, onStep }: { step?: WizardStep; onStep: (step:
   if (!can("programs:manage")) {
     return (
       <div className="page program-wizard">
-        <h1 className="program-wizard__heading">New program</h1>
+        <PageHead title="New program" />
         <div className="list-state" role="status">
           <p className="list-state__title">Your role cannot change programs.</p>
         </div>
@@ -295,120 +311,122 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
 
   return (
     <div className="page program-wizard">
-      <h1 className="program-wizard__heading">New program</h1>
-      <Progress step={step} reached={reached} locked={locked} draft={draft} currency={currency} onGo={go} />
+      <PageHead title="New program" meta={`Step ${index + 1} of ${WIZARD_STEPS.length} · ${WIZARD_STEP_LABEL[step]}`} />
+      <div className="program-wizard__body">
+        <Progress step={step} reached={reached} locked={locked} draft={draft} currency={currency} onGo={go} />
 
-      <form ref={form} className="program-wizard__form" onSubmit={onSubmit} noValidate>
-        <h2 key={step} className="program-wizard__title" tabIndex={-1} ref={step === "review" ? focusOnMount : undefined}>
-          {STEP_TITLE[step]}
-        </h2>
+        <form ref={form} className="program-wizard__form" onSubmit={onSubmit} noValidate>
+          <h2 key={step} className="program-wizard__title" tabIndex={-1} ref={step === "review" ? focusOnMount : undefined}>
+            {STEP_TITLE[step]}
+          </h2>
 
-        {step === "kind" ? (
-          <fieldset className="program-wizard__kinds">
-            <legend className="visually-hidden">Kind</legend>
-            {PROGRAM_KINDS.map((kind) => (
-              <label key={kind} className="program-wizard__kind">
-                <input
-                  type="radio"
-                  name="program-kind"
-                  className="program-kind__input"
-                  value={kind}
-                  checked={draft.program.kind === kind}
-                  autoFocus={draft.program.kind === kind}
-                  onChange={() => chooseKind(kind)}
-                />
-                <Icon name={KIND_ICON[kind]} className="program-wizard__kind-icon" {...icon} />
-                <span className="program-wizard__kind-title">{PROGRAM_KIND_LABEL[kind]}</span>
-                <span className="program-wizard__kind-hint">{KIND_HINT[kind]}</span>
-              </label>
-            ))}
-          </fieldset>
-        ) : null}
+          {step === "kind" ? (
+            <fieldset className="program-wizard__kinds">
+              <legend className="visually-hidden">Kind</legend>
+              {PROGRAM_KINDS.map((kind) => (
+                <label key={kind} className="program-wizard__kind">
+                  <input
+                    type="radio"
+                    name="program-kind"
+                    className="program-kind__input"
+                    value={kind}
+                    checked={draft.program.kind === kind}
+                    autoFocus={draft.program.kind === kind}
+                    onChange={() => chooseKind(kind)}
+                  />
+                  <Icon name={KIND_ICON[kind]} className="program-wizard__kind-icon" {...icon} />
+                  <span className="program-wizard__kind-title">{PROGRAM_KIND_LABEL[kind]}</span>
+                  <span className="program-wizard__kind-hint">{KIND_HINT[kind]}</span>
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
 
-        {step === "details" ? (
-          <DetailsStep
-            draft={draft.program}
-            errors={{
-              name: shown.name ?? serverField(server?.name, "Name"),
-              location: shown.location ?? serverField(server?.location_id, "Location"),
-              duration: shown.duration ?? serverField(server?.duration_minutes, "Length"),
-              capacity: shown.capacity ?? serverField(server?.capacity, "Spots"),
-              host: serverField(server?.host_name, "Host"),
-              description: serverField(server?.description, "Note"),
-            }}
-            onChange={setProgram}
-            onAddLocation={() => settings.open("locations")}
-          />
-        ) : null}
-
-        {step === "schedule" ? (
-          <div className="program-form__fields">
-            <SessionFields
-              duration={Number(draft.program.duration) || 0}
-              capacity={Number(draft.program.capacity) || 0}
-              plan={{
-                date: draft.schedule.date,
-                setDate: (date) => setSchedule({ date }),
-                time: draft.schedule.time,
-                setTime: (time) => setSchedule({ time }),
-                weeks: draft.schedule.weeks,
-                setWeeks: (weeks) => setSchedule({ weeks }),
-                errors: { date: shown.date, time: shown.time, weeks: shown.weeks },
-                summary: scheduleSummary(draft.schedule),
+          {step === "details" ? (
+            <DetailsStep
+              draft={draft.program}
+              errors={{
+                name: shown.name ?? serverField(server?.name, "Name"),
+                location: shown.location ?? serverField(server?.location_id, "Location"),
+                duration: shown.duration ?? serverField(server?.duration_minutes, "Length"),
+                capacity: shown.capacity ?? serverField(server?.capacity, "Spots"),
+                host: serverField(server?.host_name, "Host"),
+                description: serverField(server?.description, "Note"),
               }}
+              onChange={setProgram}
+              onAddLocation={() => settings.open("locations")}
             />
-          </div>
-        ) : null}
+          ) : null}
 
-        {step === "ticket" ? (
-          <div className="program-form__fields">
-            <TicketFields
-              ticket={{
-                label: draft.ticket.label,
-                setLabel: (label) => setTicket({ label }),
-                amount: draft.ticket.amount,
-                setAmount: (amount) => setTicket({ amount }),
-                labelError: shown.label ?? serverField(ticketServer?.label, "Name"),
-                amountError: shown.amount ?? serverField(ticketServer?.amount_minor, "Price"),
-                currency,
-              }}
-            />
-          </div>
-        ) : null}
+          {step === "schedule" ? (
+            <div className="program-form__fields">
+              <SessionFields
+                duration={Number(draft.program.duration) || 0}
+                capacity={Number(draft.program.capacity) || 0}
+                plan={{
+                  date: draft.schedule.date,
+                  setDate: (date) => setSchedule({ date }),
+                  time: draft.schedule.time,
+                  setTime: (time) => setSchedule({ time }),
+                  weeks: draft.schedule.weeks,
+                  setWeeks: (weeks) => setSchedule({ weeks }),
+                  errors: { date: shown.date, time: shown.time, weeks: shown.weeks },
+                  summary: scheduleSummary(draft.schedule),
+                }}
+              />
+            </div>
+          ) : null}
 
-        {step === "review" ? <Review draft={draft} currency={currency} locked={locked} done={created} onEdit={go} /> : null}
+          {step === "ticket" ? (
+            <div className="program-form__fields">
+              <TicketFields
+                ticket={{
+                  label: draft.ticket.label,
+                  setLabel: (label) => setTicket({ label }),
+                  amount: draft.ticket.amount,
+                  setAmount: (amount) => setTicket({ amount }),
+                  labelError: shown.label ?? serverField(ticketServer?.label, "Name"),
+                  amountError: shown.amount ?? serverField(ticketServer?.amount_minor, "Price"),
+                  currency,
+                }}
+              />
+            </div>
+          ) : null}
 
-        {failure ? <FormNotice title={FAILED_TITLE[failure.part]} error={failure.error} after="Your details are kept." /> : null}
+          {step === "review" ? <Review draft={draft} currency={currency} locked={locked} done={created} onEdit={go} /> : null}
 
-        <div className="program-wizard__footer">
-          {canGoBack && previous ? (
-            <Button type="button" variant="ghost" size="compact" onClick={() => go(previous)}>
-              <Icon name="chevronLeft" size={14} {...icon} />
-              Back
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="program-wizard__actions">
-            {step === "schedule" || step === "ticket" ? (
-              <Button type="button" variant="ghost" size="compact" onClick={skip}>
-                Skip for now
+          {failure ? <FormNotice title={FAILED_TITLE[failure.part]} error={failure.error} after="Your details are kept." /> : null}
+
+          <div className="program-wizard__footer">
+            {canGoBack && previous ? (
+              <Button type="button" variant="ghost" size="compact" onClick={() => go(previous)}>
+                <Icon name="chevronLeft" size={14} {...icon} />
+                Back
               </Button>
-            ) : null}
-            {next ? (
-              <>
-                <span className="program-wizard__next">Next: {WIZARD_STEP_LABEL[next]}</span>
-                <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">
-                  Continue
-                  <Kbd>{modKey}↵</Kbd>
-                </Button>
-              </>
             ) : (
-              <CreateActions ticket={draft.ticket.on} pending={pending} onCreate={(publish) => void create(publish)} />
+              <span />
             )}
+            <div className="program-wizard__actions">
+              {step === "schedule" || step === "ticket" ? (
+                <Button type="button" variant="ghost" size="compact" onClick={skip}>
+                  Skip for now
+                </Button>
+              ) : null}
+              {next ? (
+                <>
+                  <span className="program-wizard__next">Next: {WIZARD_STEP_LABEL[next]}</span>
+                  <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">
+                    Continue
+                    <Kbd>{modKey}↵</Kbd>
+                  </Button>
+                </>
+              ) : (
+                <CreateActions ticket={draft.ticket.on} pending={pending} onCreate={(publish) => void create(publish)} />
+              )}
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
 
       <ConfirmDialog
         open={blocker.status === "blocked"}
@@ -441,9 +459,6 @@ function Progress({
   const index = WIZARD_STEPS.indexOf(step);
   return (
     <nav aria-label="New program steps" className="program-wizard__progress">
-      <p className="program-wizard__count">
-        Step {index + 1} of {WIZARD_STEPS.length}
-      </p>
       <ol className="program-wizard__track">
         {WIZARD_STEPS.map((item, position) => {
           const current = item === step;
@@ -454,7 +469,10 @@ function Progress({
               <span className="program-wizard__mark" aria-hidden="true">
                 {done ? <Icon name="check" size={12} {...icon} /> : position + 1}
               </span>
-              <span className="program-wizard__label">{WIZARD_STEP_LABEL[item]}</span>
+              <span className="program-wizard__text">
+                <span className="program-wizard__label">{WIZARD_STEP_LABEL[item]}</span>
+                <span className="program-wizard__note">{done ? stepChoice(item, draft, currency) : STEP_HINT[item]}</span>
+              </span>
             </>
           );
           return (
