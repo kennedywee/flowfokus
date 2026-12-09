@@ -1470,6 +1470,13 @@ button.program-wizard__stop-button:hover {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
 }
+.program-wizard__group[data-missing] {
+  border-color: var(--color-critical-line-strong);
+  background: var(--color-critical-wash);
+}
+.program-wizard__group[data-missing] .program-wizard__summary {
+  color: var(--color-critical);
+}
 .program-wizard__group-head {
   display: flex;
   align-items: center;
@@ -1525,10 +1532,6 @@ button.program-wizard__stop-button:hover {
   justify-content: flex-end;
   gap: var(--space-3);
   margin-left: auto;
-}
-.program-wizard__next {
-  color: var(--color-ink-3);
-  font-size: var(--text-sm);
 }
 .program-wizard__form .money-input {
   --money-input-height: var(--control-height);
@@ -1602,8 +1605,5 @@ button.program-wizard__stop-button:hover {
   }
   .program-wizard__kinds {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .program-wizard__next {
-    display: none;
   }
 }

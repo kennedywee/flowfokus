@@ -639,23 +639,48 @@ function Review({
           )}
         </p>
       </ReviewGroup>
-      <ReviewGroup title="Ticket" onEdit={done.ticket ? undefined : () => onEdit("ticket")}>
+      <ReviewGroup
+        title="Ticket"
+        missing={!draft.ticket.on}
+        editLabel={draft.ticket.on ? undefined : "Add ticket"}
+        onEdit={done.ticket ? undefined : () => onEdit("ticket")}
+      >
         <p className="program-wizard__summary">
-          {draft.ticket.on ? ticketSummary(draft.ticket, currency) : "No ticket yet. Members cannot book until it has one."}
+          {draft.ticket.on
+            ? ticketSummary(draft.ticket, currency)
+            : "Add a ticket to publish. Without one, the program stays staff only and members cannot book."}
         </p>
       </ReviewGroup>
     </div>
   );
 }
 
-function ReviewGroup({ title, onEdit, children }: { title: string; onEdit?: () => void; children: ReactNode }) {
+function ReviewGroup({
+  title,
+  missing,
+  editLabel,
+  onEdit,
+  children,
+}: {
+  title: string;
+  missing?: boolean;
+  editLabel?: string;
+  onEdit?: () => void;
+  children: ReactNode;
+}) {
   return (
-    <section className="program-wizard__group" aria-label={title}>
+    <section className="program-wizard__group" aria-label={title} data-missing={missing || undefined}>
       <div className="program-wizard__group-head">
         <h3>{title}</h3>
         {onEdit ? (
-          <Button type="button" variant="ghost" size="compact" onClick={onEdit} aria-label={`Edit ${title.toLowerCase()}`}>
-            Edit
+          <Button
+            type="button"
+            variant={editLabel ? "secondary" : "ghost"}
+            size="compact"
+            onClick={onEdit}
+            aria-label={editLabel ? undefined : `Edit ${title.toLowerCase()}`}
+          >
+            {editLabel ?? "Edit"}
           </Button>
         ) : null}
       </div>
@@ -676,12 +701,9 @@ function ReviewFact({ label, children }: { label: string; children: ReactNode })
 function CreateActions({ ticket, pending, onCreate }: { ticket: boolean; pending: boolean; onCreate: (publish: boolean) => void }) {
   if (!ticket) {
     return (
-      <>
-        <span className="program-wizard__next">Add a ticket to publish</span>
-        <Button type="submit" size="compact" disabled={pending} aria-busy={pending || undefined}>
-          {pending ? "Creating…" : "Create program"}
-        </Button>
-      </>
+      <Button type="submit" size="compact" disabled={pending} aria-busy={pending || undefined}>
+        {pending ? "Creating…" : "Create program"}
+      </Button>
     );
   }
   return (
