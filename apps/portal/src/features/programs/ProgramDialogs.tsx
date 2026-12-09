@@ -230,7 +230,7 @@ function useNewTicket(program: Schemas["ProgramDetail"], onAdded: () => void) {
   return { label, setLabel, amount, setAmount, labelError, amountError, currency, action, submit };
 }
 
-export interface TicketFieldsState {
+interface TicketFieldsState {
   label: string;
   setLabel: (label: string) => void;
   amount: string;
@@ -240,7 +240,7 @@ export interface TicketFieldsState {
   currency: string;
 }
 
-export function TicketFields({ ticket }: { ticket: TicketFieldsState }) {
+function TicketFields({ ticket }: { ticket: TicketFieldsState }) {
   return (
     <div className="program-dialog__row program-dialog__row--ticket">
       <DialogField id="ticket-label" label="Name" error={ticket.labelError}>

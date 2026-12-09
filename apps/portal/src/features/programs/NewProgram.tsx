@@ -9,7 +9,9 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
 import { Kbd, PageHead } from "../../components/ui";
-import { PROGRAM_KIND_LABEL, parseAmountToMinor } from "../../lib/format";
+import { PROGRAM_KIND_LABEL, currencyDigits, parseAmountToMinor } from "../../lib/format";
+import { createIdempotencyKey } from "../../lib/idempotency";
+import { MoneyInput } from "@/components/ui/money-input";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
 import type { Failure } from "../../lib/result";
@@ -18,9 +20,9 @@ import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
-import { checkPlan, datesByMonth, draftFields, followDate, hostNames, weekdayOf, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
+import { checkPlan, datesByMonth, draftFields, followDate, hostNames, weekdayOf, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft, type TicketErrors } from "./facts";
 import { KIND_ICON } from "./kinds";
-import { SessionFields, TicketFields } from "./ProgramDialogs";
+import { SessionFields } from "./ProgramDialogs";
 import { FieldBox, HostField } from "./ProgramForm";
 import {
   WEEKS_FOR_KIND,
@@ -31,9 +33,13 @@ import {
   reachableStep,
   scheduleSummary,
   stepErrors,
+  MAX_TICKETS,
+  ticketRowErrors,
   ticketSummary,
+  ticketText,
   type SchedulePlan,
   type TicketPlan,
+  type TicketRow,
   type WizardDraft,
   type WizardErrors,
   type WizardStep,
@@ -41,7 +47,7 @@ import {
 
 type Kind = Schemas["ProgramKind"];
 type CreatePart = "program" | "sessions" | "ticket" | "publish";
-type Created = { id?: string; sessions?: boolean; ticket?: boolean; published?: boolean };
+type Created = { id?: string; sessions?: boolean; tickets?: number; published?: boolean };
 
 const sendNew = (input: Parameters<typeof createProgram>[0]["data"]) => createProgram({ data: input });
 const sendSchedule = (input: Parameters<typeof scheduleProgram>[0]["data"]) => scheduleProgram({ data: input });
@@ -54,7 +60,7 @@ const STEP_TITLE: Record<WizardStep, string> = {
   kind: "Choose a kind",
   details: "Add the details",
   schedule: "Set the schedule",
-  ticket: "Set a ticket price",
+  ticket: "Set ticket prices",
   review: "Review and create",
 };
 
@@ -67,7 +73,7 @@ const KIND_HINT: Record<Kind, string> = {
 const FAILED_TITLE: Record<CreatePart, string> = {
   program: "The program was not created",
   sessions: "The program was created. The sessions were not added",
-  ticket: "The program was created. The ticket was not added",
+  ticket: "The program was created. Not every ticket was added",
   publish: "The program was created. It was not published",
 };
 
@@ -80,16 +86,23 @@ const FIELD_ID: Record<(typeof FIELD_ORDER)[number], string> = {
   time: "sessions-time",
   date: "sessions-date",
   weeks: "sessions-weeks",
-  label: "ticket-label",
-  amount: "ticket-amount",
+  label: "ticket-0-label",
+  amount: "ticket-0-amount",
 };
+
+function focusField(id: string) {
+  const field = document.getElementById(id);
+  field?.scrollIntoView({ block: "center" });
+  field?.focus();
+}
 
 function focusFirstError(errors: WizardErrors) {
   const first = FIELD_ORDER.find((key) => errors[key]);
-  if (!first) return;
-  const field = document.getElementById(FIELD_ID[first]);
-  field?.scrollIntoView({ block: "center" });
-  field?.focus();
+  if (first) focusField(FIELD_ID[first]);
+}
+
+function newTicketRow(): TicketRow {
+  return { key: createIdempotencyKey(), label: "", amount: "" };
 }
 
 function focusOnMount(node: HTMLElement | null) {
@@ -100,7 +113,7 @@ const STEP_HINT: Record<WizardStep, string> = {
   kind: "Class, event, or appointment",
   details: "Name, length, spots, location",
   schedule: "First sessions, or skip",
-  ticket: "A price to sell, or skip",
+  ticket: "Prices to sell, or skip",
   review: "Check it, then create",
 };
 
@@ -161,7 +174,6 @@ function Wizard({
   const ticketing = useAction(sendTicket);
   const publishing = useAction(sendPublish);
   const [programKey] = useIdempotencyKey();
-  const [ticketKey] = useIdempotencyKey();
   const currency = organization.currency;
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
@@ -181,7 +193,7 @@ function Wizard({
       const date = todayIn(organization.timezone);
       return { on: true, date, time: "18:30", weeks: WEEKS_FOR_KIND.group_class, weekdays: [weekdayOf(date)] };
     })(),
-    ticket: { on: true, label: "", amount: "" },
+    ticket: { on: true, rows: [newTicketRow()] },
   }));
   const [touched, setTouched] = useState(false);
   const [scheduleTouched, setScheduleTouched] = useState(false);
@@ -227,6 +239,11 @@ function Wizard({
     setTouched(true);
   }
 
+  function setRows(change: (rows: TicketRow[]) => TicketRow[]) {
+    setDraft((current) => ({ ...current, ticket: { ...current.ticket, rows: change(current.ticket.rows) } }));
+    setTouched(true);
+  }
+
   function setTicket(change: Partial<TicketPlan>) {
     setDraft((current) => ({ ...current, ticket: { ...current.ticket, ...change } }));
     setTouched(true);
@@ -244,7 +261,13 @@ function Wizard({
   function advance() {
     if (hasErrors(errors)) {
       setChecked((current) => ({ ...current, [step]: true }));
-      focusFirstError(errors);
+      if (step === "ticket") {
+        const rows = ticketRowErrors(draft.ticket, currency);
+        const index = rows.findIndex((row) => row.label || row.amount);
+        focusField(`ticket-${index}-${rows[index]?.label ? "label" : "amount"}`);
+      } else {
+        focusFirstError(errors);
+      }
       return;
     }
     if (step === "schedule") setSchedule({ on: true });
@@ -296,12 +319,14 @@ function Wizard({
       setCreated({ ...done });
     }
 
-    if (draft.ticket.on && !done.ticket) {
-      const amountMinor = parseAmountToMinor(draft.ticket.amount, currency) ?? 0;
-      const result = await ticketing.run({ slug, id, idempotencyKey: ticketKey, label: draft.ticket.label.trim(), amount_minor: amountMinor });
-      if (!result.ok) return stop("ticket", result.error);
-      done.ticket = true;
-      setCreated({ ...done });
+    if (draft.ticket.on) {
+      for (const row of draft.ticket.rows.slice(done.tickets ?? 0)) {
+        const amountMinor = parseAmountToMinor(row.amount, currency) ?? 0;
+        const result = await ticketing.run({ slug, id, idempotencyKey: row.key, label: row.label.trim(), amount_minor: amountMinor });
+        if (!result.ok) return stop("ticket", result.error);
+        done.tickets = (done.tickets ?? 0) + 1;
+        setCreated({ ...done });
+      }
     }
 
     if (publish && !done.published) {
@@ -325,7 +350,6 @@ function Wizard({
   }
 
   const server = creating.error?.code === "validation_failed" ? creating.error.details : undefined;
-  const ticketServer = ticketing.error?.code === "validation_failed" ? ticketing.error.details : undefined;
   const next = WIZARD_STEPS[index + 1];
   const previous = WIZARD_STEPS[index - 1];
   const canGoBack = Boolean(previous) && !(locked && index <= 2);
@@ -410,16 +434,16 @@ function Wizard({
 
           {step === "ticket" ? (
             <div className="program-form__fields">
-              <TicketFields
-                ticket={{
-                  label: draft.ticket.label,
-                  setLabel: (label) => setTicket({ label }),
-                  amount: draft.ticket.amount,
-                  setAmount: (amount) => setTicket({ amount }),
-                  labelError: shown.label ?? serverField(ticketServer?.label, "Name"),
-                  amountError: shown.amount ?? serverField(ticketServer?.amount_minor, "Price"),
-                  currency,
+              <TicketRows
+                rows={draft.ticket.rows}
+                errors={checked.ticket ? ticketRowErrors(draft.ticket, currency) : []}
+                currency={currency}
+                onChange={(key, change) => setRows((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)))}
+                onAdd={() => {
+                  setRows((rows) => [...rows, newTicketRow()]);
+                  setChecked((current) => ({ ...current, ticket: false }));
                 }}
+                onRemove={(key) => setRows((rows) => rows.filter((row) => row.key !== key))}
               />
             </div>
           ) : null}
@@ -519,6 +543,77 @@ function Progress({
         })}
       </ol>
     </nav>
+  );
+}
+
+function TicketRows({
+  rows,
+  errors,
+  currency,
+  onChange,
+  onAdd,
+  onRemove,
+}: {
+  rows: TicketRow[];
+  errors: TicketErrors[];
+  currency: string;
+  onChange: (key: string, change: Partial<TicketRow>) => void;
+  onAdd: () => void;
+  onRemove: (key: string) => void;
+}) {
+  return (
+    <div className="program-wizard__ticket-rows">
+      {rows.map((row, index) => {
+        const id = `ticket-${index}`;
+        const error = errors[index] ?? {};
+        return (
+          <div key={row.key} className="program-wizard__ticket-row">
+            <FieldBox id={`${id}-label`} label="Name" error={error.label}>
+              <Input
+                id={`${id}-label`}
+                className="program-input"
+                value={row.label}
+                maxLength={200}
+                autoFocus={index === rows.length - 1}
+                placeholder={index === 0 ? "Drop-in" : "Early bird"}
+                onChange={(event) => onChange(row.key, { label: event.target.value })}
+                aria-invalid={error.label ? true : undefined}
+                aria-describedby={error.label ? `${id}-label-error` : undefined}
+              />
+            </FieldBox>
+            <FieldBox id={`${id}-amount`} label="Price" error={error.amount}>
+              <MoneyInput
+                id={`${id}-amount`}
+                currency={currency}
+                placeholder={currencyDigits(currency) > 0 ? "0.00" : "0"}
+                value={row.amount}
+                invalid={Boolean(error.amount)}
+                onChange={(event) => onChange(row.key, { amount: event.target.value })}
+                aria-describedby={error.amount ? `${id}-amount-error` : undefined}
+              />
+            </FieldBox>
+            {rows.length > 1 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-compact"
+                className="program-wizard__ticket-remove"
+                aria-label={`Remove ${row.label.trim() || `ticket ${index + 1}`}`}
+                onClick={() => onRemove(row.key)}
+              >
+                <Icon name="close" size={14} {...icon} />
+              </Button>
+            ) : null}
+          </div>
+        );
+      })}
+      {rows.length < MAX_TICKETS ? (
+        <Button type="button" variant="ghost" size="compact" className="program-wizard__ticket-add" onClick={onAdd}>
+          <Icon name="plus" size={14} {...icon} />
+          Add another ticket
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -641,7 +736,7 @@ function Review({
   staff: readonly Schemas["ProgramHost"][];
   currency: string;
   locked: boolean;
-  done: { sessions?: boolean; ticket?: boolean };
+  done: { sessions?: boolean; tickets?: number };
   onEdit: (step: WizardStep) => void;
 }) {
   const organization = useOrganization();
@@ -672,16 +767,20 @@ function Review({
         </p>
       </ReviewGroup>
       <ReviewGroup
-        title="Ticket"
+        title={draft.ticket.on && draft.ticket.rows.length > 1 ? "Tickets" : "Ticket"}
         missing={!draft.ticket.on}
         editLabel={draft.ticket.on ? undefined : "Add ticket"}
-        onEdit={done.ticket ? undefined : () => onEdit("ticket")}
+        onEdit={done.tickets ? undefined : () => onEdit("ticket")}
       >
-        <p className="program-wizard__summary">
-          {draft.ticket.on
-            ? ticketSummary(draft.ticket, currency)
-            : "Add a ticket to publish. Without one, the program stays staff only and members cannot book."}
-        </p>
+        {draft.ticket.on ? (
+          <ul className="program-wizard__tickets">
+            {draft.ticket.rows.map((row) => (
+              <li key={row.key}>{ticketText(row, currency)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="program-wizard__summary">Add a ticket to publish. Without one, the program stays staff only and members cannot book.</p>
+        )}
       </ReviewGroup>
     </div>
   );

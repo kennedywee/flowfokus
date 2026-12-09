@@ -1639,6 +1639,44 @@ button.program-wizard__stop-button:hover {
   color: var(--color-ink);
   font-weight: var(--font-weight-semibold);
 }
+.program-wizard__tickets {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-2);
+}
+.program-wizard__ticket-rows {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.program-wizard__ticket-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 32px;
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+}
+.program-wizard__ticket-remove {
+  margin-top: 34px;
+}
+.program-wizard__ticket-add {
+  margin-top: -4px;
+}
+@media (max-width: 640px) {
+  .program-wizard__ticket-row {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+  .program-wizard__ticket-row > :nth-child(2) {
+    grid-row: 2;
+  }
+  .program-wizard__ticket-row + .program-wizard__ticket-row {
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line);
+  }
+}
 .program-wizard__footer {
   display: flex;
   flex-wrap: wrap;

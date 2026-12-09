@@ -11,7 +11,7 @@ export const WIZARD_STEP_LABEL: Record<WizardStep, string> = {
   kind: "Kind",
   details: "Details",
   schedule: "Schedule",
-  ticket: "Ticket",
+  ticket: "Tickets",
   review: "Review",
 };
 
@@ -25,10 +25,17 @@ export interface SchedulePlan {
   weekdays: number[];
 }
 
-export interface TicketPlan {
-  on: boolean;
+export const MAX_TICKETS = 10;
+
+export interface TicketRow {
+  key: string;
   label: string;
   amount: string;
+}
+
+export interface TicketPlan {
+  on: boolean;
+  rows: TicketRow[];
 }
 
 export interface WizardDraft {
@@ -46,8 +53,21 @@ export function parseWizardStep(value: unknown): WizardStep | undefined {
 export function stepErrors(step: WizardStep, draft: WizardDraft, currency: string): WizardErrors {
   if (step === "details") return checkDraft(draft.program);
   if (step === "schedule" && draft.schedule.on) return checkPlan(draft.schedule);
-  if (step === "ticket" && draft.ticket.on) return checkTicket(draft.ticket.label, parseAmountToMinor(draft.ticket.amount, currency), currency);
+  if (step === "ticket" && draft.ticket.on) {
+    const rows = ticketRowErrors(draft.ticket, currency);
+    return { label: rows.find((row) => row.label)?.label, amount: rows.find((row) => row.amount)?.amount };
+  }
   return {};
+}
+
+export function ticketRowErrors(ticket: TicketPlan, currency: string): TicketErrors[] {
+  const names = ticket.rows.map((row) => row.label.trim().toLocaleLowerCase());
+  return ticket.rows.map((row, index) => {
+    const errors = checkTicket(row.label, parseAmountToMinor(row.amount, currency), currency);
+    const name = names[index];
+    if (!errors.label && name && names.indexOf(name) !== index) errors.label = "Use a name that no other ticket has.";
+    return errors;
+  });
 }
 
 export function hasErrors(errors: WizardErrors): boolean {
@@ -63,15 +83,26 @@ export function scheduleSummary(schedule: SchedulePlan): { count: string; detail
   return planSummary({ date: schedule.date, time: schedule.time, weeks: Number(schedule.weeks) || 1, weekdays: schedule.weekdays });
 }
 
+export function ticketText(row: TicketRow, currency: string): string {
+  const amountMinor = parseAmountToMinor(row.amount, currency);
+  return amountMinor === null ? row.label.trim() : `${row.label.trim()} · ${formatMoney(amountMinor, currency)}`;
+}
+
 export function ticketSummary(ticket: TicketPlan, currency: string): string {
-  const amountMinor = parseAmountToMinor(ticket.amount, currency);
-  return amountMinor === null ? ticket.label.trim() : `${ticket.label.trim()} · ${formatMoney(amountMinor, currency)}`;
+  const [first] = ticket.rows;
+  if (ticket.rows.length !== 1 || !first) return `${ticket.rows.length} tickets`;
+  return ticketText(first, currency);
+}
+
+function ticketNames(ticket: TicketPlan): string {
+  const names = ticket.rows.map((row) => row.label.trim());
+  return names.length <= 2 ? names.join(" and ") : `${names.length} tickets`;
 }
 
 export function createdFacts(draft: WizardDraft, published: boolean): string {
   return [
     draft.schedule.on ? scheduleSummary(draft.schedule).count : null,
-    draft.ticket.on ? `${draft.ticket.label.trim()} on sale` : null,
+    draft.ticket.on ? `${ticketNames(draft.ticket)} on sale` : null,
     published ? "Published" : "Staff only",
   ]
     .filter(Boolean)
