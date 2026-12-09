@@ -18,7 +18,7 @@ import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
-import { draftFields, hostNames, kindCapacity, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
+import { checkPlan, dayLabel, draftFields, endClock, hostNames, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
 import { KIND_ICON } from "./kinds";
 import { SessionFields, TicketFields } from "./ProgramDialogs";
 import { FieldBox, HostField } from "./ProgramForm";
@@ -397,6 +397,13 @@ function Wizard({
                   summary: scheduleSummary(draft.schedule),
                 }}
               />
+              {hasErrors(checkPlan(draft.schedule)) ? null : (
+                <SessionList
+                  dates={planDates({ date: draft.schedule.date, time: draft.schedule.time, weeks: Number(draft.schedule.weeks) })}
+                  time={draft.schedule.time}
+                  end={endClock(draft.schedule.time, Number(draft.program.duration) || 0)}
+                />
+              )}
             </div>
           ) : null}
 
@@ -511,6 +518,22 @@ function Progress({
         })}
       </ol>
     </nav>
+  );
+}
+
+function SessionList({ dates, time, end }: { dates: string[]; time: string; end: string }) {
+  return (
+    <ol className="program-wizard__sessions" aria-label="Sessions">
+      {dates.map((date, index) => (
+        <li key={date} className="program-wizard__session">
+          <span className="program-wizard__session-number">{index + 1}</span>
+          <span className="program-wizard__session-day">{dayLabel(date)}</span>
+          <span className="program-wizard__session-time">
+            {time} to {end}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

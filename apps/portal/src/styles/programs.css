@@ -1499,6 +1499,37 @@ button.program-wizard__stop-button:hover {
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+.program-wizard__sessions {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  list-style: none;
+}
+.program-wizard__session {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.program-wizard__session + .program-wizard__session {
+  border-top: 1px solid var(--color-line);
+}
+.program-wizard__session-number {
+  color: var(--color-ink-3);
+}
+.program-wizard__session-day {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
+}
+.program-wizard__session-time {
+  color: var(--color-ink-2);
+}
 .program-wizard__review {
   display: grid;
   gap: var(--space-3);

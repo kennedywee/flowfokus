@@ -15,6 +15,7 @@ import {
   filterFromSearch,
   filterPrograms,
   hostNames,
+  planDates,
   hostOptions,
   isDefaultDisplay,
   lastDate,
@@ -226,5 +227,12 @@ describe("program form", () => {
     expect(checkTicket("", null, "MYR")).toEqual({ label: "Enter a name, for example Drop-in.", amount: "Enter a price, like 25.50." });
     expect(checkTicket("Drop-in", 3500, "MYR")).toEqual({});
     expect(checkTicket("Drop-in", null, "JPY").amount).toBe("Enter a price, like 25.");
+  });
+});
+
+describe("plan dates", () => {
+  test("lists one date a week from the first date, across a month end", () => {
+    expect(planDates({ date: "2026-12-23", time: "18:30", weeks: 3 })).toEqual(["2026-12-23", "2026-12-30", "2027-01-06"]);
+    expect(planDates({ date: "2026-12-23", time: "18:30", weeks: 1 })).toEqual(["2026-12-23"]);
   });
 });

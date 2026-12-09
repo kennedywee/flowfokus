@@ -246,6 +246,10 @@ export function planSummary(plan: SessionPlan): { count: string; detail: string 
   return { count, detail: `${weekdays(plan.date)}, ${plan.time} · ${short(plan.date)} to ${short(lastDate(plan.date, plan.weeks))}` };
 }
 
+export function planDates(plan: SessionPlan): string[] {
+  return Array.from({ length: Math.max(plan.weeks, 1) }, (_, week) => lastDate(plan.date, week + 1));
+}
+
 export type PlanErrors = Partial<Record<"date" | "time" | "weeks", string>>;
 
 export function checkPlan(plan: { date: string; time: string; weeks: string }): PlanErrors {
