@@ -47,7 +47,14 @@ import {
 
 type Kind = Schemas["ProgramKind"];
 type CreatePart = "program" | "sessions" | "ticket" | "publish";
-type Created = { id?: string; sessions?: boolean; tickets?: number; published?: boolean };
+type Created = { id?: string; sessions?: boolean; tickets?: string[]; published?: boolean };
+
+// WHY: Saved work cannot change on retry, so its steps close once Rails has it.
+function closedStep(step: WizardStep, created: Created): boolean {
+  if (step === "kind" || step === "details") return Boolean(created.id);
+  if (step === "schedule") return Boolean(created.sessions);
+  return false;
+}
 
 const sendNew = (input: Parameters<typeof createProgram>[0]["data"]) => createProgram({ data: input });
 const sendSchedule = (input: Parameters<typeof scheduleProgram>[0]["data"]) => scheduleProgram({ data: input });
@@ -208,7 +215,8 @@ function Wizard({
     setDraft((current) => ({ ...current, program: { ...current.program, locationId: firstLocation } }));
   }
 
-  const step = reachableStep(requested, draft, currency);
+  const reachable = reachableStep(requested, draft, currency);
+  const step = closedStep(reachable, created) ? "review" : reachable;
   const index = WIZARD_STEPS.indexOf(step);
   const reached = Math.max(furthest, index);
   const locked = Boolean(created.id);
@@ -320,11 +328,11 @@ function Wizard({
     }
 
     if (draft.ticket.on) {
-      for (const row of draft.ticket.rows.slice(done.tickets ?? 0)) {
+      for (const row of draft.ticket.rows.filter((item) => !done.tickets?.includes(item.key))) {
         const amountMinor = parseAmountToMinor(row.amount, currency) ?? 0;
         const result = await ticketing.run({ slug, id, idempotencyKey: row.key, label: row.label.trim(), amount_minor: amountMinor });
         if (!result.ok) return stop("ticket", result.error);
-        done.tickets = (done.tickets ?? 0) + 1;
+        done.tickets = [...(done.tickets ?? []), row.key];
         setCreated({ ...done });
       }
     }
@@ -352,13 +360,14 @@ function Wizard({
   const server = creating.error?.code === "validation_failed" ? creating.error.details : undefined;
   const next = WIZARD_STEPS[index + 1];
   const previous = WIZARD_STEPS[index - 1];
-  const canGoBack = Boolean(previous) && !(locked && index <= 2);
+  const canGoBack = Boolean(previous) && !(previous && closedStep(previous, created));
+  const savedTickets = created.tickets ?? [];
 
   return (
     <div className="page program-wizard">
       <PageHead title="New program" meta={`Step ${index + 1} of ${WIZARD_STEPS.length} · ${WIZARD_STEP_LABEL[step]}`} />
       <div className="program-wizard__body">
-        <Progress step={step} reached={reached} locked={locked} draft={draft} currency={currency} onGo={go} />
+        <Progress step={step} reached={reached} created={created} draft={draft} currency={currency} onGo={go} />
 
         <form ref={form} className="program-wizard__form" onSubmit={onSubmit} noValidate>
           <h2 key={step} className="program-wizard__title" tabIndex={-1} ref={step === "review" ? focusOnMount : undefined}>
@@ -436,6 +445,7 @@ function Wizard({
             <div className="program-form__fields">
               <TicketRows
                 rows={draft.ticket.rows}
+                saved={savedTickets}
                 errors={checked.ticket ? ticketRowErrors(draft.ticket, currency) : []}
                 currency={currency}
                 onChange={(key, change) => setRows((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)))}
@@ -462,7 +472,7 @@ function Wizard({
               <span />
             )}
             <div className="program-wizard__actions">
-              {step === "schedule" || step === "ticket" ? (
+              {step === "schedule" || (step === "ticket" && savedTickets.length === 0) ? (
                 <Button type="button" variant="ghost" size="compact" onClick={skip}>
                   Skip for now
                 </Button>
@@ -496,14 +506,14 @@ function Wizard({
 function Progress({
   step,
   reached,
-  locked,
+  created,
   draft,
   currency,
   onGo,
 }: {
   step: WizardStep;
   reached: number;
-  locked: boolean;
+  created: Created;
   draft: WizardDraft;
   currency: string;
   onGo: (step: WizardStep) => void;
@@ -515,7 +525,7 @@ function Progress({
         {WIZARD_STEPS.map((item, position) => {
           const current = item === step;
           const done = !current && position <= reached && (position < index || !hasErrors(stepErrors(item, draft, currency)));
-          const open = !current && position <= reached && !(locked && position < 2) && reachableStep(item, draft, currency) === item;
+          const open = !current && position <= reached && !closedStep(item, created) && reachableStep(item, draft, currency) === item;
           const label = (
             <>
               <span className="program-wizard__mark" aria-hidden="true">
@@ -548,6 +558,7 @@ function Progress({
 
 function TicketRows({
   rows,
+  saved,
   errors,
   currency,
   onChange,
@@ -555,6 +566,7 @@ function TicketRows({
   onRemove,
 }: {
   rows: TicketRow[];
+  saved: string[];
   errors: TicketErrors[];
   currency: string;
   onChange: (key: string, change: Partial<TicketRow>) => void;
@@ -566,13 +578,15 @@ function TicketRows({
       {rows.map((row, index) => {
         const id = `ticket-${index}`;
         const error = errors[index] ?? {};
+        const locked = saved.includes(row.key);
         return (
-          <div key={row.key} className="program-wizard__ticket-row">
+          <div key={row.key} className="program-wizard__ticket-row" data-saved={locked || undefined}>
             <FieldBox id={`${id}-label`} label="Name" error={error.label}>
               <Input
                 id={`${id}-label`}
                 className="program-input"
                 value={row.label}
+                readOnly={locked}
                 maxLength={200}
                 autoFocus={index === rows.length - 1}
                 placeholder={index === 0 ? "Drop-in" : "Early bird"}
@@ -587,12 +601,13 @@ function TicketRows({
                 currency={currency}
                 placeholder={currencyDigits(currency) > 0 ? "0.00" : "0"}
                 value={row.amount}
+                readOnly={locked}
                 invalid={Boolean(error.amount)}
                 onChange={(event) => onChange(row.key, { amount: event.target.value })}
                 aria-describedby={error.amount ? `${id}-amount-error` : undefined}
               />
             </FieldBox>
-            {rows.length > 1 ? (
+            {rows.length > 1 && !locked ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -736,7 +751,7 @@ function Review({
   staff: readonly Schemas["ProgramHost"][];
   currency: string;
   locked: boolean;
-  done: { sessions?: boolean; tickets?: number };
+  done: { sessions?: boolean };
   onEdit: (step: WizardStep) => void;
 }) {
   const organization = useOrganization();
@@ -770,7 +785,7 @@ function Review({
         title={draft.ticket.on && draft.ticket.rows.length > 1 ? "Tickets" : "Ticket"}
         missing={!draft.ticket.on}
         editLabel={draft.ticket.on ? undefined : "Add ticket"}
-        onEdit={done.tickets ? undefined : () => onEdit("ticket")}
+        onEdit={() => onEdit("ticket")}
       >
         {draft.ticket.on ? (
           <ul className="program-wizard__tickets">

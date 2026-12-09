@@ -1659,6 +1659,12 @@ button.program-wizard__stop-button:hover {
   align-items: start;
   width: 100%;
 }
+.program-wizard__ticket-row[data-saved] .program-input,
+.program-wizard__ticket-row[data-saved] .money-input,
+.program-wizard__ticket-row[data-saved] .money-input input {
+  background: var(--color-well);
+  color: var(--color-ink-2);
+}
 .program-wizard__ticket-remove {
   margin-top: 34px;
 }
