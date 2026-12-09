@@ -413,13 +413,10 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
                 </Button>
               ) : null}
               {next ? (
-                <>
-                  <span className="program-wizard__next">Next: {WIZARD_STEP_LABEL[next]}</span>
-                  <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">
-                    Continue
-                    <Kbd>{modKey}↵</Kbd>
-                  </Button>
-                </>
+                <Button type="submit" size="compact" aria-keyshortcuts="Meta+Enter Control+Enter">
+                  Continue
+                  <Kbd>{modKey}↵</Kbd>
+                </Button>
               ) : (
                 <CreateActions ticket={draft.ticket.on} pending={pending} onCreate={(publish) => void create(publish)} />
               )}
