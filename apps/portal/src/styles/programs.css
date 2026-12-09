@@ -1429,26 +1429,66 @@ button.program-wizard__stop-button:hover {
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
+  background: var(--color-page);
   cursor: pointer;
-  transition: border-color var(--duration-hover) var(--ease-out), background-color var(--duration-hover) var(--ease-out);
+  transition: border-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
 }
 .program-wizard__kind:hover {
   border-color: var(--color-ink-3);
 }
+/* WHY: the inset ring makes the chosen border read as 2px without moving the content. */
 .program-wizard__kind:has(:checked) {
   border-color: var(--color-ink);
-  background: var(--color-well);
-  box-shadow: inset 0 0 0 0.5px var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
 }
 .program-wizard__kind:has(:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
-.program-wizard__kind-icon {
-  width: 20px;
-  height: 20px;
+.program-wizard__kind-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   margin-bottom: var(--space-3);
+}
+.program-wizard__kind-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-well);
   color: var(--color-ink-2);
+  transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
+}
+.program-wizard__kind:has(:checked) .program-wizard__kind-tile {
+  background: var(--color-ink);
+  color: var(--color-page);
+}
+.program-wizard__kind-radio {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-field-line);
+  border-radius: 50%;
+  background: var(--color-control);
+}
+.program-wizard__kind-radio::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  transform: scale(0);
+  transition: transform var(--duration-hover) var(--ease-out);
+}
+.program-wizard__kind:has(:checked) .program-wizard__kind-radio {
+  border-color: var(--color-ink);
+}
+.program-wizard__kind:has(:checked) .program-wizard__kind-radio::after {
+  transform: scale(1);
 }
 .program-wizard__kind-title {
   color: var(--color-ink);
@@ -1605,5 +1645,31 @@ button.program-wizard__stop-button:hover {
   }
   .program-wizard__kinds {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .program-wizard__kind {
+    grid-template-areas: "tile title radio" "tile hint radio";
+    grid-template-columns: 36px minmax(0, 1fr) 18px;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: 2px;
+    padding: var(--space-3);
+  }
+  .program-wizard__kind-top {
+    display: contents;
+  }
+  .program-wizard__kind-tile {
+    grid-area: tile;
+  }
+  .program-wizard__kind-radio {
+    grid-area: radio;
+  }
+  .program-wizard__kind-title {
+    grid-area: title;
+    align-self: end;
+  }
+  .program-wizard__kind-hint {
+    grid-area: hint;
+    align-self: start;
   }
 }

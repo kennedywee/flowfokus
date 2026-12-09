@@ -352,7 +352,12 @@ function Wizard({
                     autoFocus={draft.program.kind === kind}
                     onChange={() => chooseKind(kind)}
                   />
-                  <Icon name={KIND_ICON[kind]} className="program-wizard__kind-icon" {...icon} />
+                  <span className="program-wizard__kind-top">
+                    <span className="program-wizard__kind-tile">
+                      <Icon name={KIND_ICON[kind]} size={18} {...icon} />
+                    </span>
+                    <span className="program-wizard__kind-radio" aria-hidden="true" />
+                  </span>
                   <span className="program-wizard__kind-title">{PROGRAM_KIND_LABEL[kind]}</span>
                   <span className="program-wizard__kind-hint">{KIND_HINT[kind]}</span>
                 </label>
