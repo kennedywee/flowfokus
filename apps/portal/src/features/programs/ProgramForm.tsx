@@ -135,6 +135,7 @@ function Form({ program, staff }: { program: Schemas["ProgramDetail"]; staff: re
     capacity: local.capacity ?? serverField(server?.capacity, "Spots"),
     host: serverField(server?.host_ids, "Hosts"),
     description: serverField(server?.description, "Note"),
+    visibility: serverField(server?.published, "Visibility"),
   };
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -187,7 +188,7 @@ function Form({ program, staff }: { program: Schemas["ProgramDetail"]; staff: re
         </FieldBox>
       </div>
       <div className="panel-group">
-        <FieldBox id="program-visibility" label="Visibility">
+        <FieldBox id="program-visibility" label="Visibility" error={errors.visibility}>
           <span className="program-select">
             {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
             <Select
@@ -196,6 +197,8 @@ function Form({ program, staff }: { program: Schemas["ProgramDetail"]; staff: re
               value={draft.published ? "published" : "staff_only"}
               options={VISIBILITY_OPTIONS}
               onValueChange={(visibility) => set("published", visibility === "published")}
+              aria-invalid={errors.visibility ? true : undefined}
+              aria-describedby={errors.visibility ? "program-visibility-error" : undefined}
             />
           </span>
         </FieldBox>
