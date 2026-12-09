@@ -79,7 +79,7 @@ export function ProgramDetails({
   const canBook = bookable.length > 0 && (can("bookings:create") || can("purchases:create"));
   const canSell = bookable.length > 0 && onSale.length > 0 && can("purchases:create");
   const rate = fillRate(sessions, now, tz, history !== null);
-  const chart = useMemo(() => chartFor(sessions, now, tz), [sessions, now, tz]);
+  const chart = useMemo(() => (sessions.some((session) => isOver(session, now)) ? chartFor(sessions, now, tz) : null), [sessions, now, tz]);
 
   async function togglePublished() {
     if (publishing) return;

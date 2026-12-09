@@ -14,6 +14,11 @@ import {
   activeFilters,
   filterFromSearch,
   filterPrograms,
+  datesByMonth,
+  followDate,
+  hostNames,
+  planDates,
+  hostOptions,
   isDefaultDisplay,
   lastDate,
   lengthChoices,
@@ -43,6 +48,7 @@ function program(overrides: Partial<Schemas["ProgramListItem"]> = {}): Schemas["
     capacity: 12,
     duration_minutes: 60,
     host_name: "Aina Rahim",
+    hosts: [{ id: "h1", name: "Aina Rahim" }],
     published: true,
     created_at: "2026-11-01T00:00:00Z",
     upcoming_count: 4,
@@ -54,7 +60,7 @@ const draft: ProgramDraft = {
   name: "Kettlebell basics",
   kind: "group_class",
   locationId: "l1",
-  host: "",
+  hostIds: [],
   duration: "60",
   capacity: "12",
   description: "",
@@ -147,11 +153,12 @@ describe("program page", () => {
 
 describe("adding sessions", () => {
   test("reads the plan Rails accepts", () => {
-    expect(checkPlan({ date: "2026-11-17", time: "07:00", weeks: "4" })).toEqual({});
-    expect(checkPlan({ date: "", time: "7am", weeks: "27" })).toEqual({
+    expect(checkPlan({ date: "2026-11-17", time: "07:00", weeks: "4", weekdays: [2] })).toEqual({});
+    expect(checkPlan({ date: "", time: "7am", weeks: "27", weekdays: [] })).toEqual({
       date: "Choose the first date.",
       time: "Choose a start time.",
       weeks: "Repeat for 1 to 26 weeks.",
+      weekdays: "Choose at least one day.",
     });
   });
 
@@ -160,11 +167,16 @@ describe("adding sessions", () => {
     expect(endClock("23:30", 45)).toBe("00:15");
     expect(lastDate("2026-11-17", 4)).toBe("2026-12-08");
     expect(dayLabel("2026-11-17")).toBe("Tue 17 Nov");
-    expect(planSummary({ date: "2026-11-17", time: "07:00", weeks: 4 })).toEqual({
+    expect(planSummary({ date: "2026-11-17", time: "07:00", weeks: 4, weekdays: [2] })).toEqual({
       count: "4 sessions",
       detail: "Tuesdays, 07:00 · 17 Nov to 8 Dec",
     });
-    expect(planSummary({ date: "2026-11-17", time: "07:00", weeks: 1 })).toEqual({ count: "1 session", detail: "Tue 17 Nov, 07:00" });
+    expect(planSummary({ date: "2026-11-17", time: "07:00", weeks: 1, weekdays: [2] })).toEqual({ count: "1 session", detail: "Tue 17 Nov, 07:00" });
+    expect(planSummary({ date: "2026-11-18", time: "09:00", weeks: 2, weekdays: [1, 2, 3, 4, 5] })).toEqual({
+      count: "10 sessions",
+      detail: "Mon to Fri, 09:00 · 18 Nov to 1 Dec",
+    });
+    expect(planSummary({ date: "2026-11-16", time: "07:00", weeks: 1, weekdays: [1, 3, 0] }).detail).toBe("Mon, Wed, Sun, 07:00 · 16 Nov to 22 Nov");
   });
 
   test("today is the gym's day", () => {
@@ -190,20 +202,28 @@ describe("program form", () => {
     expect(checkDraft({ ...draft, capacity: "10001" }).capacity).toBe("Enter 1 to 10,000.");
   });
 
-  test("sends Note as the description", () => {
-    expect(draftFields({ ...draft, description: "  Bring a mat. ", host: " Aina " })).toMatchObject({
+  test("sends Note as the description and hosts in order", () => {
+    expect(draftFields({ ...draft, description: "  Bring a mat. ", hostIds: ["h2", "h1"] })).toMatchObject({
       description: "Bring a mat.",
-      host_name: "Aina",
+      host_ids: ["h2", "h1"],
       capacity: 12,
       duration_minutes: 60,
     });
-    expect(draftFields(draft)).toMatchObject({ description: null, host_name: null });
+    expect(draftFields(draft)).toMatchObject({ description: null, host_ids: [] });
+  });
+
+  test("keeps a current host who is no longer active staff, and names hosts in order", () => {
+    const staff = [{ id: "h1", name: "Aina Razak" }];
+    const options = hostOptions(staff, [{ id: "h9", name: "Ravi Menon" }, { id: "h1", name: "Aina Razak" }]);
+    expect(options.map((host) => host.id)).toEqual(["h1", "h9"]);
+    expect(hostNames(["h9", "h1", "gone"], options)).toBe("Ravi Menon, Aina Razak");
   });
 
   test("knows when the form changed", () => {
     expect(draftChanged(draft, draft)).toBe(false);
     expect(draftChanged({ ...draft, name: "Other" }, draft)).toBe(true);
-    expect(draftChanged(draft, draft, true)).toBe(true);
+    expect(draftChanged({ ...draft, hostIds: [] }, draft)).toBe(false);
+    expect(draftChanged({ ...draft, hostIds: ["h1"] }, draft)).toBe(true);
   });
 
   test("keeps a saved length in the menu", () => {
@@ -215,5 +235,36 @@ describe("program form", () => {
     expect(checkTicket("", null, "MYR")).toEqual({ label: "Enter a name, for example Drop-in.", amount: "Enter a price, like 25.50." });
     expect(checkTicket("Drop-in", 3500, "MYR")).toEqual({});
     expect(checkTicket("Drop-in", null, "JPY").amount).toBe("Enter a price, like 25.");
+  });
+});
+
+describe("plan dates", () => {
+  test("lists one date a week from the first date, across a month end", () => {
+    expect(planDates({ date: "2026-12-23", time: "18:30", weeks: 3, weekdays: [3] })).toEqual(["2026-12-23", "2026-12-30", "2027-01-06"]);
+    expect(planDates({ date: "2026-12-23", time: "18:30", weeks: 1, weekdays: [3] })).toEqual(["2026-12-23"]);
+  });
+
+  test("adds each chosen weekday within the weeks counted from the first date", () => {
+    expect(planDates({ date: "2026-12-23", time: "09:00", weeks: 1, weekdays: [1, 2, 3, 4, 5] })).toEqual([
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-25",
+      "2026-12-28",
+      "2026-12-29",
+    ]);
+    expect(planDates({ date: "2026-12-23", time: "09:00", weeks: 2, weekdays: [6] })).toEqual(["2026-12-26", "2027-01-02"]);
+  });
+
+  test("moves an untouched day with the first date, and keeps chosen days", () => {
+    expect(followDate([3], "2026-12-23", "2026-12-25")).toEqual([5]);
+    expect(followDate([1, 3], "2026-12-23", "2026-12-25")).toEqual([1, 3]);
+    expect(followDate([1], "2026-12-23", "2026-12-25")).toEqual([1]);
+  });
+
+  test("groups dates by month with the year, so a run across New Year stays clear", () => {
+    expect(datesByMonth(["2026-12-23", "2026-12-30", "2027-01-06"])).toEqual([
+      { month: "December 2026", days: [{ date: "2026-12-23", label: "Wed 23" }, { date: "2026-12-30", label: "Wed 30" }] },
+      { month: "January 2027", days: [{ date: "2027-01-06", label: "Wed 6" }] },
+    ]);
   });
 });

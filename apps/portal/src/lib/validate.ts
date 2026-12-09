@@ -463,6 +463,14 @@ function optionalText(input: Record<string, unknown>, name: string, max: number)
   return textField(input, name, max);
 }
 
+function hostIdsField(input: Record<string, unknown>): string[] {
+  const value = input.host_ids;
+  if (!Array.isArray(value) || value.length > 20 || !value.every(isUuid) || new Set(value).size !== value.length) {
+    throw new InputError("Invalid host_ids");
+  }
+  return value;
+}
+
 export type CreateProgramInput = IdempotentInput & Schemas["ProgramInput"];
 
 export function createProgramInput(value: unknown): CreateProgramInput {
@@ -478,7 +486,7 @@ export function createProgramInput(value: unknown): CreateProgramInput {
     location_id: uuidField(input, "location_id"),
     capacity: wholeNumber(input, "capacity", 1, 10000),
     duration_minutes: wholeNumber(input, "duration_minutes", 1, 1440),
-    host_name: optionalText(input, "host_name", 200),
+    host_ids: input.host_ids === undefined ? [] : hostIdsField(input),
     ...(published === undefined ? {} : { published }),
   };
 }
@@ -496,7 +504,7 @@ export function updateProgramInput(value: unknown): UpdateProgramInput {
     ...(input.location_id === undefined ? {} : { location_id: uuidField(input, "location_id") }),
     ...(input.capacity === undefined ? {} : { capacity: wholeNumber(input, "capacity", 1, 10000) }),
     ...(input.duration_minutes === undefined ? {} : { duration_minutes: wholeNumber(input, "duration_minutes", 1, 1440) }),
-    ...(input.host_name === undefined ? {} : { host_name: optionalText(input, "host_name", 200) }),
+    ...(input.host_ids === undefined ? {} : { host_ids: hostIdsField(input) }),
     ...(published === undefined ? {} : { published }),
   };
 }
@@ -509,7 +517,19 @@ export function scheduleProgramInput(value: unknown): ScheduleProgramInput {
   const time = textField(input, "time", 5);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new InputError("Invalid date");
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new InputError("Invalid time");
-  return { slug: slugField(input), id: uuidField(input, "id"), date, time, weeks: wholeNumber(input, "weeks", 1, 26) };
+  const weekdays = input.weekdays;
+  if (weekdays !== undefined) {
+    const valid = Array.isArray(weekdays) && weekdays.length >= 1 && weekdays.length <= 7 && new Set(weekdays).size === weekdays.length;
+    if (!valid || !weekdays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)) throw new InputError("Invalid weekdays");
+  }
+  return {
+    slug: slugField(input),
+    id: uuidField(input, "id"),
+    date,
+    time,
+    weeks: wholeNumber(input, "weeks", 1, 26),
+    ...(weekdays === undefined ? {} : { weekdays: weekdays as number[] }),
+  };
 }
 
 export type AddTicketInput = IdInput & { idempotencyKey: string } & Schemas["TicketInput"];

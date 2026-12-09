@@ -1443,6 +1443,32 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/hosts:
+    get:
+      tags: [staff]
+      operationId: listStaffHosts
+      summary: List active staff who can host a program. Needs programs:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramHostListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/programs:
     get:
       tags: [staff]
@@ -4436,7 +4462,7 @@ components:
     Program:
       type: object
       additionalProperties: false
-      required: [id, name, description, kind, location_id, capacity, duration_minutes, host_name, published, created_at]
+      required: [id, name, description, kind, location_id, capacity, duration_minutes, host_name, hosts, published, created_at]
       properties:
         id:
           type: string
@@ -4461,7 +4487,12 @@ components:
         host_name:
           type: string
           nullable: true
-          description: The coach, instructor, or host shown to members.
+          description: The hosts' names joined with commas. Null when the program has no host.
+        hosts:
+          type: array
+          description: Staff who host the program, in order.
+          items:
+            $ref: "#/components/schemas/ProgramHost"
         published:
           type: boolean
           description: Shown on the gym site schedule.
@@ -4482,7 +4513,7 @@ components:
     ProgramSummary:
       type: object
       additionalProperties: false
-      required: [id, name, kind, location_id, host_name, published]
+      required: [id, name, kind, location_id, host_name, hosts, published]
       properties:
         id:
           type: string
@@ -4497,6 +4528,10 @@ components:
         host_name:
           type: string
           nullable: true
+        hosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramHost"
         published:
           type: boolean
 
@@ -4526,10 +4561,14 @@ components:
           type: integer
           minimum: 1
           maximum: 1440
-        host_name:
-          type: string
-          nullable: true
-          maxLength: 200
+        host_ids:
+          type: array
+          description: Staff membership IDs from /staff/hosts, in order. An empty list removes every host.
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
         published:
           type: boolean
 
@@ -4556,10 +4595,14 @@ components:
           type: integer
           minimum: 1
           maximum: 1440
-        host_name:
-          type: string
-          nullable: true
-          maxLength: 200
+        host_ids:
+          type: array
+          description: Staff membership IDs from /staff/hosts, in order. An empty list removes every host.
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
         published:
           type: boolean
 
@@ -4675,7 +4718,17 @@ components:
           minimum: 1
           maximum: 26
           default: 1
-          description: Repeat the same day and time for this many weeks.
+          description: Repeat for this many weeks, counted from date.
+        weekdays:
+          type: array
+          description: Days of the week to add, 0 for Sunday to 6 for Saturday. Leave it out to use the weekday of date.
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
 
     TicketInput:
       type: object
@@ -5167,6 +5220,28 @@ components:
         ends_at:
           type: string
           format: date-time
+
+    ProgramHost:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The staff membership ID.
+        name:
+          type: string
+
+    ProgramHostListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramHost"
 
     ProgramListResponse:
       type: object

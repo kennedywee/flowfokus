@@ -53,7 +53,7 @@ function entry(
     bookable: true,
     cancelled_at: null,
     cancel_reason: null,
-    program: { id: A, name: "Yoga Flow", kind: "group_class", location_id: "loc", host_name: "Daniel Wong", published: true, ...program },
+    program: { id: A, name: "Yoga Flow", kind: "group_class", location_id: "loc", host_name: "Daniel Wong", hosts: [{ id: "h-daniel", name: "Daniel Wong" }], published: true, ...program },
     ...over,
   };
 }
@@ -139,11 +139,13 @@ describe("filters", () => {
 });
 
 describe("groups", () => {
+  const sam = { id: "h-sam", name: "Sam" };
+  const alex = { id: "h-alex", name: "Alex" };
   const entries = [
-    entry("1", "07:00", "08:00", { id: A, name: "Yoga", host_name: "Sam" }),
-    entry("2", "08:00", "09:00", { id: B, name: "HIIT", host_name: "sam " }),
-    entry("3", "09:00", "10:00", { id: B, name: "HIIT", host_name: null }),
-    entry("4", "10:00", "11:00", { id: A, name: "Yoga", host_name: "Alex" }),
+    entry("1", "07:00", "08:00", { id: A, name: "Yoga", hosts: [sam] }),
+    entry("2", "08:00", "09:00", { id: B, name: "HIIT", hosts: [sam, alex] }),
+    entry("3", "09:00", "10:00", { id: B, name: "HIIT", hosts: [] }),
+    entry("4", "10:00", "11:00", { id: A, name: "Yoga", hosts: [alex] }),
   ];
 
   test("none is one group", () => {
@@ -151,10 +153,10 @@ describe("groups", () => {
     expect(groupEntries([], "none")).toEqual([]);
   });
 
-  test("host groups by name, ignoring case, with No host last", () => {
+  test("host groups by staff host, puts a shared session under each host, and lists No host last", () => {
     const groups = groupEntries(entries, "host");
     expect(groups.map((group) => [group.label, group.entries.map((item) => item.id)])).toEqual([
-      ["Alex", ["4"]],
+      ["Alex", ["2", "4"]],
       ["Sam", ["1", "2"]],
       ["No host", ["3"]],
     ]);

@@ -23,6 +23,11 @@ module Builders
     @ironworks ||= Organization.find_by(slug: "ironworks") || create_organization(slug: "ironworks")
   end
 
+  def create_host(organization, first_name:, status: "active")
+    user = User.create!(workos_id: "user_#{SecureRandom.hex(4)}", email: "#{SecureRandom.hex(4)}@example.test", first_name:, last_name: "Coach")
+    organization.organization_memberships.create!(user:, role: "receptionist", status:)
+  end
+
   def create_location(organization, name: "Main #{SecureRandom.hex(3)}")
     organization.locations.create!(name:, address: "1 Test Street")
   end
@@ -61,8 +66,10 @@ module Builders
   # A program with weekly times. Times start two days ahead at 19:00 gym time.
   def create_program(organization, location:, kind: "group_class", capacity: 10, published: true,
     name: "Program #{SecureRandom.hex(3)}", weeks: 1, first_day: Date.current + 2)
-    program = organization.programs.create!(name:, kind:, location:, capacity:, duration_minutes: 60, published:)
-    program.schedule!(date: first_day.iso8601, time: "19:00", weeks:)
+    program = organization.programs.create!(name:, kind:, location:, capacity:, duration_minutes: 60)
+    program.schedule!(date: first_day.iso8601, time: "19:00", weeks:) if weeks.positive?
+    # Publishing needs a ticket, so specs that want a published program skip that check here.
+    program.update_column(:published, true) if published
     program
   end
 

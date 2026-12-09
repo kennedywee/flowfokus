@@ -6,6 +6,7 @@ import { matchesFilter, type ActiveFilter, type SortState } from "@/lib/list-par
 
 type ListItem = Schemas["ProgramListItem"];
 type Kind = Schemas["ProgramKind"];
+type Host = Schemas["ProgramHost"];
 
 export interface ProgramsSearch {
   kind?: string;
@@ -228,30 +229,85 @@ export function dayLabel(day: string): string {
     .replace(",", "");
 }
 
-function weekdays(day: string): string {
-  return `${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long" }).format(dateAt(day))}s`;
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
+
+const SHORT_DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const LONG_DAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+
+export function weekdayOf(day: string): number {
+  return dateAt(day).getUTCDay();
+}
+
+export function weekdayName(weekday: number): string {
+  return SHORT_DAY[weekday] ?? "";
+}
+
+export function followDate(weekdays: readonly number[], from: string, to: string): number[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return [...weekdays];
+  const untouched = weekdays.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(from) && weekdays[0] === weekdayOf(from);
+  return untouched ? [weekdayOf(to)] : [...weekdays];
+}
+
+function daysText(weekdays: readonly number[]): string {
+  const ordered = WEEKDAYS.filter((day) => weekdays.includes(day));
+  const [first] = ordered;
+  const last = ordered.at(-1);
+  if (first === undefined || last === undefined) return "";
+  if (ordered.length === 1) return LONG_DAY[first] ?? "";
+  const run = ordered.every((day, index) => index === 0 || WEEKDAYS.indexOf(day) === WEEKDAYS.indexOf(ordered[index - 1] ?? day) + 1);
+  if (run && ordered.length >= 3) return `${weekdayName(first)} to ${weekdayName(last)}`;
+  return ordered.map(weekdayName).join(", ");
 }
 
 export interface SessionPlan {
   date: string;
   time: string;
   weeks: number;
+  weekdays: readonly number[];
+}
+
+export function planDates(plan: SessionPlan): string[] {
+  const days = Array.from({ length: Math.max(plan.weeks, 1) * 7 }, (_, offset) => {
+    const date = dateAt(plan.date);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  });
+  return days.filter((day) => plan.weekdays.includes(weekdayOf(day)));
 }
 
 export function planSummary(plan: SessionPlan): { count: string; detail: string } {
-  const count = `${plan.weeks} ${plan.weeks === 1 ? "session" : "sessions"}`;
-  if (plan.weeks === 1) return { count, detail: `${dayLabel(plan.date)}, ${plan.time}` };
+  const dates = planDates(plan);
+  const count = `${dates.length} ${dates.length === 1 ? "session" : "sessions"}`;
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (!first || !last) return { count, detail: "" };
+  if (dates.length === 1) return { count, detail: `${dayLabel(first)}, ${plan.time}` };
   const short = (day: string) => dayLabel(day).replace(/^\w+ /, "");
-  return { count, detail: `${weekdays(plan.date)}, ${plan.time} · ${short(plan.date)} to ${short(lastDate(plan.date, plan.weeks))}` };
+  return { count, detail: `${daysText(plan.weekdays)}, ${plan.time} · ${short(first)} to ${short(last)}` };
 }
 
-export type PlanErrors = Partial<Record<"date" | "time" | "weeks", string>>;
+export function datesByMonth(dates: readonly string[]): { month: string; days: { date: string; label: string }[] }[] {
+  const monthName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
+  const dayName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric" });
+  const months: { month: string; days: { date: string; label: string }[] }[] = [];
+  for (const date of dates) {
+    const month = monthName.format(dateAt(date));
+    const day = { date, label: dayName.format(dateAt(date)).replace(",", "") };
+    const last = months.at(-1);
+    if (last?.month === month) last.days.push(day);
+    else months.push({ month, days: [day] });
+  }
+  return months;
+}
 
-export function checkPlan(plan: { date: string; time: string; weeks: string }): PlanErrors {
+export type PlanErrors = Partial<Record<"date" | "time" | "weeks" | "weekdays", string>>;
+
+export function checkPlan(plan: { date: string; time: string; weeks: string; weekdays: readonly number[] }): PlanErrors {
   const errors: PlanErrors = {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(plan.date)) errors.date = "Choose the first date.";
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(plan.time)) errors.time = "Choose a start time.";
   if (!/^\d{1,2}$/.test(plan.weeks) || Number(plan.weeks) < 1 || Number(plan.weeks) > MAX_WEEKS) errors.weeks = `Repeat for 1 to ${MAX_WEEKS} weeks.`;
+  if (plan.weekdays.length === 0) errors.weekdays = "Choose at least one day.";
   return errors;
 }
 
@@ -267,7 +323,7 @@ export interface ProgramDraft {
   name: string;
   kind: Kind;
   locationId: string;
-  host: string;
+  hostIds: string[];
   duration: string;
   capacity: string;
   description: string;
@@ -300,7 +356,7 @@ export function draftFields(draft: ProgramDraft) {
     location_id: draft.locationId,
     capacity: Number(draft.capacity.trim()),
     duration_minutes: Number(draft.duration.trim()),
-    host_name: draft.host.trim() || null,
+    host_ids: draft.hostIds,
     published: draft.published,
   };
 }
@@ -309,8 +365,20 @@ export function kindCapacity(kind: Kind, capacity: string): string {
   return kind === "appointment" ? "1" : capacity;
 }
 
-export function draftChanged(draft: ProgramDraft, start: ProgramDraft, planTouched = false): boolean {
-  return planTouched || (Object.keys(start) as (keyof ProgramDraft)[]).some((key) => draft[key] !== start[key]);
+export function draftChanged(draft: ProgramDraft, start: ProgramDraft): boolean {
+  return (Object.keys(start) as (keyof ProgramDraft)[]).some((key) =>
+    key === "hostIds" ? draft.hostIds.join() !== start.hostIds.join() : draft[key] !== start[key],
+  );
+}
+
+export function hostOptions(staff: readonly Host[], current: readonly Host[]): Host[] {
+  const known = new Set(staff.map((host) => host.id));
+  return [...staff, ...current.filter((host) => !known.has(host.id))];
+}
+
+export function hostNames(ids: readonly string[], hosts: readonly Host[]): string {
+  const names = new Map(hosts.map((host) => [host.id, host.name]));
+  return ids.map((id) => names.get(id)).filter(Boolean).join(", ");
 }
 
 export type TicketErrors = Partial<Record<"label" | "amount", string>>;

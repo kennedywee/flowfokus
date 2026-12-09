@@ -41,6 +41,31 @@ users:
     last_name: Chong
     password: 123123qwe
     email_verified: true
+  # Chainsaw coaches. They host programs.
+  - id: user_aina
+    email: aina@flowfokus.com
+    first_name: Aina
+    last_name: Razak
+    password: 123123qwe
+    email_verified: true
+  - id: user_farid
+    email: farid@flowfokus.com
+    first_name: Farid
+    last_name: Ismail
+    password: 123123qwe
+    email_verified: true
+  - id: user_ravi
+    email: ravi@flowfokus.com
+    first_name: Ravi
+    last_name: Menon
+    password: 123123qwe
+    email_verified: true
+  - id: user_sharmila
+    email: sharmila@flowfokus.com
+    first_name: Sharmila
+    last_name: Devi
+    password: 123123qwe
+    email_verified: true
   # A gym member, not staff. Links to a member record with a code from the desk.
   - id: user_patrick
     email: patrick@example.com
@@ -64,6 +89,18 @@ organizations:
         status: active
       - email: dana@flowfokus.com
         role: developer
+        status: active
+      - email: aina@flowfokus.com
+        role: receptionist
+        status: active
+      - email: farid@flowfokus.com
+        role: receptionist
+        status: active
+      - email: ravi@flowfokus.com
+        role: receptionist
+        status: active
+      - email: sharmila@flowfokus.com
+        role: receptionist
         status: active
   - id: org_irongate
     name: Irongate

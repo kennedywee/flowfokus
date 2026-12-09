@@ -10,13 +10,17 @@ demo = Flowfokus::DemoIdentity
 
 # Local staff identities. IDs and emails match workos-emulate.config.yaml at the
 # repository root, so emulator sign-ins find these users. Fake data only.
-# Kennedy (the fixed demo actor), Aiman, and Dana work at Chainsaw only. Rachel works at both gyms.
+# Kennedy (the fixed demo actor), Aiman, Dana, and the coaches work at Chainsaw only. Rachel works at both gyms.
 LOCAL_STAFF = [
   demo::USER,
   { workos_id: "user_rachel", email: "rachel@flowfokus.com", first_name: "Rachel", last_name: "Lim" },
   { workos_id: "user_aiman", email: "aiman@flowfokus.com", first_name: "Aiman", last_name: "Hakim" },
   # A Flowfokus developer. WorkOS gives the Developer role; gyms cannot.
-  { workos_id: "user_dana", email: "dana@flowfokus.com", first_name: "Dana", last_name: "Chong" }
+  { workos_id: "user_dana", email: "dana@flowfokus.com", first_name: "Dana", last_name: "Chong" },
+  { workos_id: "user_aina", email: "aina@flowfokus.com", first_name: "Aina", last_name: "Razak" },
+  { workos_id: "user_farid", email: "farid@flowfokus.com", first_name: "Farid", last_name: "Ismail" },
+  { workos_id: "user_ravi", email: "ravi@flowfokus.com", first_name: "Ravi", last_name: "Menon" },
+  { workos_id: "user_sharmila", email: "sharmila@flowfokus.com", first_name: "Sharmila", last_name: "Devi" }
 ].freeze
 
 ActiveRecord::Base.transaction do
@@ -91,10 +95,11 @@ ActiveRecord::Base.transaction do
 
   # Programs and their coming times. Times are relative to today, so a later
   # run adds the days that are now in range and skips times that exist.
-  seed_program = lambda do |organization, name:, kind:, location:, capacity:, duration_minutes:, host_name: nil, description:|
+  seed_program = lambda do |organization, name:, kind:, location:, capacity:, duration_minutes:, hosts: [], description:|
+    host_ids = hosts.filter_map { organization.organization_memberships.active.find_by(user: staff.fetch(_1))&.id }
     organization.programs.find_or_initialize_by(name:).tap do |program|
       program.kind = kind if program.new_record?
-      program.update!(location:, capacity:, duration_minutes:, host_name:, description:, published: true)
+      program.update!(location:, capacity:, duration_minutes:, host_ids:, description:)
     end
   end
 
@@ -114,6 +119,7 @@ ActiveRecord::Base.transaction do
   seed_membership.(chainsaw, "user_rachel", "manager")
   seed_membership.(chainsaw, "user_aiman", "receptionist")
   seed_membership.(chainsaw, "user_dana", "developer")
+  %w[user_aina user_farid user_ravi user_sharmila].each { seed_membership.(chainsaw, _1, "receptionist") }
   # Chainsaw has its gym site, so the site checks and smoke runs work.
   chainsaw.change_feature!("gym_site", state: "on")
   bangsar = seed_location.(chainsaw, "Bangsar", "12 Jalan Telawi, Bangsar, Kuala Lumpur")
@@ -155,20 +161,20 @@ ActiveRecord::Base.transaction do
 
   # Programs at Bangsar: two weekly classes, a one-day event, and appointment slots.
   yoga = seed_program.(chainsaw, name: "Yoga Flow", kind: "group_class", location: bangsar, capacity: 12,
-    duration_minutes: 60, host_name: "Aina", description: "A steady vinyasa class for every level. Mats provided.")
+    duration_minutes: 60, hosts: %w[user_aina], description: "A steady vinyasa class for every level. Mats provided.")
   hiit = seed_program.(chainsaw, name: "HIIT Express", kind: "group_class", location: bangsar, capacity: 16,
-    duration_minutes: 45, host_name: "Farid", description: "Short, hard intervals. Bring water and a towel.")
+    duration_minutes: 45, hosts: %w[user_farid], description: "Short, hard intervals. Bring water and a towel.")
   seminar = seed_program.(chainsaw, name: "Deadlift Seminar", kind: "event", location: bangsar, capacity: 30,
-    duration_minutes: 180, host_name: "Ravi", description: "Technique, bracing, and programming for the deadlift.")
+    duration_minutes: 180, hosts: %w[user_ravi], description: "Technique, bracing, and programming for the deadlift.")
   coaching = seed_program.(chainsaw, name: "PT with Aina", kind: "appointment", location: bangsar, capacity: 1,
-    duration_minutes: 60, host_name: "Aina", description: "One-to-one personal training.")
+    duration_minutes: 60, hosts: %w[user_aina], description: "One-to-one personal training.")
 
   kettlebell = seed_program.(chainsaw, name: "Kettlebell Basics", kind: "group_class", location: bangsar, capacity: 10,
-    duration_minutes: 45, host_name: "Farid", description: "Swings, cleans, and presses. Learn safe technique first.")
+    duration_minutes: 45, hosts: %w[user_farid], description: "Swings, cleans, and presses. Learn safe technique first.")
   strength = seed_program.(chainsaw, name: "Strength Foundations", kind: "group_class", location: kiara, capacity: 14,
-    duration_minutes: 60, host_name: "Ravi", description: "Squat, bench, and deadlift in small groups. Coached loads.")
+    duration_minutes: 60, hosts: %w[user_ravi user_farid], description: "Squat, bench, and deadlift in small groups. Coached loads.")
   mobility = seed_program.(chainsaw, name: "Mobility & Stretch", kind: "group_class", location: kiara, capacity: 15,
-    duration_minutes: 45, host_name: "Sharmila", description: "Slow mobility work for hips, shoulders, and spine.")
+    duration_minutes: 45, hosts: %w[user_sharmila], description: "Slow mobility work for hips, shoulders, and spine.")
 
   weekly = [ [ yoga, 2, "19:00" ], [ yoga, 4, "19:00" ], [ hiit, 1, "07:00" ], [ hiit, 3, "07:00" ],
              [ hiit, 5, "07:00" ], [ kettlebell, 2, "18:00" ], [ kettlebell, 6, "09:00" ],
@@ -185,6 +191,12 @@ ActiveRecord::Base.transaction do
   seed_ticket.(seminar, label: "Early bird", amount_minor: 8_000)
   seed_ticket.(seminar, label: "Standard", amount_minor: 12_000)
   seed_ticket.(coaching, label: "Single session", amount_minor: 15_000)
+  seed_ticket.(kettlebell, label: "Drop-in", amount_minor: 2_200)
+  seed_ticket.(strength, label: "Drop-in", amount_minor: 2_500)
+  seed_ticket.(mobility, label: "Drop-in", amount_minor: 1_800)
+
+  # A program needs a ticket on sale before it can be published.
+  [ yoga, hiit, seminar, coaching, kettlebell, strength, mobility ].each { _1.update!(published: true) }
 
   class_pass = seed_product.(chainsaw, name: "10-Class Pass", kind: "pass", position: 3,
     description: "Ten group classes at Chainsaw within 60 days.",

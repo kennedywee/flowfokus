@@ -138,26 +138,28 @@ export interface CalendarGroupData {
 }
 
 const NO_HOST = "No host";
-const NO_HOST_KEY = "";
+const NO_HOST_KEY = "no-host";
 
-function hostKey(entry: Entry): string {
-  return entry.program.host_name?.trim().toLowerCase() ?? NO_HOST_KEY;
+function keyedGroups(entry: Entry, group: Exclude<CalendarGroup, "none">): { key: string; label: string }[] {
+  if (group === "program") return [{ key: entry.program.id, label: entry.program.name }];
+  const hosts = entry.program.hosts;
+  return hosts.length ? hosts.map((host) => ({ key: host.id, label: host.name })) : [{ key: NO_HOST_KEY, label: NO_HOST }];
 }
 
 export function groupEntries(entries: readonly Entry[], group: CalendarGroup): CalendarGroupData[] {
   if (group === "none") return entries.length ? [{ key: "all", label: "All sessions", entries: [...entries] }] : [];
   const groups = new Map<string, CalendarGroupData>();
   for (const entry of entries) {
-    const key = group === "program" ? entry.program.id : hostKey(entry);
-    const label = group === "program" ? entry.program.name : entry.program.host_name?.trim() || NO_HOST;
-    const found = groups.get(key);
-    if (found) found.entries.push(entry);
-    else groups.set(key, { key: group === "host" && key === NO_HOST_KEY ? "no-host" : key, label, entries: [entry] });
+    for (const { key, label } of keyedGroups(entry, group)) {
+      const found = groups.get(key);
+      if (found) found.entries.push(entry);
+      else groups.set(key, { key, label, entries: [entry] });
+    }
   }
   return [...groups.values()].sort((a, b) => {
     if (group === "host") {
-      if (a.key === "no-host") return 1;
-      if (b.key === "no-host") return -1;
+      if (a.key === NO_HOST_KEY) return 1;
+      if (b.key === NO_HOST_KEY) return -1;
     }
     return a.label.localeCompare(b.label) || a.key.localeCompare(b.key);
   });

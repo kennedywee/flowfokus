@@ -10,7 +10,7 @@ module Staff
       days = params[:days].present? ? Integer(params[:days], exception: false) : DEFAULT_DAYS
       raise ActionController::BadRequest, "days must be between 1 and #{MAX_DAYS}" unless days&.between?(1, MAX_DAYS)
 
-      occurrences = current_organization.occurrences.includes(:program)
+      occurrences = current_organization.occurrences.includes(program: { program_hosts: { organization_membership: :user } })
         .where(starts_at: from...(from + days.days)).chronological.to_a
       taken = Occurrence.taken_counts(occurrences.map(&:id))
       render_data occurrences.map { |occurrence|
@@ -28,7 +28,8 @@ module Staff
     def create
       require_permission! "programs:manage"
       program = current_organization.programs.find(params[:program_id])
-      program.schedule!(date: params.require(:date), time: params.require(:time), weeks: params.fetch(:weeks, 1))
+      program.schedule!(date: params.require(:date), time: params.require(:time), weeks: params.fetch(:weeks, 1),
+        weekdays: params.key?(:weekdays) ? Array(params[:weekdays]) : nil)
       render_data program.reload.as_detail_api, status: :created
     end
 

@@ -4,27 +4,46 @@ class Program < ApplicationRecord
 
   KINDS = %w[group_class event appointment].freeze
   MAX_WEEKS = 26
+  MAX_HOSTS = 20
 
   class InvalidSchedule < StandardError; end
 
+  self.ignored_columns += %w[host_name]
+
   belongs_to :location
+  has_many :program_hosts, -> { order(:position, :created_at) }, autosave: true, validate: false, dependent: :delete_all
   has_many :occurrences, -> { order(:starts_at) }, dependent: :restrict_with_exception
   has_many :ticket_products, -> { where(kind: "ticket") }, class_name: "Product", dependent: :restrict_with_exception
   same_organization_as :location
 
   normalizes :name, with: ->(name) { name.squish }
-  normalizes :host_name, with: ->(name) { name.squish.presence }
 
   validates :name, presence: true, length: { maximum: 200 }
   validates :description, length: { maximum: 2_000 }
-  validates :host_name, length: { maximum: 200 }
   validates :kind, inclusion: { in: KINDS }
   validates :capacity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_440 }
   validate { errors.add(:location_id, "was not found") if location_id.present? && location.nil? }
+  validate :publish_needs_ticket, if: -> { published && will_save_change_to_published? }
+  validate :hosts_are_staff
+  before_validation { program_hosts.select(&:new_record?).each { _1.organization_id = organization_id } }
 
   scope :published, -> { where(published: true) }
   scope :by_name, -> { order(:name, :id) }
+  scope :with_hosts, -> { includes(program_hosts: { organization_membership: :user }) }
+
+  def host_ids=(ids)
+    ids = Array(ids).compact_blank.uniq
+    program_hosts.each { _1.mark_for_destruction unless ids.include?(_1.organization_membership_id) }
+    ids.each_with_index do |id, position|
+      host = program_hosts.find { _1.organization_membership_id == id } || program_hosts.build(organization_membership_id: id)
+      host.position = position
+    end
+  end
+
+  def hosts = program_hosts.reject(&:marked_for_destruction?)
+
+  def host_name = hosts.map { _1.organization_membership.user.name }.join(", ").presence
 
   def ticket_product = ticket_products.first
 
@@ -61,17 +80,22 @@ class Program < ApplicationRecord
     [ Price.replay(organization.prices, key: idempotency_key, fingerprint:) || raise, false ]
   end
 
-  def schedule!(date:, time:, weeks: 1)
+  def schedule!(date:, time:, weeks: 1, weekdays: nil)
     weeks = Integer(weeks, exception: false)
     raise InvalidSchedule, "weeks must be between 1 and #{MAX_WEEKS}" unless weeks&.between?(1, MAX_WEEKS)
 
-    day = Date.iso8601(date.to_s)
+    first = Date.iso8601(date.to_s)
+    days = weekdays.nil? ? [ first.wday ] : Array(weekdays).map { Integer(_1, exception: false) }
+    raise InvalidSchedule, "weekdays must be 0 to 6, each once" unless days.any? && days.all? { _1&.between?(0, 6) } && days.uniq.size == days.size
+
     hour, minute = parse_time(time)
     zone = organization.time_zone
 
     transaction do
-      (0...weeks).filter_map do |week|
-        starts_at = zone.local(*(day + (week * 7)).then { [ _1.year, _1.month, _1.day ] }, hour, minute)
+      (first...(first + (weeks * 7))).filter_map do |day|
+        next unless days.include?(day.wday)
+
+        starts_at = zone.local(day.year, day.month, day.day, hour, minute)
         next if occurrences.exists?(starts_at:)
 
         occurrences.create!(organization:, starts_at:, ends_at: starts_at + duration_minutes.minutes, capacity:)
@@ -98,12 +122,12 @@ class Program < ApplicationRecord
     )
   end
 
-  def as_summary_api = { id:, name:, kind:, location_id:, host_name:, published: }
+  def as_summary_api = { id:, name:, kind:, location_id:, host_name:, hosts: hosts.map(&:as_api), published: }
 
   def as_api
     {
-      id:, name:, description:, kind:, location_id:, capacity:, duration_minutes:, host_name:, published:,
-      created_at: api_time(created_at)
+      id:, name:, description:, kind:, location_id:, capacity:, duration_minutes:, host_name:, hosts: hosts.map(&:as_api),
+      published:, created_at: api_time(created_at)
     }
   end
 
@@ -112,6 +136,19 @@ class Program < ApplicationRecord
   end
 
   private
+    def hosts_are_staff
+      errors.add(:host_ids, "can have at most #{MAX_HOSTS} hosts") if hosts.size > MAX_HOSTS
+      added = program_hosts.select(&:new_record?).map(&:organization_membership_id)
+      return if added.empty?
+
+      found = OrganizationMembership.active.where(organization_id:, id: added.compact).pluck(:id)
+      errors.add(:host_ids, "were not found") if (added - found).any?
+    end
+
+    def publish_needs_ticket
+      errors.add(:published, "needs a ticket on sale first") if ticket_prices.empty?
+    end
+
     def parse_time(value)
       match = /\A([01]\d|2[0-3]):([0-5]\d)\z/.match(value.to_s)
       raise InvalidSchedule, "time must be HH:MM" unless match

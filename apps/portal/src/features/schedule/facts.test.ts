@@ -42,7 +42,7 @@ function entry(over: Partial<Schemas["ScheduleEntry"]> = {}, program: Partial<Sc
     bookable: true,
     cancelled_at: null,
     cancel_reason: null,
-    program: { id: PROGRAM_A, name: "Morning strength", kind: "group_class", location_id: "l1", host_name: "Daniel Wong", published: true, ...program },
+    program: { id: PROGRAM_A, name: "Morning strength", kind: "group_class", location_id: "l1", host_name: "Daniel Wong", hosts: [{ id: "h-daniel", name: "Daniel Wong" }], published: true, ...program },
     ...over,
   };
 }
