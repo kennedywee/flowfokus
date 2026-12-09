@@ -5,7 +5,6 @@ import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
@@ -370,7 +369,6 @@ function Wizard({
                 duration: shown.duration ?? serverField(server?.duration_minutes, "Length"),
                 capacity: shown.capacity ?? serverField(server?.capacity, "Spots"),
                 host: serverField(server?.host_ids, "Hosts"),
-                description: serverField(server?.description, "Note"),
               }}
               staff={staff}
               onChange={setProgram}
@@ -520,7 +518,7 @@ function DetailsStep({
 }: {
   draft: ProgramDraft;
   staff: readonly Schemas["ProgramHost"][];
-  errors: { name?: string; location?: string; duration?: string; capacity?: string; host?: string; description?: string };
+  errors: { name?: string; location?: string; duration?: string; capacity?: string; host?: string };
   onChange: <K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) => void;
   onAddLocation: () => void;
 }) {
@@ -592,18 +590,6 @@ function DetailsStep({
           </button>
         )}
       </FieldBox>
-      <FieldBox id="program-note" label="Note" optional error={errors.description}>
-        <Textarea
-          id="program-note"
-          className="program-input"
-          rows={3}
-          maxLength={2000}
-          value={draft.description}
-          onChange={(event) => onChange("description", event.target.value)}
-          aria-invalid={errors.description ? true : undefined}
-          aria-describedby={errors.description ? "program-note-error" : undefined}
-        />
-      </FieldBox>
     </div>
   );
 }
@@ -637,7 +623,6 @@ function Review({
           <ReviewFact label="Length">{lengthText(Number(program.duration))}</ReviewFact>
           <ReviewFact label="Spots">{program.capacity} per session</ReviewFact>
           {location ? <ReviewFact label="Location">{location}</ReviewFact> : null}
-          {program.description.trim() ? <ReviewFact label="Note">{program.description.trim()}</ReviewFact> : null}
         </dl>
       </ReviewGroup>
       <ReviewGroup title="Schedule" onEdit={done.sessions ? undefined : () => onEdit("schedule")}>
