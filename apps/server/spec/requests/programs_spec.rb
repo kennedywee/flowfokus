@@ -83,6 +83,24 @@ RSpec.describe "Programs and the schedule" do
     expect(data).to include("hosts" => [], "host_name" => nil)
   end
 
+  it "adds sessions on several weekdays, counting weeks from the first date" do
+    program = create_program(chainsaw, location: bangsar, weeks: 0)
+    wednesday = Date.current + 7 + ((3 - Date.current.wday) % 7)
+
+    api :post, "/staff/programs/#{program.id}/occurrences", body: { date: wednesday.iso8601, time: "09:00", weeks: 2, weekdays: [ 1, 2, 3, 4, 5 ] }
+    expect(response).to have_http_status(:created)
+    zone = Time.find_zone("Asia/Kuala_Lumpur")
+    days = data["occurrences"].map { Time.iso8601(_1["starts_at"]).in_time_zone(zone) }
+    expect(days.size).to eq(10)
+    expect(days.map(&:wday).uniq.sort).to eq([ 1, 2, 3, 4, 5 ])
+    expect(days.map { _1.strftime("%H:%M") }.uniq).to eq([ "09:00" ])
+    expect(days.first.to_date).to eq(wednesday)
+    expect(days.last.to_date).to eq(wednesday + 13)
+
+    api :post, "/staff/programs/#{program.id}/occurrences", body: { date: wednesday.iso8601, time: "09:00", weekdays: [ 7 ] }
+    expect(error_code).to eq("schedule_invalid")
+  end
+
   it "rejects a bad schedule" do
     program = create_program(chainsaw, location: bangsar)
 

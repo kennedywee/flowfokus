@@ -22,6 +22,7 @@ export interface SchedulePlan {
   date: string;
   time: string;
   weeks: string;
+  weekdays: number[];
 }
 
 export interface TicketPlan {
@@ -59,7 +60,7 @@ export function reachableStep(requested: WizardStep | undefined, draft: WizardDr
 }
 
 export function scheduleSummary(schedule: SchedulePlan): { count: string; detail: string } {
-  return planSummary({ date: schedule.date, time: schedule.time, weeks: Number(schedule.weeks) || 1 });
+  return planSummary({ date: schedule.date, time: schedule.time, weeks: Number(schedule.weeks) || 1, weekdays: schedule.weekdays });
 }
 
 export function ticketSummary(ticket: TicketPlan, currency: string): string {

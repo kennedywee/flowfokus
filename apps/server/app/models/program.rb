@@ -80,17 +80,22 @@ class Program < ApplicationRecord
     [ Price.replay(organization.prices, key: idempotency_key, fingerprint:) || raise, false ]
   end
 
-  def schedule!(date:, time:, weeks: 1)
+  def schedule!(date:, time:, weeks: 1, weekdays: nil)
     weeks = Integer(weeks, exception: false)
     raise InvalidSchedule, "weeks must be between 1 and #{MAX_WEEKS}" unless weeks&.between?(1, MAX_WEEKS)
 
-    day = Date.iso8601(date.to_s)
+    first = Date.iso8601(date.to_s)
+    days = weekdays.nil? ? [ first.wday ] : Array(weekdays).map { Integer(_1, exception: false) }
+    raise InvalidSchedule, "weekdays must be 0 to 6, each once" unless days.any? && days.all? { _1&.between?(0, 6) } && days.uniq.size == days.size
+
     hour, minute = parse_time(time)
     zone = organization.time_zone
 
     transaction do
-      (0...weeks).filter_map do |week|
-        starts_at = zone.local(*(day + (week * 7)).then { [ _1.year, _1.month, _1.day ] }, hour, minute)
+      (first...(first + (weeks * 7))).filter_map do |day|
+        next unless days.include?(day.wday)
+
+        starts_at = zone.local(day.year, day.month, day.day, hour, minute)
         next if occurrences.exists?(starts_at:)
 
         occurrences.create!(organization:, starts_at:, ends_at: starts_at + duration_minutes.minutes, capacity:)

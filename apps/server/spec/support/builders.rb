@@ -67,7 +67,7 @@ module Builders
   def create_program(organization, location:, kind: "group_class", capacity: 10, published: true,
     name: "Program #{SecureRandom.hex(3)}", weeks: 1, first_day: Date.current + 2)
     program = organization.programs.create!(name:, kind:, location:, capacity:, duration_minutes: 60)
-    program.schedule!(date: first_day.iso8601, time: "19:00", weeks:)
+    program.schedule!(date: first_day.iso8601, time: "19:00", weeks:) if weeks.positive?
     # Publishing needs a ticket, so specs that want a published program skip that check here.
     program.update_column(:published, true) if published
     program

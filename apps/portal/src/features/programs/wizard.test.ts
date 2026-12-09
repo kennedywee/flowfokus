@@ -15,7 +15,7 @@ function draft(change: { program?: Partial<WizardDraft["program"]>; schedule?: P
       published: false,
       ...change.program,
     },
-    schedule: { on: true, date: "2026-12-14", time: "18:30", weeks: "4", ...change.schedule },
+    schedule: { on: true, date: "2026-12-14", time: "18:30", weeks: "4", weekdays: [1], ...change.schedule },
     ticket: { on: true, label: "Drop-in", amount: "25", ...change.ticket },
   };
 }

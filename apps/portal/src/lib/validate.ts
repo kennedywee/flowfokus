@@ -517,7 +517,19 @@ export function scheduleProgramInput(value: unknown): ScheduleProgramInput {
   const time = textField(input, "time", 5);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new InputError("Invalid date");
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new InputError("Invalid time");
-  return { slug: slugField(input), id: uuidField(input, "id"), date, time, weeks: wholeNumber(input, "weeks", 1, 26) };
+  const weekdays = input.weekdays;
+  if (weekdays !== undefined) {
+    const valid = Array.isArray(weekdays) && weekdays.length >= 1 && weekdays.length <= 7 && new Set(weekdays).size === weekdays.length;
+    if (!valid || !weekdays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)) throw new InputError("Invalid weekdays");
+  }
+  return {
+    slug: slugField(input),
+    id: uuidField(input, "id"),
+    date,
+    time,
+    weeks: wholeNumber(input, "weeks", 1, 26),
+    ...(weekdays === undefined ? {} : { weekdays: weekdays as number[] }),
+  };
 }
 
 export type AddTicketInput = IdInput & { idempotencyKey: string } & Schemas["TicketInput"];

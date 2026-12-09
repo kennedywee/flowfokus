@@ -18,7 +18,7 @@ import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
-import { checkPlan, datesByMonth, draftFields, hostNames, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
+import { checkPlan, datesByMonth, draftFields, followDate, hostNames, weekdayOf, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
 import { KIND_ICON } from "./kinds";
 import { SessionFields, TicketFields } from "./ProgramDialogs";
 import { FieldBox, HostField } from "./ProgramForm";
@@ -177,7 +177,10 @@ function Wizard({
       description: "",
       published: false,
     },
-    schedule: { on: true, date: todayIn(organization.timezone), time: "18:30", weeks: WEEKS_FOR_KIND.group_class },
+    schedule: (() => {
+      const date = todayIn(organization.timezone);
+      return { on: true, date, time: "18:30", weeks: WEEKS_FOR_KIND.group_class, weekdays: [weekdayOf(date)] };
+    })(),
     ticket: { on: true, label: "", amount: "" },
   }));
   const [touched, setTouched] = useState(false);
@@ -286,8 +289,8 @@ function Wizard({
     const id = done.id;
 
     if (draft.schedule.on && !done.sessions) {
-      const { date, time, weeks } = draft.schedule;
-      const result = await scheduling.run({ slug, id, date, time, weeks: Number(weeks) });
+      const { date, time, weeks, weekdays } = draft.schedule;
+      const result = await scheduling.run({ slug, id, date, time, weeks: Number(weeks), weekdays });
       if (!result.ok) return stop("sessions", result.error);
       done.sessions = true;
       setCreated({ ...done });
@@ -388,17 +391,19 @@ function Wizard({
                 capacity={Number(draft.program.capacity) || 0}
                 plan={{
                   date: draft.schedule.date,
-                  setDate: (date) => setSchedule({ date }),
+                  setDate: (date) => setSchedule({ date, weekdays: followDate(draft.schedule.weekdays, draft.schedule.date, date) }),
                   time: draft.schedule.time,
                   setTime: (time) => setSchedule({ time }),
                   weeks: draft.schedule.weeks,
                   setWeeks: (weeks) => setSchedule({ weeks }),
-                  errors: { date: shown.date, time: shown.time, weeks: shown.weeks },
+                  weekdays: draft.schedule.weekdays,
+                  setWeekdays: (weekdays) => setSchedule({ weekdays }),
+                  errors: { date: shown.date, time: shown.time, weeks: shown.weeks, weekdays: shown.weekdays },
                   summary: scheduleSummary(draft.schedule),
                 }}
               />
               {hasErrors(checkPlan(draft.schedule)) ? null : (
-                <SessionList dates={planDates({ date: draft.schedule.date, time: draft.schedule.time, weeks: Number(draft.schedule.weeks) })} />
+                <SessionList dates={planDates({ ...draft.schedule, weeks: Number(draft.schedule.weeks) })} />
               )}
             </div>
           ) : null}

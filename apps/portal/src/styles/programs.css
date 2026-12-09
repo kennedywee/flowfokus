@@ -1286,6 +1286,38 @@ a.program-row:focus-visible {
   height: 36px;
 }
 
+/* Days of the week for a session plan: seven equal buttons, a chosen day is filled. */
+.program-days.toggle-group {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.program-days .program-days__day {
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-compact);
+  background: var(--color-control);
+  color: var(--color-ink-2);
+  font-weight: var(--font-weight-medium);
+}
+.program-days .program-days__day:hover {
+  border-color: var(--color-ink-3);
+  background: var(--color-control);
+  color: var(--color-ink);
+}
+.program-days .program-days__day[data-pressed],
+.program-days .program-days__day[data-pressed]:hover {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-page);
+}
+
 /* ---------- New program: a guided flow of five steps ---------- */
 .program-wizard {
   gap: var(--space-6);

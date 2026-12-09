@@ -28,7 +28,8 @@ module Staff
     def create
       require_permission! "programs:manage"
       program = current_organization.programs.find(params[:program_id])
-      program.schedule!(date: params.require(:date), time: params.require(:time), weeks: params.fetch(:weeks, 1))
+      program.schedule!(date: params.require(:date), time: params.require(:time), weeks: params.fetch(:weeks, 1),
+        weekdays: params.key?(:weekdays) ? Array(params[:weekdays]) : nil)
       render_data program.reload.as_detail_api, status: :created
     end
 

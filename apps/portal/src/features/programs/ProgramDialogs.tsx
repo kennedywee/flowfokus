@@ -14,17 +14,23 @@ import { addTicket, archivePrice, scheduleProgram, updatePrice } from "../../lib
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
+  WEEKDAYS,
   WEEK_OPTIONS,
   checkPlan,
   checkTicket,
   endClock,
+  followDate,
+  planDates,
   planSummary,
   priceState,
   serverField,
   sessionsAdded,
   todayIn,
+  weekdayName,
+  weekdayOf,
   type PlanErrors,
   type TicketErrors,
 } from "./facts";
@@ -60,22 +66,29 @@ function useAddSessions(program: Schemas["ProgramDetail"], onAdded: () => void) 
   const [date, setDate] = useState(() => todayIn(organization.timezone));
   const [time, setTime] = useState("18:30");
   const [weeks, setWeeks] = useState(program.kind === "event" ? "1" : "4");
+  const [weekdays, setWeekdays] = useState<number[]>(() => [weekdayOf(date)]);
   const [errors, setErrors] = useState<PlanErrors>({});
+  const plan = { date, time, weeks: Number(weeks) || 1, weekdays };
+
+  function changeDate(next: string) {
+    setWeekdays((current) => followDate(current, date, next));
+    setDate(next);
+  }
 
   async function submit() {
-    const found = checkPlan({ date, time, weeks });
+    const found = checkPlan({ date, time, weeks, weekdays });
     setErrors(found);
-    if (found.date || found.time || found.weeks) return;
+    if (found.date || found.time || found.weeks || found.weekdays) return;
     const before = program.occurrences.length;
-    const result = await action.run({ slug: organization.slug, id: program.id, date, time, weeks: Number(weeks) });
+    const result = await action.run({ slug: organization.slug, id: program.id, date, time, weeks: Number(weeks), weekdays });
     if (!result.ok) return;
-    const added = sessionsAdded(result.data.occurrences.length - before, Number(weeks), program.capacity);
+    const added = sessionsAdded(result.data.occurrences.length - before, planDates(plan).length, program.capacity);
     toast.show({ tone: "success", ...added });
     void router.invalidate();
     onAdded();
   }
 
-  return { date, setDate, time, setTime, weeks, setWeeks, errors, action, submit, summary: planSummary({ date, time, weeks: Number(weeks) || 1 }) };
+  return { date, setDate: changeDate, time, setTime, weeks, setWeeks, weekdays, setWeekdays, errors, action, submit, summary: planSummary(plan) };
 }
 
 export interface SessionFieldsState {
@@ -85,6 +98,8 @@ export interface SessionFieldsState {
   setTime: (time: string) => void;
   weeks: string;
   setWeeks: (weeks: string) => void;
+  weekdays: number[];
+  setWeekdays: (weekdays: number[]) => void;
   errors: PlanErrors;
   summary: { count: string; detail: string };
 }
@@ -123,6 +138,30 @@ export function SessionFields({ duration, capacity, plan }: { duration: number; 
         <DialogField id="sessions-weeks" label="Repeat weekly for" error={plan.errors.weeks}>
           <Select id="sessions-weeks" className="program-input" value={plan.weeks} options={WEEK_OPTIONS} onValueChange={plan.setWeeks} />
         </DialogField>
+      </div>
+      <div className="program-field">
+        <span className="program-field__label" id="sessions-days-label">
+          Days
+        </span>
+        <ToggleGroup
+          multiple
+          className="program-days"
+          aria-labelledby="sessions-days-label"
+          aria-describedby={plan.errors.weekdays ? "sessions-days-error" : undefined}
+          value={plan.weekdays.map(String)}
+          onValueChange={(values: string[]) => plan.setWeekdays(values.map(Number))}
+        >
+          {WEEKDAYS.map((day) => (
+            <ToggleGroupItem key={day} value={String(day)} className="program-days__day">
+              {weekdayName(day)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        {plan.errors.weekdays ? (
+          <p id="sessions-days-error" className="program-field__error">
+            {plan.errors.weekdays}
+          </p>
+        ) : null}
       </div>
       <p className="program-form__summary" aria-live="polite">
         <span className="program-form__summary-count">{plan.summary.count}</span>

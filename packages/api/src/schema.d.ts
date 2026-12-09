@@ -2207,10 +2207,12 @@ export interface components {
             /** @description Start time, HH:MM, in the gym's time zone. */
             time: string;
             /**
-             * @description Repeat the same day and time for this many weeks.
+             * @description Repeat for this many weeks, counted from date.
              * @default 1
              */
             weeks: number;
+            /** @description Days of the week to add, 0 for Sunday to 6 for Saturday. Leave it out to use the weekday of date. */
+            weekdays?: number[];
         };
         TicketInput: {
             label: string;

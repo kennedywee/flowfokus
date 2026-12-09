@@ -4718,7 +4718,17 @@ components:
           minimum: 1
           maximum: 26
           default: 1
-          description: Repeat the same day and time for this many weeks.
+          description: Repeat for this many weeks, counted from date.
+        weekdays:
+          type: array
+          description: Days of the week to add, 0 for Sunday to 6 for Saturday. Leave it out to use the weekday of date.
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
 
     TicketInput:
       type: object
