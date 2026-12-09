@@ -19,10 +19,10 @@ import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
-import { draftFields, kindCapacity, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
+import { draftFields, hostNames, kindCapacity, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft } from "./facts";
 import { KIND_ICON } from "./kinds";
 import { SessionFields, TicketFields } from "./ProgramDialogs";
-import { FieldBox } from "./ProgramForm";
+import { FieldBox, HostField } from "./ProgramForm";
 import {
   WEEKS_FOR_KIND,
   WIZARD_STEPS,
@@ -119,7 +119,15 @@ function withStepOn(draft: WizardDraft, step: WizardStep): WizardDraft {
   return draft;
 }
 
-export function NewProgram({ step, onStep }: { step?: WizardStep; onStep: (step: WizardStep) => void }) {
+export function NewProgram({
+  step,
+  onStep,
+  staff,
+}: {
+  step?: WizardStep;
+  onStep: (step: WizardStep) => void;
+  staff: readonly Schemas["ProgramHost"][];
+}) {
   const can = useCan();
   if (!can("programs:manage")) {
     return (
@@ -131,10 +139,18 @@ export function NewProgram({ step, onStep }: { step?: WizardStep; onStep: (step:
       </div>
     );
   }
-  return <Wizard requested={step} onStep={onStep} />;
+  return <Wizard requested={step} onStep={onStep} staff={staff} />;
 }
 
-function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: WizardStep) => void }) {
+function Wizard({
+  requested,
+  onStep,
+  staff,
+}: {
+  requested?: WizardStep;
+  onStep: (step: WizardStep) => void;
+  staff: readonly Schemas["ProgramHost"][];
+}) {
   const organization = useOrganization();
   const desk = useDeskLocation();
   const settings = useSettings();
@@ -149,13 +165,14 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
   const [ticketKey] = useIdempotencyKey();
   const currency = organization.currency;
   const form = useRef<HTMLFormElement>(null);
+  const saved = useRef(false);
 
   const [draft, setDraft] = useState<WizardDraft>(() => ({
     program: {
       name: "",
       kind: "group_class",
       locationId: desk?.id ?? organization.locations[0]?.id ?? "",
-      host: "",
+      hostIds: [],
       duration: "60",
       capacity: "12",
       description: "",
@@ -185,8 +202,9 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
   const shown: WizardErrors = checked[step] ? errors : {};
 
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => touched && !locked && current.pathname !== next.pathname && !onlySettingsChanged(current, next),
-    enableBeforeUnload: () => touched && !locked,
+    shouldBlockFn: ({ current, next }) =>
+      touched && !locked && !saved.current && current.pathname !== next.pathname && !onlySettingsChanged(current, next),
+    enableBeforeUnload: () => touched && !locked && !saved.current,
     withResolver: true,
   });
   useShortcut("Enter", () => form.current?.requestSubmit(), { mod: true, enabled: !pending && blocker.status !== "blocked" });
@@ -292,6 +310,7 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
     }
 
     toast.show({ tone: "success", title: "Program created", body: createdFacts(draft, publish) });
+    saved.current = true;
     // WHY: Replace the new-program route in history so Back returns to the list.
     void navigate({ to: "/$org/programs/$programId", params: { org: slug, programId: id }, replace: true });
   }
@@ -350,9 +369,10 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
                 location: shown.location ?? serverField(server?.location_id, "Location"),
                 duration: shown.duration ?? serverField(server?.duration_minutes, "Length"),
                 capacity: shown.capacity ?? serverField(server?.capacity, "Spots"),
-                host: serverField(server?.host_name, "Host"),
+                host: serverField(server?.host_ids, "Hosts"),
                 description: serverField(server?.description, "Note"),
               }}
+              staff={staff}
               onChange={setProgram}
               onAddLocation={() => settings.open("locations")}
             />
@@ -393,7 +413,7 @@ function Wizard({ requested, onStep }: { requested?: WizardStep; onStep: (step: 
             </div>
           ) : null}
 
-          {step === "review" ? <Review draft={draft} currency={currency} locked={locked} done={created} onEdit={go} /> : null}
+          {step === "review" ? <Review draft={draft} staff={staff} currency={currency} locked={locked} done={created} onEdit={go} /> : null}
 
           {failure ? <FormNotice title={FAILED_TITLE[failure.part]} error={failure.error} after="Your details are kept." /> : null}
 
@@ -493,11 +513,13 @@ function Progress({
 
 function DetailsStep({
   draft,
+  staff,
   errors,
   onChange,
   onAddLocation,
 }: {
   draft: ProgramDraft;
+  staff: readonly Schemas["ProgramHost"][];
   errors: { name?: string; location?: string; duration?: string; capacity?: string; host?: string; description?: string };
   onChange: <K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) => void;
   onAddLocation: () => void;
@@ -521,19 +543,7 @@ function DetailsStep({
         />
       </FieldBox>
       <div className="program-form__row">
-        <FieldBox id="program-host" label="Host" optional error={errors.host}>
-          <Input
-            id="program-host"
-            className="program-input"
-            autoComplete="off"
-            maxLength={200}
-            placeholder="Coach or host"
-            value={draft.host}
-            onChange={(event) => onChange("host", event.target.value)}
-            aria-invalid={errors.host ? true : undefined}
-            aria-describedby={errors.host ? "program-host-error" : undefined}
-          />
-        </FieldBox>
+        <HostField hosts={staff} values={draft.hostIds} onChange={(hostIds) => onChange("hostIds", hostIds)} error={errors.host} />
         <FieldBox id="program-duration" label="Length" error={errors.duration}>
           <Select
             id="program-duration"
@@ -600,12 +610,14 @@ function DetailsStep({
 
 function Review({
   draft,
+  staff,
   currency,
   locked,
   done,
   onEdit,
 }: {
   draft: WizardDraft;
+  staff: readonly Schemas["ProgramHost"][];
   currency: string;
   locked: boolean;
   done: { sessions?: boolean; ticket?: boolean };
@@ -621,7 +633,7 @@ function Review({
         <dl className="program-wizard__facts">
           <ReviewFact label="Name">{program.name.trim()}</ReviewFact>
           <ReviewFact label="Kind">{PROGRAM_KIND_LABEL[program.kind]}</ReviewFact>
-          <ReviewFact label="Host">{program.host.trim() || "No host"}</ReviewFact>
+          <ReviewFact label="Hosts">{hostNames(program.hostIds, staff) || "No host"}</ReviewFact>
           <ReviewFact label="Length">{lengthText(Number(program.duration))}</ReviewFact>
           <ReviewFact label="Spots">{program.capacity} per session</ReviewFact>
           {location ? <ReviewFact label="Location">{location}</ReviewFact> : null}

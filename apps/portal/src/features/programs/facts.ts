@@ -6,6 +6,7 @@ import { matchesFilter, type ActiveFilter, type SortState } from "@/lib/list-par
 
 type ListItem = Schemas["ProgramListItem"];
 type Kind = Schemas["ProgramKind"];
+type Host = Schemas["ProgramHost"];
 
 export interface ProgramsSearch {
   kind?: string;
@@ -267,7 +268,7 @@ export interface ProgramDraft {
   name: string;
   kind: Kind;
   locationId: string;
-  host: string;
+  hostIds: string[];
   duration: string;
   capacity: string;
   description: string;
@@ -300,7 +301,7 @@ export function draftFields(draft: ProgramDraft) {
     location_id: draft.locationId,
     capacity: Number(draft.capacity.trim()),
     duration_minutes: Number(draft.duration.trim()),
-    host_name: draft.host.trim() || null,
+    host_ids: draft.hostIds,
     published: draft.published,
   };
 }
@@ -310,7 +311,19 @@ export function kindCapacity(kind: Kind, capacity: string): string {
 }
 
 export function draftChanged(draft: ProgramDraft, start: ProgramDraft): boolean {
-  return (Object.keys(start) as (keyof ProgramDraft)[]).some((key) => draft[key] !== start[key]);
+  return (Object.keys(start) as (keyof ProgramDraft)[]).some((key) =>
+    key === "hostIds" ? draft.hostIds.join() !== start.hostIds.join() : draft[key] !== start[key],
+  );
+}
+
+export function hostOptions(staff: readonly Host[], current: readonly Host[]): Host[] {
+  const known = new Set(staff.map((host) => host.id));
+  return [...staff, ...current.filter((host) => !known.has(host.id))];
+}
+
+export function hostNames(ids: readonly string[], hosts: readonly Host[]): string {
+  const names = new Map(hosts.map((host) => [host.id, host.name]));
+  return ids.map((id) => names.get(id)).filter(Boolean).join(", ");
 }
 
 export type TicketErrors = Partial<Record<"label" | "amount", string>>;

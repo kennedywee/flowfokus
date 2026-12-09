@@ -23,6 +23,11 @@ module Builders
     @ironworks ||= Organization.find_by(slug: "ironworks") || create_organization(slug: "ironworks")
   end
 
+  def create_host(organization, first_name:, status: "active")
+    user = User.create!(workos_id: "user_#{SecureRandom.hex(4)}", email: "#{SecureRandom.hex(4)}@example.test", first_name:, last_name: "Coach")
+    organization.organization_memberships.create!(user:, role: "receptionist", status:)
+  end
+
   def create_location(organization, name: "Main #{SecureRandom.hex(3)}")
     organization.locations.create!(name:, address: "1 Test Street")
   end

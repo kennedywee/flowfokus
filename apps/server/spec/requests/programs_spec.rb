@@ -2,9 +2,10 @@ require "rails_helper"
 
 RSpec.describe "Programs and the schedule" do
   let!(:bangsar) { create_location(chainsaw, name: "Bangsar") }
+  let!(:aina) { create_host(chainsaw, first_name: "Aina") }
   let(:program_body) do
     { name: "Yoga Flow", kind: "group_class", location_id: bangsar.id, capacity: 12, duration_minutes: 60,
-      host_name: "Aina", description: "Slow flow", published: false }
+      host_ids: [ aina.id ], description: "Slow flow", published: false }
   end
 
   before { demo_user }
@@ -12,7 +13,8 @@ RSpec.describe "Programs and the schedule" do
   it "creates a program, adds weekly times in the gym's time zone, and skips repeats" do
     api :post, "/staff/programs", key: SecureRandom.uuid, body: program_body
     expect(response).to have_http_status(:created)
-    expect(data).to include("name" => "Yoga Flow", "kind" => "group_class", "capacity" => 12, "host_name" => "Aina",
+    expect(data).to include("name" => "Yoga Flow", "kind" => "group_class", "capacity" => 12, "host_name" => "Aina Coach",
+      "hosts" => [ { "id" => aina.id, "name" => "Aina Coach" } ],
       "location_name" => "Bangsar", "occurrences" => [], "ticket" => nil, "accepted_by" => [])
     id = data["id"]
 
@@ -52,6 +54,33 @@ RSpec.describe "Programs and the schedule" do
     2.times { api :post, "/staff/programs/#{id}/tickets", key: ticket_key, body: { label: "Drop-in", amount_minor: 2_500 } }
     expect(response).to have_http_status(:ok)
     expect(data.dig("ticket", "prices").size).to eq(1)
+  end
+
+  it "lists active staff as hosts and sets, orders, and clears a program's hosts" do
+    farid = create_host(chainsaw, first_name: "Farid")
+    create_host(chainsaw, first_name: "Gone", status: "inactive")
+    outsider = create_host(ironworks, first_name: "Outsider")
+
+    api :get, "/staff/hosts"
+    expect(response).to have_http_status(:ok)
+    expect(data.map { _1["name"] }).to eq([ "Aina Coach", "Farid Coach" ])
+
+    program = create_program(chainsaw, location: bangsar)
+    api :patch, "/staff/programs/#{program.id}", body: { host_ids: [ farid.id, aina.id ] }
+    expect(response).to have_http_status(:ok)
+    expect(data["hosts"].map { _1["id"] }).to eq([ farid.id, aina.id ])
+    expect(data["host_name"]).to eq("Farid Coach, Aina Coach")
+
+    api :get, "/staff/occurrences?from=#{Date.current.iso8601}&days=7"
+    expect(data.first.dig("program", "hosts").map { _1["name"] }).to eq([ "Farid Coach", "Aina Coach" ])
+
+    api :patch, "/staff/programs/#{program.id}", body: { host_ids: [ outsider.id ] }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(error_code).to eq("validation_failed")
+    expect(program.reload.hosts.map(&:organization_membership_id)).to eq([ farid.id, aina.id ])
+
+    api :patch, "/staff/programs/#{program.id}", body: { host_ids: [] }
+    expect(data).to include("hosts" => [], "host_name" => nil)
   end
 
   it "rejects a bad schedule" do

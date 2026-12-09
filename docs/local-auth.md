@@ -91,6 +91,7 @@ Each fake user has the password `123123qwe`:
 | Rachel | `rachel@flowfokus.com` | Chainsaw | Manager |
 | Aiman | `aiman@flowfokus.com` | Chainsaw | Receptionist |
 | Dana | `dana@flowfokus.com` | Chainsaw | Developer |
+| Aina, Farid, Ravi, Sharmila | `aina@flowfokus.com` and so on | Chainsaw | Receptionist |
 
 - Kennedy can use the complete membership sale, payment, access delivery, and
   booking workflow. Kennedy is also the fixed demo actor.
@@ -100,7 +101,9 @@ Each fake user has the password `123123qwe`:
   create members, record sales, record payments, or deliver access.
 - Dana has every Owner permission plus `features:manage`. Use her account to set
   feature flags in Settings, Developer, Features.
-- Kennedy, Aiman, and Dana have no access to Irongate.
+- Aina, Farid, Ravi, and Sharmila are the Chainsaw coaches. The seeds make them
+  the hosts of the demo programs.
+- Kennedy, Aiman, Dana, and the coaches have no access to Irongate.
 
 Staff use a first name and `<first name>@flowfokus.com`. Members use a first
 name and `<first name>@example.com`.

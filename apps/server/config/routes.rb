@@ -41,6 +41,7 @@ Rails.application.routes.draw do
       post :void, on: :member
       post :revoke, on: :member
     end
+    resources :hosts, only: :index
     resources :programs, only: %i[index show create update] do
       resources :occurrences, only: :create
       resources :tickets, only: :create

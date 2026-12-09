@@ -24,6 +24,7 @@ module RuboCop
           ProductBenefit
           ProductVariant
           Program
+          ProgramHost
           Refund
           Sale
           SaleLineItem

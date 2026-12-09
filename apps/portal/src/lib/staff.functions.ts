@@ -374,6 +374,10 @@ export const listPrograms = createServerFn({ method: "GET" })
     async ({ data }): Promise<Result<Schemas["ProgramListItem"][]>> => callStaff(data.slug, (api) => api.GET("/staff/programs")),
   );
 
+export const listHosts = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["ProgramHost"][]>> => callStaff(data.slug, (api) => api.GET("/staff/hosts")));
+
 export const getProgram = createServerFn({ method: "GET" })
   .validator((input: IdInput) => idInput(input))
   .handler(

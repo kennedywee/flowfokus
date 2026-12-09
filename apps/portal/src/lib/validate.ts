@@ -463,6 +463,14 @@ function optionalText(input: Record<string, unknown>, name: string, max: number)
   return textField(input, name, max);
 }
 
+function hostIdsField(input: Record<string, unknown>): string[] {
+  const value = input.host_ids;
+  if (!Array.isArray(value) || value.length > 20 || !value.every(isUuid) || new Set(value).size !== value.length) {
+    throw new InputError("Invalid host_ids");
+  }
+  return value;
+}
+
 export type CreateProgramInput = IdempotentInput & Schemas["ProgramInput"];
 
 export function createProgramInput(value: unknown): CreateProgramInput {
@@ -478,7 +486,7 @@ export function createProgramInput(value: unknown): CreateProgramInput {
     location_id: uuidField(input, "location_id"),
     capacity: wholeNumber(input, "capacity", 1, 10000),
     duration_minutes: wholeNumber(input, "duration_minutes", 1, 1440),
-    host_name: optionalText(input, "host_name", 200),
+    host_ids: input.host_ids === undefined ? [] : hostIdsField(input),
     ...(published === undefined ? {} : { published }),
   };
 }
@@ -496,7 +504,7 @@ export function updateProgramInput(value: unknown): UpdateProgramInput {
     ...(input.location_id === undefined ? {} : { location_id: uuidField(input, "location_id") }),
     ...(input.capacity === undefined ? {} : { capacity: wholeNumber(input, "capacity", 1, 10000) }),
     ...(input.duration_minutes === undefined ? {} : { duration_minutes: wholeNumber(input, "duration_minutes", 1, 1440) }),
-    ...(input.host_name === undefined ? {} : { host_name: optionalText(input, "host_name", 200) }),
+    ...(input.host_ids === undefined ? {} : { host_ids: hostIdsField(input) }),
     ...(published === undefined ? {} : { published }),
   };
 }

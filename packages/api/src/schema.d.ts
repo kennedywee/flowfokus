@@ -707,6 +707,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active staff who can host a program. Needs programs:read. */
+        get: operations["listStaffHosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/programs": {
         parameters: {
             query?: never;
@@ -2092,8 +2109,10 @@ export interface components {
             /** @description Spots for each new time. One for an appointment slot. */
             capacity: number;
             duration_minutes: number;
-            /** @description The coach, instructor, or host shown to members. */
+            /** @description The hosts' names joined with commas. Null when the program has no host. */
             host_name: string | null;
+            /** @description Staff who host the program, in order. */
+            hosts: components["schemas"]["ProgramHost"][];
             /** @description Shown on the gym site schedule. */
             published: boolean;
             /** Format: date-time */
@@ -2111,6 +2130,7 @@ export interface components {
             /** Format: uuid */
             location_id: string;
             host_name: string | null;
+            hosts: components["schemas"]["ProgramHost"][];
             published: boolean;
         };
         ProgramInput: {
@@ -2121,7 +2141,8 @@ export interface components {
             location_id: string;
             capacity: number;
             duration_minutes: number;
-            host_name?: string | null;
+            /** @description Staff membership IDs from /staff/hosts, in order. An empty list removes every host. */
+            host_ids?: string[];
             published?: boolean;
         };
         ProgramUpdate: {
@@ -2131,7 +2152,8 @@ export interface components {
             location_id?: string;
             capacity?: number;
             duration_minutes?: number;
-            host_name?: string | null;
+            /** @description Staff membership IDs from /staff/hosts, in order. An empty list removes every host. */
+            host_ids?: string[];
             published?: boolean;
         };
         ProgramTicket: {
@@ -2417,6 +2439,17 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
+        };
+        ProgramHost: {
+            /**
+             * Format: uuid
+             * @description The staff membership ID.
+             */
+            id: string;
+            name: string;
+        };
+        ProgramHostListResponse: {
+            data: components["schemas"]["ProgramHost"][];
         };
         ProgramListResponse: {
             data: components["schemas"]["ProgramListItem"][];
@@ -3753,6 +3786,31 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffHosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramHostListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

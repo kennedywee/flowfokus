@@ -10,7 +10,7 @@ module Staff
       days = params[:days].present? ? Integer(params[:days], exception: false) : DEFAULT_DAYS
       raise ActionController::BadRequest, "days must be between 1 and #{MAX_DAYS}" unless days&.between?(1, MAX_DAYS)
 
-      occurrences = current_organization.occurrences.includes(:program)
+      occurrences = current_organization.occurrences.includes(program: { program_hosts: { organization_membership: :user } })
         .where(starts_at: from...(from + days.days)).chronological.to_a
       taken = Occurrence.taken_counts(occurrences.map(&:id))
       render_data occurrences.map { |occurrence|

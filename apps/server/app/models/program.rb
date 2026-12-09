@@ -4,28 +4,46 @@ class Program < ApplicationRecord
 
   KINDS = %w[group_class event appointment].freeze
   MAX_WEEKS = 26
+  MAX_HOSTS = 20
 
   class InvalidSchedule < StandardError; end
 
+  self.ignored_columns += %w[host_name]
+
   belongs_to :location
+  has_many :program_hosts, -> { order(:position, :created_at) }, autosave: true, validate: false, dependent: :delete_all
   has_many :occurrences, -> { order(:starts_at) }, dependent: :restrict_with_exception
   has_many :ticket_products, -> { where(kind: "ticket") }, class_name: "Product", dependent: :restrict_with_exception
   same_organization_as :location
 
   normalizes :name, with: ->(name) { name.squish }
-  normalizes :host_name, with: ->(name) { name.squish.presence }
 
   validates :name, presence: true, length: { maximum: 200 }
   validates :description, length: { maximum: 2_000 }
-  validates :host_name, length: { maximum: 200 }
   validates :kind, inclusion: { in: KINDS }
   validates :capacity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_440 }
   validate { errors.add(:location_id, "was not found") if location_id.present? && location.nil? }
   validate :publish_needs_ticket, if: -> { published && will_save_change_to_published? }
+  validate :hosts_are_staff
+  before_validation { program_hosts.select(&:new_record?).each { _1.organization_id = organization_id } }
 
   scope :published, -> { where(published: true) }
   scope :by_name, -> { order(:name, :id) }
+  scope :with_hosts, -> { includes(program_hosts: { organization_membership: :user }) }
+
+  def host_ids=(ids)
+    ids = Array(ids).compact_blank.uniq
+    program_hosts.each { _1.mark_for_destruction unless ids.include?(_1.organization_membership_id) }
+    ids.each_with_index do |id, position|
+      host = program_hosts.find { _1.organization_membership_id == id } || program_hosts.build(organization_membership_id: id)
+      host.position = position
+    end
+  end
+
+  def hosts = program_hosts.reject(&:marked_for_destruction?)
+
+  def host_name = hosts.map { _1.organization_membership.user.name }.join(", ").presence
 
   def ticket_product = ticket_products.first
 
@@ -99,12 +117,12 @@ class Program < ApplicationRecord
     )
   end
 
-  def as_summary_api = { id:, name:, kind:, location_id:, host_name:, published: }
+  def as_summary_api = { id:, name:, kind:, location_id:, host_name:, hosts: hosts.map(&:as_api), published: }
 
   def as_api
     {
-      id:, name:, description:, kind:, location_id:, capacity:, duration_minutes:, host_name:, published:,
-      created_at: api_time(created_at)
+      id:, name:, description:, kind:, location_id:, capacity:, duration_minutes:, host_name:, hosts: hosts.map(&:as_api),
+      published:, created_at: api_time(created_at)
     }
   end
 
@@ -113,6 +131,15 @@ class Program < ApplicationRecord
   end
 
   private
+    def hosts_are_staff
+      errors.add(:host_ids, "can have at most #{MAX_HOSTS} hosts") if hosts.size > MAX_HOSTS
+      added = program_hosts.select(&:new_record?).map(&:organization_membership_id)
+      return if added.empty?
+
+      found = OrganizationMembership.active.where(organization_id:, id: added.compact).pluck(:id)
+      errors.add(:host_ids, "were not found") if (added - found).any?
+    end
+
     def publish_needs_ticket
       errors.add(:published, "needs a ticket on sale first") if ticket_prices.empty?
     end

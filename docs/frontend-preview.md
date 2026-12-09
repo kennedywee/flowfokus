@@ -51,10 +51,9 @@ before it) is history. The visual rules live in
   session count, Group by, a Program filter, and Day and Week; a kinds row
   switches Classes, Appointments, and Events with a count each. View, date,
   group, program, and the switched-off kinds are in the URL. A block opens
-  Session details; phones get a list. Hosts are the program's free-text host
-  name, with "No host". It leaves out the month view (no Paper frame), the booked
-  member's name on an appointment ("Booked" or "Open"), staff hosts
-  ([#20](https://github.com/kennedywee/flowfokus/issues/20)), and open times from
+  Session details; phones get a list. Hosts are the program's staff hosts, with
+  "No host". It leaves out the month view (no Paper frame), the booked
+  member's name on an appointment ("Booked" or "Open"), and open times from
   host availability ([#99](https://github.com/kennedywee/flowfokus/issues/99)).
   `/schedule` redirects.
 - Session details: the date and time with "Starts in", the arrival ribbon (the

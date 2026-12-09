@@ -8,7 +8,7 @@ function draft(change: { program?: Partial<WizardDraft["program"]>; schedule?: P
       name: "Yoga Flow",
       kind: "group_class",
       locationId: "loc-1",
-      host: "",
+      hostIds: [],
       duration: "60",
       capacity: "12",
       description: "",

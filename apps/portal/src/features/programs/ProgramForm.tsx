@@ -15,13 +15,14 @@ import { updateProgram } from "../../lib/staff.functions";
 import { DetailHero, DetailLayout, HeroTile, PanelAddGroup } from "@/components/parts/DetailLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   VISIBILITY_OPTIONS,
   checkDraft,
   draftChanged,
   draftFields,
+  hostOptions,
   lengthChoices,
   lengthText,
   serverField,
@@ -44,7 +45,7 @@ function focusField(id: string) {
   field?.focus();
 }
 
-export function ProgramForm({ program }: { program: Schemas["ProgramDetail"] }) {
+export function ProgramForm({ program, staff }: { program: Schemas["ProgramDetail"]; staff: readonly Schemas["ProgramHost"][] }) {
   const can = useCan();
   if (!can("programs:manage")) {
     return (
@@ -55,7 +56,7 @@ export function ProgramForm({ program }: { program: Schemas["ProgramDetail"] }) 
       </FormFrame>
     );
   }
-  return <Form program={program} />;
+  return <Form program={program} staff={staff} />;
 }
 
 function FormFrame({
@@ -84,7 +85,7 @@ function FormFrame({
   );
 }
 
-function Form({ program }: { program: Schemas["ProgramDetail"] }) {
+function Form({ program, staff }: { program: Schemas["ProgramDetail"]; staff: readonly Schemas["ProgramHost"][] }) {
   const organization = useOrganization();
   const settings = useSettings();
   const desk = useDeskLocation();
@@ -100,7 +101,7 @@ function Form({ program }: { program: Schemas["ProgramDetail"] }) {
     name: program.name,
     kind: program.kind,
     locationId: program.location_id || (desk?.id ?? organization.locations[0]?.id ?? ""),
-    host: program.host_name ?? "",
+    hostIds: program.hosts.map((host) => host.id),
     duration: String(program.duration_minutes),
     capacity: String(program.capacity),
     description: program.description ?? "",
@@ -132,7 +133,7 @@ function Form({ program }: { program: Schemas["ProgramDetail"] }) {
     location: local.location ?? serverField(server?.location_id, "Location"),
     duration: local.duration ?? serverField(server?.duration_minutes, "Length"),
     capacity: local.capacity ?? serverField(server?.capacity, "Spots"),
-    host: serverField(server?.host_name, "Host"),
+    host: serverField(server?.host_ids, "Hosts"),
     description: serverField(server?.description, "Note"),
   };
 
@@ -283,19 +284,12 @@ function Form({ program }: { program: Schemas["ProgramDetail"] }) {
             </FieldBox>
 
             <div className="program-form__row">
-              <FieldBox id="program-host" label="Host" optional error={errors.host}>
-                <Input
-                  id="program-host"
-                  className="program-input"
-                  autoComplete="off"
-                  maxLength={200}
-                  placeholder="Coach or host"
-                  value={draft.host}
-                  onChange={(event) => set("host", event.target.value)}
-                  aria-invalid={errors.host ? true : undefined}
-                  aria-describedby={errors.host ? "program-host-error" : undefined}
-                />
-              </FieldBox>
+              <HostField
+                hosts={hostOptions(staff, program.hosts)}
+                values={draft.hostIds}
+                onChange={(hostIds) => set("hostIds", hostIds)}
+                error={errors.host}
+              />
               <FieldBox id="program-duration" label="Length" error={errors.duration}>
                 <Select
                   id="program-duration"
@@ -341,6 +335,40 @@ function Form({ program }: { program: Schemas["ProgramDetail"] }) {
       />
     </FormFrame>
   );
+}
+
+export function HostField({
+  hosts,
+  values,
+  onChange,
+  error,
+}: {
+  hosts: readonly Schemas["ProgramHost"][];
+  values: readonly string[];
+  onChange: (values: string[]) => void;
+  error?: string;
+}) {
+  return (
+    <FieldBox id="program-host" label="Hosts" optional error={error}>
+      <MultiSelect
+        id="program-host"
+        className="program-input"
+        placeholder={hosts.length ? "No host" : "No staff to choose"}
+        searchLabel="Search staff"
+        values={values}
+        options={hosts.map((host) => ({ value: host.id, label: host.name }))}
+        onValuesChange={(next) => onChange(hosts.filter((host) => next.includes(host.id)).map((host) => host.id).sort((a, b) => order(values, a) - order(values, b)))}
+        disabled={hosts.length === 0}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "program-host-error" : undefined}
+      />
+    </FieldBox>
+  );
+}
+
+function order(values: readonly string[], id: string): number {
+  const index = values.indexOf(id);
+  return index === -1 ? values.length : index;
 }
 
 export function FieldBox({

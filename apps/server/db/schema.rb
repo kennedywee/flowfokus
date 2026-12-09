@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -297,6 +297,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.datetime "workos_updated_at"
     t.datetime "workos_deleted_at"
     t.datetime "synced_at"
+    t.index ["id", "organization_id"], name: "index_organization_memberships_on_id_and_organization_id", unique: true
     t.index ["organization_id", "user_id"], name: "index_organization_memberships_live", unique: true, where: "(workos_deleted_at IS NULL)"
     t.index ["organization_id", "user_id"], name: "index_organization_memberships_on_organization_id_and_user_id"
     t.index ["user_id"], name: "index_organization_memberships_on_user_id"
@@ -424,6 +425,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.index ["program_id"], name: "index_products_on_program_id"
     t.check_constraint "(kind::text = 'ticket'::text) = (program_id IS NOT NULL)", name: "products_ticket_program"
     t.check_constraint "kind::text = ANY (ARRAY['membership'::character varying::text, 'pass'::character varying::text, 'ticket'::character varying::text])", name: "products_kind"
+  end
+
+  create_table "program_hosts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "program_id", null: false
+    t.uuid "organization_membership_id", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_membership_id"], name: "index_program_hosts_on_organization_membership_id"
+    t.index ["program_id", "organization_membership_id"], name: "idx_on_program_id_organization_membership_id_e8f781f448", unique: true
   end
 
   create_table "programs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -639,6 +651,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   add_foreign_key "product_variants", "products", column: ["product_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "products", "organizations"
   add_foreign_key "products", "programs", column: ["program_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "program_hosts", "organization_memberships", column: ["organization_membership_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "program_hosts", "organizations"
+  add_foreign_key "program_hosts", "programs", column: ["program_id", "organization_id"], primary_key: ["id", "organization_id"], on_delete: :cascade
   add_foreign_key "programs", "locations", column: ["location_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "programs", "organizations"
   add_foreign_key "refunds", "organizations"

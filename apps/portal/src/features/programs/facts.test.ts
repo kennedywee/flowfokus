@@ -14,6 +14,8 @@ import {
   activeFilters,
   filterFromSearch,
   filterPrograms,
+  hostNames,
+  hostOptions,
   isDefaultDisplay,
   lastDate,
   lengthChoices,
@@ -43,6 +45,7 @@ function program(overrides: Partial<Schemas["ProgramListItem"]> = {}): Schemas["
     capacity: 12,
     duration_minutes: 60,
     host_name: "Aina Rahim",
+    hosts: [{ id: "h1", name: "Aina Rahim" }],
     published: true,
     created_at: "2026-11-01T00:00:00Z",
     upcoming_count: 4,
@@ -54,7 +57,7 @@ const draft: ProgramDraft = {
   name: "Kettlebell basics",
   kind: "group_class",
   locationId: "l1",
-  host: "",
+  hostIds: [],
   duration: "60",
   capacity: "12",
   description: "",
@@ -190,19 +193,28 @@ describe("program form", () => {
     expect(checkDraft({ ...draft, capacity: "10001" }).capacity).toBe("Enter 1 to 10,000.");
   });
 
-  test("sends Note as the description", () => {
-    expect(draftFields({ ...draft, description: "  Bring a mat. ", host: " Aina " })).toMatchObject({
+  test("sends Note as the description and hosts in order", () => {
+    expect(draftFields({ ...draft, description: "  Bring a mat. ", hostIds: ["h2", "h1"] })).toMatchObject({
       description: "Bring a mat.",
-      host_name: "Aina",
+      host_ids: ["h2", "h1"],
       capacity: 12,
       duration_minutes: 60,
     });
-    expect(draftFields(draft)).toMatchObject({ description: null, host_name: null });
+    expect(draftFields(draft)).toMatchObject({ description: null, host_ids: [] });
+  });
+
+  test("keeps a current host who is no longer active staff, and names hosts in order", () => {
+    const staff = [{ id: "h1", name: "Aina Razak" }];
+    const options = hostOptions(staff, [{ id: "h9", name: "Ravi Menon" }, { id: "h1", name: "Aina Razak" }]);
+    expect(options.map((host) => host.id)).toEqual(["h1", "h9"]);
+    expect(hostNames(["h9", "h1", "gone"], options)).toBe("Ravi Menon, Aina Razak");
   });
 
   test("knows when the form changed", () => {
     expect(draftChanged(draft, draft)).toBe(false);
     expect(draftChanged({ ...draft, name: "Other" }, draft)).toBe(true);
+    expect(draftChanged({ ...draft, hostIds: [] }, draft)).toBe(false);
+    expect(draftChanged({ ...draft, hostIds: ["h1"] }, draft)).toBe(true);
   });
 
   test("keeps a saved length in the menu", () => {

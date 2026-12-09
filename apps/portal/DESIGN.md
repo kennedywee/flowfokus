@@ -721,8 +721,9 @@ frames before a screen review:
   Rails (`/staff/occurrences` with `from` and `days` of 1 or 7); the rest work on
   the loaded range. Sessions are those at the top bar location.
 - Day: one column per group on a 64px hour axis from 06 to 22. It grows to whole
-  hours when a session falls outside. A group is a host (`host_name`, with "No
-  host" last), a program, or one column for None. Sessions that overlap share the
+  hours when a session falls outside. A group is a staff host (a session with
+  two hosts shows in both columns, and "No host" is last), a program, or one
+  column for None. Sessions that overlap share the
   column side by side (`placeColumn`). A short session is drawn 30 minutes tall.
   A block says three lines from 55 minutes, two lines (start and name, then status)
   from 40, and one line below that.
