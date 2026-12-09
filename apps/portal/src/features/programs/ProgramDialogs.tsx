@@ -52,7 +52,7 @@ function DialogField({ id, label, error, children }: { id: string; label: string
   );
 }
 
-export function AddSessionsDialog({ program, onClose }: { program: Schemas["ProgramDetail"]; onClose: () => void }) {
+export function useAddSessions(program: Schemas["ProgramDetail"], onAdded: () => void) {
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
@@ -61,7 +61,6 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
   const [time, setTime] = useState("18:30");
   const [weeks, setWeeks] = useState(program.kind === "event" ? "1" : "4");
   const [errors, setErrors] = useState<PlanErrors>({});
-  const summary = planSummary({ date, time, weeks: Number(weeks) || 1 });
 
   async function submit() {
     const found = checkPlan({ date, time, weeks });
@@ -71,10 +70,64 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
     const result = await action.run({ slug: organization.slug, id: program.id, date, time, weeks: Number(weeks) });
     if (!result.ok) return;
     const added = sessionsAdded(result.data.occurrences.length - before, Number(weeks), program.capacity);
-    onClose();
     toast.show({ tone: "success", ...added });
     void router.invalidate();
+    onAdded();
   }
+
+  return { date, setDate, time, setTime, weeks, setWeeks, errors, action, submit, summary: planSummary({ date, time, weeks: Number(weeks) || 1 }) };
+}
+
+export type SessionsPlan = ReturnType<typeof useAddSessions>;
+
+export function SessionFields({ program, plan }: { program: Schemas["ProgramDetail"]; plan: SessionsPlan }) {
+  return (
+    <>
+      <div className="program-dialog__row">
+        <DialogField id="sessions-time" label="Starts at" error={plan.errors.time}>
+          <span className="program-input program-input--suffix" data-invalid={plan.errors.time ? true : undefined}>
+            <input
+              id="sessions-time"
+              type="time"
+              step={300}
+              className="program-input__bare"
+              value={plan.time}
+              autoFocus
+              onChange={(event) => plan.setTime(event.target.value)}
+              aria-invalid={plan.errors.time ? true : undefined}
+              aria-describedby={plan.errors.time ? "sessions-time-error" : undefined}
+            />
+            <span className="program-input__unit">to {endClock(plan.time, program.duration_minutes)}</span>
+          </span>
+        </DialogField>
+        <DialogField id="sessions-date" label="From" error={plan.errors.date}>
+          <Input
+            id="sessions-date"
+            type="date"
+            className="program-input"
+            value={plan.date}
+            onChange={(event) => plan.setDate(event.target.value)}
+            aria-invalid={plan.errors.date ? true : undefined}
+            aria-describedby={plan.errors.date ? "sessions-date-error" : undefined}
+          />
+        </DialogField>
+        <DialogField id="sessions-weeks" label="Repeat weekly for" error={plan.errors.weeks}>
+          <Select id="sessions-weeks" className="program-input" value={plan.weeks} options={WEEK_OPTIONS} onValueChange={plan.setWeeks} />
+        </DialogField>
+      </div>
+      <p className="program-form__summary" aria-live="polite">
+        <span className="program-form__summary-count">{plan.summary.count}</span>
+        <span className="program-form__summary-detail">
+          {plan.summary.detail} · {program.capacity} {program.capacity === 1 ? "spot" : "spots"} each
+        </span>
+      </p>
+    </>
+  );
+}
+
+export function AddSessionsDialog({ program, onClose }: { program: Schemas["ProgramDetail"]; onClose: () => void }) {
+  const plan = useAddSessions(program, onClose);
+  const { action } = plan;
 
   return (
     <SaleDialog
@@ -83,7 +136,7 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
       className="program-dialog"
       pending={action.pending}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={() => void plan.submit()}
       submit={(shortcut) => (
         <SubmitButton compact pending={action.pending} pendingLabel="Adding…" aria-keyshortcuts="Meta+Enter Control+Enter">
           Add sessions
@@ -91,50 +144,13 @@ export function AddSessionsDialog({ program, onClose }: { program: Schemas["Prog
         </SubmitButton>
       )}
     >
-      <div className="program-dialog__row">
-        <DialogField id="sessions-time" label="Starts at" error={errors.time}>
-          <span className="program-input program-input--suffix" data-invalid={errors.time ? true : undefined}>
-            <input
-              id="sessions-time"
-              type="time"
-              step={300}
-              className="program-input__bare"
-              value={time}
-              autoFocus
-              onChange={(event) => setTime(event.target.value)}
-              aria-invalid={errors.time ? true : undefined}
-              aria-describedby={errors.time ? "sessions-time-error" : undefined}
-            />
-            <span className="program-input__unit">to {endClock(time, program.duration_minutes)}</span>
-          </span>
-        </DialogField>
-        <DialogField id="sessions-date" label="From" error={errors.date}>
-          <Input
-            id="sessions-date"
-            type="date"
-            className="program-input"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            aria-invalid={errors.date ? true : undefined}
-            aria-describedby={errors.date ? "sessions-date-error" : undefined}
-          />
-        </DialogField>
-        <DialogField id="sessions-weeks" label="Repeat weekly for" error={errors.weeks}>
-          <Select id="sessions-weeks" className="program-input" value={weeks} options={WEEK_OPTIONS} onValueChange={setWeeks} />
-        </DialogField>
-      </div>
-      <p className="program-form__summary" aria-live="polite">
-        <span className="program-form__summary-count">{summary.count}</span>
-        <span className="program-form__summary-detail">
-          {summary.detail} · {program.capacity} {program.capacity === 1 ? "spot" : "spots"} each
-        </span>
-      </p>
+      <SessionFields program={program} plan={plan} />
       {action.error ? <FormNotice title="No sessions were added" error={action.error} /> : null}
     </SaleDialog>
   );
 }
 
-export function NewTicketDialog({ program, onClose }: { program: Schemas["ProgramDetail"]; onClose: () => void }) {
+export function useNewTicket(program: Schemas["ProgramDetail"], onAdded: () => void) {
   const organization = useOrganization();
   const router = useRouter();
   const toast = useToast();
@@ -158,10 +174,48 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
       if (result.error.code === "idempotency_key_reused") renewTicketKey();
       return;
     }
-    onClose();
     toast.show({ tone: "success", title: "Ticket price added", body: `${label.trim()} is on sale for ${program.name}.` });
     void router.invalidate();
+    onAdded();
   }
+
+  return { label, setLabel, amount, setAmount, labelError, amountError, currency, action, submit };
+}
+
+export function TicketFields({ ticket }: { ticket: ReturnType<typeof useNewTicket> }) {
+  return (
+    <div className="program-dialog__row program-dialog__row--ticket">
+      <DialogField id="ticket-label" label="Name" error={ticket.labelError}>
+        <Input
+          id="ticket-label"
+          className="program-input"
+          value={ticket.label}
+          maxLength={200}
+          autoFocus
+          placeholder="Drop-in or Early bird"
+          onChange={(event) => ticket.setLabel(event.target.value)}
+          aria-invalid={ticket.labelError ? true : undefined}
+          aria-describedby={ticket.labelError ? "ticket-label-error" : undefined}
+        />
+      </DialogField>
+      <DialogField id="ticket-amount" label="Price" error={ticket.amountError}>
+        <MoneyInput
+          id="ticket-amount"
+          currency={ticket.currency}
+          placeholder={currencyDigits(ticket.currency) > 0 ? "0.00" : "0"}
+          value={ticket.amount}
+          invalid={Boolean(ticket.amountError)}
+          onChange={(event) => ticket.setAmount(event.target.value)}
+          aria-describedby={ticket.amountError ? "ticket-amount-error" : undefined}
+        />
+      </DialogField>
+    </div>
+  );
+}
+
+export function NewTicketDialog({ program, onClose }: { program: Schemas["ProgramDetail"]; onClose: () => void }) {
+  const ticket = useNewTicket(program, onClose);
+  const { action } = ticket;
 
   return (
     <SaleDialog
@@ -170,7 +224,7 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
       className="program-dialog"
       pending={action.pending}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={() => void ticket.submit()}
       submit={(shortcut) => (
         <SubmitButton compact pending={action.pending} pendingLabel="Adding…" aria-keyshortcuts="Meta+Enter Control+Enter">
           Add ticket
@@ -178,32 +232,7 @@ export function NewTicketDialog({ program, onClose }: { program: Schemas["Progra
         </SubmitButton>
       )}
     >
-      <div className="program-dialog__row program-dialog__row--ticket">
-        <DialogField id="ticket-label" label="Name" error={labelError}>
-          <Input
-            id="ticket-label"
-            className="program-input"
-            value={label}
-            maxLength={200}
-            autoFocus
-            placeholder="Drop-in or Early bird"
-            onChange={(event) => setLabel(event.target.value)}
-            aria-invalid={labelError ? true : undefined}
-            aria-describedby={labelError ? "ticket-label-error" : undefined}
-          />
-        </DialogField>
-        <DialogField id="ticket-amount" label="Price" error={amountError}>
-          <MoneyInput
-            id="ticket-amount"
-            currency={currency}
-            placeholder={currencyDigits(currency) > 0 ? "0.00" : "0"}
-            value={amount}
-            invalid={Boolean(amountError)}
-            onChange={(event) => setAmount(event.target.value)}
-            aria-describedby={amountError ? "ticket-amount-error" : undefined}
-          />
-        </DialogField>
-      </div>
+      <TicketFields ticket={ticket} />
       {action.error && action.error.code !== "validation_failed" ? (
         <FormNotice title="The ticket price was not added" error={action.error} />
       ) : null}

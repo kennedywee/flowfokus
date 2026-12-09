@@ -21,7 +21,7 @@ export function usePublishProgram() {
       toast.show({
         tone: "error",
         title: published ? "The program was not published" : "The program was not hidden",
-        body: failureMessage(result.error),
+        body: result.error.code === "validation_failed" && published ? "Add a ticket on sale before you publish." : failureMessage(result.error),
         action: { label: "Try again", onClick: () => void setPublished(programId, published) },
       });
       return false;

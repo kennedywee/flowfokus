@@ -1285,3 +1285,55 @@ a.program-row:focus-visible {
   max-width: 100%;
   height: 36px;
 }
+
+/* ---------- Program setup ---------- */
+.program-setup .program-steps__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-line);
+}
+.program-steps__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-ink-3);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+.program-steps__link[data-done] {
+  color: var(--color-ink-2);
+}
+.program-steps__link[aria-current="step"] {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
+}
+.program-steps__link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.program-steps__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+}
+.program-steps__link[data-done] .program-steps__mark {
+  border-color: var(--color-ink-2);
+  color: var(--color-ink-2);
+}
+.program-setup__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}

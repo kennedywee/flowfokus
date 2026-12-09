@@ -4,7 +4,7 @@ RSpec.describe "Programs and the schedule" do
   let!(:bangsar) { create_location(chainsaw, name: "Bangsar") }
   let(:program_body) do
     { name: "Yoga Flow", kind: "group_class", location_id: bangsar.id, capacity: 12, duration_minutes: 60,
-      host_name: "Aina", description: "Slow flow", published: true }
+      host_name: "Aina", description: "Slow flow", published: false }
   end
 
   before { demo_user }
@@ -151,5 +151,22 @@ RSpec.describe "Programs and the schedule" do
       api :post, "/staff/occurrences/#{program.occurrences.first.id}/cancel", token:, body: { reason: "No" }
       expect(response).to have_http_status(:forbidden)
     end
+  end
+
+  it "publishes a program only after it has a ticket on sale" do
+    program = create_program(chainsaw, location: bangsar, published: false)
+
+    api :patch, "/staff/programs/#{program.id}", body: { published: true }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(error_code).to eq("validation_failed")
+    expect(program.reload.published).to be(false)
+
+    api :post, "/staff/programs/#{program.id}/tickets", key: SecureRandom.uuid, body: { label: "Drop-in", amount_minor: 2_500 }
+    api :patch, "/staff/programs/#{program.id}", body: { published: true }
+    expect(response).to have_http_status(:ok)
+    expect(data).to include("published" => true)
+
+    api :patch, "/staff/programs/#{program.id}", body: { name: "Yoga Flow" }
+    expect(response).to have_http_status(:ok)
   end
 end

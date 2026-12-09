@@ -94,7 +94,7 @@ ActiveRecord::Base.transaction do
   seed_program = lambda do |organization, name:, kind:, location:, capacity:, duration_minutes:, host_name: nil, description:|
     organization.programs.find_or_initialize_by(name:).tap do |program|
       program.kind = kind if program.new_record?
-      program.update!(location:, capacity:, duration_minutes:, host_name:, description:, published: true)
+      program.update!(location:, capacity:, duration_minutes:, host_name:, description:)
     end
   end
 
@@ -185,6 +185,12 @@ ActiveRecord::Base.transaction do
   seed_ticket.(seminar, label: "Early bird", amount_minor: 8_000)
   seed_ticket.(seminar, label: "Standard", amount_minor: 12_000)
   seed_ticket.(coaching, label: "Single session", amount_minor: 15_000)
+  seed_ticket.(kettlebell, label: "Drop-in", amount_minor: 2_200)
+  seed_ticket.(strength, label: "Drop-in", amount_minor: 2_500)
+  seed_ticket.(mobility, label: "Drop-in", amount_minor: 1_800)
+
+  # A program needs a ticket on sale before it can be published.
+  [ yoga, hiit, seminar, coaching, kettlebell, strength, mobility ].each { _1.update!(published: true) }
 
   class_pass = seed_product.(chainsaw, name: "10-Class Pass", kind: "pass", position: 3,
     description: "Ten group classes at Chainsaw within 60 days.",

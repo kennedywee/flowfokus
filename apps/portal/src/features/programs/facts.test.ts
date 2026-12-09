@@ -203,7 +203,6 @@ describe("program form", () => {
   test("knows when the form changed", () => {
     expect(draftChanged(draft, draft)).toBe(false);
     expect(draftChanged({ ...draft, name: "Other" }, draft)).toBe(true);
-    expect(draftChanged(draft, draft, true)).toBe(true);
   });
 
   test("keeps a saved length in the menu", () => {

@@ -22,6 +22,7 @@ class Program < ApplicationRecord
   validates :capacity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_440 }
   validate { errors.add(:location_id, "was not found") if location_id.present? && location.nil? }
+  validate :publish_needs_ticket, if: -> { published && will_save_change_to_published? }
 
   scope :published, -> { where(published: true) }
   scope :by_name, -> { order(:name, :id) }
@@ -112,6 +113,10 @@ class Program < ApplicationRecord
   end
 
   private
+    def publish_needs_ticket
+      errors.add(:published, "needs a ticket on sale first") if ticket_prices.empty?
+    end
+
     def parse_time(value)
       match = /\A([01]\d|2[0-3]):([0-5]\d)\z/.match(value.to_s)
       raise InvalidSchedule, "time must be HH:MM" unless match

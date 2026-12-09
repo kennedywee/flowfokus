@@ -39,6 +39,7 @@ import { Route as OrgSettingsIndexRouteImport } from './routes/$org/settings/ind
 import { Route as OrgSettingsPageRouteImport } from './routes/$org/settings/$page'
 import { Route as OrgProductsProductIdEditRouteImport } from './routes/$org/products/$productId_.edit'
 import { Route as OrgProgramsProgramIdEditRouteImport } from './routes/$org/programs/$programId_.edit'
+import { Route as OrgProgramsProgramIdSetupRouteImport } from './routes/$org/programs/$programId_.setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -192,6 +193,12 @@ const OrgProgramsProgramIdEditRoute =
     path: '/programs/$programId/edit',
     getParentRoute: () => OrgRouteRoute,
   } as any)
+const OrgProgramsProgramIdSetupRoute =
+  OrgProgramsProgramIdSetupRouteImport.update({
+    id: '/programs/$programId_/setup',
+    path: '/programs/$programId/setup',
+    getParentRoute: () => OrgRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/$org/settings/': typeof OrgSettingsIndexRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/programs/$programId/setup': typeof OrgProgramsProgramIdSetupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -254,6 +262,7 @@ export interface FileRoutesByTo {
   '/$org/settings': typeof OrgSettingsIndexRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/programs/$programId/setup': typeof OrgProgramsProgramIdSetupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -287,6 +296,7 @@ export interface FileRoutesById {
   '/$org/settings/': typeof OrgSettingsIndexRoute
   '/$org/products/$productId_/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId_/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/programs/$programId_/setup': typeof OrgProgramsProgramIdSetupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -321,6 +331,7 @@ export interface FileRouteTypes {
     | '/$org/settings/'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
+    | '/$org/programs/$programId/setup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -351,6 +362,7 @@ export interface FileRouteTypes {
     | '/$org/settings'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
+    | '/$org/programs/$programId/setup'
   id:
     | '__root__'
     | '/'
@@ -383,6 +395,7 @@ export interface FileRouteTypes {
     | '/$org/settings/'
     | '/$org/products/$productId_/edit'
     | '/$org/programs/$programId_/edit'
+    | '/$org/programs/$programId_/setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -606,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgProgramsProgramIdEditRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/$org/programs/$programId_/setup': {
+      id: '/$org/programs/$programId_/setup'
+      path: '/programs/$programId/setup'
+      fullPath: '/$org/programs/$programId/setup'
+      preLoaderRoute: typeof OrgProgramsProgramIdSetupRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
   }
 }
 
@@ -632,6 +652,7 @@ interface OrgRouteRouteChildren {
   OrgSettingsIndexRoute: typeof OrgSettingsIndexRoute
   OrgProductsProductIdEditRoute: typeof OrgProductsProductIdEditRoute
   OrgProgramsProgramIdEditRoute: typeof OrgProgramsProgramIdEditRoute
+  OrgProgramsProgramIdSetupRoute: typeof OrgProgramsProgramIdSetupRoute
 }
 
 const OrgRouteRouteChildren: OrgRouteRouteChildren = {
@@ -657,6 +678,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgSettingsIndexRoute: OrgSettingsIndexRoute,
   OrgProductsProductIdEditRoute: OrgProductsProductIdEditRoute,
   OrgProgramsProgramIdEditRoute: OrgProgramsProgramIdEditRoute,
+  OrgProgramsProgramIdSetupRoute: OrgProgramsProgramIdSetupRoute,
 }
 
 const OrgRouteRouteWithChildren = OrgRouteRoute._addFileChildren(

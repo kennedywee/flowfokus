@@ -7,12 +7,12 @@ import { FormNotice } from "../../components/FormNotice";
 import { PageActions } from "../../components/PageActions";
 import { useToast } from "../../components/Toast";
 import { Kbd } from "../../components/ui";
-import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
+import { PROGRAM_KIND_LABEL } from "../../lib/format";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
-import { gymSiteLive, useCan, useDeskLocation, useOrganization } from "../../lib/organization";
+import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { useWide } from "../../lib/use-wide";
-import { createProgram, scheduleProgram, updateProgram } from "../../lib/staff.functions";
+import { createProgram, updateProgram } from "../../lib/staff.functions";
 import { PROGRAM_KINDS } from "../../lib/validate";
 import { DetailHero, DetailLayout, HeroTile, PanelAddGroup } from "@/components/parts/DetailLayout";
 import { Button } from "@/components/ui/button";
@@ -21,26 +21,18 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   VISIBILITY_OPTIONS,
-  WEEK_OPTIONS,
   checkDraft,
-  checkPlan,
   draftChanged,
   draftFields,
-  endClock,
   kindCapacity,
   lengthChoices,
   lengthText,
-  planSummary,
   serverField,
-  sessionsAdded,
-  todayIn,
   type DraftErrors,
-  type PlanErrors,
   type ProgramDraft,
 } from "./facts";
 import { Section } from "../members/Section";
 import { KIND_ICON } from "./kinds";
-import { usePublishProgram } from "./publish";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
 
@@ -48,12 +40,9 @@ type Kind = Schemas["ProgramKind"];
 
 const sendNew = (input: Parameters<typeof createProgram>[0]["data"]) => createProgram({ data: input });
 const sendEdit = (input: Parameters<typeof updateProgram>[0]["data"]) => updateProgram({ data: input });
-const sendSchedule = (input: Parameters<typeof scheduleProgram>[0]["data"]) => scheduleProgram({ data: input });
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 const FORM_ID = "program-form";
-
-const START_WEEKS: Record<Kind, string> = { group_class: "4", event: "1", appointment: "4" };
 
 function focusField(id: string) {
   const field = document.getElementById(id);
@@ -108,13 +97,11 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
   const navigate = useNavigate();
   const toast = useToast();
   const modKey = useModKeyLabel();
-  const publish = usePublishProgram();
   const creating = useAction(sendNew);
   const editing = useAction(sendEdit);
-  const scheduling = useAction(sendSchedule);
   const [programKey] = useIdempotencyKey();
   const action = program ? editing : creating;
-  const pending = action.pending || scheduling.pending;
+  const pending = action.pending;
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
 
@@ -130,15 +117,9 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
   }));
   const [draft, setDraft] = useState<ProgramDraft>(start);
   const [noteOpen, setNoteOpen] = useState(start.description !== "");
-  const [plan, setPlan] = useState({ date: todayIn(organization.timezone), time: "18:30", weeks: START_WEEKS.group_class });
-  const [planTouched, setPlanTouched] = useState(false);
-  const [local, setLocal] = useState<DraftErrors & PlanErrors>({});
+  const [local, setLocal] = useState<DraftErrors>({});
 
   const set = <K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const setPlanField = (key: keyof typeof plan, value: string) => {
-    setPlan((current) => ({ ...current, [key]: value }));
-    setPlanTouched(true);
-  };
 
   const firstLocation = organization.locations[0]?.id;
   if (firstLocation && start.locationId === "") {
@@ -146,7 +127,7 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     setDraft((current) => (current.locationId === "" ? { ...current, locationId: firstLocation } : current));
   }
 
-  const dirty = draftChanged(draft, start, planTouched);
+  const dirty = draftChanged(draft, start);
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => dirty && !saved.current && !onlySettingsChanged(current, next),
     enableBeforeUnload: () => dirty && !saved.current,
@@ -162,24 +143,18 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     capacity: local.capacity ?? serverField(server?.capacity, "Spots"),
     host: serverField(server?.host_name, "Host"),
     description: serverField(server?.description, "Note"),
-    date: local.date,
-    time: local.time,
-    weeks: local.weeks,
   };
-  const weeks = Number(plan.weeks);
-  const summary = weeks > 0 ? planSummary({ date: plan.date, time: plan.time, weeks }) : null;
 
   function chooseKind(kind: Kind) {
     setDraft((current) => ({ ...current, kind, capacity: kindCapacity(kind, current.kind === "appointment" ? start.capacity : current.capacity) }));
-    if (!planTouched) setPlan((current) => ({ ...current, weeks: START_WEEKS[kind] }));
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const found: DraftErrors & PlanErrors = { ...checkDraft(draft), ...(!program && weeks > 0 ? checkPlan(plan) : {}) };
+    const found = checkDraft(draft);
     setLocal(found);
-    const order = ["name", "capacity", "duration", "location", "time", "date", "weeks"] as const;
+    const order = ["name", "capacity", "duration", "location"] as const;
     const firstError = order.find((key) => found[key]);
     if (firstError) {
       focusField(`program-${firstError}`);
@@ -199,34 +174,9 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
     if (!result.ok) return;
     const created = result.data;
     saved.current = true;
-    if (weeks > 0) {
-      // WHY: Keep the created program if scheduling fails so retries do not create duplicate programs.
-      const scheduled = await scheduling.run({ slug: organization.slug, id: created.id, date: plan.date, time: plan.time, weeks });
-      if (!scheduled.ok) {
-        toast.show({
-          tone: "error",
-          title: "Program created. No sessions were added",
-          body: failureMessage(scheduled.error),
-        });
-      } else {
-        const added = sessionsAdded(scheduled.data.occurrences.length, weeks, created.capacity);
-        createdToast(created, added.title);
-      }
-    } else {
-      createdToast(created);
-    }
+    toast.show({ tone: "success", title: "Program created" });
     // WHY: Replace the new-program route in history so Back returns to the list.
-    void navigate({ to: "/$org/programs/$programId", params: { org: organization.slug, programId: created.id }, replace: true });
-  }
-
-  function createdToast(created: Schemas["ProgramDetail"], sessions?: string) {
-    const facts = [sessions, created.published && gymSiteLive(organization) ? "Members can book it online" : "Members can't see it yet"].filter(Boolean).join(" · ");
-    toast.show({
-      tone: "success",
-      title: "Program created",
-      body: facts,
-      ...(created.published ? {} : { action: { label: "Publish", onClick: () => void publish(created.id, true) } }),
-    });
+    void navigate({ to: "/$org/programs/$programId/setup", params: { org: organization.slug, programId: created.id }, replace: true });
   }
 
   const submitLabel = program ? "Save changes" : "Create program";
@@ -260,20 +210,22 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
           )}
         </FieldBox>
       </div>
-      <div className="panel-group">
-        <FieldBox id="program-visibility" label="Visibility">
-          <span className="program-select">
-            {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
-            <Select
-              id="program-visibility"
-              className="program-input program-select__control"
-              value={draft.published ? "published" : "staff_only"}
-              options={VISIBILITY_OPTIONS}
-              onValueChange={(visibility) => set("published", visibility === "published")}
-            />
-          </span>
-        </FieldBox>
-      </div>
+      {program ? (
+        <div className="panel-group">
+          <FieldBox id="program-visibility" label="Visibility">
+            <span className="program-select">
+              {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
+              <Select
+                id="program-visibility"
+                className="program-input program-select__control"
+                value={draft.published ? "published" : "staff_only"}
+                options={VISIBILITY_OPTIONS}
+                onValueChange={(visibility) => set("published", visibility === "published")}
+              />
+            </span>
+          </FieldBox>
+        </div>
+      ) : null}
       {noteOpen ? (
         <div className="panel-group">
           <FieldBox id="program-note" label="Note" error={errors.description}>
@@ -428,61 +380,6 @@ function Form({ program }: { program?: Schemas["ProgramDetail"] }) {
           </div>
         </Section>
 
-        {program ? null : (
-          <Section id="program-schedule" title="Schedule">
-            <div className="program-form__fields">
-              <div className="program-form__row program-form__row--schedule">
-                <FieldBox id="program-time" label="Starts at" error={errors.time}>
-                  <span className="program-input program-input--suffix" data-invalid={errors.time ? true : undefined}>
-                    <input
-                      id="program-time"
-                      type="time"
-                      step={300}
-                      className="program-input__bare"
-                      value={plan.time}
-                      disabled={weeks === 0}
-                      onChange={(event) => setPlanField("time", event.target.value)}
-                      aria-invalid={errors.time ? true : undefined}
-                      aria-describedby={errors.time ? "program-time-error" : undefined}
-                    />
-                    <span className="program-input__unit">to {endClock(plan.time, Number(draft.duration) || 0)}</span>
-                  </span>
-                </FieldBox>
-                <FieldBox id="program-date" label="From" error={errors.date}>
-                  <Input
-                    id="program-date"
-                    type="date"
-                    className="program-input"
-                    value={plan.date}
-                    disabled={weeks === 0}
-                    onChange={(event) => setPlanField("date", event.target.value)}
-                    aria-invalid={errors.date ? true : undefined}
-                    aria-describedby={errors.date ? "program-date-error" : undefined}
-                  />
-                </FieldBox>
-                <FieldBox id="program-weeks" label="Repeat weekly for" error={errors.weeks}>
-                  <Select
-                    id="program-weeks"
-                    className="program-input"
-                    value={plan.weeks}
-                    options={[{ value: "0", label: "No sessions yet" }, ...WEEK_OPTIONS]}
-                    onValueChange={(weeks) => setPlanField("weeks", weeks)}
-                  />
-                </FieldBox>
-              </div>
-              <p className="program-form__summary" aria-live="polite">
-                {summary ? (
-                  <>
-                    <span className="program-form__summary-count">{summary.count}</span>
-                    <span className="program-form__summary-detail">{summary.detail}</span>
-                  </>
-                ) : (
-                  <span className="program-form__summary-detail">No sessions yet</span>
-                )}
-              </p>
-            </div>
-          </Section>
-        )}
       </form>
 
       <ConfirmDialog

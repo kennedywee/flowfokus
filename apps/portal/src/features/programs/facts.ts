@@ -309,8 +309,8 @@ export function kindCapacity(kind: Kind, capacity: string): string {
   return kind === "appointment" ? "1" : capacity;
 }
 
-export function draftChanged(draft: ProgramDraft, start: ProgramDraft, planTouched = false): boolean {
-  return planTouched || (Object.keys(start) as (keyof ProgramDraft)[]).some((key) => draft[key] !== start[key]);
+export function draftChanged(draft: ProgramDraft, start: ProgramDraft): boolean {
+  return (Object.keys(start) as (keyof ProgramDraft)[]).some((key) => draft[key] !== start[key]);
 }
 
 export type TicketErrors = Partial<Record<"label" | "amount", string>>;
