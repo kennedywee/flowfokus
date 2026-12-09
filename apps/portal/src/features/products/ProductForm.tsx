@@ -575,8 +575,8 @@ function VariantBenefits({
       </div>
       <div className="product-rows product-rows--benefits">
         <div className="product-rows__head" aria-hidden="true">
-          <span>Name</span>
           <span>Gives</span>
+          <span>Name</span>
           <span>{perPeriod ? "Limit per period" : "Limit"}</span>
           <span>Location</span>
           <span>Programs</span>
@@ -588,6 +588,15 @@ function VariantBenefits({
           const program = benefit.kind === "program_access";
           return (
             <div key={benefit.key} className="product-rows__row" role="group" aria-label={`Benefit ${index + 1}`}>
+              <RowField id={id("kind")} label="Gives">
+                <Select
+                  id={id("kind")}
+                  className="program-input"
+                  value={benefit.kind}
+                  options={BENEFIT_KIND_OPTIONS}
+                  onValueChange={(next) => onChange(benefit.key, { kind: next as Schemas["BenefitKind"] })}
+                />
+              </RowField>
               <RowField id={id("name")} label="Name" error={found.name}>
                 <Input
                   id={id("name")}
@@ -597,15 +606,6 @@ function VariantBenefits({
                   onChange={(event) => onChange(benefit.key, { name: event.target.value })}
                   aria-invalid={found.name ? true : undefined}
                   aria-describedby={found.name ? `${id("name")}-error` : undefined}
-                />
-              </RowField>
-              <RowField id={id("kind")} label="Gives">
-                <Select
-                  id={id("kind")}
-                  className="program-input"
-                  value={benefit.kind}
-                  options={BENEFIT_KIND_OPTIONS}
-                  onValueChange={(next) => onChange(benefit.key, { kind: next as Schemas["BenefitKind"] })}
                 />
               </RowField>
               <RowField id={id("usage")} label={`${program ? "Bookings" : "Visits"}${perPeriod ? " per period" : ""}`} error={found.usage}>
