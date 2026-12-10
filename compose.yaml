@@ -47,6 +47,7 @@ services:
       context: apps/server
       dockerfile: Dockerfile.dev
     image: flowfokus-server:development
+    pull_policy: never
     init: true
     environment: *server-environment
     volumes:
@@ -63,6 +64,7 @@ services:
   jobs:
     container_name: flowfokus-jobs
     image: flowfokus-server:development
+    pull_policy: never
     init: true
     command: ["bin/rails", "workos:recover:watch"]
     environment:
@@ -85,6 +87,7 @@ services:
       dockerfile: apps/portal/Dockerfile
       target: development
     image: flowfokus-portal:development
+    pull_policy: never
     init: true
     environment:
       API_BASE_URL: http://server:4000
@@ -118,6 +121,7 @@ services:
       dockerfile: apps/site/Dockerfile
       target: development
     image: flowfokus-site:development
+    pull_policy: never
     init: true
     environment:
       API_BASE_URL: http://server:4000
