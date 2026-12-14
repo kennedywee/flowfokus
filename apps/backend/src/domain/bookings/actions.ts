@@ -1,17 +1,17 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { Database } from '../../db/client.ts'
+import { Database, mapGuardError } from '../../db/client.ts'
 import {
   type BookingRow,
   bookings,
   entitlements,
   entitlementUsages,
-  type OccurrenceRow,
   occurrences,
   programs,
 } from '../../db/schema.ts'
 import type { MemberRow, OrganizationRow } from '../../env.ts'
 import { apiError } from '../../http/errors.ts'
+import { buildCancelStatements, loadReturnableUsages } from './cancel.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from './occupancy.ts'
 import { entitlementCoversOccurrence, entitlementIsUsable } from './rights.ts'
 
@@ -110,7 +110,7 @@ export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntit
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
-  ])
+  ]).pipe(mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')))
 
   return { bookingId, occurrenceId, created: true }
 })
@@ -153,41 +153,14 @@ export const cancelBookingRecord = Effect.fn('Bookings.cancelBookingRecord')(fun
     }
   }
 
-  const usage =
-    options.returnUse && booking.confirmedAt !== null && booking.attendedAt === null
-      ? (yield* database.query((db) =>
-          db
-            .select()
-            .from(entitlementUsages)
-            .where(and(eq(entitlementUsages.organizationId, organizationId), eq(entitlementUsages.bookingId, booking.id)))
-            .limit(1),
-        ))[0]
-      : undefined
-  const shouldReturnUse = usage !== undefined && usage.returnedAt === null
-
-  yield* database.batch((db) => [
-    db
-      .update(bookings)
-      .set({
-        cancelledAt: options.nowIso,
-        cancelReason: reason || 'Cancelled.',
-        cancelledByUserId: options.actorUserId,
-        updatedAt: options.nowIso,
-      })
-      .where(eq(bookings.id, booking.id)),
-    ...(shouldReturnUse
-      ? [
-          db
-            .update(entitlementUsages)
-            .set({ returnedAt: options.nowIso, updatedAt: options.nowIso })
-            .where(eq(entitlementUsages.id, usage.id)),
-          db
-            .update(entitlements)
-            .set({ usedCount: sql`max(${entitlements.usedCount} - 1, 0)`, updatedAt: options.nowIso })
-            .where(eq(entitlements.id, usage.entitlementId)),
-        ]
-      : []),
-  ])
+  const usages = options.returnUse ? yield* loadReturnableUsages(organizationId, [booking]) : undefined
+  yield* database.batch((db) =>
+    buildCancelStatements(db, booking, usages?.get(booking.id), {
+      actorUserId: options.actorUserId,
+      reason,
+      nowIso: options.nowIso,
+    }),
+  )
 
   return true
 })
@@ -219,52 +192,5 @@ export const attendBookingRecord = Effect.fn('Bookings.attendBookingRecord')(fun
       .set({ attendedAt: nowIso, attendedByUserId: actorUserId, updatedAt: nowIso })
       .where(eq(bookings.id, booking.id)),
   )
-  return true
-})
-
-export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord')(function* (
-  organizationId: string,
-  occurrence: OccurrenceRow,
-  actorUserId: string,
-  reason: string,
-  nowIso: string,
-) {
-  if (occurrence.cancelledAt !== null) return false
-  const trimmed = reason.trim()
-  if (!trimmed) {
-    return yield* apiError(422, 'validation_failed', 'Occurrence is invalid.', { cancel_reason: ["can't be blank"] })
-  }
-  const database = yield* Database
-  yield* database.query((db) =>
-    db
-      .update(occurrences)
-      .set({ cancelledAt: nowIso, cancelReason: trimmed, updatedAt: nowIso })
-      .where(eq(occurrences.id, occurrence.id)),
-  )
-
-  const liveBookings = yield* database.query((db) =>
-    db
-      .select()
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.organizationId, organizationId),
-          eq(bookings.occurrenceId, occurrence.id),
-          isNull(bookings.cancelledAt),
-        ),
-      )
-      .orderBy(asc(bookings.id)),
-  )
-
-  for (const booking of liveBookings) {
-    yield* cancelBookingRecord(organizationId, booking, {
-      actorUserId,
-      reason: `The time was cancelled: ${trimmed}`,
-      nowIso,
-      returnUse: true,
-      byMember: false,
-      force: true,
-    })
-  }
   return true
 })

@@ -11,6 +11,7 @@ import { ApiEnv, type AppContext, isTestPaymentsEnabled } from '../../env.ts'
 import { getMember, getStaffOrganization, requireMember } from '../../http/auth.ts'
 import { apiError } from '../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
+import { rateLimit } from '../../http/rate-limit.ts'
 import { effectHandler } from '../../http/runtime.ts'
 
 export const memberCheckoutRoutes = new Hono<AppContext>()
@@ -18,6 +19,7 @@ export const memberCheckoutRoutes = new Hono<AppContext>()
 memberCheckoutRoutes.post(
   '/checkouts',
   requireMember,
+  rateLimit('MEMBER_CHECKOUT_RATE_LIMIT', (c) => c.get('member')?.id),
   effectHandler((c) =>
     Effect.gen(function* () {
       const organization = yield* getStaffOrganization(c)

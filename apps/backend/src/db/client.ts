@@ -1,6 +1,6 @@
 import type { BatchItem } from 'drizzle-orm/batch'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
-import { Context, Effect, Layer, Schema } from 'effect'
+import { Context, Effect, Layer, Predicate, Schema } from 'effect'
 import * as schema from './schema.ts'
 
 export type AppDb = DrizzleD1Database<typeof schema>
@@ -43,3 +43,19 @@ export class Database extends Context.Service<
     return Layer.succeed(Database, Database.of({ db, query, batch, ping }))
   }
 }
+
+function causeMentions(cause: unknown, marker: string, depth = 0): boolean {
+  if (depth > 5 || !Predicate.isObject(cause)) return false
+  if ('message' in cause && Predicate.isString(cause.message) && cause.message.includes(marker)) return true
+  return 'cause' in cause && causeMentions(cause.cause, marker, depth + 1)
+}
+
+export const mapGuardError =
+  <E2>(marker: string, onGuard: () => E2) =>
+  <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, E | E2, R> =>
+    self.pipe(
+      Effect.catchIf(
+        (error): error is E & DatabaseError => error instanceof DatabaseError && causeMentions(error.cause, marker),
+        () => Effect.fail(onGuard()),
+      ),
+    )

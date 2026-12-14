@@ -8,11 +8,13 @@ import { apiError } from '../http/errors.ts'
 import { parseJsonRecordString } from '../http/idempotency.ts'
 import { effectHandler } from '../http/runtime.ts'
 import { Workos } from '../integrations/workos.ts'
-import { applyWorkosEvent, nonEmptyString } from './webhooks/workos-sync.ts'
+import { nonEmptyString } from './webhooks/ordering.ts'
+import { applyWorkosEvent } from './webhooks/workos-sync.ts'
 
 const MAX_BODY_BYTES = 1_048_576
 const ID_RE = /^[A-Za-z0-9_-]{1,255}$/
 const EVENT_RE = /^[a-z_]+(\.[a-z_]+)+$/
+const STALE_PENDING_MS = 5 * 60 * 1000
 
 export const webhookRoutes = new Hono<AppContext>()
 
@@ -70,20 +72,31 @@ webhookRoutes.post(
       const existing = yield* database.query((db) =>
         db.select().from(workosEvents).where(eq(workosEvents.workosId, workosId)).limit(1),
       )
-      if (existing[0]) {
+      const previous = existing[0]
+      const retryable =
+        previous &&
+        (previous.status === 'failed' ||
+          (previous.status === 'pending' && Date.parse(nowIso) - Date.parse(previous.updatedAt) > STALE_PENDING_MS))
+      if (previous && !retryable) {
         return c.json({
           data: {
-            id: existing[0].workosId,
-            event: existing[0].eventType,
-            status: existing[0].status,
+            id: previous.workosId,
+            event: previous.eventType,
+            status: previous.status,
             duplicate: true,
           },
         })
       }
 
-      const id = crypto.randomUUID()
+      const id = previous?.id ?? crypto.randomUUID()
+      const attempts = (previous?.attempts ?? 0) + 1
       yield* database.query((db) =>
-        db.insert(workosEvents).values({
+        previous
+          ? db
+              .update(workosEvents)
+              .set({ status: 'pending', attempts, updatedAt: nowIso })
+              .where(eq(workosEvents.id, previous.id))
+          : db.insert(workosEvents).values({
           id,
           workosId,
           eventType,
@@ -92,7 +105,7 @@ webhookRoutes.post(
           occurredAt,
           payload: doc,
           status: 'pending',
-          attempts: 0,
+          attempts,
           createdAt: nowIso,
           updatedAt: nowIso,
         }),
@@ -105,10 +118,10 @@ webhookRoutes.post(
             yield* database.query((db) =>
               db
                 .update(workosEvents)
-                .set({ status: 'failed', attempts: 1, lastError: message, processedAt: null, updatedAt: nowIso })
+                .set({ status: 'failed', lastError: message, processedAt: null, updatedAt: nowIso })
                 .where(eq(workosEvents.id, id)),
             )
-            return 'failed'
+            return yield* apiError(500, 'internal_error', 'The event could not be processed. WorkOS retries the delivery.')
           }),
         ),
       )

@@ -209,22 +209,28 @@ Each Worker forwards only its own areas. The Site Worker forwards `/member/*` an
 
 ## Worker secret and client IP
 
-Rails sees every web request as coming from Cloudflare, not from the user. The Worker adds two headers:
+The backend sees every web request as coming from Cloudflare, not from the user. The Worker adds two headers:
 
 ```text
 Flowfokus-Client-IP: 203.0.113.7         # the browser's IP, from CF-Connecting-IP
 Flowfokus-Worker-Secret: <Worker secret>
 ```
 
-`Flowfokus::WorkerRequest` (`apps/server/lib/flowfokus/worker_request.rb`) is Rack middleware. It runs after `ActionDispatch::RemoteIp` and before the app. It removes both headers from the request, so controllers can read only its decision:
+`clientIp` in `apps/backend/src/http/rate-limit.ts` decides which IP to trust:
 
-- With a valid secret, Rails uses `Flowfokus-Client-IP` for rate limits and log tags. The value must be one IPv4 or IPv6 address. Anything else falls back to the connection IP.
-- Without a valid secret, Rails ignores that header and uses the connection IP. Mobile requests take this path.
+- With a valid secret, the backend uses `Flowfokus-Client-IP` for rate limits. The value must be one IPv4 or IPv6 address. Anything else falls back to `CF-Connecting-IP`.
+- Without a valid secret, the backend ignores that header and uses `CF-Connecting-IP`. Mobile requests take this path.
 - The secret only proves that a request came from our Worker. It never replaces the Bearer token.
-- `WORKER_SECRET` is a Worker secret and a Rails environment variable. It needs at least 32 characters. A shorter value trusts nothing.
-- To rotate it, set the new value as `WORKER_SECRET` and the old one as `WORKER_SECRET_PREVIOUS` for one deploy. Then remove `WORKER_SECRET_PREVIOUS`.
+- `WORKER_SECRET` is a secret on every Worker of one environment. It needs at least 32 characters. A shorter value trusts nothing.
+- To rotate it, set the new value on the backend, the portal, and the site, then deploy all three.
 
-`/public/*` allows 300 requests per minute per trusted client IP. More get `429 rate_limited`. The counter is per Rails process, so Cloudflare rate limits stay the first defense.
+Rate limits use Cloudflare's Rate Limiting binding, configured in `apps/backend/wrangler.jsonc`. It counts per Cloudflare location, so treat the numbers as approximate. More requests get `429 rate_limited`.
+
+| Route | Limit | Key |
+| --- | --- | --- |
+| `/public/*` | 300 per minute | Trusted client IP |
+| `POST /member/link` | 5 per minute | User |
+| `POST /member/checkouts` | 10 per minute | Member |
 
 ## Calling Rails
 

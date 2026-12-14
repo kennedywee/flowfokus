@@ -10,6 +10,7 @@ import type { AppContext } from '../../env.ts'
 import { getActor, getMember, getStaffOrganization, requireMember, requireMemberUser } from '../../http/auth.ts'
 import { apiError } from '../../http/errors.ts'
 import { readJsonObject } from '../../http/idempotency.ts'
+import { rateLimit } from '../../http/rate-limit.ts'
 import { effectHandler } from '../../http/runtime.ts'
 
 export const memberAccountRoutes = new Hono<AppContext>()
@@ -17,6 +18,7 @@ export const memberAccountRoutes = new Hono<AppContext>()
 memberAccountRoutes.post(
   '/link',
   requireMemberUser,
+  rateLimit('MEMBER_LINK_RATE_LIMIT', (c) => c.get('user')?.id),
   effectHandler((c) =>
     Effect.gen(function* () {
       const database = yield* Database

@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
-import { Database } from '../../db/client.ts'
+import { Database, mapGuardError } from '../../db/client.ts'
 import { bookings, checkouts, programs } from '../../db/schema.ts'
 import {
   ApiEnv,
@@ -149,7 +149,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
           }),
         )
       : []),
-  ])
+  ]).pipe(mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')))
 
   if (free) {
     const inserted = yield* database.query((db) =>

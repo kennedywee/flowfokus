@@ -1,6 +1,7 @@
 import type { Permission } from '@flowfokus/api'
 import { Context, Layer } from 'effect'
 import type { MemberRow, OrganizationRow, UserRow } from './db/schema.ts'
+import type { RateLimitBinding } from './http/rate-limit.ts'
 import type { AppRuntime } from './http/runtime.ts'
 
 export type { MemberRow, OrganizationRow, UserRow }
@@ -21,6 +22,9 @@ export interface EnvBindings {
   FLOWFOKUS_TEST_PAYMENTS?: string
   PAYMENTS_ENABLED?: string
   WORKER_SECRET?: string
+  PUBLIC_RATE_LIMIT?: RateLimitBinding
+  MEMBER_LINK_RATE_LIMIT?: RateLimitBinding
+  MEMBER_CHECKOUT_RATE_LIMIT?: RateLimitBinding
   WORKOS_CLIENT_ID?: string
   WORKOS_ISSUER?: string
   WORKOS_JWKS_URL?: string
@@ -44,6 +48,7 @@ interface AppVariables {
   claims?: IdentityClaims
   permissions?: Permission[]
   demo?: boolean
+  staffVerified?: boolean
 }
 
 export interface AppContext {

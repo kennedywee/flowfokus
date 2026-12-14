@@ -2,8 +2,8 @@ export {
   attendBookingRecord,
   bookMemberWithEntitlement,
   cancelBookingRecord,
-  cancelOccurrenceRecord,
 } from './actions.ts'
+export { buildCancelStatements, cancelOccurrenceRecord } from './cancel.ts'
 export {
   countFillingBookings,
   loadMemberById,

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { type AppBatchItem, Database } from '../../db/client.ts'
+import { type AppBatchItem, Database, mapGuardError } from '../../db/client.ts'
 import { benefitGrants, bookings, checkouts, entitlements, entitlementUsages, occurrences } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from '../bookings/index.ts'
@@ -168,5 +168,5 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
       }),
       ...bookingStatements,
     ]
-  })
+  }).pipe(mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')))
 })

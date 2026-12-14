@@ -17,7 +17,7 @@ Staging uses the temporary domain `sewabro.com`. Today it runs as the Workers `f
 
 ## Wrangler environments
 
-Each app's `wrangler.jsonc` keeps local development settings at the top level, and has an `env.staging` and an `env.production` block. A block sets the Worker name, the custom domain, the D1 binding, and the variables. Wrangler does not inherit `vars` or bindings into an environment, so each block repeats them.
+Each app's `wrangler.jsonc` keeps local development settings at the top level, and has an `env.staging` and an `env.production` block. A block sets the Worker name, the custom domain, the D1 binding, and the variables. Wrangler does not inherit `vars` or bindings into an environment, so each block repeats them. The backend's bindings are the D1 database and three rate limiters (`PUBLIC_RATE_LIMIT`, `MEMBER_LINK_RATE_LIMIT`, `MEMBER_CHECKOUT_RATE_LIMIT`). See [Worker secret and client IP](authentication.md#worker-secret-and-client-ip). Without a limiter binding, its route is not limited.
 
 - The backend deploys with `wrangler deploy --env <environment>`.
 - The portal and the site build with the Cloudflare Vite plugin, which reads the environment at build time. Build with `CLOUDFLARE_ENV=<environment> bun run build`, then deploy the output.

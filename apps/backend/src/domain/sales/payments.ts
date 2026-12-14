@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
-import { Database } from '../../db/client.ts'
+import { Database, mapGuardError } from '../../db/client.ts'
 import { payments, refunds, sales } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../http/idempotency.ts'
@@ -184,7 +184,11 @@ export const recordSaleRefund = Effect.fn('Sales.recordSaleRefund')(function* (
       .update(sales)
       .set({ refundedMinor: sql`${sales.refundedMinor} + ${validAmount}`, updatedAt: nowIso })
       .where(eq(sales.id, sale.id)),
-  ])
+  ]).pipe(
+    mapGuardError('refund_exceeds_payment', () =>
+      apiError(422, 'refund_exceeds_payment', 'The refund exceeds the refundable amount of this payment.'),
+    ),
+  )
 
   return { created: true }
 })

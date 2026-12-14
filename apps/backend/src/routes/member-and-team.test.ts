@@ -92,7 +92,7 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
   })
 
   it('runs member link, bookings, cancel, and test-payment checkout end to end', async () => {
-    const { app, env } = setup()
+    const { app, env, testDb } = setup()
     const signer = await createRsaSigner('kid-member-flow')
 
     globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -254,6 +254,64 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
     const memberBookings = await app.request('/member/bookings', { headers: memberHdr }, env)
     expect(memberBookings.status).toBe(200)
     expect(((await memberBookings.json()) as { data: Schemas['MemberBooking'][] }).data).toHaveLength(1)
+
+    const lateRes = await app.request(
+      '/member/checkouts',
+      {
+        method: 'POST',
+        headers: { ...memberHdr, 'Idempotency-Key': 'member-co-late' },
+        body: JSON.stringify({
+          price_id: ticketPriceId,
+          occurrence_id: occId,
+          quantity: 1,
+          attendees: [{ guest_name: 'Late Guest', guest_email: 'late@example.test' }],
+        }),
+      },
+      env,
+    )
+    expect(lateRes.status).toBe(201)
+    const lateCheckout = ((await lateRes.json()) as { data: Schemas['Checkout'] }).data
+    testDb.sqlite.exec(
+      `UPDATE occurrences SET starts_at = '2026-12-14T02:00:00.000Z', ends_at = '2026-12-14T03:00:00.000Z' WHERE id = '${occId}'`,
+    )
+    const countSales = () => (testDb.sqlite.query('SELECT count(*) AS n FROM sales').get() as { n: number }).n
+    const salesBefore = countSales()
+    const latePay = await app.request(
+      `/member/checkouts/${lateCheckout.id}/test_payment`,
+      { method: 'POST', headers: memberHdr, body: JSON.stringify({}) },
+      env,
+    )
+    expect(latePay.status).toBe(422)
+    expect(((await latePay.json()) as { error: { code: string } }).error.code).toBe('occurrence_unavailable')
+    expect(countSales()).toBe(salesBefore)
+  })
+
+  it('does not bring back a removed staff membership from a still-valid token', async () => {
+    const { app, env, testDb } = setup()
+    const signer = await createRsaSigner('kid-removed-staff')
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      if (url === JWKS_URL) return new Response(JSON.stringify(signer.jwks), { status: 200 })
+      return new Response('not found', { status: 404 })
+    }) as typeof fetch
+
+    testDb.sqlite.exec(
+      `UPDATE organization_memberships SET workos_deleted_at = '2026-12-14T03:00:00.000Z' WHERE id = '00000000-0000-4000-8000-000000000005'`,
+    )
+    const jwt = await signer.sign({
+      sub: 'user_kennedy',
+      org_id: 'org_chainsaw',
+      role: 'owner',
+      permissions: ['members:read'],
+    })
+    await app.request('/staff/members', { headers: { Authorization: `Bearer ${jwt}`, [ORGANIZATION_HEADER]: 'chainsaw' } }, env)
+
+    const live = testDb.sqlite
+      .query(
+        `SELECT count(*) AS n FROM organization_memberships WHERE user_id = '00000000-0000-4000-8000-000000000004' AND organization_id = '00000000-0000-4000-8000-000000000001' AND workos_deleted_at IS NULL`,
+      )
+      .get() as { n: number }
+    expect(live.n).toBe(0)
   })
 
   it('enforces staff permissions and team role-grant / self-edit guards', async () => {
@@ -265,6 +323,10 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
       VALUES ('00000000-0000-4000-8000-000000000091', 'user_coach', 'coach@chainsaw.test', 'Coach', 'Lin', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');
       INSERT INTO organization_memberships (id, organization_id, user_id, workos_id, role, status, created_at, updated_at)
       VALUES ('00000000-0000-4000-8000-000000000092', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000091', 'om_coach_1', 'coach', 'active', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');
+      INSERT INTO users (id, workos_id, email, first_name, last_name, created_at, updated_at)
+      VALUES ('00000000-0000-4000-8000-000000000093', 'user_owner_2', 'owner2@chainsaw.test', 'Second', 'Owner', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');
+      INSERT INTO organization_memberships (id, organization_id, user_id, workos_id, role, status, created_at, updated_at)
+      VALUES ('00000000-0000-4000-8000-000000000094', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000093', 'om_owner_2', 'owner', 'active', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');
     `)
 
     const roles = [
@@ -354,6 +416,29 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
     )
     expect(inviteOk.status).toBe(201)
     expect(((await inviteOk.json()) as { data: Schemas['Team'] }).data.invitations).toHaveLength(1)
+
+    const revokeForeign = await app.request(
+      '/staff/team/invitations/invitation_OTHERGYM/revoke',
+      { method: 'POST', headers, body: JSON.stringify({}) },
+      env,
+    )
+    expect(revokeForeign.status).toBe(404)
+    expect(invitations).toHaveLength(1)
+
+    const demoteOwner = await app.request(
+      '/staff/team/members/00000000-0000-4000-8000-000000000094',
+      { method: 'PATCH', headers, body: JSON.stringify({ role: 'coach' }) },
+      env,
+    )
+    expect(demoteOwner.status).toBe(422)
+    expect(((await demoteOwner.json()) as { error: { code: string } }).error.code).toBe('staff_change_refused')
+
+    const removeOwner = await app.request(
+      '/staff/team/members/00000000-0000-4000-8000-000000000094',
+      { method: 'DELETE', headers },
+      env,
+    )
+    expect(removeOwner.status).toBe(422)
 
     const revokeOk = await app.request(
       '/staff/team/invitations/invitation_01TEST/revoke',

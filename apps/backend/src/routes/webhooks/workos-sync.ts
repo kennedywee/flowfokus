@@ -3,16 +3,13 @@ import { Effect, Predicate, Schema } from 'effect'
 import { Database } from '../../db/client.ts'
 import { organizationMemberships, organizations, users, workosEvents } from '../../db/schema.ts'
 import { Workos } from '../../integrations/workos.ts'
+import { isStaleVersion, nonEmptyString, wasDeleted } from './ordering.ts'
 
 const IGNORED_OUTCOMES = new Set(['organization_not_linked', 'unsupported_event', 'version_conflict'])
 
 class WebhookApplyError extends Schema.TaggedError<WebhookApplyError>()('WebhookApplyError', {
   message: Schema.String,
 }) {}
-
-export function nonEmptyString(value: unknown): string | null {
-  return Predicate.isString(value) && value.trim() ? value : null
-}
 
 const finishEvent = Effect.fn('Webhooks.finishEvent')(function* (
   eventId: string,
@@ -27,7 +24,6 @@ const finishEvent = Effect.fn('Webhooks.finishEvent')(function* (
       .set({
         status,
         outcome,
-        attempts: 1,
         lastError: null,
         processedAt: nowIso,
         updatedAt: nowIso,
@@ -52,6 +48,11 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
     return yield* finishEvent(eventId, 'unsupported_event', nowIso)
   }
 
+  const subjectId = nonEmptyString(data.id)
+  if (!deleted && subject && subjectId && (yield* wasDeleted(subject, subjectId))) {
+    return yield* finishEvent(eventId, 'version_conflict', nowIso)
+  }
+
   let outcome = 'unsupported_event'
 
   if (subject === 'user') {
@@ -71,6 +72,8 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
         )
       }
       outcome = 'deleted'
+    } else if (existing[0] && isStaleVersion(existing[0].workosUpdatedAt, occurredAt)) {
+      outcome = 'version_conflict'
     } else if (existing[0]) {
       const current = existing[0]
       yield* database.query((db) =>
@@ -118,6 +121,8 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
           .where(eq(organizations.id, current.id)),
       )
       outcome = 'deleted'
+    } else if (isStaleVersion(current.workosUpdatedAt, occurredAt)) {
+      outcome = 'version_conflict'
     } else {
       yield* database.query((db) =>
         db
@@ -151,8 +156,13 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
       )
       if (!userRows[0] && !deleted) {
         const workos = yield* Workos
-        const remoteUser = yield* workos.getUser(userWorkosId)
-        yield* database.query((db) =>
+        const remoteUser = yield* workos.getUser(userWorkosId).pipe(
+          Effect.catchIf(
+            (error) => error.status === 404,
+            () => Effect.succeed(null),
+          ),
+        )
+        if (remoteUser) yield* database.query((db) =>
           db
             .insert(users)
             .values({
@@ -206,7 +216,9 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
         const status =
           statusRaw === 'active' || statusRaw === 'inactive' || statusRaw === 'pending' ? statusRaw : 'active'
 
-        if (deleted) {
+        if (!deleted && existingByWorkos[0]?.workosDeletedAt) {
+          outcome = 'version_conflict'
+        } else if (deleted) {
           if (existingLive) {
             yield* database.query((db) =>
               db
@@ -216,6 +228,8 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
             )
           }
           outcome = 'deleted'
+        } else if (existingLive && isStaleVersion(existingLive.workosUpdatedAt, occurredAt)) {
+          outcome = 'version_conflict'
         } else if (existingLive) {
           yield* database.query((db) =>
             db

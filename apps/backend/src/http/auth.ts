@@ -1,5 +1,5 @@
 import type { Permission } from '@flowfokus/api'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import type { Context, MiddlewareHandler } from 'hono'
 import { Database } from '../db/client.ts'
@@ -78,6 +78,44 @@ const authenticateMemberUser = Effect.fn('Auth.authenticateMemberUser')(function
   return { organization, user }
 })
 
+const observeStaffMembership = Effect.fnUntraced(function* (organizationId: string, userId: string, role: string) {
+  const database = yield* Database
+  const rows = yield* database.query((db) =>
+    db
+      .select()
+      .from(organizationMemberships)
+      .where(and(eq(organizationMemberships.organizationId, organizationId), eq(organizationMemberships.userId, userId))),
+  )
+  const live = rows.find((row) => row.workosDeletedAt === null)
+  const nowIso = DateTime.formatIso(yield* DateTime.now)
+  if (live) {
+    const syncedFromWorkos = live.workosId !== null || live.syncedAt !== null
+    if (syncedFromWorkos || (live.role === role && live.status === 'active')) return
+    yield* database.query((db) =>
+      db
+        .update(organizationMemberships)
+        .set({ role, status: 'active', updatedAt: nowIso })
+        .where(eq(organizationMemberships.id, live.id)),
+    )
+    return
+  }
+  if (rows.length > 0) return
+  yield* database.query((db) =>
+    db
+      .insert(organizationMemberships)
+      .values({
+        id: crypto.randomUUID(),
+        organizationId,
+        userId,
+        role,
+        status: 'active',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      })
+      .onConflictDoNothing(),
+  )
+})
+
 export const requireStaffUser = effectMiddleware((c) =>
   Effect.gen(function* () {
     const claims = yield* verifyClaims(c)
@@ -91,6 +129,7 @@ export const requireStaffUser = effectMiddleware((c) =>
 
 export const requireStaff = effectMiddleware((c) =>
   Effect.gen(function* () {
+    if (c.get('staffVerified')) return
     const claims = yield* verifyClaims(c)
     const organization = yield* resolveOrganizationByHeader(c)
     if (!organization.workosId || organization.workosId !== claims.organizationWorkosId) {
@@ -98,45 +137,7 @@ export const requireStaff = effectMiddleware((c) =>
     }
     const user = yield* resolveLocalUser(claims)
     if (!claims.demo && claims.role) {
-      const database = yield* Database
-      const existing = yield* database.query((db) =>
-        db
-          .select()
-          .from(organizationMemberships)
-          .where(
-            and(
-              eq(organizationMemberships.organizationId, organization.id),
-              eq(organizationMemberships.userId, user.id),
-              isNull(organizationMemberships.workosDeletedAt),
-            ),
-          )
-          .limit(1),
-      )
-      const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const role = claims.role
-      if (existing[0]) {
-        const current = existing[0]
-        if (current.role !== role || current.status !== 'active') {
-          yield* database.query((db) =>
-            db
-              .update(organizationMemberships)
-              .set({ role, status: 'active', updatedAt: nowIso })
-              .where(eq(organizationMemberships.id, current.id)),
-          )
-        }
-      } else {
-        yield* database.query((db) =>
-          db.insert(organizationMemberships).values({
-            id: crypto.randomUUID(),
-            organizationId: organization.id,
-            userId: user.id,
-            role,
-            status: 'active',
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          }),
-        )
-      }
+      yield* observeStaffMembership(organization.id, user.id, claims.role)
     }
 
     c.set('claims', claims)
@@ -144,6 +145,7 @@ export const requireStaff = effectMiddleware((c) =>
     c.set('user', user)
     c.set('permissions', claims.permissions)
     c.set('demo', claims.demo)
+    c.set('staffVerified', true)
   }),
 )
 

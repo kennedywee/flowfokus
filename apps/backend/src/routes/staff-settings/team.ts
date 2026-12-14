@@ -3,7 +3,12 @@ import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
 import { organizationMemberships } from '../../db/schema.ts'
-import { assertGrantableRole, loadTeamState, requireManageableMembership } from '../../domain/team/index.ts'
+import {
+  assertGrantableRole,
+  assertManageableTarget,
+  loadTeamState,
+  requireManageableMembership,
+} from '../../domain/team/index.ts'
 import type { AppContext } from '../../env.ts'
 import { getActor, getStaffOrganization, requirePermission, requireStaff } from '../../http/auth.ts'
 import { apiError } from '../../http/errors.ts'
@@ -76,7 +81,12 @@ staffTeamRoutes.post(
       if (!INVITATION_ID_RE.test(invitationId)) {
         return yield* apiError(404, 'not_found', 'The record was not found.')
       }
-      yield* loadTeamState(organization, actor, permissions)
+      const { data, roles } = yield* loadTeamState(organization, actor, permissions)
+      const invitation = data.invitations.find((inv) => inv.id === invitationId)
+      if (!invitation) {
+        return yield* apiError(404, 'not_found', 'The record was not found.')
+      }
+      yield* assertGrantableRole(roles, invitation.role ?? '', permissions)
       yield* workos.revokeInvitation(invitationId)
       const refreshed = yield* loadTeamState(organization, actor, permissions)
       return c.json({ data: refreshed.data })
@@ -104,6 +114,7 @@ staffTeamRoutes.patch(
         actor.id,
       )
       const { roles } = yield* loadTeamState(organization, actor, permissions)
+      yield* assertManageableTarget(roles, membership.role, permissions)
       yield* assertGrantableRole(roles, roleSlug, permissions)
 
       yield* workos.updateMembershipRole(workosMembershipId, roleSlug)
@@ -138,7 +149,8 @@ staffTeamRoutes.delete(
         c.req.param('id'),
         actor.id,
       )
-      yield* loadTeamState(organization, actor, permissions)
+      const { roles } = yield* loadTeamState(organization, actor, permissions)
+      yield* assertManageableTarget(roles, membership.role, permissions)
       yield* workos.deleteMembership(workosMembershipId)
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       yield* database.query((db) =>

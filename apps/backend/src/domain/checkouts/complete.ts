@@ -1,7 +1,15 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
-import { bookings, type CheckoutRow, checkouts, payments, saleLineItems, sales } from '../../db/schema.ts'
+import {
+  bookings,
+  type CheckoutRow,
+  checkouts,
+  occurrences,
+  payments,
+  saleLineItems,
+  sales,
+} from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
 import { requestFingerprint } from '../../http/idempotency.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
@@ -13,7 +21,10 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
   nowIso: string,
 ) {
   const database = yield* Database
-  if (checkout.status === 'paid') return
+  if (checkout.status === 'paid') {
+    if (checkout.saleId) yield* fulfillSaleItems(organizationId, checkout.saleId, fulfillOptions(nowIso))
+    return
+  }
   if (checkout.status === 'cancelled') {
     return yield* apiError(422, 'checkout_closed', 'This checkout was cancelled.')
   }
@@ -22,6 +33,18 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
   }
 
   if (checkout.occurrenceId) {
+    const occurrenceId = checkout.occurrenceId
+    const occurrenceRows = yield* database.query((db) =>
+      db
+        .select()
+        .from(occurrences)
+        .where(and(eq(occurrences.organizationId, organizationId), eq(occurrences.id, occurrenceId)))
+        .limit(1),
+    )
+    const occurrence = occurrenceRows[0]
+    if (!occurrence || occurrence.cancelledAt !== null || occurrence.endsAt <= nowIso) {
+      return yield* apiError(422, 'occurrence_unavailable', 'This time is no longer available. Start again.')
+    }
     const heldRows = yield* database.query((db) =>
       db
         .select()
@@ -129,10 +152,9 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
       .where(eq(checkouts.id, checkout.id)),
   ])
 
-  yield* fulfillSaleItems(organizationId, saleId, {
-    actorUserId: null,
-    earlyReason: null,
-    lineItemIds: null,
-    nowIso,
-  })
+  yield* fulfillSaleItems(organizationId, saleId, fulfillOptions(nowIso))
 })
+
+function fulfillOptions(nowIso: string) {
+  return { actorUserId: null, earlyReason: null, lineItemIds: null, nowIso }
+}

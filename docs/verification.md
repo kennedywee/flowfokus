@@ -1,5 +1,20 @@
 # Verification
 
+## Backend review fixes — 15 December 2026
+
+A review of the Cloudflare backend found ten gaps against the Rails behavior. All are fixed and tested.
+
+- Team: revoking an invitation checks that it belongs to the gym and that the actor could grant its role. Changing or removing a teammate checks that the actor holds every permission of the teammate's current role.
+- Staff sign-in no longer re-creates a removed membership, and no longer overwrites a role or status that WorkOS synced.
+- WorkOS events: a failed event answers 500 and is processed again on redelivery. An event older than the stored record, or for a deleted record, is ignored.
+- Checkout: payment is refused before the sale when the time has ended or was cancelled. A paid checkout finishes its fulfillment on the next attempt.
+- Capacity and refunds: D1 triggers refuse a booking past capacity and a refund past its payment, so two requests at once cannot both pass.
+- Revoking access and cancelling a time each write in one D1 batch. A revoke after a partial revoke still ends live entitlements and future bookings.
+- Rate limits are back on `/public/*`, `POST /member/link`, and `POST /member/checkouts`.
+- `requireStaff` runs once per request.
+
+Checks: 24 backend tests (7 new; three were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, typecheck, build, and `wrangler deploy --dry-run`. `smoke:auth`, `smoke:identity`, `smoke:session`, and `smoke:workflows` passed against the local stack. The migration with the triggers applied on local D1. Not deployed to staging.
+
 ## Staging on Cloudflare — 15 December 2026
 
 Staging runs on `staging-api.sewabro.com` and `staging-portal.sewabro.com`, with remote D1 and WorkOS Staging. It was deployed by hand. See [Deployment](deployment.md#environments).

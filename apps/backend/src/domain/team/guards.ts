@@ -59,3 +59,19 @@ export const requireManageableMembership = Effect.fn('Team.requireManageableMemb
   }
   return { membership, workosMembershipId: membership.workosId }
 })
+
+export const assertManageableTarget = Effect.fnUntraced(function* (
+  roles: readonly WorkosRole[],
+  targetRoleSlug: string,
+  permissions: readonly Permission[],
+): Effect.fn.Return<void, ApiError> {
+  const targetRole = roles.find((r) => r.slug === targetRoleSlug)
+  if (!targetRole || targetRole.permissions.some((p) => !permissions.includes(p))) {
+    return yield* apiError(
+      422,
+      'staff_change_refused',
+      'You cannot change a teammate whose role has permissions you do not hold.',
+    )
+  }
+})
+
