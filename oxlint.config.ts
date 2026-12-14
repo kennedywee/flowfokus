@@ -89,8 +89,15 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/**/*.ts'],
+      rules: {
+        'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      },
+    },
+    {
       files: ['**/*.test.{ts,tsx}'],
       rules: {
+        'max-lines': 'off',
         'typescript/no-explicit-any': 'off',
         'typescript/no-unsafe-argument': 'off',
         'typescript/no-unsafe-assignment': 'off',
