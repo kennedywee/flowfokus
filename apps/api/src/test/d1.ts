@@ -1,8 +1,8 @@
 import { Database, type SQLQueryBindings } from 'bun:sqlite'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const INIT_MIGRATION_PATH = resolve(import.meta.dirname, '../../migrations/0001_init.sql')
+const MIGRATIONS_DIR = resolve(import.meta.dirname, '../../migrations')
 const MAX_D1_BOUND_PARAMETERS = 100
 
 interface BoundStatement {
@@ -88,8 +88,12 @@ export interface TestD1 {
 export function createTestD1(): TestD1 {
   const sqlite = new Database(':memory:')
   sqlite.exec('PRAGMA foreign_keys = ON;')
-  const migrationSql = readFileSync(INIT_MIGRATION_PATH, 'utf8')
-  sqlite.exec(migrationSql)
+  const migrationFiles = readdirSync(MIGRATIONS_DIR)
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
+  for (const file of migrationFiles) {
+    sqlite.exec(readFileSync(resolve(MIGRATIONS_DIR, file), 'utf8'))
+  }
 
   const d1 = {
     prepare(query: string): D1PreparedStatement {

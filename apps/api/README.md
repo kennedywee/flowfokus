@@ -6,7 +6,15 @@ Cloudflare-native API spike using Hono, Drizzle ORM, and D1 SQLite alongside `ap
 
 - Health probes: `GET /up`, `GET /ready`
 - Public gym site API: `GET /public/organization`, `GET /public/products`, `GET /public/schedule`
-- SQLite/D1 schema and triggers (`migrations/0001_init.sql`) enforcing immutability on money and WorkOS event records, non-overlapping active membership periods, booking capacity, and refund caps.
+- Drizzle schema (`src/db/schema.ts`) generating SQLite/D1 migrations in `migrations/` via `drizzle-kit generate`.
+
+## Schema changes
+
+Edit `src/db/schema.ts`, then generate the next SQL migration:
+
+```sh
+bun run --cwd apps/api db:generate
+```
 
 ## Local development
 

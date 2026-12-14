@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { createDb } from './db/client.ts'
 import type { AppContext } from './env.ts'
-import { ApiError, jsonError, mapDatabaseError } from './http/errors.ts'
+import { ApiError, jsonError } from './http/errors.ts'
 import { healthRoutes } from './routes/health.ts'
 import { publicRoutes } from './routes/public.ts'
 
@@ -27,10 +27,6 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppContext> {
   app.onError((error, c) => {
     if (error instanceof ApiError) {
       return jsonError(c, error.status, error.code, error.message, error.details)
-    }
-    const mapped = mapDatabaseError(error)
-    if (mapped) {
-      return jsonError(c, mapped.status, mapped.code, mapped.message, mapped.details)
     }
     console.error(error)
     return jsonError(c, 500, 'internal_error', 'Something went wrong.')
