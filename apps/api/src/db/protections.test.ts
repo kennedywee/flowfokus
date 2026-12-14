@@ -231,5 +231,16 @@ describe('D1 SQLite database protections', () => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run('book-2', 'org-1', 'mem-1', 'occ-1', 'chk-1', '2026-12-10T00:00:00.000Z', 'Guest 2', '2026-12-02T00:00:00.000Z', TS)
     }).toThrow('occurrence_full')
+
+    sqlite.query(
+      `INSERT INTO bookings (id, organization_id, holder_member_id, occurrence_id, checkout_id, held_until, guest_name, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('book-after-expiry', 'org-1', 'mem-1', 'occ-1', 'chk-1', '2026-12-12T00:00:00.000Z', 'Guest 2', '2026-12-11T00:00:00.000Z', '2026-12-11T00:00:00.000Z')
+
+    expect(() => {
+      sqlite.query(
+        `UPDATE bookings SET held_until = '2026-12-12T00:00:00.000Z', updated_at = '2026-12-11T01:00:00.000Z' WHERE id = 'book-1'`,
+      ).run()
+    }).toThrow('occurrence_full')
   })
 })

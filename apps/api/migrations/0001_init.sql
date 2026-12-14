@@ -604,12 +604,31 @@ END;
 CREATE TRIGGER bookings_capacity_guard
 BEFORE INSERT ON bookings
 WHEN NEW.cancelled_at IS NULL
+  AND (NEW.confirmed_at IS NOT NULL OR NEW.held_until > NEW.created_at)
   AND (
     SELECT COUNT(*)
     FROM bookings
     WHERE occurrence_id = NEW.occurrence_id
       AND cancelled_at IS NULL
       AND (confirmed_at IS NOT NULL OR held_until > NEW.created_at)
+  ) >= (
+    SELECT capacity FROM occurrences WHERE id = NEW.occurrence_id
+  )
+BEGIN
+  SELECT RAISE(ABORT, 'occurrence_full');
+END;
+
+CREATE TRIGGER bookings_capacity_guard_update
+BEFORE UPDATE ON bookings
+WHEN NEW.cancelled_at IS NULL
+  AND (NEW.confirmed_at IS NOT NULL OR NEW.held_until > NEW.updated_at)
+  AND (
+    SELECT COUNT(*)
+    FROM bookings
+    WHERE occurrence_id = NEW.occurrence_id
+      AND id <> NEW.id
+      AND cancelled_at IS NULL
+      AND (confirmed_at IS NOT NULL OR held_until > NEW.updated_at)
   ) >= (
     SELECT capacity FROM occurrences WHERE id = NEW.occurrence_id
   )

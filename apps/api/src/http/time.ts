@@ -31,9 +31,8 @@ function zonedParts(date: Date, timeZone: string): {
   }
 }
 
-export function startOfDayInTimeZone(now: Date, timeZone: string): Date {
-  const local = zonedParts(now, timeZone)
-  const targetUtc = Date.UTC(local.year, local.month - 1, local.day, 0, 0, 0)
+function localMidnightToUtc(year: number, month: number, day: number, timeZone: string): Date {
+  const targetUtc = Date.UTC(year, month - 1, day, 0, 0, 0)
   let instant = targetUtc
   for (let i = 0; i < 2; i += 1) {
     const observed = zonedParts(new Date(instant), timeZone)
@@ -48,4 +47,17 @@ export function startOfDayInTimeZone(now: Date, timeZone: string): Date {
     instant -= observedUtc - targetUtc
   }
   return new Date(instant)
+}
+
+export function dayRangeInTimeZone(now: Date, timeZone: string, days: number): { from: Date; to: Date } {
+  const local = zonedParts(now, timeZone)
+  const from = localMidnightToUtc(local.year, local.month, local.day, timeZone)
+  const endCalendar = new Date(Date.UTC(local.year, local.month - 1, local.day + days))
+  const to = localMidnightToUtc(
+    endCalendar.getUTCFullYear(),
+    endCalendar.getUTCMonth() + 1,
+    endCalendar.getUTCDate(),
+    timeZone,
+  )
+  return { from, to }
 }

@@ -367,4 +367,108 @@ describe('health and public API routes', () => {
       },
     ])
   })
+
+  it('loads busy schedules exceeding 100 occurrences without hitting D1 parameter limits', async () => {
+    const { testDb, app } = setup()
+    seedGym(testDb)
+    const db = testDb.sqlite
+
+    db.query(
+      `INSERT INTO programs (id, organization_id, location_id, name, kind, capacity, duration_minutes, published, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('prog-busy', 'org-1', 'loc-1', 'Busy Class', 'group_class', 10, 60, 1, TS, TS)
+
+    const baseMs = Date.parse('2026-12-14T00:00:00.000Z')
+    for (let i = 0; i < 110; i += 1) {
+      const start = new Date(baseMs + i * 2 * 3_600_000)
+      const end = new Date(start.getTime() + 3_600_000)
+      db.query(
+        `INSERT INTO occurrences (id, organization_id, program_id, starts_at, ends_at, capacity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(`occ-${i}`, 'org-1', 'prog-busy', start.toISOString(), end.toISOString(), 10, TS, TS)
+    }
+
+    const res = await app.request(
+      '/public/schedule?days=14',
+      { headers: { [ORGANIZATION_HEADER]: 'chainsaw' } },
+      { DB: testDb.d1 },
+    )
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as Schemas['PublicScheduleResponse']
+    expect(body.data.occurrences).toHaveLength(110)
+  })
+
+  it('respects local calendar days across fall-back and spring-forward clock changes', async () => {
+    const fallDb = createTestD1()
+    dbs.push(fallDb)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO organizations (id, name, slug, timezone, currency, published, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('org-uk', 'London Gym', 'london', 'Europe/London', 'GBP', 1, TS, TS)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO features (id, organization_id, key, state, enabled, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('feat-uk', 'org-uk', 'gym_site', 'on', 0, TS, TS)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO locations (id, organization_id, name, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run('loc-uk', 'org-uk', 'Soho', TS, TS)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO programs (id, organization_id, location_id, name, kind, capacity, duration_minutes, published, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('prog-uk', 'org-uk', 'loc-uk', 'Late Class', 'group_class', 10, 30, 1, TS, TS)
+
+    fallDb.sqlite
+      .query(
+        `INSERT INTO occurrences (id, organization_id, program_id, starts_at, ends_at, capacity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('occ-fall-late', 'org-uk', 'prog-uk', '2026-10-25T23:30:00.000Z', '2026-10-26T00:00:00.000Z', 10, TS, TS)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO occurrences (id, organization_id, program_id, starts_at, ends_at, capacity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('occ-fall-next', 'org-uk', 'prog-uk', '2026-10-26T00:00:00.000Z', '2026-10-26T00:30:00.000Z', 10, TS, TS)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO occurrences (id, organization_id, program_id, starts_at, ends_at, capacity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('occ-spring-last', 'org-uk', 'prog-uk', '2026-03-29T22:30:00.000Z', '2026-03-29T23:00:00.000Z', 10, TS, TS)
+    fallDb.sqlite
+      .query(
+        `INSERT INTO occurrences (id, organization_id, program_id, starts_at, ends_at, capacity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('occ-spring-next', 'org-uk', 'prog-uk', '2026-03-29T23:30:00.000Z', '2026-03-30T00:00:00.000Z', 10, TS, TS)
+
+    const fallApp = createApp({ now: () => new Date('2026-10-25T10:00:00.000Z') })
+    const fallRes = await fallApp.request(
+      '/public/schedule?days=1',
+      { headers: { [ORGANIZATION_HEADER]: 'london' } },
+      { DB: fallDb.d1 },
+    )
+    expect(fallRes.status).toBe(200)
+    const fallBody = (await fallRes.json()) as Schemas['PublicScheduleResponse']
+    expect(fallBody.data.occurrences.map((o) => o.id)).toEqual(['occ-fall-late'])
+
+    const springApp = createApp({ now: () => new Date('2026-03-29T10:00:00.000Z') })
+    const springRes = await springApp.request(
+      '/public/schedule?days=1',
+      { headers: { [ORGANIZATION_HEADER]: 'london' } },
+      { DB: fallDb.d1 },
+    )
+    expect(springRes.status).toBe(200)
+    const springBody = (await springRes.json()) as Schemas['PublicScheduleResponse']
+    expect(springBody.data.occurrences.map((o) => o.id)).toEqual(['occ-spring-last'])
+  })
 })

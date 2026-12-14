@@ -32,6 +32,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppContext> {
     if (mapped) {
       return jsonError(c, mapped.status, mapped.code, mapped.message, mapped.details)
     }
+    console.error(error)
     return jsonError(c, 500, 'internal_error', 'Something went wrong.')
   })
 

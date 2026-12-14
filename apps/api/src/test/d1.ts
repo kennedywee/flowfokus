@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const INIT_MIGRATION_PATH = resolve(import.meta.dirname, '../../migrations/0001_init.sql')
+const MAX_D1_BOUND_PARAMETERS = 100
 
 interface BoundStatement {
   query: string
@@ -45,6 +46,9 @@ function createPreparedStatement(sqlite: Database, query: string, params: SQLQue
   const prepared = {
     __bound: { query, params } satisfies BoundStatement,
     bind(...values: unknown[]): D1PreparedStatement {
+      if (values.length > MAX_D1_BOUND_PARAMETERS) {
+        throw new Error(`D1_ERROR: too many SQL variables (got ${values.length}, max ${MAX_D1_BOUND_PARAMETERS})`)
+      }
       return createPreparedStatement(sqlite, query, values as SQLQueryBindings[])
     },
     first<T = unknown>(colName?: string): Promise<T | null> {
