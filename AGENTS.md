@@ -1,13 +1,14 @@
 # Working agreement
 
-Start with `docs/README.md`. It lists every design document and its topic. Read `docs/architecture.md` and `docs/monorepo.md` before implementation. Then read the home document for the topic you change. Before you build on a question that is not decided, check the open GitHub issues with the `decision` label. `docs/decisions.md` lists the accepted decisions. Keep the agreed stack and domain terms.
+Start with `docs/README.md`. It lists the documents and their topics. Read `docs/architecture.md` before implementation. Then read the document for the topic you change. Before you build on a question that is not decided, check the open GitHub issues with the `decision` label. Closed `decision` issues record past decisions and their reasons. Keep the agreed stack and domain terms.
 
 ## Writing
 
 - Use short sentences and familiar words. Prefer active voice.
+- Docs describe the current system, briefly. Each file in `docs/` stays within 150 lines (`bun run docs:check`).
 - Each topic has one home document. Link to it instead of repeating it.
-- When a decision is made or changes, update its home document and `docs/decisions.md` together, and close its issue.
-- Track work to do in GitHub issues. Do not add task lists to the docs. Docs hold agreed rules, decisions, and verification records.
+- Record each decision in a GitHub issue with the `decision` label, using the Decision template. Write the outcome in the issue and close it. Change a doc only when a rule changes.
+- Track work to do in GitHub issues. Put proof that a change works in its pull request. Do not add task lists, sprint plans, or verification records to the docs.
 
 ## Git
 
@@ -42,14 +43,14 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 
 - Update the OpenAPI contract in `apps/server/openapi.yaml`. Run `bun run contract:types` to generate types. Check real API responses in request specs.
 - Avoid breaking API changes. CI compares the contract with the latest stable tag, or with the base commit when no tag exists.
-- Portal screens use Rails APIs where they exist. Label frontend sample data clearly, and replace it when the API lands. Keep `docs/frontend-preview.md` current.
+- Portal screens use Rails APIs where they exist. Label frontend sample data clearly, and replace it when the API lands.
 
 ## Verification
 
-- Run relevant tests and builds. Use `bun run check`, or `bash scripts/check-docker` without host runtimes. `bun run check` runs RuboCop, Oxlint, Knip, custom lint tests (`test:lint`), `design:check`, contract checks, RSpec, web tests, typecheck, and build.
+- Run relevant tests and builds. Use `bun run check`, or `bash scripts/check-docker` without host runtimes. `bun run check` runs RuboCop, Oxlint, Knip, custom lint tests (`test:lint`), `design:check`, `docs:check`, contract checks, RSpec, web tests, typecheck, and build.
 - `.githooks/pre-commit` runs `lint-staged` on staged files (`bun run prepare` enables it).
 - With the apps running, run the smoke checks that cover your change: `smoke:auth`, `smoke:identity`, `smoke:session`, or `smoke:workflows`.
-- Report failures and unverified deployment steps clearly. See [Lint and code checks](docs/monorepo.md#lint-and-code-checks).
+- Report failures and unverified deployment steps clearly. See [Lint rules](docs/development.md#lint-rules).
 
 ## Scope
 
