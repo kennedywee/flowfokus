@@ -1,6 +1,7 @@
 import type { Permission } from '@flowfokus/api'
-import type { AppDb } from './db/client.ts'
+import { Context, Layer } from 'effect'
 import type { members, organizations, users } from './db/schema.ts'
+import type { AppRuntime } from './http/runtime.ts'
 
 export type OrganizationRow = typeof organizations.$inferSelect
 export type UserRow = typeof users.$inferSelect
@@ -31,9 +32,14 @@ export interface EnvBindings {
   WORKOS_VERIFIED?: string
 }
 
+export class ApiEnv extends Context.Service<ApiEnv, EnvBindings>()('flowfokus/api/ApiEnv') {
+  static layer(env: EnvBindings): Layer.Layer<ApiEnv> {
+    return Layer.succeed(ApiEnv, env)
+  }
+}
+
 interface AppVariables {
-  db: AppDb
-  now: Date
+  runtime: AppRuntime
   organization?: OrganizationRow
   user?: UserRow
   member?: MemberRow

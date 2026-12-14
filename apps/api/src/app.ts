@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
-import { createDb } from './db/client.ts'
 import type { AppContext } from './env.ts'
-import { ApiError, jsonError } from './http/errors.ts'
+import { ApiError, jsonError, renderApiError } from './http/errors.ts'
+import { createRequestRuntime } from './http/runtime.ts'
 import { healthRoutes } from './routes/health.ts'
 import { memberRoutes } from './routes/member.ts'
 import { publicRoutes } from './routes/public.ts'
@@ -21,9 +21,13 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppContext> {
   const now = options.now ?? (() => new Date())
 
   app.use('*', async (c, next) => {
-    c.set('db', createDb(c.env.DB))
-    c.set('now', now())
-    await next()
+    const runtime = createRequestRuntime(c.env, now)
+    c.set('runtime', runtime)
+    try {
+      await next()
+    } finally {
+      await runtime.dispose()
+    }
   })
 
   app.route('/', healthRoutes)
@@ -41,7 +45,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppContext> {
 
   app.onError((error, c) => {
     if (error instanceof ApiError) {
-      return jsonError(c, error.status, error.code, error.message, error.details)
+      return renderApiError(c, error)
     }
     console.error(error)
     return jsonError(c, 500, 'internal_error', 'Something went wrong.')

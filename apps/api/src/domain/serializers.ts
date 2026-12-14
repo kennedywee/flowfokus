@@ -1,6 +1,7 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { and, asc, desc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm'
-import type { AppDb } from '../db/client.ts'
+import { Effect, Option, Predicate, Schema } from 'effect'
+import { Database } from '../db/client.ts'
 import {
   bookings,
   checkouts,
@@ -26,7 +27,8 @@ import {
 } from '../db/schema.ts'
 import type { MemberRow, OrganizationRow, UserRow } from '../env.ts'
 import { formatActorName } from '../http/auth.ts'
-import { ApiError } from '../http/errors.ts'
+import { apiError } from '../http/errors.ts'
+import { loadPriceWithProductAndVariant } from './queries.ts'
 
 export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; description: string }> = {
   gym_site: {
@@ -39,14 +41,21 @@ export function isKnownFeatureKey(key: string): key is Schemas['FeatureKey'] {
   return key === 'gym_site'
 }
 
+const StringArrayFromJson = Schema.fromJsonString(Schema.Array(Schema.String))
+const JsonRecordFromString = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
+const JsonArrayFromString = Schema.fromJsonString(Schema.Array(Schema.Unknown))
+const decodeStringArrayOption = Schema.decodeUnknownOption(StringArrayFromJson)
+const decodeJsonRecordOption = Schema.decodeUnknownOption(JsonRecordFromString)
+const decodeJsonArrayOption = Schema.decodeUnknownOption(JsonArrayFromString)
+
 export function parseStringArray(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((item): item is string => typeof item === 'string')
-  } catch {
-    return []
+  const decoded = decodeStringArrayOption(raw)
+  if (Option.isSome(decoded)) return [...decoded.value]
+  const fallback = decodeJsonArrayOption(raw)
+  if (Option.isSome(fallback)) {
+    return fallback.value.filter((item): item is string => Predicate.isString(item))
   }
+  return []
 }
 
 export function toProgramKind(kind: string | null): Schemas['ProgramKind'] | null {
@@ -93,27 +102,26 @@ export interface StoredLineTerms {
 }
 
 export function parseLineTerms(raw: string): StoredLineTerms {
-  try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>
-    const kind = toProductKind(typeof parsed.kind === 'string' ? parsed.kind : 'membership')
-    const durationDays = typeof parsed.duration_days === 'number' ? parsed.duration_days : null
-    const rawBenefits = Array.isArray(parsed.benefits) ? parsed.benefits : []
-    const benefits: StoredBenefitTerm[] = rawBenefits
-      .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
-      .map((item) => ({
-        kind: toBenefitKind(typeof item.kind === 'string' ? item.kind : 'gym_access'),
-        name: typeof item.name === 'string' ? item.name : '',
-        usage_limit: typeof item.usage_limit === 'number' ? item.usage_limit : null,
-        location_id: typeof item.location_id === 'string' ? item.location_id : null,
-        program_ids: Array.isArray(item.program_ids)
-          ? item.program_ids.filter((id): id is string => typeof id === 'string')
-          : [],
-        program_kind: toProgramKind(typeof item.program_kind === 'string' ? item.program_kind : null),
-      }))
-    return { kind, duration_days: durationDays, benefits }
-  } catch {
+  const parsed = Option.getOrUndefined(decodeJsonRecordOption(raw))
+  if (!parsed) {
     return { kind: 'membership', duration_days: null, benefits: [] }
   }
+  const kind = toProductKind(Predicate.isString(parsed.kind) ? parsed.kind : 'membership')
+  const durationDays = Predicate.isNumber(parsed.duration_days) ? parsed.duration_days : null
+  const rawBenefits = Array.isArray(parsed.benefits) ? parsed.benefits : []
+  const benefits: StoredBenefitTerm[] = rawBenefits
+    .filter((item): item is Record<string, unknown> => Predicate.isObject(item))
+    .map((item) => ({
+      kind: toBenefitKind(Predicate.isString(item.kind) ? item.kind : 'gym_access'),
+      name: Predicate.isString(item.name) ? item.name : '',
+      usage_limit: Predicate.isNumber(item.usage_limit) ? item.usage_limit : null,
+      location_id: Predicate.isString(item.location_id) ? item.location_id : null,
+      program_ids: Array.isArray(item.program_ids)
+        ? item.program_ids.filter((id): id is string => Predicate.isString(id))
+        : [],
+      program_kind: toProgramKind(Predicate.isString(item.program_kind) ? item.program_kind : null),
+    }))
+  return { kind, duration_days: durationDays, benefits }
 }
 
 export interface StoredAttendee {
@@ -122,24 +130,32 @@ export interface StoredAttendee {
   guest_email?: string | null
 }
 
+const StoredAttendeeSchema = Schema.Struct({
+  member_id: Schema.optional(Schema.NullOr(Schema.String)),
+  guest_name: Schema.optional(Schema.NullOr(Schema.String)),
+  guest_email: Schema.optional(Schema.NullOr(Schema.String)),
+})
+const decodeAttendeeOption = Schema.decodeUnknownOption(StoredAttendeeSchema)
+
 export function parseAttendees(raw: string): StoredAttendee[] {
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((item): item is StoredAttendee => typeof item === 'object' && item !== null)
-  } catch {
-    return []
+  const items = Option.getOrUndefined(decodeJsonArrayOption(raw))
+  if (!items) return []
+  const result: StoredAttendee[] = []
+  for (const item of items) {
+    const decoded = decodeAttendeeOption(item)
+    if (Option.isSome(decoded)) result.push(decoded.value)
   }
+  return result
 }
 
-export async function loadFeatureList(db: AppDb, organizationId: string): Promise<Schemas['DeveloperFeature'][]> {
-  const rows = await db
-    .select()
-    .from(features)
-    .where(eq(features.organizationId, organizationId))
+export const loadFeatureList = Effect.fn('Serializers.loadFeatureList')(function* (organizationId: string) {
+  const database = yield* Database
+  const rows = yield* database.query((db) =>
+    db.select().from(features).where(eq(features.organizationId, organizationId)),
+  )
   const byKey = new Map(rows.map((row) => [row.key, row]))
   const keys = Object.keys(FEATURE_LIST) as Schemas['FeatureKey'][]
-  return keys.map((key) => {
+  return keys.map((key): Schemas['DeveloperFeature'] => {
     const row = byKey.get(key)
     const state = toFeatureState(row?.state ?? 'off')
     const enabled = state === 'labs' && Boolean(row?.enabled)
@@ -152,25 +168,30 @@ export async function loadFeatureList(db: AppDb, organizationId: string): Promis
       in_effect: state === 'on' || (state === 'labs' && enabled),
     }
   })
-}
+})
 
-export async function serializeStaffOrganization(
-  db: AppDb,
+export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffOrganization')(function* (
   organization: OrganizationRow,
   user: UserRow,
   permissions: Permission[],
   demo: boolean,
-): Promise<Schemas['StaffOrganization']> {
-  const [orgLocations, featureList] = await Promise.all([
-    db
-      .select()
-      .from(locations)
-      .where(eq(locations.organizationId, organization.id))
-      .orderBy(asc(locations.name)),
-    loadFeatureList(db, organization.id),
-  ])
+) {
+  const database = yield* Database
+  const [orgLocations, featureList] = yield* Effect.all(
+    [
+      database.query((db) =>
+        db
+          .select()
+          .from(locations)
+          .where(eq(locations.organizationId, organization.id))
+          .orderBy(asc(locations.name)),
+      ),
+      loadFeatureList(organization.id),
+    ],
+    { concurrency: 'unbounded' },
+  )
 
-  return {
+  const result: Schemas['StaffOrganization'] = {
     id: organization.id,
     slug: organization.slug,
     name: organization.name,
@@ -192,7 +213,8 @@ export async function serializeStaffOrganization(
       permissions,
     },
   }
-}
+  return result
+})
 
 export function serializePrice(price: typeof prices.$inferSelect): Schemas['Price'] {
   return {
@@ -219,11 +241,11 @@ function serializeBenefit(benefit: typeof productBenefits.$inferSelect): Schemas
   }
 }
 
-export async function loadStaffProducts(
-  db: AppDb,
+export const loadStaffProducts = Effect.fn('Serializers.loadStaffProducts')(function* (
   organizationId: string,
   productId?: string,
-): Promise<Schemas['StaffProduct'][]> {
+) {
+  const database = yield* Database
   const productFilter = productId
     ? and(eq(products.organizationId, organizationId), eq(products.id, productId))
     : and(
@@ -231,36 +253,47 @@ export async function loadStaffProducts(
         or(eq(products.kind, 'membership'), eq(products.kind, 'pass')),
       )
 
-  const [productRows, variantRows, benefitRows, priceRows] = await Promise.all([
-    db.select().from(products).where(productFilter).orderBy(asc(products.position), asc(products.name)),
-    db
-      .select()
-      .from(productVariants)
-      .where(
-        productId
-          ? and(eq(productVariants.organizationId, organizationId), eq(productVariants.productId, productId))
-          : eq(productVariants.organizationId, organizationId),
-      )
-      .orderBy(asc(productVariants.position), asc(productVariants.createdAt)),
-    db
-      .select()
-      .from(productBenefits)
-      .where(
-        productId
-          ? and(eq(productBenefits.organizationId, organizationId), eq(productBenefits.productId, productId))
-          : eq(productBenefits.organizationId, organizationId),
-      )
-      .orderBy(asc(productBenefits.createdAt)),
-    db
-      .select()
-      .from(prices)
-      .where(
-        productId
-          ? and(eq(prices.organizationId, organizationId), eq(prices.productId, productId))
-          : eq(prices.organizationId, organizationId),
-      )
-      .orderBy(asc(prices.amountMinor), asc(prices.createdAt)),
-  ])
+  const [productRows, variantRows, benefitRows, priceRows] = yield* Effect.all(
+    [
+      database.query((db) =>
+        db.select().from(products).where(productFilter).orderBy(asc(products.position), asc(products.name)),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(productVariants)
+          .where(
+            productId
+              ? and(eq(productVariants.organizationId, organizationId), eq(productVariants.productId, productId))
+              : eq(productVariants.organizationId, organizationId),
+          )
+          .orderBy(asc(productVariants.position), asc(productVariants.createdAt)),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(productBenefits)
+          .where(
+            productId
+              ? and(eq(productBenefits.organizationId, organizationId), eq(productBenefits.productId, productId))
+              : eq(productBenefits.organizationId, organizationId),
+          )
+          .orderBy(asc(productBenefits.createdAt)),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(prices)
+          .where(
+            productId
+              ? and(eq(prices.organizationId, organizationId), eq(prices.productId, productId))
+              : eq(prices.organizationId, organizationId),
+          )
+          .orderBy(asc(prices.amountMinor), asc(prices.createdAt)),
+      ),
+    ],
+    { concurrency: 'unbounded' },
+  )
 
   const benefitsByVariant = new Map<string, Schemas['Benefit'][]>()
   for (const row of benefitRows) {
@@ -283,7 +316,7 @@ export async function loadStaffProducts(
     variantsByProduct.set(row.productId, list)
   }
 
-  return productRows.map((product) => {
+  return productRows.map((product): Schemas['StaffProduct'] => {
     const pVariants = variantsByProduct.get(product.id) ?? []
     const defaultVariant = pVariants.find((v) => v.archivedAt === null) ?? pVariants[0]
     const allPrices = pVariants
@@ -308,7 +341,7 @@ export async function loadStaffProducts(
       })),
     }
   })
-}
+})
 
 export function serializeEntitlement(
   row: typeof entitlements.$inferSelect,
@@ -344,23 +377,29 @@ function bookingStatus(
   return 'expired'
 }
 
-export async function serializeBookings(
-  db: AppDb,
+export const serializeBookings = Effect.fn('Serializers.serializeBookings')(function* (
   organizationId: string,
   bookingRows: (typeof bookings.$inferSelect)[],
   nowIso: string,
-): Promise<{ staff: Schemas['Booking'][]; member: Schemas['MemberBooking'][] }> {
-  if (bookingRows.length === 0) return { staff: [], member: [] }
+) {
+  if (bookingRows.length === 0) {
+    return { staff: [] as Schemas['Booking'][], member: [] as Schemas['MemberBooking'][] }
+  }
 
-  const [orgMembers, orgOccurrences, orgPrograms, orgLocations, orgEntitlements, orgUsages] =
-    await Promise.all([
-      db.select().from(members).where(eq(members.organizationId, organizationId)),
-      db.select().from(occurrences).where(eq(occurrences.organizationId, organizationId)),
-      db.select().from(programs).where(eq(programs.organizationId, organizationId)),
-      db.select().from(locations).where(eq(locations.organizationId, organizationId)),
-      db.select().from(entitlements).where(eq(entitlements.organizationId, organizationId)),
-      db.select().from(entitlementUsages).where(eq(entitlementUsages.organizationId, organizationId)),
-    ])
+  const database = yield* Database
+  const [orgMembers, orgOccurrences, orgPrograms, orgLocations, orgEntitlements, orgUsages] = yield* Effect.all(
+    [
+      database.query((db) => db.select().from(members).where(eq(members.organizationId, organizationId))),
+      database.query((db) => db.select().from(occurrences).where(eq(occurrences.organizationId, organizationId))),
+      database.query((db) => db.select().from(programs).where(eq(programs.organizationId, organizationId))),
+      database.query((db) => db.select().from(locations).where(eq(locations.organizationId, organizationId))),
+      database.query((db) => db.select().from(entitlements).where(eq(entitlements.organizationId, organizationId))),
+      database.query((db) =>
+        db.select().from(entitlementUsages).where(eq(entitlementUsages.organizationId, organizationId)),
+      ),
+    ],
+    { concurrency: 'unbounded' },
+  )
 
   const memberMap = new Map(orgMembers.map((m) => [m.id, m]))
   const occMap = new Map(orgOccurrences.map((o) => [o.id, o]))
@@ -453,26 +492,30 @@ export async function serializeBookings(
   }
 
   return { staff: staffList, member: memberList }
-}
+})
 
-export async function loadSales(
-  db: AppDb,
+export const loadSales = Effect.fn('Serializers.loadSales')(function* (
   organizationId: string,
   options: { saleId?: string; memberId?: string; limit?: number; onlyOpen?: boolean } = {},
-): Promise<{ staff: Schemas['Sale'][]; member: Schemas['MemberSale'][] }> {
+) {
+  const database = yield* Database
   const conditions = [eq(sales.organizationId, organizationId)]
   if (options.saleId) conditions.push(eq(sales.id, options.saleId))
   if (options.memberId) conditions.push(eq(sales.memberId, options.memberId))
   if (options.onlyOpen) conditions.push(isNull(sales.voidedAt))
 
-  const saleRows = await db
-    .select()
-    .from(sales)
-    .where(and(...conditions))
-    .orderBy(desc(sales.createdAt), desc(sales.id))
-    .limit(options.limit ?? 100)
+  const saleRows = yield* database.query((db) =>
+    db
+      .select()
+      .from(sales)
+      .where(and(...conditions))
+      .orderBy(desc(sales.createdAt), desc(sales.id))
+      .limit(options.limit ?? 100),
+  )
 
-  if (saleRows.length === 0) return { staff: [], member: [] }
+  if (saleRows.length === 0) {
+    return { staff: [] as Schemas['Sale'][], member: [] as Schemas['MemberSale'][] }
+  }
 
   const [
     orgMembers,
@@ -484,33 +527,46 @@ export async function loadSales(
     orgOccurrences,
     orgPrograms,
     orgBookings,
-  ] = await Promise.all([
-    db.select().from(members).where(eq(members.organizationId, organizationId)),
-    db
-      .select()
-      .from(saleLineItems)
-      .where(eq(saleLineItems.organizationId, organizationId))
-      .orderBy(asc(saleLineItems.createdAt), asc(saleLineItems.id)),
-    db
-      .select()
-      .from(payments)
-      .where(eq(payments.organizationId, organizationId))
-      .orderBy(asc(payments.receivedAt), asc(payments.createdAt)),
-    db
-      .select()
-      .from(refunds)
-      .where(eq(refunds.organizationId, organizationId))
-      .orderBy(asc(refunds.refundedAt), asc(refunds.createdAt)),
-    db.select().from(fulfillments).where(eq(fulfillments.organizationId, organizationId)),
-    db.select().from(membershipPeriods).where(eq(membershipPeriods.organizationId, organizationId)),
-    db.select().from(occurrences).where(eq(occurrences.organizationId, organizationId)),
-    db.select().from(programs).where(eq(programs.organizationId, organizationId)),
-    db
-      .select()
-      .from(bookings)
-      .where(eq(bookings.organizationId, organizationId))
-      .orderBy(asc(bookings.createdAt), asc(bookings.id)),
-  ])
+  ] = yield* Effect.all(
+    [
+      database.query((db) => db.select().from(members).where(eq(members.organizationId, organizationId))),
+      database.query((db) =>
+        db
+          .select()
+          .from(saleLineItems)
+          .where(eq(saleLineItems.organizationId, organizationId))
+          .orderBy(asc(saleLineItems.createdAt), asc(saleLineItems.id)),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(payments)
+          .where(eq(payments.organizationId, organizationId))
+          .orderBy(asc(payments.receivedAt), asc(payments.createdAt)),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(refunds)
+          .where(eq(refunds.organizationId, organizationId))
+          .orderBy(asc(refunds.refundedAt), asc(refunds.createdAt)),
+      ),
+      database.query((db) => db.select().from(fulfillments).where(eq(fulfillments.organizationId, organizationId))),
+      database.query((db) =>
+        db.select().from(membershipPeriods).where(eq(membershipPeriods.organizationId, organizationId)),
+      ),
+      database.query((db) => db.select().from(occurrences).where(eq(occurrences.organizationId, organizationId))),
+      database.query((db) => db.select().from(programs).where(eq(programs.organizationId, organizationId))),
+      database.query((db) =>
+        db
+          .select()
+          .from(bookings)
+          .where(eq(bookings.organizationId, organizationId))
+          .orderBy(asc(bookings.createdAt), asc(bookings.id)),
+      ),
+    ],
+    { concurrency: 'unbounded' },
+  )
 
   const memberMap = new Map(orgMembers.map((m) => [m.id, m]))
   const occMap = new Map(orgOccurrences.map((o) => [o.id, o]))
@@ -718,47 +774,58 @@ export async function loadSales(
   }
 
   return { staff: staffSales, member: memberSales }
-}
+})
 
-export async function loadMemberDetail(
-  db: AppDb,
+export const loadMemberDetail = Effect.fn('Serializers.loadMemberDetail')(function* (
   organizationId: string,
   member: MemberRow,
   nowIso: string,
-): Promise<{ detail: Schemas['MemberDetail']; account: Schemas['MemberAccount'] }> {
-  const [linkedUserRows, membershipRows, memberEntitlements, memberBookingRows, salesData] =
-    await Promise.all([
-      member.userId ? db.select().from(users).where(eq(users.id, member.userId)).limit(1) : Promise.resolve([]),
-      db
-        .select()
-        .from(memberships)
-        .where(and(eq(memberships.organizationId, organizationId), eq(memberships.memberId, member.id)))
-        .limit(1),
-      db
-        .select()
-        .from(entitlements)
-        .where(
-          and(
-            eq(entitlements.organizationId, organizationId),
-            eq(entitlements.memberId, member.id),
-            isNull(entitlements.revokedAt),
-            gt(entitlements.endsAt, nowIso),
-          ),
-        )
-        .orderBy(asc(entitlements.startsAt), asc(entitlements.createdAt)),
-      db
-        .select()
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.organizationId, organizationId),
-            isNotNull(bookings.confirmedAt),
-            or(eq(bookings.memberId, member.id), eq(bookings.holderMemberId, member.id)),
-          ),
-        )
-        .orderBy(desc(bookings.createdAt)),
-      loadSales(db, organizationId, { memberId: member.id, limit: 20, onlyOpen: true }),
-    ])
+) {
+  const database = yield* Database
+  const memberUserId = member.userId
+  const [linkedUserRows, membershipRows, memberEntitlements, memberBookingRows, salesData] = yield* Effect.all(
+    [
+      memberUserId
+        ? database.query((db) => db.select().from(users).where(eq(users.id, memberUserId)).limit(1))
+        : Effect.succeed([]),
+      database.query((db) =>
+        db
+          .select()
+          .from(memberships)
+          .where(and(eq(memberships.organizationId, organizationId), eq(memberships.memberId, member.id)))
+          .limit(1),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(entitlements)
+          .where(
+            and(
+              eq(entitlements.organizationId, organizationId),
+              eq(entitlements.memberId, member.id),
+              isNull(entitlements.revokedAt),
+              gt(entitlements.endsAt, nowIso),
+            ),
+          )
+          .orderBy(asc(entitlements.startsAt), asc(entitlements.createdAt)),
+      ),
+      database.query((db) =>
+        db
+          .select()
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.organizationId, organizationId),
+              isNotNull(bookings.confirmedAt),
+              or(eq(bookings.memberId, member.id), eq(bookings.holderMemberId, member.id)),
+            ),
+          )
+          .orderBy(desc(bookings.createdAt)),
+      ),
+      loadSales(organizationId, { memberId: member.id, limit: 20, onlyOpen: true }),
+    ],
+    { concurrency: 'unbounded' },
+  )
 
   const membership = membershipRows[0]
   let serializedMembership: Schemas['Membership'] | null = null
@@ -766,22 +833,24 @@ export async function loadMemberDetail(
   let renewal: Schemas['RenewalTerms'] | null = null
 
   if (membership) {
-    const periodRows = await db
-      .select({
-        period: membershipPeriods,
-        lineItem: saleLineItems,
-      })
-      .from(membershipPeriods)
-      .innerJoin(
-        fulfillments,
-        and(eq(fulfillments.id, membershipPeriods.fulfillmentId), eq(fulfillments.organizationId, organizationId)),
-      )
-      .innerJoin(
-        saleLineItems,
-        and(eq(saleLineItems.id, fulfillments.saleLineItemId), eq(saleLineItems.organizationId, organizationId)),
-      )
-      .where(and(eq(membershipPeriods.organizationId, organizationId), eq(membershipPeriods.membershipId, membership.id)))
-      .orderBy(asc(membershipPeriods.startsAt))
+    const periodRows = yield* database.query((db) =>
+      db
+        .select({
+          period: membershipPeriods,
+          lineItem: saleLineItems,
+        })
+        .from(membershipPeriods)
+        .innerJoin(
+          fulfillments,
+          and(eq(fulfillments.id, membershipPeriods.fulfillmentId), eq(fulfillments.organizationId, organizationId)),
+        )
+        .innerJoin(
+          saleLineItems,
+          and(eq(saleLineItems.id, fulfillments.saleLineItemId), eq(saleLineItems.organizationId, organizationId)),
+        )
+        .where(and(eq(membershipPeriods.organizationId, organizationId), eq(membershipPeriods.membershipId, membership.id)))
+        .orderBy(asc(membershipPeriods.startsAt)),
+    )
 
     const periods: Schemas['MembershipPeriod'][] = periodRows.map(({ period, lineItem }) => ({
       id: period.id,
@@ -821,7 +890,7 @@ export async function loadMemberDetail(
     }
   }
 
-  const serializedBookings = await serializeBookings(db, organizationId, memberBookingRows, nowIso)
+  const serializedBookings = yield* serializeBookings(organizationId, memberBookingRows, nowIso)
   const serializedEntitlements = memberEntitlements.map((row) => serializeEntitlement(row, nowIso))
 
   const detail: Schemas['MemberDetail'] = {
@@ -850,49 +919,55 @@ export async function loadMemberDetail(
   }
 
   return { detail, account }
-}
+})
 
-export async function loadCheckout(
-  db: AppDb,
+export const loadCheckout = Effect.fn('Serializers.loadCheckout')(function* (
   organizationId: string,
   checkoutId: string,
   nowIso: string,
   testPaymentsEnabled: boolean,
-): Promise<Schemas['Checkout']> {
-  const rows = await db
-    .select()
-    .from(checkouts)
-    .where(and(eq(checkouts.organizationId, organizationId), eq(checkouts.id, checkoutId)))
-    .limit(1)
-  const checkout = rows[0]
-  if (!checkout) throw new ApiError(404, 'not_found', 'The record was not found.')
-
-  const [priceRows, occRows, checkoutBookings, orgMembers] = await Promise.all([
-    db
-      .select({ price: prices, product: products, variant: productVariants })
-      .from(prices)
-      .innerJoin(products, and(eq(products.id, prices.productId), eq(products.organizationId, organizationId)))
-      .innerJoin(productVariants, and(eq(productVariants.id, prices.variantId), eq(productVariants.organizationId, organizationId)))
-      .where(and(eq(prices.organizationId, organizationId), eq(prices.id, checkout.priceId)))
-      .limit(1),
-    checkout.occurrenceId
-      ? db
-          .select({ occurrence: occurrences, program: programs })
-          .from(occurrences)
-          .innerJoin(programs, and(eq(programs.id, occurrences.programId), eq(programs.organizationId, organizationId)))
-          .where(and(eq(occurrences.organizationId, organizationId), eq(occurrences.id, checkout.occurrenceId)))
-          .limit(1)
-      : Promise.resolve([]),
+) {
+  const database = yield* Database
+  const rows = yield* database.query((db) =>
     db
       .select()
-      .from(bookings)
-      .where(and(eq(bookings.organizationId, organizationId), eq(bookings.checkoutId, checkout.id)))
-      .orderBy(asc(bookings.createdAt), asc(bookings.id)),
-    db.select().from(members).where(eq(members.organizationId, organizationId)),
-  ])
+      .from(checkouts)
+      .where(and(eq(checkouts.organizationId, organizationId), eq(checkouts.id, checkoutId)))
+      .limit(1),
+  )
+  const checkout = rows[0]
+  if (!checkout) return yield* apiError(404, 'not_found', 'The record was not found.')
 
-  const priceInfo = priceRows[0]
-  if (!priceInfo) throw new ApiError(404, 'not_found', 'The record was not found.')
+  const checkoutOccurrenceId = checkout.occurrenceId
+  const [priceInfo, occRows, checkoutBookings, orgMembers] = yield* Effect.all(
+    [
+      loadPriceWithProductAndVariant(organizationId, checkout.priceId),
+      checkoutOccurrenceId
+        ? database.query((db) =>
+            db
+              .select({ occurrence: occurrences, program: programs })
+              .from(occurrences)
+              .innerJoin(
+                programs,
+                and(eq(programs.id, occurrences.programId), eq(programs.organizationId, organizationId)),
+              )
+              .where(and(eq(occurrences.organizationId, organizationId), eq(occurrences.id, checkoutOccurrenceId)))
+              .limit(1),
+          )
+        : Effect.succeed([]),
+      database.query((db) =>
+        db
+          .select()
+          .from(bookings)
+          .where(and(eq(bookings.organizationId, organizationId), eq(bookings.checkoutId, checkout.id)))
+          .orderBy(asc(bookings.createdAt), asc(bookings.id)),
+      ),
+      database.query((db) => db.select().from(members).where(eq(members.organizationId, organizationId))),
+    ],
+    { concurrency: 'unbounded' },
+  )
+
+  if (!priceInfo) return yield* apiError(404, 'not_found', 'The record was not found.')
   const memberMap = new Map(orgMembers.map((m) => [m.id, m]))
   const occInfo = occRows[0]
   const expired = checkout.status === 'open' && checkout.expiresAt <= nowIso
@@ -910,7 +985,7 @@ export async function loadCheckout(
     return { name: entry.guest_name ?? '', guest: true }
   })
 
-  return {
+  const result: Schemas['Checkout'] = {
     id: checkout.id,
     status: effectiveStatus,
     provider: checkout.provider,
@@ -939,4 +1014,5 @@ export async function loadCheckout(
     sale_id: checkout.saleId,
     booking_id: checkoutBookings[0]?.id ?? null,
   }
-}
+  return result
+})

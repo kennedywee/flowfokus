@@ -16,6 +16,7 @@
   "dependencies": {
     "@flowfokus/api": "workspace:*",
     "drizzle-orm": "^0.45.1",
+    "effect": "^4.2.1",
     "hono": "^4.12.5"
   },
   "devDependencies": {

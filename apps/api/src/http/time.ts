@@ -1,34 +1,7 @@
-function zonedParts(date: Date, timeZone: string): {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  second: number
-} {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  })
-  const parts = formatter.formatToParts(date)
-  const read = (type: Intl.DateTimeFormatPartTypes): number => {
-    const value = parts.find((part) => part.type === type)?.value ?? '0'
-    return Number.parseInt(value, 10)
-  }
-  return {
-    year: read('year'),
-    month: read('month'),
-    day: read('day'),
-    hour: read('hour'),
-    minute: read('minute'),
-    second: read('second'),
-  }
+import { Clock, DateTime, Effect, Layer, Option } from 'effect'
+
+export function isValidTimeZone(timeZone: string): boolean {
+  return Option.isSome(DateTime.zoneMakeNamed(timeZone))
 }
 
 export function localDateTimeToUtc(
@@ -38,35 +11,44 @@ export function localDateTimeToUtc(
   hour: number,
   minute: number,
   timeZone: string,
-): Date {
-  const targetUtc = Date.UTC(year, month - 1, day, hour, minute, 0)
-  let instant = targetUtc
-  for (let i = 0; i < 2; i += 1) {
-    const observed = zonedParts(new Date(instant), timeZone)
-    const observedUtc = Date.UTC(
-      observed.year,
-      observed.month - 1,
-      observed.day,
-      observed.hour,
-      observed.minute,
-      observed.second,
-    )
-    instant -= observedUtc - targetUtc
-  }
-  return new Date(instant)
+): DateTime.Utc {
+  const zoned = DateTime.makeZonedUnsafe(
+    { year, month, day, hour, minute, second: 0, millisecond: 0 },
+    { timeZone, adjustForTimeZone: true },
+  )
+  return DateTime.toUtc(zoned)
 }
 
-export function dayRangeInTimeZone(now: Date, timeZone: string, days: number): { from: Date; to: Date } {
-  const local = zonedParts(now, timeZone)
-  const from = localDateTimeToUtc(local.year, local.month, local.day, 0, 0, timeZone)
-  const endCalendar = new Date(Date.UTC(local.year, local.month - 1, local.day + days))
-  const to = localDateTimeToUtc(
-    endCalendar.getUTCFullYear(),
-    endCalendar.getUTCMonth() + 1,
-    endCalendar.getUTCDate(),
-    0,
-    0,
-    timeZone,
+export function dayRangeInTimeZone(
+  now: DateTime.Utc,
+  timeZone: string,
+  days: number,
+): { from: DateTime.Utc; to: DateTime.Utc } {
+  const zoned = DateTime.setZoneNamedUnsafe(now, timeZone)
+  const start = DateTime.startOf(zoned, 'day')
+  const end = DateTime.add(start, { days })
+  return {
+    from: DateTime.toUtc(start),
+    to: DateTime.toUtc(end),
+  }
+}
+
+export function clockLayer(now: () => Date): Layer.Layer<never> {
+  return Layer.effect(
+    Clock.Clock,
+    Effect.gen(function* () {
+      const base = yield* Clock.Clock
+      const readMs = () => now().getTime()
+      const readNanos = () => BigInt(readMs()) * 1_000_000n
+      return {
+        currentTimeMillisUnsafe: readMs,
+        currentTimeMillis: Effect.sync(readMs),
+        currentTimeNanosUnsafe: readNanos,
+        currentTimeNanos: Effect.sync(readNanos),
+        monotonicTimeNanosUnsafe: () => base.monotonicTimeNanosUnsafe(),
+        monotonicTimeNanos: base.monotonicTimeNanos,
+        sleep: (duration) => base.sleep(duration),
+      }
+    }),
   )
-  return { from, to }
 }
