@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b04198e7-7641-4b8e-85ba-648b221c7aac",
+  "id": "e8a4855b-1b50-4a7d-ac42-64e90c8ea526",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "benefit_grants": {
@@ -769,6 +769,136 @@
         }
       }
     },
+    "entitlement_usages": {
+      "name": "entitlement_usages",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entitlement_id": {
+          "name": "entitlement_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "booking_id": {
+          "name": "booking_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "returned_at": {
+          "name": "returned_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "entitlement_usages_booking_id_unique": {
+          "name": "entitlement_usages_booking_id_unique",
+          "columns": [
+            "booking_id"
+          ],
+          "isUnique": true
+        },
+        "index_entitlement_usages_entitlement": {
+          "name": "index_entitlement_usages_entitlement",
+          "columns": [
+            "entitlement_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "entitlement_usages_organization_id_organizations_id_fk": {
+          "name": "entitlement_usages_organization_id_organizations_id_fk",
+          "tableFrom": "entitlement_usages",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "entitlement_usages_entitlement_org_fk": {
+          "name": "entitlement_usages_entitlement_org_fk",
+          "tableFrom": "entitlement_usages",
+          "tableTo": "entitlements",
+          "columnsFrom": [
+            "entitlement_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "entitlement_usages_booking_org_fk": {
+          "name": "entitlement_usages_booking_org_fk",
+          "tableFrom": "entitlement_usages",
+          "tableTo": "bookings",
+          "columnsFrom": [
+            "booking_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "entitlement_usages_booking_present": {
+          "name": "entitlement_usages_booking_present",
+          "value": "\"entitlement_usages\".\"booking_id\" IS NOT NULL"
+        }
+      }
+    },
     "entitlements": {
       "name": "entitlements",
       "columns": {
@@ -1406,6 +1536,162 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
+    },
+    "member_link_codes": {
+      "name": "member_link_codes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code_digest": {
+          "name": "code_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "used_by_user_id": {
+          "name": "used_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "member_link_codes_code_digest_unique": {
+          "name": "member_link_codes_code_digest_unique",
+          "columns": [
+            "code_digest"
+          ],
+          "isUnique": true
+        },
+        "index_member_link_codes_org_member": {
+          "name": "index_member_link_codes_org_member",
+          "columns": [
+            "organization_id",
+            "member_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "member_link_codes_organization_id_organizations_id_fk": {
+          "name": "member_link_codes_organization_id_organizations_id_fk",
+          "tableFrom": "member_link_codes",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "member_link_codes_created_by_user_id_users_id_fk": {
+          "name": "member_link_codes_created_by_user_id_users_id_fk",
+          "tableFrom": "member_link_codes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "member_link_codes_used_by_user_id_users_id_fk": {
+          "name": "member_link_codes_used_by_user_id_users_id_fk",
+          "tableFrom": "member_link_codes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "used_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "member_link_codes_member_org_fk": {
+          "name": "member_link_codes_member_org_fk",
+          "tableFrom": "member_link_codes",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "member_link_codes_use_shape": {
+          "name": "member_link_codes_use_shape",
+          "value": "(\"member_link_codes\".\"used_at\" IS NULL) = (\"member_link_codes\".\"used_by_user_id\" IS NULL)"
+        }
+      }
     },
     "members": {
       "name": "members",

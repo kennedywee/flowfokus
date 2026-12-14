@@ -3,22 +3,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
 
-for tool in bun ruby bundle docker; do
+for tool in bun docker; do
   command -v "$tool" >/dev/null || { echo "Missing $tool. Run mise install and install Docker." >&2; exit 1; }
 done
 
-docker compose up -d --wait db workos
+docker compose up -d --wait workos
 bun install --frozen-lockfile
-for app in portal site; do
-  if [[ ! -f "apps/$app/.dev.vars" ]]; then
+for app in api portal site; do
+  if [[ -f "apps/$app/.dev.vars.example" && ! -f "apps/$app/.dev.vars" ]]; then
     cp "apps/$app/.dev.vars.example" "apps/$app/.dev.vars"
   fi
 done
-(
-  cd apps/server
-  bundle install
-  bin/rails db:prepare
-  FLOWFOKUS_DEMO_MODE=true FLOWFOKUS_DEMO_TOKEN="${FLOWFOKUS_DEMO_TOKEN:-flowfokus-local-demo-token}" bin/rails db:seed
-  RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:prepare
-)
+CI=true bun run --cwd apps/api db:migrate:local
+CI=true bun run --cwd apps/api db:seed:local
 echo "Setup complete. Run bun run dev in this directory."

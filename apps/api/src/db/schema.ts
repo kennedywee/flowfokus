@@ -891,6 +891,65 @@ export const bookings = sqliteTable(
   ],
 )
 
+export const memberLinkCodes = sqliteTable(
+  'member_link_codes',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    memberId: text('member_id').notNull(),
+    createdByUserId: text('created_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    codeDigest: text('code_digest').notNull().unique(),
+    expiresAt: text('expires_at').notNull(),
+    usedAt: text('used_at'),
+    usedByUserId: text('used_by_user_id').references(() => users.id),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('index_member_link_codes_org_member').on(table.organizationId, table.memberId),
+    foreignKey({
+      columns: [table.memberId, table.organizationId],
+      foreignColumns: [members.id, members.organizationId],
+      name: 'member_link_codes_member_org_fk',
+    }),
+    check('member_link_codes_use_shape', sql`(${table.usedAt} IS NULL) = (${table.usedByUserId} IS NULL)`),
+  ],
+)
+
+export const entitlementUsages = sqliteTable(
+  'entitlement_usages',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    entitlementId: text('entitlement_id').notNull(),
+    bookingId: text('booking_id').unique(),
+    usedAt: text('used_at').notNull(),
+    returnedAt: text('returned_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('index_entitlement_usages_entitlement').on(table.entitlementId),
+    foreignKey({
+      columns: [table.entitlementId, table.organizationId],
+      foreignColumns: [entitlements.id, entitlements.organizationId],
+      name: 'entitlement_usages_entitlement_org_fk',
+    }),
+    foreignKey({
+      columns: [table.bookingId, table.organizationId],
+      foreignColumns: [bookings.id, bookings.organizationId],
+      name: 'entitlement_usages_booking_org_fk',
+    }),
+    check('entitlement_usages_booking_present', sql`${table.bookingId} IS NOT NULL`),
+  ],
+)
+
 export const workosEvents = sqliteTable(
   'workos_events',
   {

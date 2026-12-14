@@ -15,6 +15,7 @@ import {
   users,
 } from '../db/schema.ts'
 import type { AppContext } from '../env.ts'
+import { isOnlinePaymentsEnabled } from '../env.ts'
 import { ApiError } from '../http/errors.ts'
 import { getOrganization, requirePublicOrganization } from '../http/organization.ts'
 import { dayRangeInTimeZone } from '../http/time.ts'
@@ -114,7 +115,7 @@ publicRoutes.get('/organization', async (c) => {
     name: organization.name,
     timezone: organization.timezone,
     currency: organization.currency,
-    online_payments: c.env.PAYMENTS_ENABLED === 'true',
+    online_payments: isOnlinePaymentsEnabled(c.env),
     locations: orgLocations.map((location) => ({
       name: location.name,
       address: location.address,

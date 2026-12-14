@@ -1,21 +1,62 @@
+import type { Permission } from '@flowfokus/api'
 import type { AppDb } from './db/client.ts'
-import type { organizations } from './db/schema.ts'
+import type { members, organizations, users } from './db/schema.ts'
 
 export type OrganizationRow = typeof organizations.$inferSelect
+export type UserRow = typeof users.$inferSelect
+export type MemberRow = typeof members.$inferSelect
 
-interface EnvBindings {
+export interface IdentityClaims {
+  userWorkosId: string
+  organizationWorkosId: string | null
+  permissions: Permission[]
+  role: string | null
+  demo: boolean
+}
+
+export interface EnvBindings {
   DB: D1Database
+  FLOWFOKUS_ENV?: string
+  FLOWFOKUS_DEMO_MODE?: string
+  FLOWFOKUS_DEMO_TOKEN?: string
+  FLOWFOKUS_TEST_PAYMENTS?: string
   PAYMENTS_ENABLED?: string
   WORKER_SECRET?: string
+  WORKOS_CLIENT_ID?: string
+  WORKOS_ISSUER?: string
+  WORKOS_JWKS_URL?: string
+  WORKOS_API_KEY?: string
+  WORKOS_API_BASE_URL?: string
+  WORKOS_WEBHOOK_SECRET?: string
+  WORKOS_VERIFIED?: string
 }
 
 interface AppVariables {
   db: AppDb
   now: Date
   organization?: OrganizationRow
+  user?: UserRow
+  member?: MemberRow
+  claims?: IdentityClaims
+  permissions?: Permission[]
+  demo?: boolean
 }
 
 export interface AppContext {
   Bindings: EnvBindings
   Variables: AppVariables
+}
+
+export function isLocalEnv(env: EnvBindings): boolean {
+  const mode = (env.FLOWFOKUS_ENV ?? 'production').trim().toLowerCase()
+  return mode === 'development' || mode === 'test'
+}
+
+export function isTestPaymentsEnabled(env: EnvBindings): boolean {
+  if (!isLocalEnv(env)) return false
+  return env.FLOWFOKUS_TEST_PAYMENTS?.trim().toLowerCase() === 'true'
+}
+
+export function isOnlinePaymentsEnabled(env: EnvBindings): boolean {
+  return env.PAYMENTS_ENABLED?.trim().toLowerCase() === 'true' || isTestPaymentsEnabled(env)
 }

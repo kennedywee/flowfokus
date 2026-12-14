@@ -93,6 +93,23 @@ CREATE UNIQUE INDEX `checkouts_sale_id_unique` ON `checkouts` (`sale_id`);--> st
 CREATE UNIQUE INDEX `checkouts_id_org_unique` ON `checkouts` (`id`,`organization_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `checkouts_org_idempotency_unique` ON `checkouts` (`organization_id`,`idempotency_key`);--> statement-breakpoint
 CREATE UNIQUE INDEX `checkouts_provider_reference_unique` ON `checkouts` (`provider`,`provider_reference`);--> statement-breakpoint
+CREATE TABLE `entitlement_usages` (
+	`id` text PRIMARY KEY NOT NULL,
+	`organization_id` text NOT NULL,
+	`entitlement_id` text NOT NULL,
+	`booking_id` text,
+	`used_at` text NOT NULL,
+	`returned_at` text,
+	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL,
+	FOREIGN KEY (`organization_id`) REFERENCES `organizations`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`entitlement_id`,`organization_id`) REFERENCES `entitlements`(`id`,`organization_id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`booking_id`,`organization_id`) REFERENCES `bookings`(`id`,`organization_id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "entitlement_usages_booking_present" CHECK("entitlement_usages"."booking_id" IS NOT NULL)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `entitlement_usages_booking_id_unique` ON `entitlement_usages` (`booking_id`);--> statement-breakpoint
+CREATE INDEX `index_entitlement_usages_entitlement` ON `entitlement_usages` (`entitlement_id`);--> statement-breakpoint
 CREATE TABLE `entitlements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`organization_id` text NOT NULL,
@@ -179,6 +196,26 @@ CREATE TABLE `locations` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `locations_id_org_unique` ON `locations` (`id`,`organization_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `locations_org_name_unique` ON `locations` (`organization_id`,`name`);--> statement-breakpoint
+CREATE TABLE `member_link_codes` (
+	`id` text PRIMARY KEY NOT NULL,
+	`organization_id` text NOT NULL,
+	`member_id` text NOT NULL,
+	`created_by_user_id` text NOT NULL,
+	`code_digest` text NOT NULL,
+	`expires_at` text NOT NULL,
+	`used_at` text,
+	`used_by_user_id` text,
+	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL,
+	FOREIGN KEY (`organization_id`) REFERENCES `organizations`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`used_by_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`member_id`,`organization_id`) REFERENCES `members`(`id`,`organization_id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "member_link_codes_use_shape" CHECK(("member_link_codes"."used_at" IS NULL) = ("member_link_codes"."used_by_user_id" IS NULL))
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `member_link_codes_code_digest_unique` ON `member_link_codes` (`code_digest`);--> statement-breakpoint
+CREATE INDEX `index_member_link_codes_org_member` ON `member_link_codes` (`organization_id`,`member_id`);--> statement-breakpoint
 CREATE TABLE `members` (
 	`id` text PRIMARY KEY NOT NULL,
 	`organization_id` text NOT NULL,
