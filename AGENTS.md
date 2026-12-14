@@ -9,6 +9,7 @@ Start with `docs/README.md`. It lists the documents and their topics. Read `docs
 - Each topic has one home document. Link to it instead of repeating it.
 - Record each decision in a GitHub issue with the `decision` label, using the Decision template. Write the outcome in the issue and close it. Change a doc only when a rule changes.
 - Track work to do in GitHub issues. Put proof that a change works in its pull request. Do not add task lists, sprint plans, or verification records to the docs.
+- If you find a bug outside your task, do not fix it. Use the `triage-bug` skill, then continue your task.
 
 ## Git
 
