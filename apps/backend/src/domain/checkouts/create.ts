@@ -10,7 +10,7 @@ import {
   type OrganizationRow,
 } from '../../env.ts'
 import { apiError } from '../../http/errors.ts'
-import { assertSameFingerprint, requestFingerprint } from '../../http/idempotency.ts'
+import { assertSameFingerprint, replayOnKeyCollision, requestFingerprint } from '../../http/idempotency.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from '../bookings/index.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { buildAttendeeEntries, resolveTicketOccurrence } from '../sales/index.ts'
@@ -149,7 +149,10 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
           }),
         )
       : []),
-  ]).pipe(mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')))
+  ]).pipe(
+    mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')),
+    mapGuardError('occurrence_unavailable', () => apiError(422, 'occurrence_unavailable', 'This time was cancelled.')),
+  )
 
   if (free) {
     const inserted = yield* database.query((db) =>
@@ -160,4 +163,4 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
 
   const data = yield* loadCheckout(organization.id, checkoutId, nowIso, testPayments)
   return { data, created: true }
-})
+}, replayOnKeyCollision)

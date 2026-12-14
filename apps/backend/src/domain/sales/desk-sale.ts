@@ -4,7 +4,7 @@ import { Database } from '../../db/client.ts'
 import { locations, members, type OccurrenceRow, saleLineItems, sales, type StoredAttendee } from '../../db/schema.ts'
 import type { OrganizationRow } from '../../env.ts'
 import { apiError } from '../../http/errors.ts'
-import { assertSameFingerprint, requestFingerprint } from '../../http/idempotency.ts'
+import { assertSameFingerprint, replayOnKeyCollision, requestFingerprint } from '../../http/idempotency.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import {
   buildAttendeeEntries,
@@ -203,4 +203,4 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
   ])
 
   return { saleId, created: true }
-})
+}, replayOnKeyCollision)

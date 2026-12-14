@@ -3,7 +3,7 @@ import { Effect, Predicate } from 'effect'
 import { Database, mapGuardError } from '../../db/client.ts'
 import { payments, refunds, sales } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
-import { assertSameFingerprint, requestFingerprint } from '../../http/idempotency.ts'
+import { assertSameFingerprint, replayOnKeyCollision, requestFingerprint } from '../../http/idempotency.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* (
@@ -81,10 +81,10 @@ export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* 
       .update(sales)
       .set({ paidMinor: sql`${sales.paidMinor} + ${validAmount}`, updatedAt: nowIso })
       .where(eq(sales.id, sale.id)),
-  ])
+  ]).pipe(mapGuardError('sale_voided', () => apiError(422, 'sale_voided', 'This sale is void. Record a new sale instead.')))
 
   return { created: true }
-})
+}, replayOnKeyCollision)
 
 export const recordSaleRefund = Effect.fn('Sales.recordSaleRefund')(function* (
   organizationId: string,
@@ -191,4 +191,4 @@ export const recordSaleRefund = Effect.fn('Sales.recordSaleRefund')(function* (
   )
 
   return { created: true }
-})
+}, replayOnKeyCollision)

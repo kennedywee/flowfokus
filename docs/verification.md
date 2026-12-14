@@ -28,6 +28,15 @@ A Greptile review of the backend found eight gaps, mostly between two requests a
 
 Checks: 31 backend tests (7 new; six were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, contract check, typecheck, and build. Not deployed to staging.
 
+A second Greptile review found five more gaps. All are fixed and tested.
+
+- D1 triggers refuse a payment or a delivery on a void sale, a void after a payment or a delivery, and a booking on a cancelled time.
+- Revoking a sale uses sale-scoped subqueries, so a sale with more than 100 entitlements revokes.
+- Two requests with one `Idempotency-Key` at once: the losing request runs again and replays the saved result, or answers 409 for a different body.
+- Sale lists and sale details read only the selected sales and their linked records, not the gym's whole history.
+
+Checks: 35 backend tests (4 new; all four were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, contract check, typecheck, and build. Not deployed to staging.
+
 ## Staging on Cloudflare — 15 December 2026
 
 Staging runs on `staging-api.sewabro.com` and `staging-portal.sewabro.com`, with remote D1 and WorkOS Staging. It was deployed by hand. See [Deployment](deployment.md#environments).

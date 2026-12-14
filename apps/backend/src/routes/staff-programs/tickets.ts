@@ -11,6 +11,7 @@ import {
   assertSameFingerprint,
   readJsonObject,
   requestFingerprint,
+  replayOnKeyCollision,
   requireIdempotencyKey,
 } from '../../http/idempotency.ts'
 import { effectHandler } from '../../http/runtime.ts'
@@ -157,6 +158,6 @@ staffProgramTicketRoutes.post(
 
       const detail = yield* loadProgramDetail(organization, program.id, now)
       return c.json({ data: detail }, 201)
-    }),
+    }).pipe(replayOnKeyCollision),
   ),
 )

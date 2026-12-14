@@ -168,5 +168,8 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
       }),
       ...bookingStatements,
     ]
-  }).pipe(mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')))
+  }).pipe(
+    mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')),
+    mapGuardError('occurrence_unavailable', () => apiError(422, 'occurrence_unavailable', 'This time was cancelled.')),
+  )
 })

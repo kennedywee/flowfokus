@@ -110,7 +110,10 @@ export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntit
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
-  ]).pipe(mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')))
+  ]).pipe(
+    mapGuardError('occurrence_full', () => apiError(422, 'occurrence_full', 'This time is full.')),
+    mapGuardError('occurrence_unavailable', () => apiError(422, 'occurrence_unavailable', 'This time was cancelled.')),
+  )
 
   return { bookingId, occurrenceId, created: true }
 })

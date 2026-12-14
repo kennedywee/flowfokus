@@ -1,46 +1,18 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { Database } from '../../db/client.ts'
-import {
-  type BookingRow,
-  bookings,
-  fulfillments,
-  members,
-  membershipPeriods,
-  occurrences,
-  payments,
-  programs,
-  refunds,
-  type SaleLineItemRow,
-  saleLineItems,
-  sales,
-} from '../../db/schema.ts'
+import type { BookingRow, payments, refunds, SaleLineItemRow } from '../../db/schema.ts'
+import { loadSaleRecords, type SaleSelection } from './sale-records.ts'
 
 export const loadSales = Effect.fn('Serializers.loadSales')(function* (
   organizationId: string,
-  options: { saleId?: string; memberId?: string; limit?: number; onlyOpen?: boolean } = {},
+  options: SaleSelection = {},
 ) {
-  const database = yield* Database
-  const conditions = [eq(sales.organizationId, organizationId)]
-  if (options.saleId) conditions.push(eq(sales.id, options.saleId))
-  if (options.memberId) conditions.push(eq(sales.memberId, options.memberId))
-  if (options.onlyOpen) conditions.push(isNull(sales.voidedAt))
-
-  const saleRows = yield* database.query((db) =>
-    db
-      .select()
-      .from(sales)
-      .where(and(...conditions))
-      .orderBy(desc(sales.createdAt), desc(sales.id))
-      .limit(options.limit ?? 100),
-  )
-
-  if (saleRows.length === 0) {
+  const records = yield* loadSaleRecords(organizationId, options)
+  if (!records) {
     return { staff: [] as Schemas['Sale'][], member: [] as Schemas['MemberSale'][] }
   }
-
-  const [
+  const {
+    saleRows,
     orgMembers,
     orgLines,
     orgPayments,
@@ -50,46 +22,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
     orgOccurrences,
     orgPrograms,
     orgBookings,
-  ] = yield* Effect.all(
-    [
-      database.query((db) => db.select().from(members).where(eq(members.organizationId, organizationId))),
-      database.query((db) =>
-        db
-          .select()
-          .from(saleLineItems)
-          .where(eq(saleLineItems.organizationId, organizationId))
-          .orderBy(asc(saleLineItems.createdAt), asc(saleLineItems.id)),
-      ),
-      database.query((db) =>
-        db
-          .select()
-          .from(payments)
-          .where(eq(payments.organizationId, organizationId))
-          .orderBy(asc(payments.receivedAt), asc(payments.createdAt)),
-      ),
-      database.query((db) =>
-        db
-          .select()
-          .from(refunds)
-          .where(eq(refunds.organizationId, organizationId))
-          .orderBy(asc(refunds.refundedAt), asc(refunds.createdAt)),
-      ),
-      database.query((db) => db.select().from(fulfillments).where(eq(fulfillments.organizationId, organizationId))),
-      database.query((db) =>
-        db.select().from(membershipPeriods).where(eq(membershipPeriods.organizationId, organizationId)),
-      ),
-      database.query((db) => db.select().from(occurrences).where(eq(occurrences.organizationId, organizationId))),
-      database.query((db) => db.select().from(programs).where(eq(programs.organizationId, organizationId))),
-      database.query((db) =>
-        db
-          .select()
-          .from(bookings)
-          .where(eq(bookings.organizationId, organizationId))
-          .orderBy(asc(bookings.createdAt), asc(bookings.id)),
-      ),
-    ],
-    { concurrency: 'unbounded' },
-  )
+  } = records
 
   const memberMap = new Map(orgMembers.map((m) => [m.id, m]))
   const occMap = new Map(orgOccurrences.map((o) => [o.id, o]))

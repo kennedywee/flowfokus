@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { Database, guardViolated } from '../../db/client.ts'
+import { Database, guardViolated, mapGuardError } from '../../db/client.ts'
 import { fulfillments, membershipPeriods, memberships, saleLineItems } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
 import { requireSaleById } from '../queries.ts'
@@ -153,4 +153,4 @@ export const fulfillSaleItems = Effect.fn('Sales.fulfillSaleItems')(function* (
   }
 
   return { created: anyCreated }
-})
+}, mapGuardError('sale_voided', () => apiError(422, 'sale_voided', 'This sale is void. Record a new sale instead.')))

@@ -4,7 +4,7 @@ import { Database } from '../../db/client.ts'
 import { fulfillments, locations, members, membershipPeriods, memberships, saleLineItems, sales } from '../../db/schema.ts'
 import type { OrganizationRow } from '../../env.ts'
 import { apiError } from '../../http/errors.ts'
-import { assertSameFingerprint, requestFingerprint } from '../../http/idempotency.ts'
+import { assertSameFingerprint, replayOnKeyCollision, requestFingerprint } from '../../http/idempotency.ts'
 import { advanceSaleNumber, saleNumberValues } from './shared.ts'
 
 export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* (
@@ -147,4 +147,4 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
   ])
 
   return { saleId, created: true }
-})
+}, replayOnKeyCollision)

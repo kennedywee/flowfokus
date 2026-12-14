@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { Database } from '../../db/client.ts'
+import { type AppDb, Database, mapGuardError } from '../../db/client.ts'
 import {
   benefitGrants,
   bookings,
@@ -12,7 +12,6 @@ import {
   sales,
 } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
-import { buildCancelStatements } from '../bookings/index.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
@@ -61,6 +60,10 @@ export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
         updatedAt: nowIso,
       })
       .where(eq(sales.id, sale.id)),
+  ).pipe(
+    mapGuardError('sale_not_voidable', () =>
+      apiError(422, 'sale_not_voidable', 'This sale was paid or fulfilled. Refresh it before you void it.'),
+    ),
   )
 })
 
@@ -79,18 +82,17 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
     return yield* apiError(422, 'validation_failed', 'Fulfillment is invalid.', { revoke_reason: ["can't be blank"] })
   }
 
-  const saleFulfillments = yield* database.query((db) =>
+  const saleFulfillmentIds = (db: AppDb) =>
     db
-      .select({ fulfillment: fulfillments })
+      .select({ id: fulfillments.id })
       .from(fulfillments)
       .innerJoin(
         saleLineItems,
         and(eq(saleLineItems.id, fulfillments.saleLineItemId), eq(saleLineItems.organizationId, organizationId)),
       )
-      .where(and(eq(fulfillments.organizationId, organizationId), eq(saleLineItems.saleId, saleId))),
-  )
-
-  if (saleFulfillments.length === 0) {
+      .where(and(eq(fulfillments.organizationId, organizationId), eq(saleLineItems.saleId, saleId)))
+  const delivered = yield* database.query((db) => saleFulfillmentIds(db).limit(1))
+  if (delivered.length === 0) {
     return yield* apiError(
       422,
       'sale_not_delivered',
@@ -98,9 +100,9 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
     )
   }
 
-  const fulfillmentIds = saleFulfillments.map(({ fulfillment }) => fulfillment.id)
-  const liveEntitlements = yield* database.query((db) =>
-    db
+  const cancelReason = `Access revoked: ${trimmed}`
+  yield* database.batch((db) => {
+    const saleEntitlementIds = db
       .select({ id: entitlements.id })
       .from(entitlements)
       .innerJoin(
@@ -110,59 +112,44 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
       .where(
         and(
           eq(entitlements.organizationId, organizationId),
-          inArray(benefitGrants.fulfillmentId, fulfillmentIds),
+          inArray(benefitGrants.fulfillmentId, saleFulfillmentIds(db)),
           isNull(entitlements.revokedAt),
         ),
-      ),
-  )
-  const entitlementIds = liveEntitlements.map((row) => row.id)
-  const futureBookings =
-    entitlementIds.length > 0
-      ? yield* database.query((db) =>
-          db
-            .select({ booking: bookings })
-            .from(bookings)
-            .innerJoin(
-              occurrences,
-              and(eq(occurrences.id, bookings.occurrenceId), eq(occurrences.organizationId, organizationId)),
-            )
-            .where(
-              and(
-                eq(bookings.organizationId, organizationId),
-                inArray(bookings.entitlementId, entitlementIds),
-                isNull(bookings.cancelledAt),
-                gt(occurrences.startsAt, nowIso),
-              ),
-            ),
-        )
-      : []
-  const cancelReason = `Access revoked: ${trimmed}`
-
-  yield* database.batch((db) => [
-    db
-      .update(fulfillments)
-      .set({ revokedAt: nowIso, revokedByUserId: actorUserId, revokeReason: trimmed, updatedAt: nowIso })
-      .where(and(inArray(fulfillments.id, fulfillmentIds), isNull(fulfillments.revokedAt))),
-    db
-      .update(membershipPeriods)
-      .set({ revokedAt: nowIso, updatedAt: nowIso })
-      .where(
-        and(
-          eq(membershipPeriods.organizationId, organizationId),
-          inArray(membershipPeriods.fulfillmentId, fulfillmentIds),
-          isNull(membershipPeriods.revokedAt),
+      )
+    const futureOccurrenceIds = db
+      .select({ id: occurrences.id })
+      .from(occurrences)
+      .where(and(eq(occurrences.organizationId, organizationId), gt(occurrences.startsAt, nowIso)))
+    return [
+      db
+        .update(bookings)
+        .set({ cancelledAt: nowIso, cancelReason, cancelledByUserId: actorUserId, updatedAt: nowIso })
+        .where(
+          and(
+            eq(bookings.organizationId, organizationId),
+            inArray(bookings.entitlementId, saleEntitlementIds),
+            inArray(bookings.occurrenceId, futureOccurrenceIds),
+            isNull(bookings.cancelledAt),
+          ),
         ),
-      ),
-    ...(entitlementIds.length > 0
-      ? [
-          db
-            .update(entitlements)
-            .set({ revokedAt: nowIso, updatedAt: nowIso })
-            .where(inArray(entitlements.id, entitlementIds)),
-        ]
-      : []),
-    ...futureBookings.flatMap(({ booking }) =>
-      buildCancelStatements(db, booking, undefined, { actorUserId, reason: cancelReason, nowIso }),
-    ),
-  ])
+      db
+        .update(entitlements)
+        .set({ revokedAt: nowIso, updatedAt: nowIso })
+        .where(inArray(entitlements.id, saleEntitlementIds)),
+      db
+        .update(membershipPeriods)
+        .set({ revokedAt: nowIso, updatedAt: nowIso })
+        .where(
+          and(
+            eq(membershipPeriods.organizationId, organizationId),
+            inArray(membershipPeriods.fulfillmentId, saleFulfillmentIds(db)),
+            isNull(membershipPeriods.revokedAt),
+          ),
+        ),
+      db
+        .update(fulfillments)
+        .set({ revokedAt: nowIso, revokedByUserId: actorUserId, revokeReason: trimmed, updatedAt: nowIso })
+        .where(and(inArray(fulfillments.id, saleFulfillmentIds(db)), isNull(fulfillments.revokedAt))),
+    ]
+  })
 })

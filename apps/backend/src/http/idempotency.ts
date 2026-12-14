@@ -1,5 +1,6 @@
 import { Effect, Option, Predicate, Schema } from 'effect'
 import type { Context } from 'hono'
+import { guardViolated } from '../db/client.ts'
 import type { AppContext } from '../env.ts'
 import { type ApiError, apiError } from './errors.ts'
 
@@ -44,6 +45,9 @@ export const requestFingerprint = Effect.fnUntraced(function* (payload: unknown)
       .join('')
   })
 })
+
+export const replayOnKeyCollision = <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+  self.pipe(Effect.retry({ times: 1, while: guardViolated('idempotency_key') }))
 
 export const assertSameFingerprint = Effect.fnUntraced(function* (
   existingFingerprint: string | null,
