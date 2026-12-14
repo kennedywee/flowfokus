@@ -1,6 +1,6 @@
 name: CI
 
-# Skip CI when a change touches only documentation. No check reads these files.
+# Skip CI when a change touches only documentation. docs.yml checks those files.
 # Never add apps/server/openapi.yaml here: it is the API contract.
 on:
   push:
