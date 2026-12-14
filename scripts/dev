@@ -34,12 +34,12 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-bun run --cwd apps/api dev &
+bun run --cwd apps/api dev </dev/null &
 pids+=("$!")
-bun run --cwd apps/portal dev &
+bun run --cwd apps/portal dev </dev/null &
 pids+=("$!")
-bun run --cwd apps/site dev &
+bun run --cwd apps/site dev </dev/null &
 pids+=("$!")
 echo "API: http://127.0.0.1:4000 | Portal: http://localhost:4001 | Gym: http://chainsaw.localhost:4002"
 echo "On a Boat machine, run scripts/links for HTTPS links that open on any device."
-wait -n "${pids[@]}"
+wait
