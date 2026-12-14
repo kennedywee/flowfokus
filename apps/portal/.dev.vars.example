@@ -3,7 +3,7 @@
 API_BASE_URL=http://127.0.0.1:4000
 
 # Staff sign-in through the local WorkOS emulator (docker compose up workos).
-# Fake credentials only. See docs/local-auth.md for the seeded users.
+# Fake credentials only. See docs/development.md for the seeded users.
 WORKOS_CLIENT_ID=client_flowfokus_local
 WORKOS_API_KEY=sk_test_default
 WORKOS_REDIRECT_URI=http://localhost:4001/callback

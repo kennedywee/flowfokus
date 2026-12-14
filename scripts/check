@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 source scripts/env.sh
 
 bun run design:check
+bun run docs:check
 bun run test:tooling
 bun run test:lint
 bun run lint

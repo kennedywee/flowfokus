@@ -2,7 +2,7 @@
 
 Rails 8.1 API with PostgreSQL. It owns business rules, permissions, and tenant isolation.
 
-- Contract: [`openapi.yaml`](openapi.yaml). Quick reference: [`API_NOTES.md`](API_NOTES.md).
+- Contract: [`openapi.yaml`](openapi.yaml).
 - Environment: [`.env.example`](.env.example).
 
 ## Commands
@@ -53,7 +53,7 @@ separate release step: `docker run --rm -e DATABASE_URL=... -e SECRET_KEY_BASE=.
 
 - Rails verifies WorkOS RS256 signatures, issuer, expiry, client claims, and
   organization access. Local staff sign-in uses WorkOS Emulate in Docker.
-  See [Local staff authentication](../../docs/local-auth.md).
+  See [Development](../../docs/development.md).
 - Production requires real WorkOS settings and `WORKOS_VERIFIED=true` after
   integration verification. HTTP or local issuer and JWKS URLs are rejected.
   Missing or unverified settings fail closed. `/member/*` remains unavailable.

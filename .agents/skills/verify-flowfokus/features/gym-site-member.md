@@ -61,5 +61,5 @@ Steps:
 - The test provider moves no money and has no real provider webhook. Report online checkout as
   verified against the test provider only.
 - Only the catalog, sign-in, and the unlinked account page were driven when this map was written.
-  Link codes, the linked account, and checkout follow `docs/local-auth.md` and
-  `docs/verification.md`. Their button names still need a first run.
+  Link codes, the linked account, and checkout follow `docs/development.md` and
+  `docs/domain.md`. Their button names still need a first run.

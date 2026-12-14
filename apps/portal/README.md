@@ -11,7 +11,7 @@ cp apps/portal/.dev.vars.example apps/portal/.dev.vars   # once
 bun run --cwd apps/portal dev                            # http://localhost:4001
 ```
 
-Open `http://localhost:4001` and sign in. The local WorkOS emulator holds fake staff users; see `docs/local-auth.md`. With one organization, the portal opens it. With more, it shows a list, and the top bar switches between them. Pages live under `/<organization slug>/…`, for example `/chainsaw/members`.
+Open `http://localhost:4001` and sign in. The local WorkOS emulator holds fake staff users; see [Development](../../docs/development.md#fake-users). With one organization, the portal opens it. With more, it shows a list, and the top bar switches between them. Pages live under `/<organization slug>/…`, for example `/chainsaw/members`.
 
 `scripts/dev` from the repository root starts Rails, the portal, and the gym site together. In `vite dev`, the variables below are also read from the shell.
 
@@ -91,10 +91,3 @@ The portal builds its components on [ui-sdk](https://ui-sdk.dev) (`@ui-sdk/react
 | `bun run typecheck` | TypeScript check |
 | `bun test` | Boundary and input tests |
 | `bun run cf-typegen` | Generates binding types with Wrangler |
-
-## Limits in Sprint 1
-
-- Staff sign-in runs against the local WorkOS emulator only. Production stays off until a person verifies a real WorkOS environment and sets `WORKOS_VERIFIED=true`.
-- Member sign-in is not built.
-- Member choice uses a plain list, which suits small seed data. A search picker is needed for large gyms.
-- Payments are recorded by hand (cash or bank transfer). Nothing is charged.

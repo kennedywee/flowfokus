@@ -15,7 +15,7 @@ web
 
 ## Product Purpose
 
-Flowfokus is a membership platform for service businesses, starting with gyms. It records the full Benefit Delivery Cycle: an offer is sold, paid, fulfilled into a membership period with entitlements, and used for bookings. Success in Sprint 1: a developer starts three apps and completes the workflow end to end with real data in PostgreSQL.
+Flowfokus is a membership platform for service businesses, starting with gyms. It records the full Benefit Delivery Cycle: an offer is sold, paid, fulfilled into a membership period with entitlements, and used for bookings.
 
 ## Positioning
 
@@ -31,9 +31,9 @@ Every right a member uses traces back to a purchase. Sale, payment, fulfillment,
 
 ## Capabilities and Constraints
 
-Use [Workflows](docs/workflows.md) for business behavior, the OpenAPI contract
-for the implemented API, and [Verification](docs/verification.md) for tested
-capabilities and release limits. Do not copy those rules into this file.
+Use [Domain](docs/domain.md) for business behavior, the OpenAPI contract
+for the implemented API, and [Release](docs/release.md) for release limits.
+Do not copy those rules into this file.
 
 Rails owns business rules. Web apps show records, collect input, and display
 confirmed results. The stack and ownership are in [Architecture](docs/architecture.md).

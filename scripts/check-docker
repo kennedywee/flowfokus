@@ -8,6 +8,7 @@ docker compose run --rm --no-deps \
   -e DATABASE_URL=postgres://flowfokus:flowfokus@db:5432/flowfokus_test \
   -e TEST_DATABASE_URL=postgres://flowfokus:flowfokus@db:5432/flowfokus_test \
   server bash -c 'bundle exec rubocop --parallel && bin/rails db:prepare && bundle exec rspec'
+docker compose run --rm --no-deps -v "$PWD:/repo:ro" -w /repo portal node scripts/docs-check.mjs
 docker compose run --rm --no-deps portal sh -c \
   'bun run test:tooling && bun run test:lint && bunx oxlint --deny-warnings apps/portal && bun run --cwd packages/api check:generated && bun run --cwd packages/api typecheck && bun run --cwd apps/portal test && bun run --cwd apps/portal typecheck && bun run --cwd apps/portal build && node scripts/worker-artifacts.mjs --app portal --clean && node scripts/worker-artifacts.mjs --app portal'
 docker compose run --rm --no-deps site sh -c \

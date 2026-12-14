@@ -57,7 +57,7 @@ Without the WorkOS settings, `/sign-in` says that sign-in is turned off and the 
 - `/account` shows the member's membership, rights, visits, and purchases from `GET /member/account`. A signed-in person without a linked member enters the link code from the front desk.
 - `/sign-out` (POST) clears the cookie and ends the WorkOS session, then returns to this gym's home page.
 
-See [Local staff authentication](../../docs/local-auth.md#member-sign-in-on-the-gym-site) for the local walkthrough.
+See [Member sign-in](../../docs/development.md#member-sign-in) for the local walkthrough.
 
 ## Commands
 
