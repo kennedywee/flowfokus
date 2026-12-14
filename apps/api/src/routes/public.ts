@@ -1,0 +1,516 @@
+import type { Schemas } from '@flowfokus/api'
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm'
+import { Hono } from 'hono'
+import {
+  bookings,
+  locations,
+  occurrences,
+  organizationMemberships,
+  prices,
+  productBenefits,
+  products,
+  productVariants,
+  programHosts,
+  programs,
+  users,
+} from '../db/schema.ts'
+import type { AppContext } from '../env.ts'
+import { ApiError } from '../http/errors.ts'
+import { getOrganization, requirePublicOrganization } from '../http/organization.ts'
+import { startOfDayInTimeZone } from '../http/time.ts'
+
+const DEFAULT_DAYS = 14
+const MAX_DAYS = 31
+
+type BenefitRow = typeof productBenefits.$inferSelect
+type PriceRow = typeof prices.$inferSelect
+type ProgramRow = typeof programs.$inferSelect
+
+function parseProgramIds(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((value): value is string => typeof value === 'string')
+  } catch {
+    return []
+  }
+}
+
+function benefitCoversProgram(benefit: BenefitRow, program: ProgramRow): boolean {
+  if (benefit.kind !== 'program_access') return false
+  if (benefit.locationId !== null && benefit.locationId !== program.locationId) return false
+  const ids = parseProgramIds(benefit.programIds)
+  if (ids.length > 0) return ids.includes(program.id)
+  if (benefit.programKind !== null) return benefit.programKind === program.kind
+  return true
+}
+
+function toBenefitKind(kind: string): Schemas['BenefitKind'] {
+  return kind === 'program_access' ? 'program_access' : 'gym_access'
+}
+
+function toProgramKind(kind: string | null): Schemas['ProgramKind'] | null {
+  if (kind === 'group_class' || kind === 'event' || kind === 'appointment') return kind
+  return null
+}
+
+function toProductKind(kind: string): Schemas['ProductKind'] {
+  if (kind === 'pass' || kind === 'ticket') return kind
+  return 'membership'
+}
+
+function serializeBenefit(
+  benefit: BenefitRow,
+  locationNames: Map<string, string>,
+  programNames: Map<string, string>,
+): Schemas['PublicBenefit'] {
+  const ids = parseProgramIds(benefit.programIds)
+  return {
+    kind: toBenefitKind(benefit.kind),
+    name: benefit.name,
+    usage_limit: benefit.usageLimit,
+    location_name: benefit.locationId ? (locationNames.get(benefit.locationId) ?? null) : null,
+    program_kind: toProgramKind(benefit.programKind),
+    program_names: ids.flatMap((id) => {
+      const name = programNames.get(id)
+      return name ? [name] : []
+    }),
+  }
+}
+
+function serializePrice(price: PriceRow): Schemas['PublicPrice'] {
+  return {
+    id: price.id,
+    variant_id: price.variantId,
+    label: price.label,
+    amount_minor: price.amountMinor,
+    currency: price.currency,
+    duration_days: price.durationDays,
+  }
+}
+
+function formatUserName(firstName: string | null, lastName: string | null, email: string): string {
+  const full = [firstName, lastName].filter((part): part is string => Boolean(part && part.trim())).join(' ')
+  return full || email
+}
+
+export const publicRoutes = new Hono<AppContext>()
+
+publicRoutes.use('*', requirePublicOrganization)
+
+publicRoutes.get('/organization', async (c) => {
+  const db = c.get('db')
+  const organization = getOrganization(c.get('organization'))
+
+  const orgLocations = await db
+    .select({ name: locations.name, address: locations.address })
+    .from(locations)
+    .where(eq(locations.organizationId, organization.id))
+    .orderBy(asc(locations.name))
+
+  const data: Schemas['PublicOrganization'] = {
+    slug: organization.slug,
+    name: organization.name,
+    timezone: organization.timezone,
+    currency: organization.currency,
+    online_payments: c.env.PAYMENTS_ENABLED === 'true',
+    locations: orgLocations.map((location) => ({
+      name: location.name,
+      address: location.address,
+    })),
+  }
+
+  return c.json({ data })
+})
+
+publicRoutes.get('/products', async (c) => {
+  const db = c.get('db')
+  const organization = getOrganization(c.get('organization'))
+
+  const [orgLocations, publishedPrograms, offerProducts] = await Promise.all([
+    db
+      .select({ id: locations.id, name: locations.name })
+      .from(locations)
+      .where(eq(locations.organizationId, organization.id)),
+    db
+      .select({ id: programs.id, name: programs.name })
+      .from(programs)
+      .where(and(eq(programs.organizationId, organization.id), eq(programs.published, true))),
+    db
+      .select()
+      .from(products)
+      .where(
+        and(
+          eq(products.organizationId, organization.id),
+          eq(products.published, true),
+          inArray(products.kind, ['membership', 'pass']),
+        ),
+      )
+      .orderBy(asc(products.position), asc(products.name)),
+  ])
+
+  const locationNames = new Map(orgLocations.map((row) => [row.id, row.name]))
+  const programNames = new Map(publishedPrograms.map((row) => [row.id, row.name]))
+
+  if (offerProducts.length === 0) {
+    return c.json({ data: [] satisfies Schemas['PublicProduct'][] })
+  }
+
+  const productIds = offerProducts.map((product) => product.id)
+  const [variants, benefits, sellablePrices] = await Promise.all([
+    db
+      .select()
+      .from(productVariants)
+      .where(
+        and(
+          eq(productVariants.organizationId, organization.id),
+          inArray(productVariants.productId, productIds),
+          isNull(productVariants.archivedAt),
+        ),
+      )
+      .orderBy(asc(productVariants.position), asc(productVariants.createdAt)),
+    db
+      .select()
+      .from(productBenefits)
+      .where(
+        and(
+          eq(productBenefits.organizationId, organization.id),
+          inArray(productBenefits.productId, productIds),
+        ),
+      )
+      .orderBy(asc(productBenefits.createdAt)),
+    db
+      .select()
+      .from(prices)
+      .where(
+        and(
+          eq(prices.organizationId, organization.id),
+          inArray(prices.productId, productIds),
+          eq(prices.available, true),
+          isNull(prices.archivedAt),
+        ),
+      )
+      .orderBy(asc(prices.amountMinor), asc(prices.createdAt)),
+  ])
+
+  const benefitsByVariant = new Map<string, BenefitRow[]>()
+  for (const benefit of benefits) {
+    const list = benefitsByVariant.get(benefit.variantId) ?? []
+    list.push(benefit)
+    benefitsByVariant.set(benefit.variantId, list)
+  }
+
+  const pricesByVariant = new Map<string, PriceRow[]>()
+  for (const price of sellablePrices) {
+    const list = pricesByVariant.get(price.variantId) ?? []
+    list.push(price)
+    pricesByVariant.set(price.variantId, list)
+  }
+
+  const variantsByProduct = new Map<string, typeof variants>()
+  for (const variant of variants) {
+    const list = variantsByProduct.get(variant.productId) ?? []
+    list.push(variant)
+    variantsByProduct.set(variant.productId, list)
+  }
+
+  const data: Schemas['PublicProduct'][] = []
+  for (const product of offerProducts) {
+    const liveVariants = variantsByProduct.get(product.id) ?? []
+    const soldVariants = liveVariants.filter((variant) => (pricesByVariant.get(variant.id)?.length ?? 0) > 0)
+    if (soldVariants.length === 0) continue
+
+    const firstVariant = soldVariants[0]
+    if (!firstVariant) continue
+
+    data.push({
+      id: product.id,
+      name: product.name,
+      description: product.description,
+      kind: toProductKind(product.kind),
+      benefits: (benefitsByVariant.get(firstVariant.id) ?? []).map((benefit) =>
+        serializeBenefit(benefit, locationNames, programNames),
+      ),
+      prices: soldVariants.flatMap((variant) => (pricesByVariant.get(variant.id) ?? []).map(serializePrice)),
+      variants: soldVariants.map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        benefits: (benefitsByVariant.get(variant.id) ?? []).map((benefit) =>
+          serializeBenefit(benefit, locationNames, programNames),
+        ),
+        prices: (pricesByVariant.get(variant.id) ?? []).map(serializePrice),
+      })),
+    })
+  }
+
+  return c.json({ data })
+})
+
+publicRoutes.get('/schedule', async (c) => {
+  const daysRaw = c.req.query('days')
+  let days = DEFAULT_DAYS
+  if (daysRaw !== undefined && daysRaw !== '') {
+    if (!/^\d+$/.test(daysRaw)) {
+      throw new ApiError(400, 'bad_request', `days must be between 1 and ${MAX_DAYS}`)
+    }
+    days = Number.parseInt(daysRaw, 10)
+    if (days < 1 || days > MAX_DAYS) {
+      throw new ApiError(400, 'bad_request', `days must be between 1 and ${MAX_DAYS}`)
+    }
+  }
+
+  const db = c.get('db')
+  const organization = getOrganization(c.get('organization'))
+  const now = c.get('now')
+  const nowIso = now.toISOString()
+  const from = startOfDayInTimeZone(now, organization.timezone)
+  const to = new Date(from.getTime() + days * 86_400_000)
+
+  const [orgLocations, publishedPrograms, offerProducts] = await Promise.all([
+    db
+      .select({ id: locations.id, name: locations.name })
+      .from(locations)
+      .where(eq(locations.organizationId, organization.id)),
+    db
+      .select()
+      .from(programs)
+      .where(and(eq(programs.organizationId, organization.id), eq(programs.published, true)))
+      .orderBy(asc(programs.name), asc(programs.id)),
+    db
+      .select()
+      .from(products)
+      .where(
+        and(
+          eq(products.organizationId, organization.id),
+          eq(products.published, true),
+          inArray(products.kind, ['membership', 'pass']),
+        ),
+      )
+      .orderBy(asc(products.position), asc(products.name)),
+  ])
+
+  const locationNames = new Map(orgLocations.map((row) => [row.id, row.name]))
+
+  if (publishedPrograms.length === 0) {
+    const empty: Schemas['PublicScheduleResponse'] = { data: { programs: [], occurrences: [] } }
+    return c.json(empty)
+  }
+
+  const programIds = publishedPrograms.map((program) => program.id)
+  const offerProductIds = offerProducts.map((product) => product.id)
+
+  const [hostRows, ticketProducts, scheduleOccurrences, offerVariants, offerBenefits, offerPrices] =
+    await Promise.all([
+      db
+        .select({
+          programId: programHosts.programId,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+        })
+        .from(programHosts)
+        .innerJoin(
+          organizationMemberships,
+          and(
+            eq(organizationMemberships.id, programHosts.organizationMembershipId),
+            eq(organizationMemberships.organizationId, organization.id),
+          ),
+        )
+        .innerJoin(users, eq(users.id, organizationMemberships.userId))
+        .where(and(eq(programHosts.organizationId, organization.id), inArray(programHosts.programId, programIds)))
+        .orderBy(asc(programHosts.position), asc(programHosts.createdAt)),
+      db
+        .select({ id: products.id, programId: products.programId })
+        .from(products)
+        .where(
+          and(
+            eq(products.organizationId, organization.id),
+            eq(products.kind, 'ticket'),
+            inArray(products.programId, programIds),
+          ),
+        ),
+      db
+        .select()
+        .from(occurrences)
+        .where(
+          and(
+            eq(occurrences.organizationId, organization.id),
+            inArray(occurrences.programId, programIds),
+            gte(occurrences.startsAt, from.toISOString()),
+            lt(occurrences.startsAt, to.toISOString()),
+          ),
+        )
+        .orderBy(asc(occurrences.startsAt), asc(occurrences.id)),
+      offerProductIds.length > 0
+        ? db
+            .select()
+            .from(productVariants)
+            .where(
+              and(
+                eq(productVariants.organizationId, organization.id),
+                inArray(productVariants.productId, offerProductIds),
+                isNull(productVariants.archivedAt),
+              ),
+            )
+        : Promise.resolve([]),
+      offerProductIds.length > 0
+        ? db
+            .select()
+            .from(productBenefits)
+            .where(
+              and(
+                eq(productBenefits.organizationId, organization.id),
+                inArray(productBenefits.productId, offerProductIds),
+              ),
+            )
+        : Promise.resolve([]),
+      offerProductIds.length > 0
+        ? db
+            .select()
+            .from(prices)
+            .where(
+              and(
+                eq(prices.organizationId, organization.id),
+                inArray(prices.productId, offerProductIds),
+                eq(prices.available, true),
+                isNull(prices.archivedAt),
+              ),
+            )
+        : Promise.resolve([]),
+    ])
+
+  const ticketProductIds = ticketProducts.map((row) => row.id)
+  const occurrenceIds = scheduleOccurrences.map((row) => row.id)
+
+  const [ticketPriceRows, fillingBookings] = await Promise.all([
+    ticketProductIds.length > 0
+      ? db
+          .select({ price: prices })
+          .from(prices)
+          .innerJoin(
+            productVariants,
+            and(
+              eq(productVariants.id, prices.variantId),
+              eq(productVariants.organizationId, organization.id),
+              isNull(productVariants.archivedAt),
+            ),
+          )
+          .where(
+            and(
+              eq(prices.organizationId, organization.id),
+              inArray(prices.productId, ticketProductIds),
+              eq(prices.available, true),
+              isNull(prices.archivedAt),
+            ),
+          )
+          .orderBy(asc(prices.amountMinor), asc(prices.createdAt))
+      : Promise.resolve([]),
+    occurrenceIds.length > 0
+      ? db
+          .select({ occurrenceId: bookings.occurrenceId })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.organizationId, organization.id),
+              inArray(bookings.occurrenceId, occurrenceIds),
+              isNull(bookings.cancelledAt),
+              or(isNotNull(bookings.confirmedAt), gt(bookings.heldUntil, nowIso)),
+            ),
+          )
+      : Promise.resolve([]),
+  ])
+
+  const hostsByProgram = new Map<string, string[]>()
+  for (const row of hostRows) {
+    const list = hostsByProgram.get(row.programId) ?? []
+    list.push(formatUserName(row.firstName, row.lastName, row.email))
+    hostsByProgram.set(row.programId, list)
+  }
+
+  const programByTicketProduct = new Map<string, string>()
+  for (const row of ticketProducts) {
+    if (row.programId) programByTicketProduct.set(row.id, row.programId)
+  }
+
+  const ticketPricesByProgram = new Map<string, Schemas['PublicPrice'][]>()
+  for (const { price } of ticketPriceRows) {
+    const programId = programByTicketProduct.get(price.productId)
+    if (!programId) continue
+    const list = ticketPricesByProgram.get(programId) ?? []
+    list.push(serializePrice(price))
+    ticketPricesByProgram.set(programId, list)
+  }
+
+  const sellableOfferVariantIds = new Set(offerPrices.map((price) => price.variantId))
+  const benefitsByOfferVariant = new Map<string, BenefitRow[]>()
+  for (const benefit of offerBenefits) {
+    const list = benefitsByOfferVariant.get(benefit.variantId) ?? []
+    list.push(benefit)
+    benefitsByOfferVariant.set(benefit.variantId, list)
+  }
+  const offerVariantsByProduct = new Map<string, typeof offerVariants>()
+  for (const variant of offerVariants) {
+    const list = offerVariantsByProduct.get(variant.productId) ?? []
+    list.push(variant)
+    offerVariantsByProduct.set(variant.productId, list)
+  }
+
+  const takenByOccurrence = new Map<string, number>()
+  for (const row of fillingBookings) {
+    takenByOccurrence.set(row.occurrenceId, (takenByOccurrence.get(row.occurrenceId) ?? 0) + 1)
+  }
+
+  const serializedPrograms: Schemas['PublicScheduleProgram'][] = publishedPrograms.map((program) => {
+    const hosts = hostsByProgram.get(program.id) ?? []
+    const acceptedBy = offerProducts
+      .filter((offer) =>
+        (offerVariantsByProduct.get(offer.id) ?? []).some(
+          (variant) =>
+            sellableOfferVariantIds.has(variant.id) &&
+            (benefitsByOfferVariant.get(variant.id) ?? []).some((benefit) =>
+              benefitCoversProgram(benefit, program),
+            ),
+        ),
+      )
+      .map((offer) => offer.name)
+
+    return {
+      id: program.id,
+      name: program.name,
+      description: program.description,
+      kind: toProgramKind(program.kind) ?? 'group_class',
+      location_name: locationNames.get(program.locationId) ?? '',
+      duration_minutes: program.durationMinutes,
+      host_name: hosts.length > 0 ? hosts.join(', ') : null,
+      ticket_prices: ticketPricesByProgram.get(program.id) ?? [],
+      accepted_by: acceptedBy,
+    }
+  })
+
+  const serializedOccurrences: Schemas['PublicOccurrence'][] = scheduleOccurrences.map((occurrence) => {
+    const taken = takenByOccurrence.get(occurrence.id) ?? 0
+    const spotsLeft = Math.max(occurrence.capacity - taken, 0)
+    const cancelled = occurrence.cancelledAt !== null
+    const started = occurrence.startsAt <= nowIso
+
+    return {
+      id: occurrence.id,
+      program_id: occurrence.programId,
+      starts_at: occurrence.startsAt,
+      ends_at: occurrence.endsAt,
+      capacity: occurrence.capacity,
+      spots_left: spotsLeft,
+      bookable: !cancelled && !started && spotsLeft > 0,
+      cancelled,
+    }
+  })
+
+  const response: Schemas['PublicScheduleResponse'] = {
+    data: {
+      programs: serializedPrograms,
+      occurrences: serializedOccurrences,
+    },
+  }
+
+  return c.json(response)
+})

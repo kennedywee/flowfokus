@@ -5,6 +5,9 @@
       "entry": ["scripts/*.{mjs,js}"],
       "project": ["scripts/*.{mjs,js}"]
     },
+    "apps/api": {
+      "project": ["src/**/*.ts"]
+    },
     "apps/portal": {
       "entry": [
         "src/routes/**/*.{ts,tsx}",
