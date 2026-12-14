@@ -85,7 +85,7 @@ What these checks cannot catch:
 
 ## Configuration
 
-- Portal and site read settings from Worker variables and secrets: the API URL and the WorkOS settings. The same build works in every environment.
+- Portal and site read settings from Worker variables and secrets: the API URL and the WorkOS settings. Each environment builds the same commit with its own Wrangler environment. See [Deployment](deployment.md#wrangler-environments).
 - The browser calls only its own host. Start calls the backend from the server with a Bearer token.
 - Mobile calls `api.flowfokus.com`. It compiles this URL into the build. Each environment needs its own mobile build.
 - The backend reads its settings from Cloudflare Worker bindings (`EnvBindings`).

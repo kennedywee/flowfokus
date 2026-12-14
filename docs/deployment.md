@@ -1,79 +1,85 @@
-# Deployment candidate
+# Deployment
 
-Sprint 1 builds a Rails container and two Cloudflare Worker bundles. It does not publish or deploy them. Local staff authentication uses WorkOS Emulate. Live WorkOS verification still needs credentials.
+How to set up and configure a Cloudflare environment. The release flow and its rules (what reaches staging and production, rollback, hotfixes) are in [Release](release.md).
 
-## What can run now
+## Environments
 
-- PostgreSQL and the Rails API run locally.
-- The staff portal uses local emulator sign-in, with an optional fixed demo actor. See [Local staff authentication](local-auth.md).
-- The gym site can show public organization details and offers.
-- Local WorkOS users and staff memberships sync through verified webhooks, with
-  explicit import and recovery commands. See [WorkOS identity sync](workos-sync.md).
-- Production builds serve public pages. Protected requests fail closed while real authentication is unavailable.
+| | Staging | Production |
+| --- | --- | --- |
+| State | Live. Deployed by hand. | Not set up. |
+| Backend | `flowfokus-backend-staging` on `staging-api.sewabro.com` | `flowfokus-backend` on `api.flowfokus.com` |
+| Portal | `flowfokus-portal-staging` on `staging-portal.sewabro.com` | `flowfokus-portal` on `portal.flowfokus.com` |
+| Gym site | Not deployed | `flowfokus-site` on `*.flowfokus.com/*` |
+| D1 database | `flowfokus-staging` | `flowfokus-production` |
+| WorkOS | Staging environment | Production environment |
 
-Do not use this candidate for live member or payment data. Live WorkOS sign-in and token verification must be verified before release. Manual payment recording does not collect money from a bank or card processor.
+Staging uses the temporary domain `sewabro.com`. Today it runs as the Workers `flowfokus-backend` and `flowfokus-portal` with the D1 database `flowfokus`, deployed from local Wrangler edits. Issue [#153](https://github.com/kennedywee/flowfokus/issues/153) tracks the move to the names above and the production setup.
 
-## Build and check
+## Wrangler environments
 
-For a fully containerized local demo, follow [Run with Docker](../README.md#run-with-docker). Prepare the database explicitly with `docker compose run --rm server bin/rails db:prepare`, then start the stack with `docker compose up`. PostgreSQL, WorkOS Emulate, the API, and the two Worker emulators run in Docker. Database preparation is separate from normal app startup.
+Each app's `wrangler.jsonc` keeps local development settings at the top level, and has an `env.staging` and an `env.production` block. A block sets the Worker name, the custom domain, the D1 binding, and the variables. Wrangler does not inherit `vars` or bindings into an environment, so each block repeats them.
 
-Every app has its own Dockerfile and image. Compose uses the server's `Dockerfile.dev` and the web apps' `development` targets. The server's default `Dockerfile` builds the production API. Each web app's `worker-build` target builds only its own Cloudflare bundle, using the repository root as the build context:
+- The backend deploys with `wrangler deploy --env <environment>`.
+- The portal and the site build with the Cloudflare Vite plugin, which reads the environment at build time. Build with `CLOUDFLARE_ENV=<environment> bun run build`, then deploy the output.
+- Set secrets per environment with `wrangler secret put <NAME> --env <environment>`. Never commit a secret. Never deploy `.dev.vars`.
 
-```sh
-docker build --target worker-build -f apps/portal/Dockerfile -t flowfokus-portal:bundle .
-docker build --target worker-build -f apps/site/Dockerfile -t flowfokus-site:bundle .
-```
+## Configuration
 
-```sh
-mise install
-bun run setup
-bun run check
-docker build -t flowfokus-server:local apps/server
-```
+| Worker | Variables | Secrets |
+| --- | --- | --- |
+| Backend | `PAYMENTS_ENABLED` | `WORKER_SECRET`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_WEBHOOK_SECRET`, `WORKOS_VERIFIED` |
+| Portal | `API_BASE_URL`, `WORKOS_REDIRECT_URI` | `WORKER_SECRET`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`, `WORKOS_VERIFIED` |
+| Site | `API_BASE_URL`, `SITE_BASE_DOMAINS`, `WORKOS_REDIRECT_URI` | `WORKER_SECRET`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`, `WORKOS_VERIFIED` |
 
-With the apps running through `bun run dev`, run `bun run smoke:auth` in another terminal. This creates a test member and records a sale, partial payments, and fulfillment in the local demo database. It checks retries. It refuses a remote API URL.
+- `WORKER_SECRET` is the same on every Worker of one environment, and different between environments. It needs at least 32 characters. See [Worker secret and client IP](authentication.md#worker-secret-and-client-ip).
+- `WORKOS_COOKIE_PASSWORD` needs at least 32 characters.
+- `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, and `WORKOS_WEBHOOK_SECRET` come from the environment's own WorkOS environment. Staging never uses production WorkOS keys.
+- Never set `FLOWFOKUS_ENV`, `FLOWFOKUS_DEMO_MODE`, or `FLOWFOKUS_TEST_PAYMENTS` on a deployed Worker. Without `FLOWFOKUS_ENV`, the backend runs as production: it refuses demo mode and ignores test payments.
 
-CI runs these checks on pushes to `master` and pull requests. It skips changes that touch only documentation; see [Release](release.md#workflows). A tag matching `v*` or a manual run of **Build release candidate** packages the verified image, Worker outputs, OpenAPI contract, and a SHA-256 manifest as one workflow artifact. This workflow needs no cloud account credentials. It does not publish a GitHub Release or registry image yet.
+The portal and the backend keep staff operations disabled until someone sets `WORKOS_VERIFIED=true` after the real WorkOS checks pass. Do not set this flag to bypass verification.
 
-The full tag promotion, registry publication, preview, and approval-gated deployment design remains in [Release](release.md). Sprint 1 implements local builds, CI, and candidate packaging only. Use an `rc` tag for this sprint.
+## Set up an environment
 
-## Rails container preparation
+Do this once per environment. The examples use the staging hosts.
 
-1. Build the image from `apps/server`, or load a candidate image with `gunzip -c server-image.tar.gz | docker load`.
-2. Configure the hosting platform with the image tag or image ID from the manifest. Supply `DATABASE_URL`, `SECRET_KEY_BASE`, and `WORKER_SECRET` as runtime secrets. Give the portal and site Workers the same `WORKER_SECRET`. See [Worker secret and client IP](authentication.md#worker-secret-and-client-ip). Generate the latter with `bin/rails secret`. Demo mode must remain disabled.
-3. Back up the target database with `pg_dump`. Keep the backup off the server.
-4. Run `bin/rails db:migrate` in the API image as a separate release step.
-5. Start the image through the hosting platform. The Dockerfile defines the server command.
-   Start a second process from the same image with `bin/rails workos:recover:watch` and the same settings. It retries lost or failed WorkOS events and reconciles gyms. See [Automatic recovery](workos-sync.md#automatic-recovery).
-6. Check `/up`, `/ready`, and the public organization endpoint with `Flowfokus-Organization: <slug>`.
+1. **Database.** Run `wrangler d1 create flowfokus-<environment>` and put the returned ID in the environment's D1 binding. Apply migrations with `wrangler d1 migrations apply flowfokus-<environment> --remote --env <environment>` from `apps/backend`.
+2. **WorkOS.** In the environment's WorkOS environment:
+   - Redirect URI: `https://staging-portal.sewabro.com/callback`, as the default.
+   - Logout URIs: `https://staging-portal.sewabro.com/` (default) and `https://staging-portal.sewabro.com`.
+   - CORS origin: `https://staging-portal.sewabro.com`.
+   - Homepage URL: `https://staging-portal.sewabro.com/`. Only the dashboard can set it.
+   - Webhook: `https://staging-api.sewabro.com/webhooks/workos`, with the `user.*`, `organization.*`, and `organization_membership.*` events.
+   - Permissions and roles: the ones in `workos-emulate.config.yaml`.
 
-Configure a loopback binding and TLS reverse proxy on the VPS. Permit only Cloudflare to reach the VPS. The process never migrates on boot. Do not seed demo records in production. Hosting configuration waits for Sprint 2; Compose is local only.
+   The WorkOS CLI sets most of these: `workos authkit redirect-uris set`, `workos authkit logout-uris set`, `workos authkit cors set`, and `workos webhook create`.
+3. **Secrets.** Generate `WORKER_SECRET` and `WORKOS_COOKIE_PASSWORD`. Put every secret in the table above on each Worker.
+4. **Deploy.** Deploy the backend first, then the portal and the site.
+5. **Check.**
+   - `GET /up` and `GET /ready` on the API host return `200`.
+   - `GET /staff/memberships` without a token returns `401`.
+   - An unsigned `POST /webhooks/workos` returns `400`.
+   - The portal's `/` returns `200`, and `/sign-in` redirects to WorkOS with the environment's callback URL.
+6. **First gym.** WorkOS sync only links gyms that D1 already knows. Create the organization in WorkOS. Add its `organizations` row, with its `workos_id`, to D1. Then invite the owner in WorkOS. The webhook syncs the user and the membership.
 
-Rollback starts the previous image. It does not undo data changes. Restore a verified database backup if a migration cannot be reversed safely.
+## Change a host
 
-## Cloudflare preparation
+1. Change the custom domain and the URL variables in `wrangler.jsonc`, and deploy. Wrangler removes the old custom domain.
+2. Set the WorkOS redirect URI, logout URIs, CORS origin, and homepage URL to the new portal host.
+3. Change the webhook URL in place: `workos api /webhook_endpoints/<id> -X PATCH -d '{"endpoint_url":"…"}'`. This keeps the signing secret. A new webhook gets a new secret, and the backend would reject its events until `WORKOS_WEBHOOK_SECRET` changes too.
+4. Sign in again. Session cookies belong to the old host.
 
-Build each app with its workspace `build` command. Each output includes the generated Wrangler deployment configuration. Keep that output intact when moving a candidate between machines.
+## Candidate packaging
 
-The next sprint must configure the API URL, the portal host, the wildcard gym route, and the WorkOS secrets as runtime bindings. Never bake secrets into a Vite build variable. Never deploy `.dev.vars`. Verify real authentication before enabling staff or member operations.
+A `v*` tag or a manual run of **Build release candidate** (`release.yml`) runs the full check and packages the backend, portal, and site Worker builds, `openapi.yaml`, and a SHA-256 manifest as one workflow artifact. It needs no cloud credentials and deploys nothing.
 
-## Credentials and decisions for Sprint 2
+## Before production
 
-- WorkOS staging client ID, API key, session-cookie secret, redirect URIs, JWKS integration, and webhook verification.
-- Cloudflare account, API token, zone, Worker names, routes, and runtime bindings.
-- VPS access, TLS/network restrictions, image registry, PostgreSQL host, backups, and restore procedure.
-- A test organization in WorkOS, with verified staff permissions and a member-linking policy.
-- The `features:manage` permission and the Developer role in WorkOS. See [Feature flags](feature-flags.md#live-workos-setup).
-- Settle the open [`decision` issues](https://github.com/kennedywee/flowfokus/issues?q=is%3Aissue+is%3Aopen+label%3Adecision) that affect the release.
+Verify these on staging with the real WorkOS environment before production takes live gym data:
 
-Verify AuthKit on Workers, CSRF checks, organization switching, revoked access, and webhook reconciliation with the real environment. These checks are required before calling the system production-ready.
+- AuthKit sign-in on Workers, sign-out, and organization switching.
+- CSRF checks on browser actions.
+- Revoked access and role changes.
+- Webhook sync and reconciliation.
+- Member sign-in and member linking on the gym site.
 
-The portal and Rails keep production staff operations disabled until
-`WORKOS_VERIFIED=true` is configured after real WorkOS integration checks pass.
-Do not set this flag to bypass verification. Rails refuses local or HTTP issuer
-and JWKS URLs in production, and production portal builds ignore emulator host
-settings.
-
-## Release lab patterns
-
-The [monorepo release lab](https://github.com/kennedywee/monorepo-release-lab) informed the Docker startup, one-tag candidate packaging, source-commit tracking, SHA-256 artifact checks, and separation between building and deploying. Flowfokus keeps PostgreSQL and Cloudflare Workers from its own accepted architecture. It does not copy the lab's SQLite or static-app hosting.
+Manual payment recording does not collect money from a bank or card processor.

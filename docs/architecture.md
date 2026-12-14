@@ -54,7 +54,7 @@ Every non-test `.ts` file in `apps/backend/src/` stays under 300 non-blank lines
 
 ## Development and testing
 
-- Local staff development uses WorkOS Emulate in Docker. See [Local staff authentication](local-auth.md). Live integration checks use WorkOS staging; Flowfokus has no staging deployment.
+- Local staff development uses WorkOS Emulate in Docker. See [Local staff authentication](local-auth.md). Live integration checks use the [staging environment](deployment.md#environments) and WorkOS Staging.
 - Most tests must not call live WorkOS APIs. Use test doubles and the in-memory SQLite D1 harness (`apps/backend/src/test/d1.ts`).
 - Every API response is typed against `openapi.yaml` via `@flowfokus/api`. See [Monorepo](monorepo.md#api-contract).
 - Test coverage must include: authentication, permission enforcement, member ownership, cross-organization isolation, staff and member isolation, organization switching, role changes and revoked access, idempotency, D1 batching, and WorkOS sync.

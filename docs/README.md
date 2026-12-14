@@ -2,7 +2,7 @@
 
 Flowfokus is a membership platform for service businesses, such as gyms. It sells memberships, delivers their benefits, and records how members use them.
 
-These documents describe the design. Implementation starts with [Sprint 1](sprint-1.md). The current deployment boundary is in [Deployment candidate](deployment.md).
+These documents describe the design. Implementation starts with [Sprint 1](sprint-1.md). Environment setup is in [Deployment](deployment.md).
 
 **Principle:** One identity. Multiple organizations. Separate staff and customer relationships.
 
@@ -11,12 +11,12 @@ These documents describe the design. Implementation starts with [Sprint 1](sprin
 | Document | Covers |
 | --- | --- |
 | [Sprint 1](sprint-1.md) | Task split, acceptance checks, demo limits, and next-sprint work. |
-| [Deployment candidate](deployment.md) | Candidate builds, local deployment files, and required credentials. |
+| [Deployment](deployment.md) | Staging and production environments, Wrangler configuration, secrets, and environment setup. |
 | [Verification](verification.md) | Local checks, browser workflow, schema protections, and unverified release steps. |
 | [Design system](design-system.md) | App tokens, components, blocks, agent rules, and screen review. |
 | [Architecture](architecture.md) | Technology, WorkOS and backend responsibilities, backend code layout, testing. |
 | [Monorepo](monorepo.md) | Apps, shared packages, API contract, local development. |
-| [Release](release.md) | Tags, CI, candidates, deployment, hotfixes, mobile delivery. |
+| [Release](release.md) | Trunk-based flow, tags, CI, deploy steps, rollback, hotfixes, mobile delivery. |
 | [Local staff authentication](local-auth.md) | Emulator setup, fake users, permissions, and local verification. |
 | [WorkOS identity sync](workos-sync.md) | Local webhooks, initial import, recovery commands, and release limits. |
 | [Authentication](authentication.md) | Hosts, BFF sign-in for staff and members, mobile tokens. |

@@ -1,5 +1,15 @@
 # Verification
 
+## Staging on Cloudflare — 15 December 2026
+
+Staging runs on `staging-api.sewabro.com` and `staging-portal.sewabro.com`, with remote D1 and WorkOS Staging. It was deployed by hand. See [Deployment](deployment.md#environments).
+
+- `GET /up` and `GET /ready` return `200`. `GET /staff/memberships` without a token returns `401`. An unsigned `POST /webhooks/workos` returns `400`.
+- The portal's `/` returns `200`. `/sign-in` redirects to WorkOS AuthKit with the staging callback URL.
+- Google sign-in through AuthKit worked on the earlier `portal.sewabro.com` host. Signed WorkOS webhooks synced a user and an owner membership into remote D1.
+- Not verified on the `staging-` hosts: a full sign-in, and a real webhook delivery after the webhook URL moved.
+- Direct sign-in with a pending invitation shows "No staff access yet" ([#152](https://github.com/kennedywee/flowfokus/issues/152)).
+
 ## Group tickets and retry-safe setup — 3 November 2026
 
 - Server: 360 RSpec examples, 0 failures. New specs cover desk and online group sales, members and guests, all-or-none holds, a group that no longer fits, an attendee who already has a spot, cancelling one spot, guest-only purchases, and replayed program and ticket price writes. RuboCop is clean.
