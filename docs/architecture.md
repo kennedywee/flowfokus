@@ -2,65 +2,87 @@
 
 ## Technology
 
-| Concern | Selection |
+| Concern | Choice |
 | --- | --- |
-| Repository | Monorepo with a shared API contract. See [Monorepo](monorepo.md). |
-| API | Ruby on Rails 8 (`apps/server`) |
-| Web clients | TanStack Start (React) on Cloudflare Workers (`apps/portal`, `apps/site`). Each app is the BFF for its browser session. |
-| Mobile client | Expo. Deferred. |
-| API contract | OpenAPI, with generated TypeScript types |
+| API | Ruby on Rails 8 (`apps/server`), RSpec |
 | Database | PostgreSQL |
-| Hosting | Rails API on a VPS. Staff portal and gym sites on Cloudflare Workers. See [Release](release.md#hosting). |
-| Identity | WorkOS AuthKit. Web apps use `@workos/authkit-tanstack-react-start`. See [Authentication](authentication.md). |
-| Roles and permissions | WorkOS RBAC, enforced in Rails. No Pundit. |
-| Tests | RSpec, contract checks, TypeScript type checks |
+| Web apps | TanStack Start (React) on Cloudflare Workers. Each app is the BFF for its browser session. |
+| Staff portal UI | ui-sdk, pinned to an exact beta version, with Tailwind CSS v4 |
+| Identity and roles | WorkOS AuthKit and WorkOS RBAC. See [Identity and access](access.md). |
+| API contract | OpenAPI, with generated TypeScript types |
+| Mobile | Expo. Deferred. |
 | Tooling | Bun workspaces, mise |
 
-## Responsibilities
+WorkOS owns identity and staff access. Rails owns business data and rules.
 
-WorkOS decides **who a user is and which staff permissions they hold**. Rails decides **which records they can access and whether an operation is valid**.
+## Layout
 
-| WorkOS | Rails |
-| --- | --- |
-| Identity, sign-in methods (OAuth, passwords, passkeys, MFA), and sessions | Local references to users and organizations |
-| Organizations | Members, locations, and all business data |
-| Staff memberships and invitations | Domain rules |
-| Roles, permissions, and custom roles | Permission enforcement and tenant isolation |
-| SSO and Directory Sync, when required | Notifications and background jobs |
+```text
+apps/
+  server/   Rails API. Owns openapi.yaml.
+  portal/   Staff portal
+  site/     Gym site: public pages, shop, member area
+packages/
+  api/                       Generated API types and typed client
+  oxlint-plugin-flowfokus/   Custom lint rules
+docs/       These documents
+```
 
-Rails stores no passwords. See [Identity](identity.md) and [Authorization](authorization.md).
+```mermaid
+flowchart LR
+  contract["openapi.yaml"] -- "checked by specs" --> server["apps/server<br/>Rails API"]
+  contract -- "generates" --> types["packages/api"]
+  types --> portal["apps/portal"] & site["apps/site"]
+  portal & site -- "HTTPS, from server code" --> server
+```
 
-## Rails code layout
+- One build of the gym site serves every gym. The host decides which one.
+- Clients hold no business rules. Client validation only helps people fill forms. Rails validates every write.
+- Add a shared package only when two apps need the same code. Add an app only when there is a need.
+- Each app owns its Dockerfiles and image.
 
-Inside `apps/server`:
+## API contract
+
+`apps/server/openapi.yaml` is the only source of API types. Never write API types by hand.
+
+1. Change `openapi.yaml` and the Rails code in one pull request.
+2. Run `bundle exec rspec`. Request specs check real responses against the contract.
+3. Run `bun run contract:types` and commit the generated `packages/api`.
+4. Run `bun run typecheck`.
+
+CI compares the contract with the last stable tag, or with the base commit when no tag exists. A breaking change fails CI. A planned break goes in `apps/server/openapi-allowed-breaks.txt`, with the issue that explains it. Remove the line after the change ships.
+
+A new response `enum` value is a break, because an old client may not handle it. A list that is meant to grow uses `x-extensible-enum`. `ErrorCode` is one: clients must handle a code they do not know.
+
+The checks do not catch behavior changes with the same JSON shape, or old mobile versions still in use.
+
+## Rails code
 
 | Location | Contents |
 | --- | --- |
-| `app/models/` | Domain models and business logic |
+| `app/models/` | Domain models and business rules |
 | `app/models/concerns/` | Shared model behavior |
-| `app/controllers/` | HTTP request handling |
-| `app/controllers/concerns/` | Authentication and authorization |
+| `app/controllers/` | HTTP handling. Authentication and authorization concerns. |
 | `app/jobs/` | Background work, including WorkOS sync |
-| `app/mailers/` | Email |
 | `lib/` | External integrations and infrastructure |
-| Separate gems | Reusable integrations |
 
-There is no default `app/services/` layer. Business behavior belongs in models and other Rails primitives.
+- There is no `app/services/` layer. Business rules belong in models and other Rails primitives.
+- Use `db/schema.rb`, not `structure.sql`. A fresh schema load must restore every constraint.
+- Tables use UUID primary keys and timestamps.
+- Every tenant-owned record belongs to one organization.
+- Enforce the rules of sensitive writes inside a database transaction.
+- Sales, payments, and program writes take an `Idempotency-Key`, so a retry never makes a duplicate.
 
-## Data conventions
+## Configuration
 
-- Use Rails `db/schema.rb` as the schema dump. A fresh schema load must restore all database constraints and protections.
-- Tables use UUID primary keys and `created_at` / `updated_at`.
-- Money uses integer minor units with a currency. No floating-point money.
-- Every tenant-owned record belongs to one organization. See [Authorization](authorization.md#tenant-isolation).
+- Portal and site read the Rails URL and WorkOS settings from Worker variables and secrets. The same build works in every environment.
+- Never put a secret in a Vite build variable. Never deploy `.dev.vars`.
+- Rails reads its settings from environment variables.
+- Production refuses demo access and test payments. Staff access stays off until `WORKOS_VERIFIED=true` is set after the live WorkOS checks pass.
 
-## Development and testing
+## Testing
 
-- Local staff development uses WorkOS Emulate in Docker. See [Local staff authentication](local-auth.md). Live integration checks use WorkOS staging; Flowfokus has no staging deployment.
-- Most tests must not call live WorkOS APIs. Use test doubles. Authentication integration tests can use staging.
-- Every API response is checked against `openapi.yaml`. See [Monorepo](monorepo.md#api-contract).
-- Test coverage must include: authentication, permission enforcement, member ownership, cross-organization isolation, staff and member isolation, organization switching, role changes and revoked access, and WorkOS sync.
-
-## Extension rule
-
-New product types must reuse the same sale, payment, and fulfillment flow. Do not build a general rules engine. Add behavior when a supported workflow needs it.
+- Most tests use WorkOS test doubles. Local sign-in uses WorkOS Emulate.
+- Every documented success response is checked against `openapi.yaml`.
+- Cover authentication, permissions, member ownership, cross-organization isolation, staff and member isolation, organization switching, revoked access, and WorkOS sync.
+- See [Development](development.md#checks) for the commands.
