@@ -16,8 +16,9 @@ test('collects relative links and skips URLs, anchors, and code', () => {
     '[Not](fenced.md)',
     '```',
     '[Design](../apps/portal/DESIGN.md)',
+    '[Titled](titled.md "A title")',
   ].join('\n')
-  assert.deepEqual(localLinks(source), ['domain.md', '../apps/portal/DESIGN.md'])
+  assert.deepEqual(localLinks(source), ['domain.md', '../apps/portal/DESIGN.md', 'titled.md'])
 })
 
 test('reports links to missing files', () => {

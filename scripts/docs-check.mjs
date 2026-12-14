@@ -13,7 +13,7 @@ export function lengthFindings(source, path) {
 
 export function localLinks(source) {
   const withoutCode = source.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '')
-  return [...withoutCode.matchAll(/\]\(([^)\s]+)\)/g)]
+  return [...withoutCode.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
     .map(match => match[1].split('#')[0])
     .filter(target => target && !/^[a-z][a-z\d+.-]*:/i.test(target))
 }
