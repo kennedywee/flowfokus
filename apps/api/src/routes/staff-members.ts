@@ -14,9 +14,9 @@ import {
   digestLinkCode,
   expireActiveMemberLinkCodes,
   generateLinkCode,
-} from '../domain/member-links.ts'
-import { loadMemberDetail, loadSales } from '../domain/serializers.ts'
-import { recordRenewalSale } from '../domain/sales.ts'
+} from '../domain/member-links/index.ts'
+import { loadMemberDetail, loadSales } from '../domain/serializers/index.ts'
+import { recordRenewalSale } from '../domain/sales/index.ts'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
