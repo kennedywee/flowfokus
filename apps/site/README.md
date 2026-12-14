@@ -4,7 +4,7 @@ The public site and member area for each gym. One build serves every gym; the re
 
 ## Run locally
 
-Start Rails first (`apps/server`, port 4000). Then:
+Start the backend first (`apps/backend`, port 4000). Then:
 
 ```sh
 cp apps/site/.dev.vars.example apps/site/.dev.vars   # once

@@ -20,7 +20,6 @@ export default defineConfig({
     '**/.tanstack/**',
     '**/routeTree.gen.ts',
     'packages/api/src/schema.d.ts',
-    'apps/server/**',
     'apps/*/scripts/**',
     '.agents/**',
     '.claude/**',
@@ -89,7 +88,7 @@ export default defineConfig({
       },
     },
     {
-      files: ['apps/api/src/**/*.ts'],
+      files: ['apps/backend/src/**/*.ts'],
       rules: {
         'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
       },

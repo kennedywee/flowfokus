@@ -1,0 +1,28 @@
+{
+  "name": "@flowfokus/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0 --port 4000",
+    "deploy": "wrangler deploy",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply flowfokus --local",
+    "db:seed:local": "wrangler d1 execute flowfokus --local --file=seeds/local.sql",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "bun test",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@flowfokus/api": "workspace:*",
+    "drizzle-orm": "^0.45.1",
+    "effect": "^4.2.1",
+    "hono": "^4.12.5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260409.1",
+    "@types/bun": "1.4.3",
+    "drizzle-kit": "^0.31.4",
+    "wrangler": "4.151.1"
+  }
+}

@@ -15,8 +15,8 @@
         "typescript": "5.9.3",
       },
     },
-    "apps/api": {
-      "name": "@flowfokus/api-worker",
+    "apps/backend": {
+      "name": "@flowfokus/backend",
       "version": "0.1.0",
       "dependencies": {
         "@flowfokus/api": "workspace:*",
@@ -225,7 +225,7 @@
 
     "@flowfokus/api": ["@flowfokus/api@workspace:packages/api"],
 
-    "@flowfokus/api-worker": ["@flowfokus/api-worker@workspace:apps/api"],
+    "@flowfokus/backend": ["@flowfokus/backend@workspace:apps/backend"],
 
     "@flowfokus/oxlint-plugin": ["@flowfokus/oxlint-plugin@workspace:packages/oxlint-plugin-flowfokus"],
 

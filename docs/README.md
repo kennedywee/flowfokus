@@ -14,7 +14,7 @@ These documents describe the design. Implementation starts with [Sprint 1](sprin
 | [Deployment candidate](deployment.md) | Candidate builds, local deployment files, and required credentials. |
 | [Verification](verification.md) | Local checks, browser workflow, schema protections, and unverified release steps. |
 | [Design system](design-system.md) | App tokens, components, blocks, agent rules, and screen review. |
-| [Architecture](architecture.md) | Technology, WorkOS and Rails responsibilities, Rails code layout, testing. |
+| [Architecture](architecture.md) | Technology, WorkOS and backend responsibilities, backend code layout, testing. |
 | [Monorepo](monorepo.md) | Apps, shared packages, API contract, local development. |
 | [Release](release.md) | Tags, CI, candidates, deployment, hotfixes, mobile delivery. |
 | [Local staff authentication](local-auth.md) | Emulator setup, fake users, permissions, and local verification. |

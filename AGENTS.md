@@ -16,10 +16,12 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 - Do not erase unrelated work. Stage explicit paths.
 - CI must pass before merge. It runs `bun run check` and checks for breaking API changes.
 
-## Rails and data
+## Backend and data
 
-- Rails owns business rules. Use models and Rails primitives. There is no default service layer.
-- Use Rails `db/schema.rb`. Do not switch to `db/structure.sql`. Keep database protections reproducible through a fresh schema load.
+- The backend (`apps/backend`) owns business rules on Cloudflare Workers with Hono, Effect TS, Drizzle ORM, and D1 SQLite.
+- Keep `apps/backend/src/db/schema/` as the source of truth and generate migrations with `bun run --cwd apps/backend db:generate`.
+- Use `Database.batch` for multi-step writes so mutations commit atomically and stay under D1's per-request query limits.
+- Keep non-TSX files in `apps/backend/src/` under 300 non-blank lines (enforced by Oxlint `max-lines`). Split domains into operation-focused subfolders.
 - All tenant-owned queries must use the current organization. Verify linked records belong to that organization.
 
 ## Identity and access
@@ -31,22 +33,20 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 ## Local services
 
 - Pin runtimes in `mise.toml`.
-- Run supporting services in Docker. Do not install or start host PostgreSQL, Redis, or similar daemons for this project.
-- Each app owns its Dockerfiles and image. Do not combine portal and site in one image.
-- Keep database preparation explicit. Do not add a database setup service to Compose.
-- Compose is for local development only. Keep PostgreSQL readiness, and verify app endpoints in smoke checks.
+- Run WorkOS Emulate in Docker (`compose.yaml`). Do not install or start host PostgreSQL, Redis, or similar daemons for this project.
+- Keep database preparation explicit (`bun run setup` or `db:migrate:local` / `db:seed:local`). Do not add a database setup service to Compose.
+- Compose is for local development only. Verify app endpoints in smoke checks.
 - Use explicit local container names: `flowfokus-<service>`, without numbered suffixes.
-- Mount development source for Rails reloading and Vite hot updates. Code edits must not require rebuilding images.
 
 ## API and frontend
 
-- Update the OpenAPI contract in `apps/server/openapi.yaml`. Run `bun run contract:types` to generate types. Check real API responses in request specs.
+- Update the OpenAPI contract in `apps/backend/openapi.yaml`. Run `bun run contract:types` to generate types. Check real API responses in backend tests.
 - Avoid breaking API changes. CI compares the contract with the latest stable tag, or with the base commit when no tag exists.
-- Portal screens use Rails APIs where they exist. Label frontend sample data clearly, and replace it when the API lands. Keep `docs/frontend-preview.md` current.
+- Portal screens use backend APIs where they exist. Label frontend sample data clearly, and replace it when the API lands. Keep `docs/frontend-preview.md` current.
 
 ## Verification
 
-- Run relevant tests and builds. Use `bun run check`, or `bash scripts/check-docker` without host runtimes. `bun run check` runs RuboCop, Oxlint, Knip, custom lint tests (`test:lint`), `design:check`, contract checks, RSpec, web tests, typecheck, and build.
+- Run relevant tests and builds. Use `bun run check`, or `bash scripts/check-docker` without host runtimes. `bun run check` runs Oxlint, Knip, custom lint tests (`test:lint`), `design:check`, contract checks, backend/portal/site tests, typecheck, and build.
 - `.githooks/pre-commit` runs `lint-staged` on staged files (`bun run prepare` enables it).
 - With the apps running, run the smoke checks that cover your change: `smoke:auth`, `smoke:identity`, `smoke:session`, or `smoke:workflows`.
 - Report failures and unverified deployment steps clearly. See [Lint and code checks](docs/monorepo.md#lint-and-code-checks).
@@ -59,7 +59,7 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 
 - Before UI changes, read `docs/design-system.md` and the target app's `DESIGN.md`. They record the existing visual decisions.
 - Use semantic tokens and existing components. This keeps color meaning and interaction behavior consistent.
-- Keep status labels tied to Rails responses. Payment, fulfillment, and access are separate facts.
+- Keep status labels tied to backend API responses. Payment, fulfillment, and access are separate facts.
 - For screen reviews, use `.agents/skills/flowfokus-review-screen/SKILL.md`. It checks the app's real states and conventions.
 - Run `bun run design:check` after styling changes. It catches color values added outside the token layers.
 - Before you build a portal component, check the gallery at `localhost:4001/components`. When you add or change a component, update its entry in `apps/portal/src/features/components/registry.ts`.
@@ -72,7 +72,7 @@ Start with `docs/README.md`. It lists every design document and its topic. Read 
 - Cut taglines, instructional subtitles, routine helper text, and repeated secondary labels. Keep field labels, record facts, and errors.
 - Do not explain a feature in UI text. A sentence that says what an action does, what a record will become, or how a screen works ("It stays in history as void, takes no payments, and cannot be fulfilled.") means the design is not clear. Fix the design instead: a clear title, action name, layout, or status. A confirmation needs only its question, the fields it requires, and the action.
 - Prefer changes that make the app easier to use, the code easier to change, and the next agent's work easier to understand. Remove indirection instead of adding a framework.
-- Keep Ruby, JS, and TS self-explanatory. Write no comments except non-suppression machine directives (`frozen_string_literal`, `@ts-expect-error`) and `WHY:` comments explaining non-obvious reasons. Inline lint disables (`rubocop:disable`, `rubocop:todo`, `oxlint-disable`, `eslint-disable`) are forbidden; fix offenses instead.
+- Keep JS and TS self-explanatory. Write no comments except non-suppression machine directives (`@ts-expect-error`) and `WHY:` comments explaining non-obvious reasons. Inline lint disables (`oxlint-disable`, `eslint-disable`) are forbidden; fix offenses instead.
 - Do not use `useEffect`. Compute derived values during render, handle side effects in event handlers or route loaders, use `useSyncExternalStore` for external subscriptions, or use React 19 ref cleanup callbacks for DOM bindings.
 - Put live features in their domain folders. Keep sample data and simulated actions in `features/preview`.
 - Use the existing stack and business rules. Simplicity must preserve permissions, tenant boundaries, accessibility, validation, and working features.

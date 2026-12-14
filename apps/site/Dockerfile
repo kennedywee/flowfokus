@@ -5,6 +5,7 @@ WORKDIR /app
 
 # Workspace manifests keep the shared lockfile valid. Only site source is copied.
 COPY package.json bun.lock ./
+COPY apps/backend/package.json apps/backend/package.json
 COPY apps/portal/package.json apps/portal/package.json
 COPY apps/site/package.json apps/site/package.json
 COPY packages/api/package.json packages/api/package.json
@@ -14,7 +15,7 @@ COPY apps/site apps/site
 COPY packages/api packages/api
 COPY packages/oxlint-plugin-flowfokus packages/oxlint-plugin-flowfokus
 COPY oxlint.config.ts oxlint.config.ts
-COPY apps/server/openapi.yaml apps/server/openapi.yaml
+COPY apps/backend/openapi.yaml apps/backend/openapi.yaml
 COPY scripts scripts
 ENV CLOUDFLARE_SEND_METRICS=false WRANGLER_SEND_METRICS=false
 

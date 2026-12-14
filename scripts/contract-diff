@@ -3,15 +3,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 base="${1:?Usage: scripts/contract-diff BASE_GIT_REF}"
 git rev-parse --verify "$base^{commit}" >/dev/null
-contract=apps/server/openapi.yaml
-if ! git cat-file -e "$base:$contract" 2>/dev/null; then
-  echo "No contract exists in the base revision. Initial contract accepted."
-  exit 0
+contract=apps/backend/openapi.yaml
+base_contract="$contract"
+if ! git cat-file -e "$base:$base_contract" 2>/dev/null; then
+  if git cat-file -e "$base:apps/server/openapi.yaml" 2>/dev/null; then
+    base_contract=apps/server/openapi.yaml
+  else
+    echo "No contract exists in the base revision. Initial contract accepted."
+    exit 0
+  fi
 fi
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
-git show "$base:$contract" > "$temp_dir/base.yaml"
+git show "$base:$base_contract" > "$temp_dir/base.yaml"
 cp "$contract" "$temp_dir/current.yaml"
 # Planned breaks are listed in this file. Everything else fails. See docs/monorepo.md.
-cp apps/server/openapi-allowed-breaks.txt "$temp_dir/allowed-breaks.txt"
+cp apps/backend/openapi-allowed-breaks.txt "$temp_dir/allowed-breaks.txt"
 docker run --rm -v "$temp_dir:/spec:ro" tufin/oasdiff:v1.33.0 breaking /spec/base.yaml /spec/current.yaml --fail-on ERR --err-ignore /spec/allowed-breaks.txt

@@ -15,7 +15,7 @@ export WORKOS_API_BASE_URL="${WORKOS_API_BASE_URL:-http://127.0.0.1:4100}"
 export WORKER_SECRET="${WORKER_SECRET:-local-host-worker-secret-not-for-production}"
 export WORKOS_WEBHOOK_SECRET="${WORKOS_WEBHOOK_SECRET:-whsec_flowfokus_local_only}"
 
-for app in api portal site; do
+for app in backend portal site; do
   if [[ -f "apps/$app/.dev.vars.example" && ! -f "apps/$app/.dev.vars" ]]; then
     cp "apps/$app/.dev.vars.example" "apps/$app/.dev.vars"
   fi
@@ -34,7 +34,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-bun run --cwd apps/api dev </dev/null &
+bun run --cwd apps/backend dev </dev/null &
 pids+=("$!")
 bun run --cwd apps/portal dev </dev/null &
 pids+=("$!")

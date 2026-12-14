@@ -17,7 +17,7 @@ ENVIRONMENT="${PREVIEW_ENVIRONMENT:-preview}"
 SIZE="${PREVIEW_SIZE:-small}"
 TTL="${PREVIEW_TTL:-1800}"
 MARKER="<!-- flowfokus-preview -->"
-IMAGES=(flowfokus-server:development flowfokus-portal:development flowfokus-site:development)
+IMAGES=()
 
 die() { echo "preview: $*" >&2; exit 1; }
 
@@ -198,13 +198,12 @@ images_present() { docker image inspect "${IMAGES[@]}" >/dev/null 2>&1; }
 needs_build() {
   local files
   files="$(git diff --name-only "$1" "$2")" || return 0
-  grep -qE '^apps/server/(Gemfile|Gemfile\.lock|Dockerfile.*|\.ruby-version)$' <<<"$files" && return 0
-  grep -vE '^(apps/server/|apps/portal/src/|apps/site/src/|packages/api/src/|docs/|\.github/|scripts/)|^compose\.yaml$|\.md$' \
+  grep -vE '^(apps/backend/src/|apps/portal/src/|apps/site/src/|packages/api/src/|docs/|\.github/|scripts/)|^compose\.yaml$|\.md$' \
     <<<"$files" | grep -q .
 }
 
 up() {
-  local sha="${1:?commit}" old="" built=""
+  local sha="${1:?commit}" old=""
   # The caller starts this from the checkout. The helper can be a copy.
   cd "$(git rev-parse --show-toplevel)"
   [[ -f "$HOME/.preview-sha" ]] && old="$(cat "$HOME/.preview-sha")"
@@ -214,21 +213,12 @@ up() {
   echo "FLOWFOKUS_WORKOS_BIND_IP=0.0.0.0" >.env
 
   retry 120 docker info >/dev/null 2>&1 || die "Docker did not start"
-  # After a resume, Boat loads the images in the background. A build that
-  # starts before they arrive builds them again.
-  [[ -z "$old" ]] || retry 120 images_present || echo "The images did not come back. Building."
-
-  if [[ -z "$old" ]] || ! images_present || needs_build "$old" "$sha"; then
-    docker compose build
-    built=yes
+  retry 90 docker compose up -d --wait workos
+  if [[ -z "$old" ]] || needs_build "$old" "$sha"; then
+    bun install --frozen-lockfile
   fi
-  # Boat may still create the containers after a resume, so these can collide.
-  retry 90 docker compose run --rm -T server bin/rails db:prepare
-  retry 90 docker compose up -d --wait
-  # Rails does not reload every file. A rebuild already replaced the containers.
-  if [[ -z "$built" && -n "$old" && "$old" != "$sha" ]]; then
-    docker compose restart server jobs
-  fi
+  CI=true bun run --cwd apps/backend db:migrate:local
+  CI=true bun run --cwd apps/backend db:seed:local
 
   # Vite compiles on the first request. Do that before anyone opens the link.
   curl -s -o /dev/null --max-time 120 http://127.0.0.1:4001/ || true

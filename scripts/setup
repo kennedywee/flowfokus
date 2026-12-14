@@ -9,11 +9,11 @@ done
 
 docker compose up -d --wait workos
 bun install --frozen-lockfile
-for app in api portal site; do
+for app in backend portal site; do
   if [[ -f "apps/$app/.dev.vars.example" && ! -f "apps/$app/.dev.vars" ]]; then
     cp "apps/$app/.dev.vars.example" "apps/$app/.dev.vars"
   fi
 done
-CI=true bun run --cwd apps/api db:migrate:local
-CI=true bun run --cwd apps/api db:seed:local
+CI=true bun run --cwd apps/backend db:migrate:local
+CI=true bun run --cwd apps/backend db:seed:local
 echo "Setup complete. Run bun run dev in this directory."

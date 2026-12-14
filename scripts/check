@@ -9,12 +9,6 @@ bun run test:lint
 bun run lint
 bun run knip
 bun run contract:check
-(
-  cd apps/server
-  RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" bundle exec rubocop --parallel
-  RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:prepare
-  RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" bundle exec rspec
-)
 bun run test:web
 bun run typecheck
 bun run build
