@@ -12,33 +12,28 @@ import {
   members,
   membershipPeriods,
   memberships,
+  type OccurrenceRow,
   occurrences,
   organizations,
   payments,
-  type prices,
+  type PriceRow,
   productBenefits,
-  type products,
-  type productVariants,
+  type ProductRow,
+  type ProductVariantRow,
   programs,
   refunds,
+  type SaleLineItemRow,
   saleLineItems,
+  type SaleRow,
   sales,
+  type StoredAttendee,
+  type StoredLineTerms,
 } from '../db/schema.ts'
 import type { MemberRow, OrganizationRow } from '../env.ts'
 import { type ApiError, apiError } from '../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../http/idempotency.ts'
 import { cancelBookingRecord, countFillingBookings, releaseExpiredHoldForMember } from './bookings.ts'
 import { benefitScopeCoversProgram, loadPriceWithProductAndVariant, requireSaleById } from './queries.ts'
-import {
-  parseAttendees,
-  parseLineTerms,
-  parseStringArray,
-  type StoredAttendee,
-  type StoredLineTerms,
-  toBenefitKind,
-  toProductKind,
-  toProgramKind,
-} from './serializers.ts'
 
 const MAX_LINES = 20
 const MAX_ATTENDEES = 10
@@ -183,9 +178,9 @@ interface PriceLineSnapshot {
 
 export const snapshotPriceLine = Effect.fn('Sales.snapshotPriceLine')(function* (
   organizationId: string,
-  priceRow: typeof prices.$inferSelect,
-  productRow: typeof products.$inferSelect,
-  variantRow: typeof productVariants.$inferSelect,
+  priceRow: PriceRow,
+  productRow: ProductRow,
+  variantRow: ProductVariantRow,
   quantity: number,
 ) {
   const database = yield* Database
@@ -198,15 +193,15 @@ export const snapshotPriceLine = Effect.fn('Sales.snapshotPriceLine')(function* 
   )
 
   const terms: StoredLineTerms = {
-    kind: toProductKind(productRow.kind),
+    kind: productRow.kind,
     duration_days: priceRow.durationDays,
     benefits: benefitRows.map((b) => ({
-      kind: toBenefitKind(b.kind),
+      kind: b.kind,
       name: b.name,
       usage_limit: b.usageLimit,
       location_id: b.locationId,
-      program_ids: parseStringArray(b.programIds),
-      program_kind: toProgramKind(b.programKind),
+      program_ids: b.programIds,
+      program_kind: b.programKind,
     })),
   }
 
@@ -344,7 +339,7 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
   }
 
   const firstLine = resolvedLines[0]!
-  let occurrence: typeof occurrences.$inferSelect | null = null
+  let occurrence: OccurrenceRow | null = null
   if (resolvedLines.length === 1) {
     occurrence = yield* resolveTicketOccurrence(
       organization.id,
@@ -384,7 +379,7 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
       requestFingerprint: fp,
       channel: 'desk',
       occurrenceId: occurrence?.id ?? null,
-      attendees: JSON.stringify(attendeeList),
+      attendees: attendeeList,
       numberSequence: sequence,
       number,
       createdAt: nowIso,
@@ -408,7 +403,7 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
         unitAmountMinor: line.unitAmountMinor,
         totalMinor: line.totalMinor,
         currency: line.currency,
-        terms: JSON.stringify(line.terms),
+        terms: line.terms,
         createdAt: nowIso,
         updatedAt: nowIso,
       }),
@@ -532,7 +527,7 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
       requestFingerprint: fp,
       renewsLineItemId: agreed.id,
       channel: 'desk',
-      attendees: '[]',
+      attendees: [],
       numberSequence: sequence,
       number,
       createdAt: nowIso,
@@ -755,8 +750,8 @@ export const recordSaleRefund = Effect.fn('Sales.recordSaleRefund')(function* (
 
 interface FulfillmentContext {
   organizationId: string
-  sale: typeof sales.$inferSelect
-  line: typeof saleLineItems.$inferSelect
+  sale: SaleRow
+  line: SaleLineItemRow
   terms: StoredLineTerms
   actorUserId: string | null
   earlyReason: string | null
@@ -826,7 +821,7 @@ const grantPurchaseBenefits = Effect.fn('Sales.grantPurchaseBenefits')(function*
         endsAt: grantEndsAt,
         usageLimit: scaledLimit,
         usedCount: 0,
-        programIds: JSON.stringify(benefit.program_ids),
+        programIds: benefit.program_ids,
         programKind: benefit.program_kind,
         occurrenceId: null,
         createdAt: ctx.nowIso,
@@ -944,7 +939,7 @@ const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* (ctx: F
       )
     : []
 
-  const attendeeList = parseAttendees(ctx.sale.attendees)
+  const attendeeList = ctx.sale.attendees
   const finalAttendees = attendeeList.length > 0 ? attendeeList : [{ member_id: ctx.sale.memberId }]
 
   if (heldBookings.length === 0) {
@@ -999,7 +994,7 @@ const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* (ctx: F
       endsAt: grantEndsAt,
       usageLimit: ctx.line.quantity,
       usedCount: 0,
-      programIds: JSON.stringify(ticketBenefit?.program_ids ?? []),
+      programIds: ticketBenefit?.program_ids ?? [],
       programKind: ticketBenefit?.program_kind ?? null,
       occurrenceId: occ.id,
       createdAt: ctx.nowIso,
@@ -1123,7 +1118,7 @@ export const fulfillSaleItems = Effect.fn('Sales.fulfillSaleItems')(function* (
       )
     }
 
-    const terms = parseLineTerms(line.terms)
+    const terms = line.terms
     const ctx: FulfillmentContext = {
       organizationId,
       sale,

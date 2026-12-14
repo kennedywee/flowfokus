@@ -1,7 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Database } from '../db/client.ts'
-import { bookings, checkouts, payments, programs, saleLineItems, sales } from '../db/schema.ts'
+import { bookings, type CheckoutRow, checkouts, payments, programs, saleLineItems, sales } from '../db/schema.ts'
 import {
   ApiEnv,
   isOnlinePaymentsEnabled,
@@ -50,7 +50,7 @@ export const requireMemberCheckout = Effect.fn('Checkouts.requireMemberCheckout'
 
 export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecord')(function* (
   organizationId: string,
-  checkout: typeof checkouts.$inferSelect,
+  checkout: CheckoutRow,
   nowIso: string,
 ) {
   const database = yield* Database
@@ -138,7 +138,7 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
       unitAmountMinor: snapshot.unitAmountMinor,
       totalMinor: snapshot.totalMinor,
       currency: snapshot.currency,
-      terms: JSON.stringify(snapshot.terms),
+      terms: snapshot.terms,
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
@@ -288,7 +288,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     idempotencyKey,
     requestFingerprint: fp,
     quantity: occurrence ? input.quantity : 1,
-    attendees: JSON.stringify(attendeeList),
+    attendees: attendeeList,
     createdAt: nowIso,
     updatedAt: nowIso,
   }

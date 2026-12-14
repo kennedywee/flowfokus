@@ -3,17 +3,21 @@ import { and, asc, eq, gt, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../db/client.ts'
 import {
+  type BookingRow,
   bookings,
+  type EntitlementRow,
   entitlements,
   entitlementUsages,
   locations,
   members,
+  type OccurrenceRow,
   occurrences,
   organizationMemberships,
   prices,
   products,
   productVariants,
   programHosts,
+  type ProgramRow,
   programs,
   users,
 } from '../db/schema.ts'
@@ -25,13 +29,12 @@ import {
   serializeBookings,
   serializeEntitlement,
   serializePrice,
-  toProgramKind,
 } from './serializers.ts'
 
 function entitlementCoversOccurrence(
-  entitlement: typeof entitlements.$inferSelect,
-  occurrence: typeof occurrences.$inferSelect,
-  program: typeof programs.$inferSelect,
+  entitlement: EntitlementRow,
+  occurrence: OccurrenceRow,
+  program: ProgramRow,
 ): boolean {
   if (entitlement.revokedAt !== null) return false
   if (!(entitlement.startsAt <= occurrence.startsAt && occurrence.startsAt < entitlement.endsAt)) return false
@@ -39,7 +42,7 @@ function entitlementCoversOccurrence(
   return benefitScopeCoversProgram(entitlement, program)
 }
 
-function entitlementIsUsable(entitlement: typeof entitlements.$inferSelect): boolean {
+function entitlementIsUsable(entitlement: EntitlementRow): boolean {
   return entitlement.usageLimit === null || entitlement.usedCount < entitlement.usageLimit
 }
 
@@ -225,7 +228,7 @@ export const loadOccurrenceRoster = Effect.fn('Bookings.loadOccurrenceRoster')(f
       id: match.program.id,
       name: match.program.name,
       description: match.program.description,
-      kind: toProgramKind(match.program.kind) ?? 'group_class',
+      kind: match.program.kind,
       location_id: match.program.locationId,
       location_name: match.location.name,
       capacity: match.program.capacity,
@@ -243,8 +246,8 @@ export const loadOccurrenceRoster = Effect.fn('Bookings.loadOccurrenceRoster')(f
 export const getMemberRightsForOccurrence = Effect.fn('Bookings.getMemberRightsForOccurrence')(function* (
   organizationId: string,
   memberId: string,
-  occurrence: typeof occurrences.$inferSelect,
-  program: typeof programs.$inferSelect,
+  occurrence: OccurrenceRow,
+  program: ProgramRow,
   nowIso: string,
 ) {
   const database = yield* Database
@@ -375,7 +378,7 @@ export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntit
 
 export const cancelBookingRecord = Effect.fn('Bookings.cancelBookingRecord')(function* (
   organizationId: string,
-  booking: typeof bookings.$inferSelect,
+  booking: BookingRow,
   options: {
     actorUserId: string | null
     reason: string
@@ -459,7 +462,7 @@ export const cancelBookingRecord = Effect.fn('Bookings.cancelBookingRecord')(fun
 
 export const attendBookingRecord = Effect.fn('Bookings.attendBookingRecord')(function* (
   organizationId: string,
-  booking: typeof bookings.$inferSelect,
+  booking: BookingRow,
   actorUserId: string,
   nowIso: string,
 ) {
@@ -489,7 +492,7 @@ export const attendBookingRecord = Effect.fn('Bookings.attendBookingRecord')(fun
 
 export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord')(function* (
   organizationId: string,
-  occurrence: typeof occurrences.$inferSelect,
+  occurrence: OccurrenceRow,
   actorUserId: string,
   reason: string,
   nowIso: string,

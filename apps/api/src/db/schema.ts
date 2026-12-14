@@ -1,6 +1,42 @@
 import { sql } from 'drizzle-orm'
 import { check, foreignKey, index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
+export const MEMBERSHIP_STATUSES = ['active', 'inactive', 'pending'] as const
+export const FEATURE_STATES = ['off', 'labs', 'on'] as const
+export const PROGRAM_KINDS = ['group_class', 'event', 'appointment'] as const
+export const PRODUCT_KINDS = ['membership', 'pass', 'ticket'] as const
+export const BENEFIT_KINDS = ['gym_access', 'program_access'] as const
+export const SALE_CHANNELS = ['desk', 'online'] as const
+export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'online'] as const
+export const BENEFIT_GRANT_ORIGINS = ['purchase'] as const
+export const CHECKOUT_STATUSES = ['open', 'paid', 'cancelled'] as const
+export const WORKOS_EVENT_STATUSES = ['pending', 'processed', 'ignored', 'failed'] as const
+
+export type ProgramKind = (typeof PROGRAM_KINDS)[number]
+export type ProductKind = (typeof PRODUCT_KINDS)[number]
+export type BenefitKind = (typeof BENEFIT_KINDS)[number]
+
+export interface StoredBenefitTerm {
+  kind: BenefitKind
+  name: string
+  usage_limit: number | null
+  location_id: string | null
+  program_ids: string[]
+  program_kind: ProgramKind | null
+}
+
+export interface StoredLineTerms {
+  kind: ProductKind
+  duration_days: number | null
+  benefits: StoredBenefitTerm[]
+}
+
+export interface StoredAttendee {
+  member_id?: string | null
+  guest_name?: string | null
+  guest_email?: string | null
+}
+
 export const organizations = sqliteTable(
   'organizations',
   {
@@ -50,7 +86,7 @@ export const organizationMemberships = sqliteTable(
       .references(() => users.id),
     workosId: text('workos_id').unique(),
     role: text('role').notNull(),
-    status: text('status').notNull().default('active'),
+    status: text('status', { enum: MEMBERSHIP_STATUSES }).notNull().default('active'),
     workosUpdatedAt: text('workos_updated_at'),
     workosDeletedAt: text('workos_deleted_at'),
     syncedAt: text('synced_at'),
@@ -74,7 +110,7 @@ export const features = sqliteTable(
       .notNull()
       .references(() => organizations.id),
     key: text('key').notNull(),
-    state: text('state').notNull().default('off'),
+    state: text('state', { enum: FEATURE_STATES }).notNull().default('off'),
     enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -136,7 +172,7 @@ export const programs = sqliteTable(
     locationId: text('location_id').notNull(),
     name: text('name').notNull(),
     description: text('description'),
-    kind: text('kind').notNull(),
+    kind: text('kind', { enum: PROGRAM_KINDS }).notNull(),
     capacity: integer('capacity').notNull(),
     durationMinutes: integer('duration_minutes').notNull(),
     published: integer('published', { mode: 'boolean' }).notNull().default(false),
@@ -232,7 +268,7 @@ export const products = sqliteTable(
       .references(() => organizations.id),
     name: text('name').notNull(),
     description: text('description'),
-    kind: text('kind').notNull().default('membership'),
+    kind: text('kind', { enum: PRODUCT_KINDS }).notNull().default('membership'),
     published: integer('published', { mode: 'boolean' }).notNull().default(false),
     position: integer('position').notNull().default(0),
     programId: text('program_id'),
@@ -291,11 +327,11 @@ export const productBenefits = sqliteTable(
     productId: text('product_id').notNull(),
     variantId: text('variant_id').notNull(),
     locationId: text('location_id'),
-    kind: text('kind').notNull().default('gym_access'),
+    kind: text('kind', { enum: BENEFIT_KINDS }).notNull().default('gym_access'),
     name: text('name').notNull(),
     usageLimit: integer('usage_limit'),
-    programIds: text('program_ids').notNull().default('[]'),
-    programKind: text('program_kind'),
+    programIds: text('program_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    programKind: text('program_kind', { enum: PROGRAM_KINDS }),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
@@ -390,9 +426,9 @@ export const sales = sqliteTable(
     voidedAt: text('voided_at'),
     voidedByUserId: text('voided_by_user_id').references(() => users.id),
     voidReason: text('void_reason'),
-    channel: text('channel').notNull().default('desk'),
+    channel: text('channel', { enum: SALE_CHANNELS }).notNull().default('desk'),
     occurrenceId: text('occurrence_id'),
-    attendees: text('attendees').notNull().default('[]'),
+    attendees: text('attendees', { mode: 'json' }).$type<StoredAttendee[]>().notNull().default([]),
     numberSequence: integer('number_sequence').notNull(),
     number: text('number').notNull(),
     createdAt: text('created_at').notNull(),
@@ -453,7 +489,7 @@ export const saleLineItems = sqliteTable(
     unitAmountMinor: integer('unit_amount_minor').notNull(),
     totalMinor: integer('total_minor').notNull(),
     currency: text('currency').notNull(),
-    terms: text('terms').notNull(),
+    terms: text('terms', { mode: 'json' }).$type<StoredLineTerms>().notNull(),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
@@ -491,7 +527,7 @@ export const payments = sqliteTable(
     recordedByUserId: text('recorded_by_user_id').references(() => users.id),
     amountMinor: integer('amount_minor').notNull(),
     currency: text('currency').notNull(),
-    paymentMethod: text('payment_method').notNull(),
+    paymentMethod: text('payment_method', { enum: PAYMENT_METHODS }).notNull(),
     provider: text('provider'),
     reference: text('reference'),
     receivedAt: text('received_at').notNull(),
@@ -669,7 +705,7 @@ export const benefitGrants = sqliteTable(
     memberId: text('member_id').notNull(),
     fulfillmentId: text('fulfillment_id').notNull().unique(),
     membershipPeriodId: text('membership_period_id'),
-    origin: text('origin').notNull().default('purchase'),
+    origin: text('origin', { enum: BENEFIT_GRANT_ORIGINS }).notNull().default('purchase'),
     grantedAt: text('granted_at').notNull(),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -705,15 +741,15 @@ export const entitlements = sqliteTable(
     benefitGrantId: text('benefit_grant_id').notNull(),
     memberId: text('member_id').notNull(),
     locationId: text('location_id'),
-    kind: text('kind').notNull(),
+    kind: text('kind', { enum: BENEFIT_KINDS }).notNull(),
     name: text('name').notNull(),
     startsAt: text('starts_at').notNull(),
     endsAt: text('ends_at').notNull(),
     usageLimit: integer('usage_limit'),
     usedCount: integer('used_count').notNull().default(0),
     revokedAt: text('revoked_at'),
-    programIds: text('program_ids').notNull().default('[]'),
-    programKind: text('program_kind'),
+    programIds: text('program_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    programKind: text('program_kind', { enum: PROGRAM_KINDS }),
     occurrenceId: text('occurrence_id'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -771,13 +807,13 @@ export const checkouts = sqliteTable(
     currency: text('currency').notNull(),
     provider: text('provider').notNull(),
     providerReference: text('provider_reference').notNull(),
-    status: text('status').notNull().default('open'),
+    status: text('status', { enum: CHECKOUT_STATUSES }).notNull().default('open'),
     expiresAt: text('expires_at').notNull(),
     completedAt: text('completed_at'),
     idempotencyKey: text('idempotency_key').notNull(),
     requestFingerprint: text('request_fingerprint').notNull(),
     quantity: integer('quantity').notNull().default(1),
-    attendees: text('attendees').notNull().default('[]'),
+    attendees: text('attendees', { mode: 'json' }).$type<StoredAttendee[]>().notNull().default([]),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
@@ -959,8 +995,8 @@ export const workosEvents = sqliteTable(
     subjectId: text('subject_id'),
     organizationWorkosId: text('organization_workos_id'),
     occurredAt: text('occurred_at').notNull(),
-    payload: text('payload').notNull(),
-    status: text('status').notNull().default('pending'),
+    payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    status: text('status', { enum: WORKOS_EVENT_STATUSES }).notNull().default('pending'),
     outcome: text('outcome'),
     attempts: integer('attempts').notNull().default(0),
     lastError: text('last_error'),
@@ -974,3 +1010,18 @@ export const workosEvents = sqliteTable(
     check('workos_events_payload_object', sql`json_valid(${table.payload}) AND json_type(${table.payload}) = 'object'`),
   ],
 )
+
+export type OrganizationRow = typeof organizations.$inferSelect
+export type UserRow = typeof users.$inferSelect
+export type MemberRow = typeof members.$inferSelect
+export type ProgramRow = typeof programs.$inferSelect
+export type OccurrenceRow = typeof occurrences.$inferSelect
+export type ProductRow = typeof products.$inferSelect
+export type ProductVariantRow = typeof productVariants.$inferSelect
+export type ProductBenefitRow = typeof productBenefits.$inferSelect
+export type PriceRow = typeof prices.$inferSelect
+export type SaleRow = typeof sales.$inferSelect
+export type SaleLineItemRow = typeof saleLineItems.$inferSelect
+export type EntitlementRow = typeof entitlements.$inferSelect
+export type CheckoutRow = typeof checkouts.$inferSelect
+export type BookingRow = typeof bookings.$inferSelect

@@ -12,7 +12,6 @@ import {
   sales,
 } from '../db/schema.ts'
 import { apiError } from '../http/errors.ts'
-import { parseStringArray } from './serializers.ts'
 
 export function gymSiteFeatureEnabledJoin() {
   return and(
@@ -34,7 +33,7 @@ export function benefitScopeCoversProgram(
   benefit: {
     readonly kind: string
     readonly locationId: string | null
-    readonly programIds: string
+    readonly programIds: readonly string[]
     readonly programKind: string | null
   },
   program: { readonly id: string; readonly locationId: string; readonly kind: string },
@@ -44,8 +43,7 @@ export function benefitScopeCoversProgram(
   if (options.checkLocation !== false && benefit.locationId !== null && benefit.locationId !== program.locationId) {
     return false
   }
-  const ids = parseStringArray(benefit.programIds)
-  if (ids.length > 0) return ids.includes(program.id)
+  if (benefit.programIds.length > 0) return benefit.programIds.includes(program.id)
   if (benefit.programKind !== null) return benefit.programKind === program.kind
   return true
 }

@@ -31,7 +31,7 @@ import {
   requireMemberCheckout,
 } from '../domain/checkouts.ts'
 import { digestLinkCode } from '../domain/member-links.ts'
-import { loadCheckout, loadMemberDetail, serializeBookings, toProgramKind } from '../domain/serializers.ts'
+import { loadCheckout, loadMemberDetail, serializeBookings } from '../domain/serializers.ts'
 
 export const memberRoutes = new Hono<AppContext>()
 
@@ -212,7 +212,7 @@ memberRoutes.get(
           id: match.program.id,
           name: match.program.name,
           description: match.program.description,
-          kind: toProgramKind(match.program.kind) ?? 'group_class',
+          kind: match.program.kind,
           location_name: match.location.name,
           duration_minutes: match.program.durationMinutes,
           host_name: hosts.length > 0 ? hosts.map((h) => h.name).join(', ') : null,

@@ -13,6 +13,7 @@ import {
   products,
   productVariants,
   programHosts,
+  type ProgramKind,
   programs,
 } from '../db/schema.ts'
 import type { AppContext, OrganizationRow } from '../env.ts'
@@ -36,12 +37,12 @@ import {
   releaseExpiredHoldForMember,
 } from '../domain/bookings.ts'
 import { benefitScopeCoversProgram, fillingBookingCondition, requireProgramById } from '../domain/queries.ts'
-import {
-  serializeBookings,
-  serializePrice,
-  toProductKind,
-  toProgramKind,
-} from '../domain/serializers.ts'
+import { serializeBookings, serializePrice } from '../domain/serializers.ts'
+
+function parseProgramKind(kind: unknown): ProgramKind | null {
+  if (kind === 'group_class' || kind === 'event' || kind === 'appointment') return kind
+  return null
+}
 
 const MAX_WEEKS = 26
 const MAX_HOSTS = 20
@@ -170,7 +171,7 @@ const loadProgramDetail = Effect.fn('Programs.loadProgramDetail')(function* (
     id: match.program.id,
     name: match.program.name,
     description: match.program.description,
-    kind: toProgramKind(match.program.kind) ?? 'group_class',
+    kind: match.program.kind,
     location_id: match.program.locationId,
     location_name: match.location.name,
     capacity: match.program.capacity,
@@ -198,7 +199,7 @@ const loadProgramDetail = Effect.fn('Programs.loadProgramDetail')(function* (
     ticket,
     accepted_by: offerProducts
       .filter((p) => acceptedProductIds.has(p.id))
-      .map((p) => ({ id: p.id, name: p.name, kind: toProductKind(p.kind) })),
+      .map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
   }
   return detail
 })
@@ -308,7 +309,7 @@ staffProgramRoutes.get(
           id: program.id,
           name: program.name,
           description: program.description,
-          kind: toProgramKind(program.kind) ?? 'group_class',
+          kind: program.kind,
           location_id: program.locationId,
           capacity: program.capacity,
           duration_minutes: program.durationMinutes,
@@ -366,7 +367,7 @@ staffProgramRoutes.post(
       const name = Predicate.isString(body.name) ? body.name.trim().replace(/\s+/g, ' ') : ''
       const description =
         Predicate.isString(body.description) && body.description.trim() ? body.description.trim() : null
-      const kind = toProgramKind(Predicate.isString(body.kind) ? body.kind : null)
+      const kind = parseProgramKind(body.kind)
       const locationId = Predicate.isString(body.location_id) ? body.location_id.trim() : ''
       const capacity = body.capacity
       const durationMinutes = body.duration_minutes
@@ -632,7 +633,7 @@ staffProgramRoutes.post(
             kind: 'program_access',
             name: `Entry to ${program.name}`,
             usageLimit: 1,
-            programIds: JSON.stringify([program.id]),
+            programIds: [program.id],
             programKind: null,
             createdAt: nowIso,
             updatedAt: nowIso,
@@ -860,7 +861,7 @@ staffProgramRoutes.get(
           program: {
             id: program.id,
             name: program.name,
-            kind: toProgramKind(program.kind) ?? 'group_class',
+            kind: program.kind,
             location_id: program.locationId,
             host_name: hosts.length > 0 ? hosts.map((h) => h.name).join(', ') : null,
             hosts,

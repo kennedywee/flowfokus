@@ -1,11 +1,9 @@
 import type { Permission } from '@flowfokus/api'
 import { Context, Layer } from 'effect'
-import type { members, organizations, users } from './db/schema.ts'
+import type { MemberRow, OrganizationRow, UserRow } from './db/schema.ts'
 import type { AppRuntime } from './http/runtime.ts'
 
-export type OrganizationRow = typeof organizations.$inferSelect
-export type UserRow = typeof users.$inferSelect
-export type MemberRow = typeof members.$inferSelect
+export type { MemberRow, OrganizationRow, UserRow }
 
 export interface IdentityClaims {
   userWorkosId: string

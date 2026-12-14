@@ -563,10 +563,7 @@ staffSettingsRoutes.get(
         let collectedToday = 0
         for (const payment of todayPayments) {
           collectedToday += payment.amountMinor
-          const method: Schemas['PaymentMethod'] =
-            payment.paymentMethod === 'bank_transfer' || payment.paymentMethod === 'online'
-              ? payment.paymentMethod
-              : 'cash'
+          const method = payment.paymentMethod
           byMethod.set(method, (byMethod.get(method) ?? 0) + payment.amountMinor)
         }
 

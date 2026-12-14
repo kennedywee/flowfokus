@@ -58,9 +58,7 @@ export const loadTeamState = Effect.fn('Team.loadTeamState')(function* (
         email: user.email,
         role: membership.role,
         role_name: roleInfo?.name ?? membership.role,
-        status: (membership.status === 'inactive' || membership.status === 'pending'
-          ? membership.status
-          : 'active') as Schemas['TeamMember']['status'],
+        status: membership.status,
         you: membership.userId === actor.id,
         manageable,
       }

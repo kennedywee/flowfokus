@@ -8,9 +8,12 @@ import {
   locations,
   occurrences,
   organizationMemberships,
+  type PriceRow,
   prices,
+  type ProductBenefitRow,
   productBenefits,
   products,
+  type ProductVariantRow,
   productVariants,
   programHosts,
   programs,
@@ -18,7 +21,6 @@ import {
 } from '../db/schema.ts'
 import { ApiEnv, type AppContext, isOnlinePaymentsEnabled } from '../env.ts'
 import { benefitScopeCoversProgram, fillingBookingCondition } from '../domain/queries.ts'
-import { parseStringArray, toBenefitKind, toProductKind, toProgramKind } from '../domain/serializers.ts'
 import { apiError } from '../http/errors.ts'
 import { getOrganization, requirePublicOrganization } from '../http/organization.ts'
 import { effectHandler } from '../http/runtime.ts'
@@ -28,22 +30,18 @@ const DEFAULT_DAYS = 14
 const MAX_DAYS = 31
 const OFFER_KINDS = ['membership', 'pass'] as const
 
-type BenefitRow = typeof productBenefits.$inferSelect
-type PriceRow = typeof prices.$inferSelect
-
 function serializeBenefit(
-  benefit: BenefitRow,
+  benefit: ProductBenefitRow,
   locationNames: Map<string, string>,
   programNames: Map<string, string>,
 ): Schemas['PublicBenefit'] {
-  const ids = parseStringArray(benefit.programIds)
   return {
-    kind: toBenefitKind(benefit.kind),
+    kind: benefit.kind,
     name: benefit.name,
     usage_limit: benefit.usageLimit,
     location_name: benefit.locationId ? (locationNames.get(benefit.locationId) ?? null) : null,
-    program_kind: toProgramKind(benefit.programKind),
-    program_names: ids.flatMap((id) => {
+    program_kind: benefit.programKind,
+    program_names: benefit.programIds.flatMap((id) => {
       const name = programNames.get(id)
       return name ? [name] : []
     }),
@@ -190,7 +188,7 @@ publicRoutes.get(
         return c.json({ data: [] satisfies Schemas['PublicProduct'][] })
       }
 
-      const benefitsByVariant = new Map<string, BenefitRow[]>()
+      const benefitsByVariant = new Map<string, ProductBenefitRow[]>()
       for (const { benefit } of benefitRows) {
         const list = benefitsByVariant.get(benefit.variantId) ?? []
         list.push(benefit)
@@ -204,7 +202,7 @@ publicRoutes.get(
         pricesByVariant.set(price.variantId, list)
       }
 
-      const variantsByProduct = new Map<string, (typeof productVariants.$inferSelect)[]>()
+      const variantsByProduct = new Map<string, ProductVariantRow[]>()
       for (const { variant } of variantRows) {
         const list = variantsByProduct.get(variant.productId) ?? []
         list.push(variant)
@@ -224,7 +222,7 @@ publicRoutes.get(
           id: product.id,
           name: product.name,
           description: product.description,
-          kind: toProductKind(product.kind),
+          kind: product.kind,
           benefits: (benefitsByVariant.get(firstVariant.id) ?? []).map((benefit) =>
             serializeBenefit(benefit, locationNames, programNames),
           ),
@@ -479,13 +477,13 @@ publicRoutes.get(
       }
 
       const sellableOfferVariantIds = new Set(offerPriceRows.map((row) => row.variantId))
-      const benefitsByOfferVariant = new Map<string, BenefitRow[]>()
+      const benefitsByOfferVariant = new Map<string, ProductBenefitRow[]>()
       for (const { benefit } of offerBenefitRows) {
         const list = benefitsByOfferVariant.get(benefit.variantId) ?? []
         list.push(benefit)
         benefitsByOfferVariant.set(benefit.variantId, list)
       }
-      const offerVariantsByProduct = new Map<string, (typeof productVariants.$inferSelect)[]>()
+      const offerVariantsByProduct = new Map<string, ProductVariantRow[]>()
       for (const { variant } of offerVariantRows) {
         const list = offerVariantsByProduct.get(variant.productId) ?? []
         list.push(variant)
@@ -515,7 +513,7 @@ publicRoutes.get(
           id: program.id,
           name: program.name,
           description: program.description,
-          kind: toProgramKind(program.kind) ?? 'group_class',
+          kind: program.kind,
           location_name: locationNames.get(program.locationId) ?? '',
           duration_minutes: program.durationMinutes,
           host_name: hosts.length > 0 ? hosts.join(', ') : null,

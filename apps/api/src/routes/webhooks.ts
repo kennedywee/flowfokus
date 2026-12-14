@@ -28,7 +28,7 @@ const finishEvent = Effect.fn('Webhooks.finishEvent')(function* (
   nowIso: string,
 ) {
   const database = yield* Database
-  const status = IGNORED_OUTCOMES.has(outcome) ? 'ignored' : 'processed'
+  const status = IGNORED_OUTCOMES.has(outcome) ? ('ignored' as const) : ('processed' as const)
   yield* database.query((db) =>
     db
       .update(workosEvents)
@@ -339,7 +339,7 @@ webhookRoutes.post(
           subjectId,
           organizationWorkosId,
           occurredAt,
-          payload: JSON.stringify(doc),
+          payload: doc,
           status: 'pending',
           attempts: 0,
           createdAt: nowIso,

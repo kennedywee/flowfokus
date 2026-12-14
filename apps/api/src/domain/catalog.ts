@@ -1,7 +1,15 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { Database } from '../db/client.ts'
-import { locations, prices, productBenefits, productVariants, programs } from '../db/schema.ts'
+import {
+  type BenefitKind,
+  locations,
+  prices,
+  productBenefits,
+  productVariants,
+  type ProgramKind,
+  programs,
+} from '../db/schema.ts'
 import type { OrganizationRow } from '../env.ts'
 import { apiError } from '../http/errors.ts'
 
@@ -9,12 +17,12 @@ const MAX_BENEFITS = 10
 export const MAX_DURATION_DAYS = 3660
 
 interface NormalizedBenefit {
-  kind: 'gym_access' | 'program_access'
+  kind: BenefitKind
   name: string
   usageLimit: number | null
   locationId: string | null
   programIds: string[]
-  programKind: 'group_class' | 'event' | 'appointment' | null
+  programKind: ProgramKind | null
 }
 
 export const normalizeBenefits = Effect.fn('Catalog.normalizeBenefits')(function* (
@@ -136,7 +144,7 @@ export const replaceVariantBenefits = Effect.fn('Catalog.replaceVariantBenefits'
         kind: b.kind,
         name: b.name,
         usageLimit: b.usageLimit,
-        programIds: JSON.stringify(b.programIds),
+        programIds: b.programIds,
         programKind: b.programKind,
         createdAt: nowIso,
         updatedAt: nowIso,

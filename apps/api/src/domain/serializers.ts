@@ -1,10 +1,12 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { and, asc, desc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm'
-import { Effect, Option, Predicate, Schema } from 'effect'
+import { Effect } from 'effect'
 import { Database } from '../db/client.ts'
 import {
+  type BookingRow,
   bookings,
   checkouts,
+  type EntitlementRow,
   entitlements,
   entitlementUsages,
   features,
@@ -15,12 +17,16 @@ import {
   memberships,
   occurrences,
   payments,
+  type PriceRow,
   prices,
+  type ProductBenefitRow,
   productBenefits,
   products,
+  type ProductVariantRow,
   productVariants,
   programs,
   refunds,
+  type SaleLineItemRow,
   saleLineItems,
   sales,
   users,
@@ -41,113 +47,6 @@ export function isKnownFeatureKey(key: string): key is Schemas['FeatureKey'] {
   return key === 'gym_site'
 }
 
-const StringArrayFromJson = Schema.fromJsonString(Schema.Array(Schema.String))
-const JsonRecordFromString = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
-const JsonArrayFromString = Schema.fromJsonString(Schema.Array(Schema.Unknown))
-const decodeStringArrayOption = Schema.decodeUnknownOption(StringArrayFromJson)
-const decodeJsonRecordOption = Schema.decodeUnknownOption(JsonRecordFromString)
-const decodeJsonArrayOption = Schema.decodeUnknownOption(JsonArrayFromString)
-
-export function parseStringArray(raw: string): string[] {
-  const decoded = decodeStringArrayOption(raw)
-  if (Option.isSome(decoded)) return [...decoded.value]
-  const fallback = decodeJsonArrayOption(raw)
-  if (Option.isSome(fallback)) {
-    return fallback.value.filter((item): item is string => Predicate.isString(item))
-  }
-  return []
-}
-
-export function toProgramKind(kind: string | null): Schemas['ProgramKind'] | null {
-  if (kind === 'group_class' || kind === 'event' || kind === 'appointment') return kind
-  return null
-}
-
-export function toProductKind(kind: string): Schemas['ProductKind'] {
-  if (kind === 'pass' || kind === 'ticket') return kind
-  return 'membership'
-}
-
-export function toBenefitKind(kind: string): Schemas['BenefitKind'] {
-  return kind === 'program_access' ? 'program_access' : 'gym_access'
-}
-
-function toPaymentMethod(method: string): Schemas['PaymentMethod'] {
-  if (method === 'bank_transfer' || method === 'online') return method
-  return 'cash'
-}
-
-function toChannel(channel: string): Schemas['SaleChannel'] {
-  return channel === 'online' ? 'online' : 'desk'
-}
-
-function toFeatureState(state: string): Schemas['FeatureState'] {
-  if (state === 'labs' || state === 'on') return state
-  return 'off'
-}
-
-interface StoredBenefitTerm {
-  kind: Schemas['BenefitKind']
-  name: string
-  usage_limit: number | null
-  location_id: string | null
-  program_ids: string[]
-  program_kind: Schemas['ProgramKind'] | null
-}
-
-export interface StoredLineTerms {
-  kind: Schemas['ProductKind']
-  duration_days: number | null
-  benefits: StoredBenefitTerm[]
-}
-
-export function parseLineTerms(raw: string): StoredLineTerms {
-  const parsed = Option.getOrUndefined(decodeJsonRecordOption(raw))
-  if (!parsed) {
-    return { kind: 'membership', duration_days: null, benefits: [] }
-  }
-  const kind = toProductKind(Predicate.isString(parsed.kind) ? parsed.kind : 'membership')
-  const durationDays = Predicate.isNumber(parsed.duration_days) ? parsed.duration_days : null
-  const rawBenefits = Array.isArray(parsed.benefits) ? parsed.benefits : []
-  const benefits: StoredBenefitTerm[] = rawBenefits
-    .filter((item): item is Record<string, unknown> => Predicate.isObject(item))
-    .map((item) => ({
-      kind: toBenefitKind(Predicate.isString(item.kind) ? item.kind : 'gym_access'),
-      name: Predicate.isString(item.name) ? item.name : '',
-      usage_limit: Predicate.isNumber(item.usage_limit) ? item.usage_limit : null,
-      location_id: Predicate.isString(item.location_id) ? item.location_id : null,
-      program_ids: Array.isArray(item.program_ids)
-        ? item.program_ids.filter((id): id is string => Predicate.isString(id))
-        : [],
-      program_kind: toProgramKind(Predicate.isString(item.program_kind) ? item.program_kind : null),
-    }))
-  return { kind, duration_days: durationDays, benefits }
-}
-
-export interface StoredAttendee {
-  member_id?: string | null
-  guest_name?: string | null
-  guest_email?: string | null
-}
-
-const StoredAttendeeSchema = Schema.Struct({
-  member_id: Schema.optional(Schema.NullOr(Schema.String)),
-  guest_name: Schema.optional(Schema.NullOr(Schema.String)),
-  guest_email: Schema.optional(Schema.NullOr(Schema.String)),
-})
-const decodeAttendeeOption = Schema.decodeUnknownOption(StoredAttendeeSchema)
-
-export function parseAttendees(raw: string): StoredAttendee[] {
-  const items = Option.getOrUndefined(decodeJsonArrayOption(raw))
-  if (!items) return []
-  const result: StoredAttendee[] = []
-  for (const item of items) {
-    const decoded = decodeAttendeeOption(item)
-    if (Option.isSome(decoded)) result.push(decoded.value)
-  }
-  return result
-}
-
 export const loadFeatureList = Effect.fn('Serializers.loadFeatureList')(function* (organizationId: string) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
@@ -157,7 +56,7 @@ export const loadFeatureList = Effect.fn('Serializers.loadFeatureList')(function
   const keys = Object.keys(FEATURE_LIST) as Schemas['FeatureKey'][]
   return keys.map((key): Schemas['DeveloperFeature'] => {
     const row = byKey.get(key)
-    const state = toFeatureState(row?.state ?? 'off')
+    const state = row?.state ?? 'off'
     const enabled = state === 'labs' && Boolean(row?.enabled)
     return {
       key,
@@ -216,7 +115,7 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
   return result
 })
 
-export function serializePrice(price: typeof prices.$inferSelect): Schemas['Price'] {
+export function serializePrice(price: PriceRow): Schemas['Price'] {
   return {
     id: price.id,
     variant_id: price.variantId,
@@ -229,15 +128,15 @@ export function serializePrice(price: typeof prices.$inferSelect): Schemas['Pric
   }
 }
 
-function serializeBenefit(benefit: typeof productBenefits.$inferSelect): Schemas['Benefit'] {
+function serializeBenefit(benefit: ProductBenefitRow): Schemas['Benefit'] {
   return {
     id: benefit.id,
-    kind: toBenefitKind(benefit.kind),
+    kind: benefit.kind,
     name: benefit.name,
     usage_limit: benefit.usageLimit,
     location_id: benefit.locationId,
-    program_ids: parseStringArray(benefit.programIds),
-    program_kind: toProgramKind(benefit.programKind),
+    program_ids: benefit.programIds,
+    program_kind: benefit.programKind,
   }
 }
 
@@ -309,7 +208,7 @@ export const loadStaffProducts = Effect.fn('Serializers.loadStaffProducts')(func
     pricesByVariant.set(row.variantId, list)
   }
 
-  const variantsByProduct = new Map<string, (typeof productVariants.$inferSelect)[]>()
+  const variantsByProduct = new Map<string, ProductVariantRow[]>()
   for (const row of variantRows) {
     const list = variantsByProduct.get(row.productId) ?? []
     list.push(row)
@@ -328,7 +227,7 @@ export const loadStaffProducts = Effect.fn('Serializers.loadStaffProducts')(func
       name: product.name,
       description: product.description,
       published: product.published,
-      kind: toProductKind(product.kind),
+      kind: product.kind,
       program_id: product.programId,
       benefits: defaultVariant ? (benefitsByVariant.get(defaultVariant.id) ?? []) : [],
       prices: allPrices,
@@ -344,14 +243,14 @@ export const loadStaffProducts = Effect.fn('Serializers.loadStaffProducts')(func
 })
 
 export function serializeEntitlement(
-  row: typeof entitlements.$inferSelect,
+  row: EntitlementRow,
   nowIso: string,
 ): Schemas['Entitlement'] {
   const remaining = row.usageLimit === null ? null : row.usageLimit - row.usedCount
   const active = row.startsAt <= nowIso && nowIso < row.endsAt
   return {
     id: row.id,
-    kind: toBenefitKind(row.kind),
+    kind: row.kind,
     name: row.name,
     starts_at: row.startsAt,
     ends_at: row.endsAt,
@@ -360,14 +259,14 @@ export function serializeEntitlement(
     used_count: row.usedCount,
     remaining,
     active,
-    program_ids: parseStringArray(row.programIds),
-    program_kind: toProgramKind(row.programKind),
+    program_ids: row.programIds,
+    program_kind: row.programKind,
     occurrence_id: row.occurrenceId,
   }
 }
 
 function bookingStatus(
-  booking: typeof bookings.$inferSelect,
+  booking: BookingRow,
   nowIso: string,
 ): Schemas['BookingStatus'] {
   if (booking.cancelledAt !== null) return 'cancelled'
@@ -379,7 +278,7 @@ function bookingStatus(
 
 export const serializeBookings = Effect.fn('Serializers.serializeBookings')(function* (
   organizationId: string,
-  bookingRows: (typeof bookings.$inferSelect)[],
+  bookingRows: BookingRow[],
   nowIso: string,
 ) {
   if (bookingRows.length === 0) {
@@ -430,7 +329,7 @@ export const serializeBookings = Effect.fn('Serializers.serializeBookings')(func
     const baseProgram = {
       id: prog?.id ?? '',
       name: prog?.name ?? '',
-      kind: toProgramKind(prog?.kind ?? null) ?? 'group_class',
+      kind: prog?.kind ?? 'group_class',
     }
     const baseEntitlement = ent ? { id: ent.id, name: ent.name } : null
 
@@ -580,7 +479,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
     refundedByPayment.set(r.paymentId, (refundedByPayment.get(r.paymentId) ?? 0) + r.amountMinor)
   }
 
-  const linesBySale = new Map<string, (typeof saleLineItems.$inferSelect)[]>()
+  const linesBySale = new Map<string, SaleLineItemRow[]>()
   for (const line of orgLines) {
     const list = linesBySale.get(line.saleId) ?? []
     list.push(line)
@@ -601,7 +500,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
     refundsBySale.set(refund.saleId, list)
   }
 
-  const bookingsBySale = new Map<string, (typeof bookings.$inferSelect)[]>()
+  const bookingsBySale = new Map<string, BookingRow[]>()
   for (const b of orgBookings) {
     if (!b.saleId) continue
     const list = bookingsBySale.get(b.saleId) ?? []
@@ -659,7 +558,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
       total_minor: line.totalMinor,
       currency: line.currency,
       fulfillment: serializeFulfillment(line.id),
-      terms: parseLineTerms(line.terms),
+      terms: line.terms,
     }))
 
     const firstLine = serializedLines[0]
@@ -677,7 +576,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
     const fulfilled = serializedLines.length > 0 && serializedLines.every((l) => l.fulfillment !== null)
     const occ = sale.occurrenceId ? occMap.get(sale.occurrenceId) : undefined
     const prog = occ ? progMap.get(occ.programId) : undefined
-    const attendeeEntries = parseAttendees(sale.attendees)
+    const attendeeEntries = sale.attendees
     const serializedAttendees: Schemas['SaleAttendee'][] = attendeeEntries.map((entry) => {
       if (entry.member_id) {
         const m = memberMap.get(entry.member_id)
@@ -701,7 +600,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
         ? { id: buyer.id, name: buyer.name, email: buyer.email }
         : { id: sale.memberId, name: '', email: '' },
       location_id: sale.locationId,
-      channel: toChannel(sale.channel),
+      channel: sale.channel,
       occurrence:
         occ && prog
           ? {
@@ -740,7 +639,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
         id: p.id,
         amount_minor: p.amountMinor,
         currency: p.currency,
-        method: toPaymentMethod(p.paymentMethod),
+        method: p.paymentMethod,
         provider: p.provider,
         reference: p.reference,
         received_at: p.receivedAt,
@@ -763,7 +662,7 @@ export const loadSales = Effect.fn('Serializers.loadSales')(function* (
       variant_name: serializedLines.length === 1 ? firstLine.variant_name : null,
       price_label: firstLine.price_label,
       currency: sale.currency,
-      channel: toChannel(sale.channel),
+      channel: sale.channel,
       total_minor: sale.totalMinor,
       paid_minor: sale.paidMinor,
       balance_minor: balanceMinor,
@@ -876,7 +775,7 @@ export const loadMemberDetail = Effect.fn('Serializers.loadMemberDetail')(functi
       .sort((a, b) => (a.period.endsAt > b.period.endsAt ? -1 : a.period.endsAt < b.period.endsAt ? 1 : 0))
     const latest = livePeriods[0]
     if (latest) {
-      const terms = parseLineTerms(latest.lineItem.terms)
+      const terms = latest.lineItem.terms
       const nextStart = latest.period.endsAt > nowIso ? latest.period.endsAt : nowIso
       renewal = {
         product_name: latest.lineItem.productName,
@@ -971,13 +870,9 @@ export const loadCheckout = Effect.fn('Serializers.loadCheckout')(function* (
   const memberMap = new Map(orgMembers.map((m) => [m.id, m]))
   const occInfo = occRows[0]
   const expired = checkout.status === 'open' && checkout.expiresAt <= nowIso
-  const effectiveStatus: Schemas['CheckoutStatus'] = expired
-    ? 'expired'
-    : checkout.status === 'paid' || checkout.status === 'cancelled'
-      ? checkout.status
-      : 'open'
+  const effectiveStatus: Schemas['CheckoutStatus'] = expired ? 'expired' : checkout.status
 
-  const attendees: Schemas['CheckoutAttendee'][] = parseAttendees(checkout.attendees).map((entry) => {
+  const attendees: Schemas['CheckoutAttendee'][] = checkout.attendees.map((entry) => {
     if (entry.member_id) {
       const m = memberMap.get(entry.member_id)
       return { name: m?.name ?? '', guest: false }
@@ -998,7 +893,7 @@ export const loadCheckout = Effect.fn('Serializers.loadCheckout')(function* (
     expires_at: checkout.expiresAt,
     completed_at: checkout.completedAt,
     product_name: priceInfo.product.name,
-    product_kind: toProductKind(priceInfo.product.kind),
+    product_kind: priceInfo.product.kind,
     variant_name: priceInfo.variant.name,
     price_label: priceInfo.price.label,
     occurrence: occInfo
