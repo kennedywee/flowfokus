@@ -13,7 +13,7 @@ How to set up and configure a Cloudflare environment. The release flow and its r
 | D1 database | `flowfokus-staging` | `flowfokus-production` |
 | WorkOS | Staging environment | Production environment |
 
-Staging uses the temporary domain `sewabro.com`. Today it runs as the Workers `flowfokus-backend` and `flowfokus-portal` with the D1 database `flowfokus`, deployed from local Wrangler edits. Issue [#153](https://github.com/kennedywee/flowfokus/issues/153) tracks the move to the names above and the production setup.
+Staging uses the temporary domain `sewabro.com`. Today it runs as the Workers `flowfokus-backend` and `flowfokus-portal` with the D1 database `flowfokus`. Their top-level `wrangler.jsonc` settings point at the staging hosts until the environment blocks exist. Issue [#153](https://github.com/kennedywee/flowfokus/issues/153) tracks the move to the names above and the production setup.
 
 ## Wrangler environments
 
