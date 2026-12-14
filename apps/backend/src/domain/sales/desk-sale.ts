@@ -9,7 +9,7 @@ import { loadPriceWithProductAndVariant } from '../queries.ts'
 import {
   buildAttendeeEntries,
   MAX_ATTENDEES,
-  prepareSaleNumber,
+  advanceSaleNumber, saleNumberValues,
   type PriceLineSnapshot,
   resolveTicketOccurrence,
   snapshotPriceLine,
@@ -156,11 +156,9 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
   }
 
   const totalMinor = resolvedLines.reduce((sum, l) => sum + l.totalMinor, 0)
-  const { sequence, number, advanceStatement } = yield* prepareSaleNumber(organization.id, nowIso)
   const saleId = crypto.randomUUID()
 
   yield* database.batch((db) => [
-    advanceStatement(db),
     db.insert(sales).values({
       id: saleId,
       organizationId: organization.id,
@@ -177,11 +175,11 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
       channel: 'desk',
       occurrenceId: occurrence?.id ?? null,
       attendees: attendeeList,
-      numberSequence: sequence,
-      number,
+      ...saleNumberValues(organization.id),
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
+    advanceSaleNumber(db, organization.id, nowIso),
     ...resolvedLines.map((line) =>
       db.insert(saleLineItems).values({
         id: crypto.randomUUID(),

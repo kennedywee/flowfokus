@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { Database } from '../../db/client.ts'
+import { Database, guardViolated } from '../../db/client.ts'
 import { fulfillments, membershipPeriods, memberships, saleLineItems } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
 import { requireSaleById } from '../queries.ts'
@@ -135,7 +135,9 @@ export const fulfillSaleItems = Effect.fn('Sales.fulfillSaleItems')(function* (
     }
 
     if (terms.kind === 'membership') {
-      yield* fulfillMembershipLine(ctx)
+      yield* fulfillMembershipLine(ctx).pipe(
+        Effect.retry({ times: 3, while: guardViolated('membership_period_overlap') }),
+      )
     } else if (terms.kind === 'ticket') {
       yield* fulfillTicketLine(ctx)
     } else {

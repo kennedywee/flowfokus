@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
-import { Database } from '../../db/client.ts'
+import { type AppBatchItem, type AppDb, Database } from '../../db/client.ts'
 import { type BenefitKind, locations, productBenefits, type ProgramKind, programs } from '../../db/schema.ts'
 import { apiError } from '../../http/errors.ts'
 
@@ -110,15 +110,15 @@ export const normalizeBenefits = Effect.fn('Catalog.normalizeBenefits')(function
   return result
 })
 
-export const replaceVariantBenefits = Effect.fn('Catalog.replaceVariantBenefits')(function* (
+export function variantBenefitStatements(
+  db: AppDb,
   organizationId: string,
   productId: string,
   variantId: string,
   benefits: NormalizedBenefit[],
   nowIso: string,
-) {
-  const database = yield* Database
-  yield* database.batch((db) => [
+): AppBatchItem[] {
+  return [
     db
       .delete(productBenefits)
       .where(and(eq(productBenefits.organizationId, organizationId), eq(productBenefits.variantId, variantId))),
@@ -138,5 +138,5 @@ export const replaceVariantBenefits = Effect.fn('Catalog.replaceVariantBenefits'
         updatedAt: nowIso,
       }),
     ),
-  ])
-})
+  ]
+}

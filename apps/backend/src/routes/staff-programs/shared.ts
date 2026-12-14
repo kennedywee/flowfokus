@@ -1,7 +1,7 @@
 import type { Schemas } from '@flowfokus/api'
 import { and, asc, eq, gt, isNull, or } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
-import { Database } from '../../db/client.ts'
+import { type BatchWrites, Database } from '../../db/client.ts'
 import {
   bookings,
   locations,
@@ -181,13 +181,14 @@ export const loadProgramDetail = Effect.fn('Programs.loadProgramDetail')(functio
   return detail
 })
 
-export const replaceProgramHosts = Effect.fn('Programs.replaceProgramHosts')(function* (
+export const planProgramHosts = Effect.fn('Programs.planProgramHosts')(function* (
   organizationId: string,
   programId: string,
   rawHostIds: unknown,
   nowIso: string,
 ) {
-  if (!Array.isArray(rawHostIds)) return
+  const none: BatchWrites = () => []
+  if (!Array.isArray(rawHostIds)) return none
   const ids = [...new Set(rawHostIds.filter((id): id is string => Predicate.isString(id) && id.trim() !== ''))]
   if (ids.length > MAX_HOSTS) {
     return yield* apiError(422, 'validation_failed', 'Program is invalid.', {
@@ -214,7 +215,7 @@ export const replaceProgramHosts = Effect.fn('Programs.replaceProgramHosts')(fun
     }
   }
 
-  yield* database.batch((db) => [
+  const writes: BatchWrites = (db) => [
     db
       .delete(programHosts)
       .where(and(eq(programHosts.organizationId, organizationId), eq(programHosts.programId, programId))),
@@ -229,5 +230,6 @@ export const replaceProgramHosts = Effect.fn('Programs.replaceProgramHosts')(fun
         updatedAt: nowIso,
       }),
     ),
-  ])
+  ]
+  return writes
 })

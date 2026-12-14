@@ -13,7 +13,7 @@ import {
 import { apiError } from '../../http/errors.ts'
 import { requestFingerprint } from '../../http/idempotency.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
-import { fulfillSaleItems, prepareSaleNumber, snapshotPriceLine } from '../sales/index.ts'
+import { fulfillSaleItems, advanceSaleNumber, saleNumberValues, snapshotPriceLine } from '../sales/index.ts'
 
 export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecord')(function* (
   organizationId: string,
@@ -77,7 +77,6 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
     priceMatch.variant,
     checkout.quantity,
   )
-  const { sequence, number, advanceStatement } = yield* prepareSaleNumber(organizationId, nowIso)
   const saleId = crypto.randomUUID()
   const saleFp = yield* requestFingerprint({ checkout_id: checkout.id })
   const payFp =
@@ -86,7 +85,6 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
       : null
 
   yield* database.batch((db) => [
-    advanceStatement(db),
     db.insert(sales).values({
       id: saleId,
       organizationId,
@@ -103,11 +101,11 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
       channel: 'online',
       occurrenceId: checkout.occurrenceId,
       attendees: checkout.attendees,
-      numberSequence: sequence,
-      number,
+      ...saleNumberValues(organizationId),
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
+    advanceSaleNumber(db, organizationId, nowIso),
     db.insert(saleLineItems).values({
       id: crypto.randomUUID(),
       organizationId,

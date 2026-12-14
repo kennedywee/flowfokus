@@ -5,7 +5,7 @@ import { fulfillments, locations, members, membershipPeriods, memberships, saleL
 import type { OrganizationRow } from '../../env.ts'
 import { apiError } from '../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../http/idempotency.ts'
-import { prepareSaleNumber } from './shared.ts'
+import { advanceSaleNumber, saleNumberValues } from './shared.ts'
 
 export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* (
   organization: OrganizationRow,
@@ -102,11 +102,9 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
   }
 
   const agreed = latest.lineItem
-  const { sequence, number, advanceStatement } = yield* prepareSaleNumber(organization.id, nowIso)
   const saleId = crypto.randomUUID()
 
   yield* database.batch((db) => [
-    advanceStatement(db),
     db.insert(sales).values({
       id: saleId,
       organizationId: organization.id,
@@ -123,11 +121,11 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
       renewsLineItemId: agreed.id,
       channel: 'desk',
       attendees: [],
-      numberSequence: sequence,
-      number,
+      ...saleNumberValues(organization.id),
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
+    advanceSaleNumber(db, organization.id, nowIso),
     db.insert(saleLineItems).values({
       id: crypto.randomUUID(),
       organizationId: organization.id,

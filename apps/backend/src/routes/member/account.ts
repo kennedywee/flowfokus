@@ -2,7 +2,7 @@ import type { Schemas } from '@flowfokus/api'
 import { and, eq } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
-import { Database } from '../../db/client.ts'
+import { Database, mapGuardError } from '../../db/client.ts'
 import { memberLinkCodes, members } from '../../db/schema.ts'
 import { digestLinkCode } from '../../domain/member-links/index.ts'
 import { loadMemberDetail } from '../../domain/serializers/index.ts'
@@ -83,13 +83,25 @@ memberAccountRoutes.post(
         )
       }
 
-      yield* database.batch((db) => [
-        db.update(members).set({ userId: user.id, updatedAt: nowIso }).where(eq(members.id, member.id)),
-        db
-          .update(memberLinkCodes)
-          .set({ usedAt: nowIso, usedByUserId: user.id, updatedAt: nowIso })
-          .where(eq(memberLinkCodes.id, record.id)),
-      ])
+      yield* database
+        .batch((db) => [
+          db
+            .update(memberLinkCodes)
+            .set({ usedAt: nowIso, usedByUserId: user.id, updatedAt: nowIso })
+            .where(eq(memberLinkCodes.id, record.id)),
+          db.update(members).set({ userId: user.id, updatedAt: nowIso }).where(eq(members.id, member.id)),
+        ])
+        .pipe(
+          mapGuardError('link_code_used', () =>
+            apiError(422, 'link_code_invalid', 'This code is not valid or has expired. Ask the front desk for a new code.'),
+          ),
+          mapGuardError('member_already_linked', () =>
+            apiError(422, 'member_already_linked', 'This member record is already linked to another sign-in. Ask the front desk.'),
+          ),
+          mapGuardError('members.organization_id, members.user_id', () =>
+            apiError(422, 'member_already_linked', `Your sign-in is already linked to a member of ${organization.name}.`),
+          ),
+        )
 
       const { account } = yield* loadMemberDetail(organization.id, { ...member, userId: user.id }, nowIso)
       return c.json({ data: account }, 201)

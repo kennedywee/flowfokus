@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { type AppBatchItem, type AppDb, Database } from '../../db/client.ts'
 import { type BookingRow, bookings, entitlements, entitlementUsages, type OccurrenceRow, occurrences } from '../../db/schema.ts'
@@ -25,13 +25,23 @@ export function buildCancelStatements(
     ...(usage
       ? [
           db
-            .update(entitlementUsages)
-            .set({ returnedAt: options.nowIso, updatedAt: options.nowIso })
-            .where(eq(entitlementUsages.id, usage.id)),
-          db
             .update(entitlements)
             .set({ usedCount: sql`max(${entitlements.usedCount} - 1, 0)`, updatedAt: options.nowIso })
-            .where(eq(entitlements.id, usage.entitlementId)),
+            .where(
+              and(
+                eq(entitlements.id, usage.entitlementId),
+                exists(
+                  db
+                    .select({ id: entitlementUsages.id })
+                    .from(entitlementUsages)
+                    .where(and(eq(entitlementUsages.id, usage.id), isNull(entitlementUsages.returnedAt))),
+                ),
+              ),
+            ),
+          db
+            .update(entitlementUsages)
+            .set({ returnedAt: options.nowIso, updatedAt: options.nowIso })
+            .where(and(eq(entitlementUsages.id, usage.id), isNull(entitlementUsages.returnedAt))),
         ]
       : []),
   ]
@@ -74,30 +84,47 @@ export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord
     return yield* apiError(422, 'validation_failed', 'Occurrence is invalid.', { cancel_reason: ["can't be blank"] })
   }
   const database = yield* Database
-  const liveBookings = yield* database.query((db) =>
-    db
-      .select()
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.organizationId, organizationId),
-          eq(bookings.occurrenceId, occurrence.id),
-          isNull(bookings.cancelledAt),
-        ),
-      )
-      .orderBy(asc(bookings.id)),
-  )
-  const usages = yield* loadReturnableUsages(organizationId, liveBookings)
   const cancelReason = `The time was cancelled: ${trimmed}`
 
-  yield* database.batch((db) => [
-    db
-      .update(occurrences)
-      .set({ cancelledAt: nowIso, cancelReason: trimmed, updatedAt: nowIso })
-      .where(eq(occurrences.id, occurrence.id)),
-    ...liveBookings.flatMap((booking) =>
-      buildCancelStatements(db, booking, usages.get(booking.id), { actorUserId, reason: cancelReason, nowIso }),
-    ),
-  ])
+  yield* database.batch((db) => {
+    const liveBooking = and(
+      eq(bookings.organizationId, organizationId),
+      eq(bookings.occurrenceId, occurrence.id),
+      isNull(bookings.cancelledAt),
+    )
+    const returnableBookingIds = db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(and(liveBooking, isNotNull(bookings.confirmedAt), isNull(bookings.attendedAt)))
+    const returnableUses = and(
+      eq(entitlementUsages.organizationId, organizationId),
+      isNull(entitlementUsages.returnedAt),
+      inArray(entitlementUsages.bookingId, returnableBookingIds),
+    )
+    const usesOfEntitlement = db
+      .select({ count: sql`count(*)` })
+      .from(entitlementUsages)
+      .where(and(returnableUses, eq(entitlementUsages.entitlementId, entitlements.id)))
+    return [
+      db
+        .update(occurrences)
+        .set({ cancelledAt: nowIso, cancelReason: trimmed, updatedAt: nowIso })
+        .where(and(eq(occurrences.id, occurrence.id), isNull(occurrences.cancelledAt))),
+      db
+        .update(entitlements)
+        .set({ usedCount: sql`max(${entitlements.usedCount} - (${usesOfEntitlement}), 0)`, updatedAt: nowIso })
+        .where(
+          inArray(
+            entitlements.id,
+            db.select({ id: entitlementUsages.entitlementId }).from(entitlementUsages).where(returnableUses),
+          ),
+        ),
+      db.update(entitlementUsages).set({ returnedAt: nowIso, updatedAt: nowIso }).where(returnableUses),
+      db
+        .update(bookings)
+        .set({ cancelledAt: nowIso, cancelReason, cancelledByUserId: actorUserId, updatedAt: nowIso })
+        .where(liveBooking),
+    ]
+  })
   return true
 })

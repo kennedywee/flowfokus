@@ -1,9 +1,13 @@
 import { and, eq, or } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
-import { Database } from '../../db/client.ts'
+import { type AppDb, type BatchWrites, Database } from '../../db/client.ts'
 import { products, productVariants } from '../../db/schema.ts'
-import { applyProductVariants, normalizeBenefits, replaceVariantBenefits } from '../../domain/catalog/index.ts'
+import {
+  normalizeBenefits,
+  planProductVariants,
+  variantBenefitStatements,
+} from '../../domain/catalog/index.ts'
 import { loadStaffProducts } from '../../domain/serializers/index.ts'
 import type { AppContext } from '../../env.ts'
 import { getStaffOrganization, requirePermission } from '../../http/auth.ts'
@@ -49,50 +53,37 @@ staffProductRoutes.post(
       const productId = crypto.randomUUID()
       const nowIso = DateTime.formatIso(yield* DateTime.now)
 
-      if ('variants' in body) {
-        yield* database.query((db) =>
-          db.insert(products).values({
-            id: productId,
-            organizationId: organization.id,
-            name,
-            description,
-            kind,
-            published,
-            position: 0,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          }),
-        )
-        yield* applyProductVariants(organization, productId, body.variants, nowIso)
-      } else {
-        const normalized = yield* normalizeBenefits(organization.id, body.benefits)
-        yield* database.query((db) =>
-          db.insert(products).values({
-            id: productId,
-            organizationId: organization.id,
-            name,
-            description,
-            kind,
-            published,
-            position: 0,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          }),
-        )
-        const variantId = crypto.randomUUID()
-        yield* database.query((db) =>
-          db.insert(productVariants).values({
-            id: variantId,
-            organizationId: organization.id,
-            productId,
-            name: null,
-            position: 0,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          }),
-        )
-        yield* replaceVariantBenefits(organization.id, productId, variantId, normalized, nowIso)
-      }
+      const defaultVariantId = crypto.randomUUID()
+      const nested: BatchWrites =
+        'variants' in body
+          ? yield* planProductVariants(organization, productId, body.variants, nowIso)
+          : yield* Effect.map(normalizeBenefits(organization.id, body.benefits), (normalized) => (db: AppDb) => [
+              db.insert(productVariants).values({
+                id: defaultVariantId,
+                organizationId: organization.id,
+                productId,
+                name: null,
+                position: 0,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              }),
+              ...variantBenefitStatements(db, organization.id, productId, defaultVariantId, normalized, nowIso),
+            ])
+
+      yield* database.batch((db) => [
+        db.insert(products).values({
+          id: productId,
+          organizationId: organization.id,
+          name,
+          description,
+          kind,
+          published,
+          position: 0,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        }),
+        ...nested(db),
+      ])
 
       const [created] = yield* loadStaffProducts(organization.id, productId)
       return c.json({ data: created }, 201)
@@ -140,12 +131,9 @@ staffProductRoutes.patch(
         return yield* apiError(422, 'validation_failed', 'Product is invalid.', { name: ["can't be blank"] })
       }
 
-      yield* database.query((db) =>
-        db.update(products).set({ name, description, published, updatedAt: nowIso }).where(eq(products.id, product.id)),
-      )
-
+      let nested: BatchWrites = () => []
       if ('variants' in body) {
-        yield* applyProductVariants(organization, product.id, body.variants, nowIso)
+        nested = yield* planProductVariants(organization, product.id, body.variants, nowIso)
       } else if ('benefits' in body) {
         const normalized = yield* normalizeBenefits(organization.id, body.benefits)
         const variants = yield* database.query((db) =>
@@ -156,9 +144,15 @@ staffProductRoutes.patch(
         )
         const defaultVariant = variants.find((v) => v.archivedAt === null) ?? variants[0]
         if (defaultVariant) {
-          yield* replaceVariantBenefits(organization.id, product.id, defaultVariant.id, normalized, nowIso)
+          nested = (db) =>
+            variantBenefitStatements(db, organization.id, product.id, defaultVariant.id, normalized, nowIso)
         }
       }
+
+      yield* database.batch((db) => [
+        db.update(products).set({ name, description, published, updatedAt: nowIso }).where(eq(products.id, product.id)),
+        ...nested(db),
+      ])
 
       const [updated] = yield* loadStaffProducts(organization.id, product.id)
       return c.json({ data: updated })

@@ -5,6 +5,7 @@ import * as schema from './schema.ts'
 
 export type AppDb = DrizzleD1Database<typeof schema>
 export type AppBatchItem = BatchItem<'sqlite'>
+export type BatchWrites = (db: AppDb) => AppBatchItem[]
 
 export class DatabaseError extends Schema.TaggedError<DatabaseError>()('DatabaseError', {
   cause: Schema.Defect(),
@@ -50,12 +51,17 @@ function causeMentions(cause: unknown, marker: string, depth = 0): boolean {
   return 'cause' in cause && causeMentions(cause.cause, marker, depth + 1)
 }
 
+export const guardViolated =
+  (marker: string) =>
+  (error: unknown): error is DatabaseError =>
+    error instanceof DatabaseError && causeMentions(error.cause, marker)
+
 export const mapGuardError =
   <E2>(marker: string, onGuard: () => E2) =>
   <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, E | E2, R> =>
     self.pipe(
       Effect.catchIf(
-        (error): error is E & DatabaseError => error instanceof DatabaseError && causeMentions(error.cause, marker),
+        (error): error is E & DatabaseError => guardViolated(marker)(error),
         () => Effect.fail(onGuard()),
       ),
     )

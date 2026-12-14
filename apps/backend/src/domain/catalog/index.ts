@@ -1,2 +1,2 @@
-export { normalizeBenefits, replaceVariantBenefits } from './benefits.ts'
-export { applyProductVariants, MAX_DURATION_DAYS } from './variants.ts'
+export { normalizeBenefits, variantBenefitStatements } from './benefits.ts'
+export { MAX_DURATION_DAYS, planProductVariants } from './variants.ts'

@@ -15,6 +15,19 @@ A review of the Cloudflare backend found ten gaps against the Rails behavior. Al
 
 Checks: 24 backend tests (7 new; three were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, typecheck, build, and `wrangler deploy --dry-run`. `smoke:auth`, `smoke:identity`, `smoke:session`, and `smoke:workflows` passed against the local stack. The migration with the triggers applied on local D1. Not deployed to staging.
 
+## Concurrency fixes from Greptile — 15 December 2026
+
+A Greptile review of the backend found eight gaps, mostly between two requests at once. All are fixed and tested.
+
+- Cancelling one booking twice at once returns its use once. Cancelling a time uses set-based updates, so a roster larger than D1's 100 bound values cancels.
+- A sale takes its number from the gym's counter inside the write batch, so two sales cannot share a number.
+- D1 triggers refuse overlapping membership time, a second use of a link code, and moving a linked member to another sign-in. Membership delivery retries when another delivery wins first.
+- A product or program save validates every nested field first, then writes in one batch. A rejected save changes nothing.
+- Member search filters in SQL before the result limit.
+- A late WorkOS deletion only falls back to a membership with no WorkOS ID.
+
+Checks: 31 backend tests (7 new; six were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, contract check, typecheck, and build. Not deployed to staging.
+
 ## Staging on Cloudflare — 15 December 2026
 
 Staging runs on `staging-api.sewabro.com` and `staging-portal.sewabro.com`, with remote D1 and WorkOS Staging. It was deployed by hand. See [Deployment](deployment.md#environments).
@@ -22,7 +35,7 @@ Staging runs on `staging-api.sewabro.com` and `staging-portal.sewabro.com`, with
 - `GET /up` and `GET /ready` return `200`. `GET /staff/memberships` without a token returns `401`. An unsigned `POST /webhooks/workos` returns `400`.
 - The portal's `/` returns `200`. `/sign-in` redirects to WorkOS AuthKit with the staging callback URL.
 - Google sign-in through AuthKit worked on the earlier `portal.sewabro.com` host. Signed WorkOS webhooks synced a user and an owner membership into remote D1.
-- Not verified on the `staging-` hosts: a full sign-in, and a real webhook delivery after the webhook URL moved.
+- On the `staging-` hosts, a full sign-in and a real webhook delivery worked after the URLs moved.
 - Direct sign-in with a pending invitation shows "No staff access yet" ([#152](https://github.com/kennedywee/flowfokus/issues/152)).
 
 ## Group tickets and retry-safe setup — 3 November 2026

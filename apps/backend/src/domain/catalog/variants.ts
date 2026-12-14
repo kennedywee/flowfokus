@@ -1,14 +1,14 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
-import { Database } from '../../db/client.ts'
+import { type BatchWrites, Database } from '../../db/client.ts'
 import { prices, productVariants } from '../../db/schema.ts'
 import type { OrganizationRow } from '../../env.ts'
 import { apiError } from '../../http/errors.ts'
-import { normalizeBenefits, replaceVariantBenefits } from './benefits.ts'
+import { normalizeBenefits, variantBenefitStatements } from './benefits.ts'
 
 export const MAX_DURATION_DAYS = 3660
 
-const setVariantPrice = Effect.fn('Catalog.setVariantPrice')(function* (
+const planVariantPrice = Effect.fn('Catalog.planVariantPrice')(function* (
   organization: OrganizationRow,
   productId: string,
   variantId: string,
@@ -45,23 +45,20 @@ const setVariantPrice = Effect.fn('Catalog.setVariantPrice')(function* (
 
   const current = livePrices.find((p) => p.available) ?? livePrices[0]
   if (current && current.amountMinor === amountMinor && current.durationDays === durationDays) {
-    if (Predicate.isString(rawPrice.label) && rawPrice.label.trim() && rawPrice.label.trim() !== current.label) {
-      yield* database.query((db) => db.update(prices).set({ label, updatedAt: nowIso }).where(eq(prices.id, current.id)))
-    }
-    return
+    const relabel = Predicate.isString(rawPrice.label) && rawPrice.label.trim() && rawPrice.label.trim() !== current.label
+    const writes: BatchWrites = (db) =>
+      relabel ? [db.update(prices).set({ label, updatedAt: nowIso }).where(eq(prices.id, current.id))] : []
+    return writes
   }
 
   const available = current ? current.available : true
-  for (const oldPrice of livePrices) {
-    yield* database.query((db) =>
+  const writes: BatchWrites = (db) => [
+    ...livePrices.map((oldPrice) =>
       db
         .update(prices)
         .set({ available: false, archivedAt: nowIso, updatedAt: nowIso })
         .where(eq(prices.id, oldPrice.id)),
-    )
-  }
-
-  yield* database.query((db) =>
+    ),
     db.insert(prices).values({
       id: crypto.randomUUID(),
       organizationId: organization.id,
@@ -75,10 +72,11 @@ const setVariantPrice = Effect.fn('Catalog.setVariantPrice')(function* (
       createdAt: nowIso,
       updatedAt: nowIso,
     }),
-  )
+  ]
+  return writes
 })
 
-export const applyProductVariants = Effect.fn('Catalog.applyProductVariants')(function* (
+export const planProductVariants = Effect.fn('Catalog.planProductVariants')(function* (
   organization: OrganizationRow,
   productId: string,
   rawVariants: unknown,
@@ -99,9 +97,10 @@ export const applyProductVariants = Effect.fn('Catalog.applyProductVariants')(fu
   )
   const existingById = new Map(existing.map((v) => [v.id, v]))
 
+  const plans: BatchWrites[] = []
   const list = rawVariants as unknown[]
-  for (let i = 0; i < list.length; i += 1) {
-    const raw: unknown = list[i]
+  for (let position = 0; position < list.length; position += 1) {
+    const raw: unknown = list[position]
     if (!Predicate.isObject(raw)) {
       return yield* apiError(422, 'validation_failed', 'Product is invalid.', { variants: ['must be objects'] })
     }
@@ -109,38 +108,32 @@ export const applyProductVariants = Effect.fn('Catalog.applyProductVariants')(fu
     const rawId = Predicate.isString(item.id) && item.id.trim() ? item.id.trim() : null
     const name = Predicate.isString(item.name) && item.name.trim() ? item.name.trim() : null
 
-    let variantId: string
-    if (rawId) {
-      const found = existingById.get(rawId)
-      if (!found) return yield* apiError(404, 'not_found', 'The record was not found.')
-      variantId = found.id
-      const position = i
-      yield* database.query((db) =>
-        db.update(productVariants).set({ name, position, updatedAt: nowIso }).where(eq(productVariants.id, variantId)),
-      )
-    } else {
-      variantId = crypto.randomUUID()
-      const position = i
-      yield* database.query((db) =>
-        db.insert(productVariants).values({
-          id: variantId,
-          organizationId: organization.id,
-          productId,
-          name,
-          position,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        }),
-      )
-    }
+    const found = rawId ? existingById.get(rawId) : undefined
+    if (rawId && !found) return yield* apiError(404, 'not_found', 'The record was not found.')
+    const variantId = found?.id ?? crypto.randomUUID()
+    plans.push((db) => [
+      found
+        ? db.update(productVariants).set({ name, position, updatedAt: nowIso }).where(eq(productVariants.id, variantId))
+        : db.insert(productVariants).values({
+            id: variantId,
+            organizationId: organization.id,
+            productId,
+            name,
+            position,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          }),
+    ])
 
     if ('benefits' in item) {
       const normalized = yield* normalizeBenefits(organization.id, item.benefits)
-      yield* replaceVariantBenefits(organization.id, productId, variantId, normalized, nowIso)
+      plans.push((db) => variantBenefitStatements(db, organization.id, productId, variantId, normalized, nowIso))
     }
 
     if (Predicate.isObject(item.price) && !Array.isArray(item.price)) {
-      yield* setVariantPrice(organization, productId, variantId, item.price as Record<string, unknown>, nowIso)
+      plans.push(yield* planVariantPrice(organization, productId, variantId, item.price as Record<string, unknown>, nowIso))
     }
   }
+  const writes: BatchWrites = (db) => plans.flatMap((plan) => plan(db))
+  return writes
 })

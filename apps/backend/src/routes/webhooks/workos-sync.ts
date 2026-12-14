@@ -203,6 +203,7 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
                 and(
                   eq(organizationMemberships.organizationId, org.id),
                   eq(organizationMemberships.userId, user.id),
+                  isNull(organizationMemberships.workosId),
                   isNull(organizationMemberships.workosDeletedAt),
                 ),
               )

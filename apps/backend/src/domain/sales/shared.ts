@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, type SQL, sql } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
 import { type AppBatchItem, type AppDb, Database } from '../../db/client.ts'
 import {
@@ -36,25 +36,23 @@ export function addDaysIso(baseIso: string, days: number): string {
   return DateTime.formatIso(DateTime.add(DateTime.makeUnsafe(baseIso), { days }))
 }
 
-export const prepareSaleNumber = Effect.fn('Sales.prepareSaleNumber')(function* (
-  organizationId: string,
-  nowIso: string,
-) {
-  const database = yield* Database
-  const rows = yield* database.query((db) =>
-    db.select().from(organizations).where(eq(organizations.id, organizationId)).limit(1),
-  )
-  const org = rows[0]
-  if (!org) return yield* apiError(404, 'not_found', 'The organization was not found.')
-  const sequence = org.nextSaleNumber
-  const number = `${org.saleNumberPrefix}${sequence}${org.saleNumberSuffix}`
-  const advanceStatement = (db: AppDb): AppBatchItem =>
-    db
-      .update(organizations)
-      .set({ nextSaleNumber: sql`${organizations.nextSaleNumber} + 1`, updatedAt: nowIso })
-      .where(eq(organizations.id, organizationId))
-  return { sequence, number, advanceStatement }
-})
+export function saleNumberValues(organizationId: string) {
+  const current = (column: SQL) =>
+    sql`(SELECT ${column} FROM ${organizations} WHERE ${organizations.id} = ${organizationId})`
+  return {
+    numberSequence: current(sql`${organizations.nextSaleNumber}`),
+    number: current(
+      sql`${organizations.saleNumberPrefix} || ${organizations.nextSaleNumber} || ${organizations.saleNumberSuffix}`,
+    ),
+  }
+}
+
+export function advanceSaleNumber(db: AppDb, organizationId: string, nowIso: string): AppBatchItem {
+  return db
+    .update(organizations)
+    .set({ nextSaleNumber: sql`${organizations.nextSaleNumber} + 1`, updatedAt: nowIso })
+    .where(eq(organizations.id, organizationId))
+}
 
 export const resolveTicketOccurrence = Effect.fn('Sales.resolveTicketOccurrence')(function* (
   organizationId: string,

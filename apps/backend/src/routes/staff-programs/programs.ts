@@ -16,7 +16,7 @@ import {
   requireIdempotencyKey,
 } from '../../http/idempotency.ts'
 import { effectHandler } from '../../http/runtime.ts'
-import { loadProgramDetail, parseProgramKind, replaceProgramHosts } from './shared.ts'
+import { loadProgramDetail, parseProgramKind, planProgramHosts } from './shared.ts'
 
 export const staffProgramCrudRoutes = new Hono<AppContext>()
 
@@ -168,7 +168,8 @@ staffProgramCrudRoutes.post(
       const validKind = kind!
       const validCapacity = capacity as number
       const validDuration = durationMinutes as number
-      yield* database.query((db) =>
+      const hostWrites = yield* planProgramHosts(organization.id, programId, body.host_ids, nowIso)
+      yield* database.batch((db) => [
         db.insert(programs).values({
           id: programId,
           organizationId: organization.id,
@@ -184,11 +185,8 @@ staffProgramCrudRoutes.post(
           createdAt: nowIso,
           updatedAt: nowIso,
         }),
-      )
-
-      if ('host_ids' in body) {
-        yield* replaceProgramHosts(organization.id, programId, body.host_ids, nowIso)
-      }
+        ...hostWrites(db),
+      ])
 
       const detail = yield* loadProgramDetail(organization, programId, now)
       return c.json({ data: detail }, 201)
@@ -261,7 +259,8 @@ staffProgramCrudRoutes.patch(
       const nowIso = DateTime.formatIso(now)
       const validCapacity = capacity as number
       const validDuration = durationMinutes as number
-      yield* database.query((db) =>
+      const hostWrites = yield* planProgramHosts(organization.id, program.id, body.host_ids, nowIso)
+      yield* database.batch((db) => [
         db
           .update(programs)
           .set({
@@ -274,11 +273,8 @@ staffProgramCrudRoutes.patch(
             updatedAt: nowIso,
           })
           .where(eq(programs.id, program.id)),
-      )
-
-      if ('host_ids' in body) {
-        yield* replaceProgramHosts(organization.id, program.id, body.host_ids, nowIso)
-      }
+        ...hostWrites(db),
+      ])
 
       const detail = yield* loadProgramDetail(organization, program.id, now)
       return c.json({ data: detail })

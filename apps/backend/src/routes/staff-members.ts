@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, or, sql } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../db/client.ts'
@@ -33,20 +33,22 @@ staffMemberRoutes.get(
       const organization = yield* getStaffOrganization(c)
       const q = c.req.query('q')?.trim().toLowerCase() ?? ''
 
+      const matches = q
+        ? or(
+            sql`instr(lower(${members.name}), ${q}) > 0`,
+            sql`instr(lower(${members.email}), ${q}) > 0`,
+          )
+        : undefined
       const rows = yield* database.query((db) =>
         db
           .select()
           .from(members)
-          .where(eq(members.organizationId, organization.id))
+          .where(and(eq(members.organizationId, organization.id), matches))
           .orderBy(desc(members.createdAt), desc(members.id))
-          .limit(q ? 500 : 200),
+          .limit(200),
       )
 
-      const filtered = q
-        ? rows.filter((m) => m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)).slice(0, 200)
-        : rows
-
-      const data: Schemas['Member'][] = filtered.map((m) => ({
+      const data: Schemas['Member'][] = rows.map((m) => ({
         id: m.id,
         name: m.name,
         email: m.email,
