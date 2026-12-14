@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const files = ['server-image.tar.gz', 'server-image.json', 'portal.tar.gz', 'site.tar.gz', 'openapi.yaml']
-const image = JSON.parse(readFileSync('release/server-image.json', 'utf8'))
+const files = ['backend.tar.gz', 'portal.tar.gz', 'site.tar.gz', 'openapi.yaml']
 const manifest = {
   schema_version: 1,
   commit: process.env.GITHUB_SHA,
@@ -14,7 +13,7 @@ const manifest = {
     breaking_check: process.env.CONTRACT_BASE ? 'passed' : 'no_stable_release',
   },
   apps: {
-    server: { build: 'success', publication: 'not_configured', image_id: image.Id, tags: image.RepoTags },
+    backend: { build: 'success', publication: 'not_configured' },
     portal: { build: 'success', publication: 'not_configured' },
     site: { build: 'success', publication: 'not_configured' },
   },

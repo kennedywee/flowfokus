@@ -5,61 +5,59 @@
 | Concern | Selection |
 | --- | --- |
 | Repository | Monorepo with a shared API contract. See [Monorepo](monorepo.md). |
-| API | Ruby on Rails 8 (`apps/server`) |
+| API | Cloudflare Workers with Hono, Effect TS, and Drizzle ORM (`apps/backend`) |
 | Web clients | TanStack Start (React) on Cloudflare Workers (`apps/portal`, `apps/site`). Each app is the BFF for its browser session. |
 | Mobile client | Expo. Deferred. |
-| API contract | OpenAPI, with generated TypeScript types |
-| Database | PostgreSQL |
-| Hosting | Rails API on a VPS. Staff portal and gym sites on Cloudflare Workers. See [Release](release.md#hosting). |
+| API contract | OpenAPI (`apps/backend/openapi.yaml`), with generated TypeScript types |
+| Database | Cloudflare D1 (SQLite), managed with Drizzle schema and migrations |
+| Hosting | Cloudflare Workers for backend, staff portal, and gym sites. See [Release](release.md#hosting). |
 | Identity | WorkOS AuthKit. Web apps use `@workos/authkit-tanstack-react-start`. See [Authentication](authentication.md). |
-| Roles and permissions | WorkOS RBAC, enforced in Rails. No Pundit. |
-| Tests | RSpec, contract checks, TypeScript type checks |
+| Roles and permissions | WorkOS RBAC, enforced in the backend. |
+| Tests | Bun test (in-memory SQLite D1 harness), contract checks, TypeScript type checks, Oxlint |
 | Tooling | Bun workspaces, mise |
 
 ## Responsibilities
 
-WorkOS decides **who a user is and which staff permissions they hold**. Rails decides **which records they can access and whether an operation is valid**.
+WorkOS decides **who a user is and which staff permissions they hold**. The backend decides **which records they can access and whether an operation is valid**.
 
-| WorkOS | Rails |
+| WorkOS | Backend (`apps/backend`) |
 | --- | --- |
 | Identity, sign-in methods (OAuth, passwords, passkeys, MFA), and sessions | Local references to users and organizations |
 | Organizations | Members, locations, and all business data |
 | Staff memberships and invitations | Domain rules |
 | Roles, permissions, and custom roles | Permission enforcement and tenant isolation |
-| SSO and Directory Sync, when required | Notifications and background jobs |
+| SSO and Directory Sync, when required | Webhook processing and audit records |
 
-Rails stores no passwords. See [Identity](identity.md) and [Authorization](authorization.md).
+The backend stores no passwords. See [Identity](identity.md) and [Authorization](authorization.md).
 
-## Rails code layout
+## Backend code layout
 
-Inside `apps/server`:
+Inside `apps/backend/src`:
 
 | Location | Contents |
 | --- | --- |
-| `app/models/` | Domain models and business logic |
-| `app/models/concerns/` | Shared model behavior |
-| `app/controllers/` | HTTP request handling |
-| `app/controllers/concerns/` | Authentication and authorization |
-| `app/jobs/` | Background work, including WorkOS sync |
-| `app/mailers/` | Email |
-| `lib/` | External integrations and infrastructure |
-| Separate gems | Reusable integrations |
+| `db/` | Drizzle schema modules (`db/schema/`), D1 client (`Database` service with `query` and atomic `batch`) |
+| `domain/` | Operation-focused domain folders (`bookings/`, `catalog/`, `checkouts/`, `member-links/`, `sales/`, `serializers/`, `team/`) and shared `queries.ts` |
+| `routes/` | Hono HTTP route handlers split by area (`health`, `public/`, `staff-*`, `member/`, `webhooks/`) |
+| `http/` | Effect request runtime, auth middleware, error formatting, idempotency, time helpers |
+| `integrations/` | External integrations (WorkOS JWT/JWKS, webhooks, Management API) |
 
-There is no default `app/services/` layer. Business behavior belongs in models and other Rails primitives.
+Every non-test `.ts` file in `apps/backend/src/` stays under 300 non-blank lines (enforced by Oxlint).
 
 ## Data conventions
 
-- Use Rails `db/schema.rb` as the schema dump. A fresh schema load must restore all database constraints and protections.
-- Tables use UUID primary keys and `created_at` / `updated_at`.
+- `apps/backend/src/db/schema/` is the schema source of truth. Generate D1 migrations with `bun run --cwd apps/backend db:generate`.
+- Tables use UUID primary keys, composite tenant foreign keys, check constraints, and `created_at` / `updated_at`.
 - Money uses integer minor units with a currency. No floating-point money.
 - Every tenant-owned record belongs to one organization. See [Authorization](authorization.md#tenant-isolation).
+- Multi-step writes use `Database.batch` so statements execute atomically in one D1 transaction and stay under per-request query caps.
 
 ## Development and testing
 
-- Local staff development uses WorkOS Emulate in Docker. See [Local staff authentication](local-auth.md). Live integration checks use WorkOS staging; Flowfokus has no staging deployment.
-- Most tests must not call live WorkOS APIs. Use test doubles. Authentication integration tests can use staging.
-- Every API response is checked against `openapi.yaml`. See [Monorepo](monorepo.md#api-contract).
-- Test coverage must include: authentication, permission enforcement, member ownership, cross-organization isolation, staff and member isolation, organization switching, role changes and revoked access, and WorkOS sync.
+- Local staff development uses WorkOS Emulate in Docker. See [Local staff authentication](local-auth.md). Live integration checks use the [staging environment](deployment.md#environments) and WorkOS Staging.
+- Most tests must not call live WorkOS APIs. Use test doubles and the in-memory SQLite D1 harness (`apps/backend/src/test/d1.ts`).
+- Every API response is typed against `openapi.yaml` via `@flowfokus/api`. See [Monorepo](monorepo.md#api-contract).
+- Test coverage must include: authentication, permission enforcement, member ownership, cross-organization isolation, staff and member isolation, organization switching, role changes and revoked access, idempotency, D1 batching, and WorkOS sync.
 
 ## Extension rule
 

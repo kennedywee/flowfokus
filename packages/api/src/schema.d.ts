@@ -1000,8 +1000,8 @@ export interface paths {
          * Link the signed-in user to a member record with a code from the front desk.
          * @description The code is single use and expires after seven days. A wrong, used, or expired code
          *     returns 422 `link_code_invalid`. A user already linked here, or a member already
-         *     linked to someone else, returns 422 `member_already_linked`. Limited to 10 tries
-         *     per 10 minutes per client IP.
+         *     linked to someone else, returns 422 `member_already_linked`. Limited to 5 tries
+         *     per minute per user.
          */
         post: operations["linkMemberAccount"];
         delete?: never;
@@ -1081,7 +1081,7 @@ export interface paths {
          * Start an online purchase.
          * @description Holds a spot for a ticket until `expires_at`. Nothing is sold until the provider confirms payment.
          *     A free price completes at once. Without an online payment provider, returns 503 `payments_unavailable`.
-         *     A ticket needs `occurrence_id` (422 `occurrence_required`). Limited to 30 per 10 minutes per client IP.
+         *     A ticket needs `occurrence_id` (422 `occurrence_required`). Limited to 10 per minute per member.
          */
         post: operations["createMemberCheckout"];
         delete?: never;
@@ -1158,14 +1158,17 @@ export interface paths {
         /**
          * Receives a signed WorkOS event.
          * @description Called by WorkOS only. No Bearer token and no `Flowfokus-Organization` header.
-         *     Rails checks the `WorkOS-Signature` header against the raw body before it reads
+         *     The backend checks the `WorkOS-Signature` header against the raw body before it reads
          *     any JSON: HMAC-SHA256 with `WORKOS_WEBHOOK_SECRET` over `<t>.<raw body>`, and
          *     `t` (milliseconds) within 3 minutes of the server clock.
          *
-         *     A verified event is saved to the event ledger before processing, then
-         *     processed in the background. A redelivered event answers 200 with
-         *     `duplicate: true` and changes nothing. Unsupported event types are saved
-         *     and ignored. Production answers 503 until `WORKOS_VERIFIED=true`.
+         *     A verified event is saved to the event ledger, then processed. A redelivered
+         *     event that was processed or ignored answers 200 with `duplicate: true` and
+         *     changes nothing. A failed event, or one left pending for 5 minutes, is
+         *     processed again. A processing failure answers 500, so WorkOS retries. An
+         *     event older than the stored record, or for a deleted record, is ignored.
+         *     Unsupported event types are saved and ignored. Production answers 503 until
+         *     `WORKOS_VERIFIED=true`.
          */
         post: operations["receiveWorkosWebhook"];
         delete?: never;
@@ -2530,7 +2533,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description `rate_limited`: too many requests from this client IP. Try again later. */
+        /** @description `rate_limited`: too many requests. Try again in a minute. */
         TooManyRequests: {
             headers: {
                 [name: string]: unknown;
@@ -4583,7 +4586,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The event is saved. Processing happens later. */
+            /** @description The event is saved and processed, or it was already handled. */
             200: {
                 headers: {
                     [name: string]: unknown;

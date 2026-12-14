@@ -4,7 +4,14 @@
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-10-16",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true }
-  // Set API_BASE_URL as a variable and WORKER_SECRET as a secret per environment.
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "staging-portal.sewabro.com", "custom_domain": true }
+  ],
+  "vars": {
+    "API_BASE_URL": "https://staging-api.sewabro.com",
+    "WORKOS_REDIRECT_URI": "https://staging-portal.sewabro.com/callback"
+  }
+  // Set WORKER_SECRET, WORKOS_CLIENT_ID, WORKOS_API_KEY, WORKOS_COOKIE_PASSWORD, and WORKOS_VERIFIED via wrangler secret put.
   // Never set FLOWFOKUS_DEMO_MODE outside local development. Production builds ignore it.
 }

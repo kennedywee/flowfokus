@@ -1,5 +1,52 @@
 # Verification
 
+## Backend review fixes — 15 December 2026
+
+A review of the Cloudflare backend found ten gaps against the Rails behavior. All are fixed and tested.
+
+- Team: revoking an invitation checks that it belongs to the gym and that the actor could grant its role. Changing or removing a teammate checks that the actor holds every permission of the teammate's current role.
+- Staff sign-in no longer re-creates a removed membership, and no longer overwrites a role or status that WorkOS synced.
+- WorkOS events: a failed event answers 500 and is processed again on redelivery. An event older than the stored record, or for a deleted record, is ignored.
+- Checkout: payment is refused before the sale when the time has ended or was cancelled. A paid checkout finishes its fulfillment on the next attempt.
+- Capacity and refunds: D1 triggers refuse a booking past capacity and a refund past its payment, so two requests at once cannot both pass.
+- Revoking access and cancelling a time each write in one D1 batch. A revoke after a partial revoke still ends live entitlements and future bookings.
+- Rate limits are back on `/public/*`, `POST /member/link`, and `POST /member/checkouts`.
+- `requireStaff` runs once per request.
+
+Checks: 24 backend tests (7 new; three were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, typecheck, build, and `wrangler deploy --dry-run`. `smoke:auth`, `smoke:identity`, `smoke:session`, and `smoke:workflows` passed against the local stack. The migration with the triggers applied on local D1. Not deployed to staging.
+
+## Concurrency fixes from Greptile — 15 December 2026
+
+A Greptile review of the backend found eight gaps, mostly between two requests at once. All are fixed and tested.
+
+- Cancelling one booking twice at once returns its use once. Cancelling a time uses set-based updates, so a roster larger than D1's 100 bound values cancels.
+- A sale takes its number from the gym's counter inside the write batch, so two sales cannot share a number.
+- D1 triggers refuse overlapping membership time, a second use of a link code, and moving a linked member to another sign-in. Membership delivery retries when another delivery wins first.
+- A product or program save validates every nested field first, then writes in one batch. A rejected save changes nothing.
+- Member search filters in SQL before the result limit.
+- A late WorkOS deletion only falls back to a membership with no WorkOS ID.
+
+Checks: 31 backend tests (7 new; six were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, contract check, typecheck, and build. Not deployed to staging.
+
+A second Greptile review found five more gaps. All are fixed and tested.
+
+- D1 triggers refuse a payment or a delivery on a void sale, a void after a payment or a delivery, and a booking on a cancelled time.
+- Revoking a sale uses sale-scoped subqueries, so a sale with more than 100 entitlements revokes.
+- Two requests with one `Idempotency-Key` at once: the losing request runs again and replays the saved result, or answers 409 for a different body.
+- Sale lists and sale details read only the selected sales and their linked records, not the gym's whole history.
+
+Checks: 35 backend tests (4 new; all four were confirmed to fail without the fixes), 56 site tests, 516 of 517 portal tests (the known local time zone label test), lint, Knip, contract check, typecheck, and build. Not deployed to staging.
+
+## Staging on Cloudflare — 15 December 2026
+
+Staging runs on `staging-api.sewabro.com` and `staging-portal.sewabro.com`, with remote D1 and WorkOS Staging. It was deployed by hand. See [Deployment](deployment.md#environments).
+
+- `GET /up` and `GET /ready` return `200`. `GET /staff/memberships` without a token returns `401`. An unsigned `POST /webhooks/workos` returns `400`.
+- The portal's `/` returns `200`. `/sign-in` redirects to WorkOS AuthKit with the staging callback URL.
+- Google sign-in through AuthKit worked on the earlier `portal.sewabro.com` host. Signed WorkOS webhooks synced a user and an owner membership into remote D1.
+- On the `staging-` hosts, a full sign-in and a real webhook delivery worked after the URLs moved.
+- Direct sign-in with a pending invitation shows "No staff access yet" ([#152](https://github.com/kennedywee/flowfokus/issues/152)).
+
 ## Group tickets and retry-safe setup — 3 November 2026
 
 - Server: 360 RSpec examples, 0 failures. New specs cover desk and online group sales, members and guests, all-or-none holds, a group that no longer fits, an attendee who already has a spot, cancelling one spot, guest-only purchases, and replayed program and ticket price writes. RuboCop is clean.

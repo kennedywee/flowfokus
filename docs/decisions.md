@@ -9,21 +9,23 @@ Questions that are not decided are GitHub issues with the [`decision` label](htt
 | Decision | Home |
 | --- | --- |
 | `master` is the integration branch. Changes arrive by pull request. | [Working agreement](../AGENTS.md#git) |
-| Use Rails `db/schema.rb`, including a verified fresh schema load. | [Architecture](architecture.md#data-conventions) |
-| Rails 8, WorkOS AuthKit, RSpec. | [Architecture](architecture.md#technology) |
+| Drizzle schema (`apps/backend/src/db/schema/`) generates D1 SQLite migrations, verified in tests. | [Architecture](architecture.md#data-conventions) |
+| Cloudflare Workers backend (`apps/backend`) with Hono, Effect TS, Drizzle ORM, D1, WorkOS AuthKit, Bun test. | [Architecture](architecture.md#technology) |
 | The staff portal builds its components on ui-sdk, pinned to an exact beta version, with Tailwind CSS v4. Components keep the portal look through its own CSS and tokens. | [Portal README](../apps/portal/README.md#ui-components) |
 | The staff portal has System, Light, and Dark themes. Dark keeps the Paper colours. The choice is a display preference in a cookie. | [Portal README](../apps/portal/README.md#ui-components) |
 | The Paper file "Flowfokus Design" is the portal's design reference. It sets zinc colours, Geist and Geist Mono, a 6, 8, 10, 12 radius, and one icon set. The portal uses its own icons, not Hugeicons (closes #16). It replaces the 18 Nov rules in `docs/paper-redesign` (Figtree, neutral greys, grey table band). | [Portal design](../apps/portal/DESIGN.md#colors) |
-| WorkOS owns identity and staff access. Rails owns business data and rules. | [Architecture](architecture.md#responsibilities) |
-| No default service layer. Integrations in `lib/` or gems. | [Architecture](architecture.md#rails-code-layout) |
-| Monorepo: Rails API, React staff and member apps, Expo later. Bun workspace and mise. | [Monorepo](monorepo.md#layout) |
+| WorkOS owns identity and staff access. The backend owns business data and rules. | [Architecture](architecture.md#responsibilities) |
+| Backend splits domains into operation-focused subfolders under `apps/backend/src/domain/`, with a 300-line Oxlint `max-lines` limit. | [Architecture](architecture.md#backend-code-layout) |
+| Monorepo: Cloudflare Workers backend, React staff and member apps, Expo later. Bun workspace and mise. | [Monorepo](monorepo.md#layout) |
 | `openapi.yaml` is the single source of API types. CI blocks breaking changes. | [Monorepo](monorepo.md#api-contract) |
-| One tag releases every app. Candidates, then stable on the same commit. | [Release](release.md#flow) |
-| Build once, promote the artifact. Deploys are manual with approval. | [Release](release.md#rules) |
+| Trunk-based delivery. Staging runs the latest `master` and deploys on every merge. Production runs the latest stable tag, on a commit staging ran, and deploys only with approval. No release or environment branches. | [Release](release.md#flow) |
+| One tag releases every app. Release candidate tags are optional and never reach production. | [Release](release.md#rules) |
+| Each environment builds the same commit with its own Wrangler environment. Only names, routes, D1 bindings, variables, and secrets differ. | [Release](release.md#rules) |
+| Staging hosts use a `staging-` prefix: `staging-api` and `staging-portal`, on the temporary domain `sewabro.com`. Staging has its own D1 database and WorkOS environment. | [Deployment](deployment.md#environments) |
 | PR previews run on Boat: one sandbox per PR with the full local stack. Sign-in uses WorkOS Emulate, so a preview needs no redirect URI. | [Release](release.md#pull-request-previews) |
-| Migrations stay backward compatible. No migration on boot. | [Release](release.md#server-deployment) |
-| PostgreSQL. | [Architecture](architecture.md#technology) |
-| Rails API on a VPS. Staff portal and gym sites are TanStack Start apps on Cloudflare Workers. | [Release](release.md#hosting) |
+| Migrations stay backward compatible. No migration on boot. A D1 Time Travel bookmark is the backup before each migration. | [Release](release.md#deploy-steps) |
+| Cloudflare D1 (SQLite). | [Architecture](architecture.md#technology) |
+| Backend, staff portal, and gym sites run on Cloudflare Workers. | [Release](release.md#hosting) |
 | Hosts: `api.flowfokus.com`, `portal.flowfokus.com` (staff), `<slug>.flowfokus.com` (gym site). | [Authentication](authentication.md#hosts) |
 | TanStack Start is the BFF. Encrypted, host-only session cookie from the WorkOS TanStack Start SDK. Start calls Rails with Bearer tokens. Rails accepts Bearer tokens only. | [Authentication](authentication.md#design-tanstack-start-is-the-bff) |
 | API areas by path: `/staff`, `/member`, `/public`. The gym is named by the `Flowfokus-Organization` header. Rails never reads host headers. | [Authentication](authentication.md#api-areas) |
@@ -76,7 +78,7 @@ Questions that are not decided are GitHub issues with the [`decision` label](htt
 
 ## Deferred
 
-Waitlists, courses, staff calendars for appointments, recurring billing, a native mobile app, and a Flowfokus staging environment are not built. The Home, Inbox, Agents, Check-ins, and Reports pages are not built either. Walk-in gym check-in is not built: no screen or endpoint records a visit with no booking. Staff mark a booked member as here on Session details only.
+Waitlists, courses, staff calendars for appointments, recurring billing, and a native mobile app are not built. The Home, Inbox, Agents, Check-ins, and Reports pages are not built either. Walk-in gym check-in is not built: no screen or endpoint records a visit with no booking. Staff mark a booked member as here on Session details only.
 
 Only the local test payment provider exists. A real provider waits on [#9](https://github.com/kennedywee/flowfokus/issues/9).
 

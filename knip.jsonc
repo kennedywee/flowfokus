@@ -3,7 +3,12 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.{mjs,js}"],
-      "project": ["scripts/*.{mjs,js}"]
+      "project": ["scripts/*.{mjs,js}"],
+      // WHY: Installed at the monorepo root per the effect-ts skill so agents can read node_modules/effect/{AGENTS.md,src}.
+      "ignoreDependencies": ["effect"]
+    },
+    "apps/backend": {
+      "project": ["src/**/*.ts"]
     },
     "apps/portal": {
       "entry": [
