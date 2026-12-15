@@ -5,36 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1797253494431,
+      "when": 1797311288035,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1797276214011,
-      "tag": "0001_integrity_guards",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1797285191448,
-      "tag": "0002_concurrency_guards",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1797286954987,
-      "tag": "0003_void_and_cancel_guards",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1797310597596,
-      "tag": "0004_rails_parity_guards",
       "breakpoints": true
     }
   ]

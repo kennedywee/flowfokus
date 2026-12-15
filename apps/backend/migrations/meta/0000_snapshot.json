@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "e8a4855b-1b50-4a7d-ac42-64e90c8ea526",
+  "id": "9e962b88-955b-4f31-bf32-35adfe761add",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "benefit_grants": {
@@ -79,14 +79,6 @@
             "fulfillment_id"
           ],
           "isUnique": true
-        },
-        "benefit_grants_id_org_unique": {
-          "name": "benefit_grants_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -103,47 +95,41 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "benefit_grants_member_org_fk": {
-          "name": "benefit_grants_member_org_fk",
+        "benefit_grants_member_id_members_id_fk": {
+          "name": "benefit_grants_member_id_members_id_fk",
           "tableFrom": "benefit_grants",
           "tableTo": "members",
           "columnsFrom": [
-            "member_id",
-            "organization_id"
+            "member_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "benefit_grants_fulfillment_org_fk": {
-          "name": "benefit_grants_fulfillment_org_fk",
+        "benefit_grants_fulfillment_id_fulfillments_id_fk": {
+          "name": "benefit_grants_fulfillment_id_fulfillments_id_fk",
           "tableFrom": "benefit_grants",
           "tableTo": "fulfillments",
           "columnsFrom": [
-            "fulfillment_id",
-            "organization_id"
+            "fulfillment_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "benefit_grants_period_org_fk": {
-          "name": "benefit_grants_period_org_fk",
+        "benefit_grants_membership_period_id_membership_periods_id_fk": {
+          "name": "benefit_grants_membership_period_id_membership_periods_id_fk",
           "tableFrom": "benefit_grants",
           "tableTo": "membership_periods",
           "columnsFrom": [
-            "membership_period_id",
-            "organization_id"
+            "membership_period_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -151,12 +137,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "benefit_grants_origin": {
-          "name": "benefit_grants_origin",
-          "value": "\"benefit_grants\".\"origin\" = 'purchase'"
-        }
-      }
+      "checkConstraints": {}
     },
     "bookings": {
       "name": "bookings",
@@ -321,14 +302,6 @@
             "held_until"
           ],
           "isUnique": false
-        },
-        "bookings_id_org_unique": {
-          "name": "bookings_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -338,6 +311,84 @@
           "tableTo": "organizations",
           "columnsFrom": [
             "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_member_id_members_id_fk": {
+          "name": "bookings_member_id_members_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_holder_member_id_members_id_fk": {
+          "name": "bookings_holder_member_id_members_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "members",
+          "columnsFrom": [
+            "holder_member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_occurrence_id_occurrences_id_fk": {
+          "name": "bookings_occurrence_id_occurrences_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "occurrences",
+          "columnsFrom": [
+            "occurrence_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_entitlement_id_entitlements_id_fk": {
+          "name": "bookings_entitlement_id_entitlements_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "entitlements",
+          "columnsFrom": [
+            "entitlement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_checkout_id_checkouts_id_fk": {
+          "name": "bookings_checkout_id_checkouts_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "checkouts",
+          "columnsFrom": [
+            "checkout_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_sale_id_sales_id_fk": {
+          "name": "bookings_sale_id_sales_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "sales",
+          "columnsFrom": [
+            "sale_id"
           ],
           "columnsTo": [
             "id"
@@ -383,118 +434,11 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "bookings_member_org_fk": {
-          "name": "bookings_member_org_fk",
-          "tableFrom": "bookings",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_holder_org_fk": {
-          "name": "bookings_holder_org_fk",
-          "tableFrom": "bookings",
-          "tableTo": "members",
-          "columnsFrom": [
-            "holder_member_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_occurrence_org_fk": {
-          "name": "bookings_occurrence_org_fk",
-          "tableFrom": "bookings",
-          "tableTo": "occurrences",
-          "columnsFrom": [
-            "occurrence_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_entitlement_org_fk": {
-          "name": "bookings_entitlement_org_fk",
-          "tableFrom": "bookings",
-          "tableTo": "entitlements",
-          "columnsFrom": [
-            "entitlement_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_checkout_org_fk": {
-          "name": "bookings_checkout_org_fk",
-          "tableFrom": "bookings",
-          "tableTo": "checkouts",
-          "columnsFrom": [
-            "checkout_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_sale_org_fk": {
-          "name": "bookings_sale_org_fk",
-          "tableFrom": "bookings",
-          "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "bookings_attended_confirmed": {
-          "name": "bookings_attended_confirmed",
-          "value": "\"bookings\".\"attended_at\" IS NULL OR (\"bookings\".\"confirmed_at\" IS NOT NULL AND \"bookings\".\"cancelled_at\" IS NULL)"
-        },
-        "bookings_cancel_shape": {
-          "name": "bookings_cancel_shape",
-          "value": "(\"bookings\".\"cancelled_at\" IS NULL AND \"bookings\".\"cancel_reason\" IS NULL) OR (\"bookings\".\"cancelled_at\" IS NOT NULL AND \"bookings\".\"cancel_reason\" IS NOT NULL AND length(trim(\"bookings\".\"cancel_reason\")) > 0)"
-        },
-        "bookings_confirmed_or_held": {
-          "name": "bookings_confirmed_or_held",
-          "value": "(\"bookings\".\"confirmed_at\" IS NOT NULL AND \"bookings\".\"entitlement_id\" IS NOT NULL) OR (\"bookings\".\"confirmed_at\" IS NULL AND \"bookings\".\"held_until\" IS NOT NULL AND \"bookings\".\"checkout_id\" IS NOT NULL)"
-        },
-        "bookings_member_or_guest": {
-          "name": "bookings_member_or_guest",
-          "value": "(\"bookings\".\"member_id\" IS NOT NULL AND \"bookings\".\"guest_name\" IS NULL AND \"bookings\".\"guest_email\" IS NULL) OR (\"bookings\".\"member_id\" IS NULL AND \"bookings\".\"guest_name\" IS NOT NULL AND length(trim(\"bookings\".\"guest_name\")) > 0)"
-        }
-      }
+      "checkConstraints": {}
     },
     "checkouts": {
       "name": "checkouts",
@@ -644,14 +588,6 @@
           ],
           "isUnique": true
         },
-        "checkouts_id_org_unique": {
-          "name": "checkouts_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
         "checkouts_org_idempotency_unique": {
           "name": "checkouts_org_idempotency_unique",
           "columns": [
@@ -683,62 +619,54 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "checkouts_member_org_fk": {
-          "name": "checkouts_member_org_fk",
+        "checkouts_member_id_members_id_fk": {
+          "name": "checkouts_member_id_members_id_fk",
           "tableFrom": "checkouts",
           "tableTo": "members",
           "columnsFrom": [
-            "member_id",
-            "organization_id"
+            "member_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "checkouts_price_org_fk": {
-          "name": "checkouts_price_org_fk",
+        "checkouts_price_id_prices_id_fk": {
+          "name": "checkouts_price_id_prices_id_fk",
           "tableFrom": "checkouts",
           "tableTo": "prices",
           "columnsFrom": [
-            "price_id",
-            "organization_id"
+            "price_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "checkouts_occurrence_org_fk": {
-          "name": "checkouts_occurrence_org_fk",
+        "checkouts_occurrence_id_occurrences_id_fk": {
+          "name": "checkouts_occurrence_id_occurrences_id_fk",
           "tableFrom": "checkouts",
           "tableTo": "occurrences",
           "columnsFrom": [
-            "occurrence_id",
-            "organization_id"
+            "occurrence_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "checkouts_sale_org_fk": {
-          "name": "checkouts_sale_org_fk",
+        "checkouts_sale_id_sales_id_fk": {
+          "name": "checkouts_sale_id_sales_id_fk",
           "tableFrom": "checkouts",
           "tableTo": "sales",
           "columnsFrom": [
-            "sale_id",
-            "organization_id"
+            "sale_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -746,28 +674,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "checkouts_amount_non_negative": {
-          "name": "checkouts_amount_non_negative",
-          "value": "\"checkouts\".\"amount_minor\" >= 0"
-        },
-        "checkouts_currency_format": {
-          "name": "checkouts_currency_format",
-          "value": "length(\"checkouts\".\"currency\") = 3 AND \"checkouts\".\"currency\" = upper(\"checkouts\".\"currency\")"
-        },
-        "checkouts_status": {
-          "name": "checkouts_status",
-          "value": "\"checkouts\".\"status\" IN ('open', 'paid', 'cancelled')"
-        },
-        "checkouts_quantity_range": {
-          "name": "checkouts_quantity_range",
-          "value": "\"checkouts\".\"quantity\" >= 1 AND \"checkouts\".\"quantity\" <= 10"
-        },
-        "checkouts_paid_shape": {
-          "name": "checkouts_paid_shape",
-          "value": "(\"checkouts\".\"status\" = 'paid') = (\"checkouts\".\"sale_id\" IS NOT NULL AND \"checkouts\".\"completed_at\" IS NOT NULL)"
-        }
-      }
+      "checkConstraints": {}
     },
     "entitlement_usages": {
       "name": "entitlement_usages",
@@ -859,32 +766,28 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "entitlement_usages_entitlement_org_fk": {
-          "name": "entitlement_usages_entitlement_org_fk",
+        "entitlement_usages_entitlement_id_entitlements_id_fk": {
+          "name": "entitlement_usages_entitlement_id_entitlements_id_fk",
           "tableFrom": "entitlement_usages",
           "tableTo": "entitlements",
           "columnsFrom": [
-            "entitlement_id",
-            "organization_id"
+            "entitlement_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "entitlement_usages_booking_org_fk": {
-          "name": "entitlement_usages_booking_org_fk",
+        "entitlement_usages_booking_id_bookings_id_fk": {
+          "name": "entitlement_usages_booking_id_bookings_id_fk",
           "tableFrom": "entitlement_usages",
           "tableTo": "bookings",
           "columnsFrom": [
-            "booking_id",
-            "organization_id"
+            "booking_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -892,12 +795,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "entitlement_usages_booking_present": {
-          "name": "entitlement_usages_booking_present",
-          "value": "\"entitlement_usages\".\"booking_id\" IS NOT NULL"
-        }
-      }
+      "checkConstraints": {}
     },
     "entitlements": {
       "name": "entitlements",
@@ -1024,16 +922,7 @@
           "autoincrement": false
         }
       },
-      "indexes": {
-        "entitlements_id_org_unique": {
-          "name": "entitlements_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "entitlements_organization_id_organizations_id_fk": {
           "name": "entitlements_organization_id_organizations_id_fk",
@@ -1048,62 +937,54 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "entitlements_grant_org_fk": {
-          "name": "entitlements_grant_org_fk",
+        "entitlements_benefit_grant_id_benefit_grants_id_fk": {
+          "name": "entitlements_benefit_grant_id_benefit_grants_id_fk",
           "tableFrom": "entitlements",
           "tableTo": "benefit_grants",
           "columnsFrom": [
-            "benefit_grant_id",
-            "organization_id"
+            "benefit_grant_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "entitlements_member_org_fk": {
-          "name": "entitlements_member_org_fk",
+        "entitlements_member_id_members_id_fk": {
+          "name": "entitlements_member_id_members_id_fk",
           "tableFrom": "entitlements",
           "tableTo": "members",
           "columnsFrom": [
-            "member_id",
-            "organization_id"
+            "member_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "entitlements_location_org_fk": {
-          "name": "entitlements_location_org_fk",
+        "entitlements_location_id_locations_id_fk": {
+          "name": "entitlements_location_id_locations_id_fk",
           "tableFrom": "entitlements",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "entitlements_occurrence_org_fk": {
-          "name": "entitlements_occurrence_org_fk",
+        "entitlements_occurrence_id_occurrences_id_fk": {
+          "name": "entitlements_occurrence_id_occurrences_id_fk",
           "tableFrom": "entitlements",
           "tableTo": "occurrences",
           "columnsFrom": [
-            "occurrence_id",
-            "organization_id"
+            "occurrence_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -1111,36 +992,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "entitlements_kind": {
-          "name": "entitlements_kind",
-          "value": "\"entitlements\".\"kind\" IN ('gym_access', 'program_access')"
-        },
-        "entitlements_positive_length": {
-          "name": "entitlements_positive_length",
-          "value": "\"entitlements\".\"ends_at\" > \"entitlements\".\"starts_at\""
-        },
-        "entitlements_usage_limit_positive": {
-          "name": "entitlements_usage_limit_positive",
-          "value": "\"entitlements\".\"usage_limit\" IS NULL OR \"entitlements\".\"usage_limit\" > 0"
-        },
-        "entitlements_used_within_limit": {
-          "name": "entitlements_used_within_limit",
-          "value": "\"entitlements\".\"used_count\" >= 0 AND (\"entitlements\".\"usage_limit\" IS NULL OR \"entitlements\".\"used_count\" <= \"entitlements\".\"usage_limit\")"
-        },
-        "entitlements_program_kind": {
-          "name": "entitlements_program_kind",
-          "value": "\"entitlements\".\"program_kind\" IS NULL OR \"entitlements\".\"program_kind\" IN ('group_class', 'event', 'appointment')"
-        },
-        "entitlements_gym_access_unscoped": {
-          "name": "entitlements_gym_access_unscoped",
-          "value": "\"entitlements\".\"kind\" = 'program_access' OR (\"entitlements\".\"program_ids\" = '[]' AND \"entitlements\".\"program_kind\" IS NULL)"
-        },
-        "entitlements_occurrence_program_access": {
-          "name": "entitlements_occurrence_program_access",
-          "value": "\"entitlements\".\"occurrence_id\" IS NULL OR \"entitlements\".\"kind\" = 'program_access'"
-        }
-      }
+      "checkConstraints": {}
     },
     "features": {
       "name": "features",
@@ -1224,16 +1076,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "features_state": {
-          "name": "features_state",
-          "value": "\"features\".\"state\" IN ('off', 'labs', 'on')"
-        },
-        "features_enabled_only_in_labs": {
-          "name": "features_enabled_only_in_labs",
-          "value": "\"features\".\"state\" = 'labs' OR \"features\".\"enabled\" = 0"
-        }
-      }
+      "checkConstraints": {}
     },
     "fulfillments": {
       "name": "fulfillments",
@@ -1345,14 +1188,6 @@
             "sale_line_item_id"
           ],
           "isUnique": true
-        },
-        "fulfillments_id_org_unique": {
-          "name": "fulfillments_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -1362,6 +1197,45 @@
           "tableTo": "organizations",
           "columnsFrom": [
             "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fulfillments_sale_line_item_id_sale_line_items_id_fk": {
+          "name": "fulfillments_sale_line_item_id_sale_line_items_id_fk",
+          "tableFrom": "fulfillments",
+          "tableTo": "sale_line_items",
+          "columnsFrom": [
+            "sale_line_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fulfillments_member_id_members_id_fk": {
+          "name": "fulfillments_member_id_members_id_fk",
+          "tableFrom": "fulfillments",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fulfillments_membership_id_memberships_id_fk": {
+          "name": "fulfillments_membership_id_memberships_id_fk",
+          "tableFrom": "fulfillments",
+          "tableTo": "memberships",
+          "columnsFrom": [
+            "membership_id"
           ],
           "columnsTo": [
             "id"
@@ -1394,65 +1268,11 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "fulfillments_line_item_org_fk": {
-          "name": "fulfillments_line_item_org_fk",
-          "tableFrom": "fulfillments",
-          "tableTo": "sale_line_items",
-          "columnsFrom": [
-            "sale_line_item_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fulfillments_member_org_fk": {
-          "name": "fulfillments_member_org_fk",
-          "tableFrom": "fulfillments",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fulfillments_membership_org_fk": {
-          "name": "fulfillments_membership_org_fk",
-          "tableFrom": "fulfillments",
-          "tableTo": "memberships",
-          "columnsFrom": [
-            "membership_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "fulfillments_revoke_shape": {
-          "name": "fulfillments_revoke_shape",
-          "value": "(\"fulfillments\".\"revoked_at\" IS NULL AND \"fulfillments\".\"revoked_by_user_id\" IS NULL AND \"fulfillments\".\"revoke_reason\" IS NULL) OR (\"fulfillments\".\"revoked_at\" IS NOT NULL AND \"fulfillments\".\"revoked_by_user_id\" IS NOT NULL AND \"fulfillments\".\"revoke_reason\" IS NOT NULL AND length(trim(\"fulfillments\".\"revoke_reason\")) > 0)"
-        },
-        "fulfillments_early_reason": {
-          "name": "fulfillments_early_reason",
-          "value": "(\"fulfillments\".\"unpaid_minor\" = 0 AND \"fulfillments\".\"early_reason\" IS NULL) OR (\"fulfillments\".\"unpaid_minor\" > 0 AND \"fulfillments\".\"early_reason\" IS NOT NULL AND length(trim(\"fulfillments\".\"early_reason\")) > 0)"
-        }
-      }
+      "checkConstraints": {}
     },
     "locations": {
       "name": "locations",
@@ -1501,14 +1321,6 @@
         }
       },
       "indexes": {
-        "locations_id_org_unique": {
-          "name": "locations_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
         "locations_org_name_unique": {
           "name": "locations_org_name_unique",
           "columns": [
@@ -1642,6 +1454,19 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "member_link_codes_member_id_members_id_fk": {
+          "name": "member_link_codes_member_id_members_id_fk",
+          "tableFrom": "member_link_codes",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "member_link_codes_created_by_user_id_users_id_fk": {
           "name": "member_link_codes_created_by_user_id_users_id_fk",
           "tableFrom": "member_link_codes",
@@ -1667,31 +1492,11 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "member_link_codes_member_org_fk": {
-          "name": "member_link_codes_member_org_fk",
-          "tableFrom": "member_link_codes",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "member_link_codes_use_shape": {
-          "name": "member_link_codes_use_shape",
-          "value": "(\"member_link_codes\".\"used_at\" IS NULL) = (\"member_link_codes\".\"used_by_user_id\" IS NULL)"
-        }
-      }
+      "checkConstraints": {}
     },
     "members": {
       "name": "members",
@@ -1763,14 +1568,6 @@
           ],
           "isUnique": true,
           "where": "\"members\".\"user_id\" IS NOT NULL"
-        },
-        "members_id_org_unique": {
-          "name": "members_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -1887,14 +1684,6 @@
             "starts_at"
           ],
           "isUnique": false
-        },
-        "membership_periods_id_org_unique": {
-          "name": "membership_periods_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -1911,32 +1700,28 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "membership_periods_membership_org_fk": {
-          "name": "membership_periods_membership_org_fk",
+        "membership_periods_membership_id_memberships_id_fk": {
+          "name": "membership_periods_membership_id_memberships_id_fk",
           "tableFrom": "membership_periods",
           "tableTo": "memberships",
           "columnsFrom": [
-            "membership_id",
-            "organization_id"
+            "membership_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "membership_periods_fulfillment_org_fk": {
-          "name": "membership_periods_fulfillment_org_fk",
+        "membership_periods_fulfillment_id_fulfillments_id_fk": {
+          "name": "membership_periods_fulfillment_id_fulfillments_id_fk",
           "tableFrom": "membership_periods",
           "tableTo": "fulfillments",
           "columnsFrom": [
-            "fulfillment_id",
-            "organization_id"
+            "fulfillment_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -1944,12 +1729,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "membership_periods_positive_length": {
-          "name": "membership_periods_positive_length",
-          "value": "\"membership_periods\".\"ends_at\" > \"membership_periods\".\"starts_at\""
-        }
-      }
+      "checkConstraints": {}
     },
     "memberships": {
       "name": "memberships",
@@ -1991,14 +1771,6 @@
         }
       },
       "indexes": {
-        "memberships_id_org_unique": {
-          "name": "memberships_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
         "memberships_org_member_unique": {
           "name": "memberships_org_member_unique",
           "columns": [
@@ -2022,17 +1794,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "memberships_member_org_fk": {
-          "name": "memberships_member_org_fk",
+        "memberships_member_id_members_id_fk": {
+          "name": "memberships_member_id_members_id_fk",
           "tableFrom": "memberships",
           "tableTo": "members",
           "columnsFrom": [
-            "member_id",
-            "organization_id"
+            "member_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2125,14 +1895,6 @@
           ],
           "isUnique": false
         },
-        "occurrences_id_org_unique": {
-          "name": "occurrences_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
         "occurrences_program_starts_unique": {
           "name": "occurrences_program_starts_unique",
           "columns": [
@@ -2156,17 +1918,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "occurrences_program_org_fk": {
-          "name": "occurrences_program_org_fk",
+        "occurrences_program_id_programs_id_fk": {
+          "name": "occurrences_program_id_programs_id_fk",
           "tableFrom": "occurrences",
           "tableTo": "programs",
           "columnsFrom": [
-            "program_id",
-            "organization_id"
+            "program_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2174,20 +1934,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "occurrences_capacity_positive": {
-          "name": "occurrences_capacity_positive",
-          "value": "\"occurrences\".\"capacity\" > 0"
-        },
-        "occurrences_positive_length": {
-          "name": "occurrences_positive_length",
-          "value": "\"occurrences\".\"ends_at\" > \"occurrences\".\"starts_at\""
-        },
-        "occurrences_cancel_shape": {
-          "name": "occurrences_cancel_shape",
-          "value": "(\"occurrences\".\"cancelled_at\" IS NULL AND \"occurrences\".\"cancel_reason\" IS NULL) OR (\"occurrences\".\"cancelled_at\" IS NOT NULL AND \"occurrences\".\"cancel_reason\" IS NOT NULL AND length(trim(\"occurrences\".\"cancel_reason\")) > 0)"
-        }
-      }
+      "checkConstraints": {}
     },
     "organization_memberships": {
       "name": "organization_memberships",
@@ -2287,14 +2034,6 @@
           ],
           "isUnique": true,
           "where": "\"organization_memberships\".\"workos_deleted_at\" IS NULL"
-        },
-        "organization_memberships_id_org_unique": {
-          "name": "organization_memberships_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -2327,12 +2066,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "organization_memberships_status": {
-          "name": "organization_memberships_status",
-          "value": "\"organization_memberships\".\"status\" IN ('active', 'inactive', 'pending')"
-        }
-      }
+      "checkConstraints": {}
     },
     "organizations": {
       "name": "organizations",
@@ -2467,16 +2201,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "organizations_currency_format": {
-          "name": "organizations_currency_format",
-          "value": "length(\"organizations\".\"currency\") = 3 AND \"organizations\".\"currency\" = upper(\"organizations\".\"currency\")"
-        },
-        "organizations_next_sale_number_range": {
-          "name": "organizations_next_sale_number_range",
-          "value": "\"organizations\".\"next_sale_number\" >= 1 AND \"organizations\".\"next_sale_number\" <= 1000000000"
-        }
-      }
+      "checkConstraints": {}
     },
     "payments": {
       "name": "payments",
@@ -2581,14 +2306,6 @@
         }
       },
       "indexes": {
-        "payments_id_org_unique": {
-          "name": "payments_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
         "payments_org_idempotency_unique": {
           "name": "payments_org_idempotency_unique",
           "columns": [
@@ -2612,6 +2329,19 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "payments_sale_id_sales_id_fk": {
+          "name": "payments_sale_id_sales_id_fk",
+          "tableFrom": "payments",
+          "tableTo": "sales",
+          "columnsFrom": [
+            "sale_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "payments_recorded_by_user_id_users_id_fk": {
           "name": "payments_recorded_by_user_id_users_id_fk",
           "tableFrom": "payments",
@@ -2624,43 +2354,11 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "payments_sale_org_fk": {
-          "name": "payments_sale_org_fk",
-          "tableFrom": "payments",
-          "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "payments_amount_positive": {
-          "name": "payments_amount_positive",
-          "value": "\"payments\".\"amount_minor\" > 0"
-        },
-        "payments_currency_format": {
-          "name": "payments_currency_format",
-          "value": "length(\"payments\".\"currency\") = 3 AND \"payments\".\"currency\" = upper(\"payments\".\"currency\")"
-        },
-        "payments_method": {
-          "name": "payments_method",
-          "value": "\"payments\".\"payment_method\" IN ('cash', 'bank_transfer', 'online')"
-        },
-        "payments_source_shape": {
-          "name": "payments_source_shape",
-          "value": "(\"payments\".\"payment_method\" = 'online' AND \"payments\".\"provider\" IS NOT NULL AND \"payments\".\"recorded_by_user_id\" IS NULL) OR (\"payments\".\"payment_method\" <> 'online' AND \"payments\".\"provider\" IS NULL AND \"payments\".\"recorded_by_user_id\" IS NOT NULL)"
-        }
-      }
+      "checkConstraints": {}
     },
     "prices": {
       "name": "prices",
@@ -2774,14 +2472,6 @@
           ],
           "isUnique": true,
           "where": "\"prices\".\"idempotency_key\" IS NOT NULL"
-        },
-        "prices_id_org_unique": {
-          "name": "prices_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -2798,34 +2488,28 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "prices_product_org_fk": {
-          "name": "prices_product_org_fk",
+        "prices_product_id_products_id_fk": {
+          "name": "prices_product_id_products_id_fk",
           "tableFrom": "prices",
           "tableTo": "products",
           "columnsFrom": [
-            "product_id",
-            "organization_id"
+            "product_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "prices_variant_org_fk": {
-          "name": "prices_variant_org_fk",
+        "prices_variant_id_product_variants_id_fk": {
+          "name": "prices_variant_id_product_variants_id_fk",
           "tableFrom": "prices",
           "tableTo": "product_variants",
           "columnsFrom": [
-            "variant_id",
-            "product_id",
-            "organization_id"
+            "variant_id"
           ],
           "columnsTo": [
-            "id",
-            "product_id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2833,20 +2517,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "prices_amount_non_negative": {
-          "name": "prices_amount_non_negative",
-          "value": "\"prices\".\"amount_minor\" >= 0"
-        },
-        "prices_currency_format": {
-          "name": "prices_currency_format",
-          "value": "length(\"prices\".\"currency\") = 3 AND \"prices\".\"currency\" = upper(\"prices\".\"currency\")"
-        },
-        "prices_duration_positive": {
-          "name": "prices_duration_positive",
-          "value": "\"prices\".\"duration_days\" IS NULL OR \"prices\".\"duration_days\" > 0"
-        }
-      }
+      "checkConstraints": {}
     },
     "product_benefits": {
       "name": "product_benefits",
@@ -2953,49 +2624,41 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "product_benefits_product_org_fk": {
-          "name": "product_benefits_product_org_fk",
+        "product_benefits_product_id_products_id_fk": {
+          "name": "product_benefits_product_id_products_id_fk",
           "tableFrom": "product_benefits",
           "tableTo": "products",
           "columnsFrom": [
-            "product_id",
-            "organization_id"
+            "product_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "product_benefits_variant_org_fk": {
-          "name": "product_benefits_variant_org_fk",
+        "product_benefits_variant_id_product_variants_id_fk": {
+          "name": "product_benefits_variant_id_product_variants_id_fk",
           "tableFrom": "product_benefits",
           "tableTo": "product_variants",
           "columnsFrom": [
-            "variant_id",
-            "product_id",
-            "organization_id"
+            "variant_id"
           ],
           "columnsTo": [
-            "id",
-            "product_id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "product_benefits_location_org_fk": {
-          "name": "product_benefits_location_org_fk",
+        "product_benefits_location_id_locations_id_fk": {
+          "name": "product_benefits_location_id_locations_id_fk",
           "tableFrom": "product_benefits",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3003,24 +2666,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "product_benefits_kind": {
-          "name": "product_benefits_kind",
-          "value": "\"product_benefits\".\"kind\" IN ('gym_access', 'program_access')"
-        },
-        "product_benefits_usage_limit_positive": {
-          "name": "product_benefits_usage_limit_positive",
-          "value": "\"product_benefits\".\"usage_limit\" IS NULL OR \"product_benefits\".\"usage_limit\" > 0"
-        },
-        "product_benefits_program_kind": {
-          "name": "product_benefits_program_kind",
-          "value": "\"product_benefits\".\"program_kind\" IS NULL OR \"product_benefits\".\"program_kind\" IN ('group_class', 'event', 'appointment')"
-        },
-        "product_benefits_gym_access_unscoped": {
-          "name": "product_benefits_gym_access_unscoped",
-          "value": "\"product_benefits\".\"kind\" = 'program_access' OR (\"product_benefits\".\"program_ids\" = '[]' AND \"product_benefits\".\"program_kind\" IS NULL)"
-        }
-      }
+      "checkConstraints": {}
     },
     "product_variants": {
       "name": "product_variants",
@@ -3092,23 +2738,6 @@
           ],
           "isUnique": true,
           "where": "\"product_variants\".\"archived_at\" IS NULL AND \"product_variants\".\"name\" IS NOT NULL"
-        },
-        "product_variants_id_org_unique": {
-          "name": "product_variants_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
-        "product_variants_id_product_org_unique": {
-          "name": "product_variants_id_product_org_unique",
-          "columns": [
-            "id",
-            "product_id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -3125,17 +2754,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "product_variants_product_org_fk": {
-          "name": "product_variants_product_org_fk",
+        "product_variants_product_id_products_id_fk": {
+          "name": "product_variants_product_id_products_id_fk",
           "tableFrom": "product_variants",
           "tableTo": "products",
           "columnsFrom": [
-            "product_id",
-            "organization_id"
+            "product_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3143,12 +2770,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "product_variants_name_present": {
-          "name": "product_variants_name_present",
-          "value": "\"product_variants\".\"name\" IS NULL OR length(trim(\"product_variants\".\"name\")) > 0"
-        }
-      }
+      "checkConstraints": {}
     },
     "products": {
       "name": "products",
@@ -3236,14 +2858,6 @@
             "name"
           ],
           "isUnique": false
-        },
-        "products_id_org_unique": {
-          "name": "products_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -3260,17 +2874,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "products_program_org_fk": {
-          "name": "products_program_org_fk",
+        "products_program_id_programs_id_fk": {
+          "name": "products_program_id_programs_id_fk",
           "tableFrom": "products",
           "tableTo": "programs",
           "columnsFrom": [
-            "program_id",
-            "organization_id"
+            "program_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3278,16 +2890,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "products_kind": {
-          "name": "products_kind",
-          "value": "\"products\".\"kind\" IN ('membership', 'pass', 'ticket')"
-        },
-        "products_ticket_program": {
-          "name": "products_ticket_program",
-          "value": "(\"products\".\"kind\" = 'ticket') = (\"products\".\"program_id\" IS NOT NULL)"
-        }
-      }
+      "checkConstraints": {}
     },
     "program_hosts": {
       "name": "program_hosts",
@@ -3367,32 +2970,28 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "program_hosts_program_org_fk": {
-          "name": "program_hosts_program_org_fk",
+        "program_hosts_program_id_programs_id_fk": {
+          "name": "program_hosts_program_id_programs_id_fk",
           "tableFrom": "program_hosts",
           "tableTo": "programs",
           "columnsFrom": [
-            "program_id",
-            "organization_id"
+            "program_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "program_hosts_membership_org_fk": {
-          "name": "program_hosts_membership_org_fk",
+        "program_hosts_organization_membership_id_organization_memberships_id_fk": {
+          "name": "program_hosts_organization_membership_id_organization_memberships_id_fk",
           "tableFrom": "program_hosts",
           "tableTo": "organization_memberships",
           "columnsFrom": [
-            "organization_membership_id",
-            "organization_id"
+            "organization_membership_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3507,14 +3106,6 @@
           ],
           "isUnique": true,
           "where": "\"programs\".\"idempotency_key\" IS NOT NULL"
-        },
-        "programs_id_org_unique": {
-          "name": "programs_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -3531,17 +3122,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "programs_location_org_fk": {
-          "name": "programs_location_org_fk",
+        "programs_location_id_locations_id_fk": {
+          "name": "programs_location_id_locations_id_fk",
           "tableFrom": "programs",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3549,20 +3138,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "programs_kind": {
-          "name": "programs_kind",
-          "value": "\"programs\".\"kind\" IN ('group_class', 'event', 'appointment')"
-        },
-        "programs_capacity_positive": {
-          "name": "programs_capacity_positive",
-          "value": "\"programs\".\"capacity\" > 0"
-        },
-        "programs_duration_range": {
-          "name": "programs_duration_range",
-          "value": "\"programs\".\"duration_minutes\" > 0 AND \"programs\".\"duration_minutes\" <= 1440"
-        }
-      }
+      "checkConstraints": {}
     },
     "refunds": {
       "name": "refunds",
@@ -3683,6 +3259,32 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "refunds_sale_id_sales_id_fk": {
+          "name": "refunds_sale_id_sales_id_fk",
+          "tableFrom": "refunds",
+          "tableTo": "sales",
+          "columnsFrom": [
+            "sale_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "refunds_payment_id_payments_id_fk": {
+          "name": "refunds_payment_id_payments_id_fk",
+          "tableFrom": "refunds",
+          "tableTo": "payments",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "refunds_recorded_by_user_id_users_id_fk": {
           "name": "refunds_recorded_by_user_id_users_id_fk",
           "tableFrom": "refunds",
@@ -3695,54 +3297,11 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "refunds_sale_org_fk": {
-          "name": "refunds_sale_org_fk",
-          "tableFrom": "refunds",
-          "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "refunds_payment_org_fk": {
-          "name": "refunds_payment_org_fk",
-          "tableFrom": "refunds",
-          "tableTo": "payments",
-          "columnsFrom": [
-            "payment_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "refunds_amount_positive": {
-          "name": "refunds_amount_positive",
-          "value": "\"refunds\".\"amount_minor\" > 0"
-        },
-        "refunds_currency_format": {
-          "name": "refunds_currency_format",
-          "value": "length(\"refunds\".\"currency\") = 3 AND \"refunds\".\"currency\" = upper(\"refunds\".\"currency\")"
-        },
-        "refunds_reason_present": {
-          "name": "refunds_reason_present",
-          "value": "length(trim(\"refunds\".\"reason\")) > 0"
-        }
-      }
+      "checkConstraints": {}
     },
     "sale_line_items": {
       "name": "sale_line_items",
@@ -3861,16 +3420,7 @@
           "autoincrement": false
         }
       },
-      "indexes": {
-        "sale_line_items_id_org_unique": {
-          "name": "sale_line_items_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "sale_line_items_organization_id_organizations_id_fk": {
           "name": "sale_line_items_organization_id_organizations_id_fk",
@@ -3885,47 +3435,54 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "sale_line_items_sale_org_fk": {
-          "name": "sale_line_items_sale_org_fk",
+        "sale_line_items_sale_id_sales_id_fk": {
+          "name": "sale_line_items_sale_id_sales_id_fk",
           "tableFrom": "sale_line_items",
           "tableTo": "sales",
           "columnsFrom": [
-            "sale_id",
-            "organization_id"
+            "sale_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "sale_line_items_price_org_fk": {
-          "name": "sale_line_items_price_org_fk",
+        "sale_line_items_price_id_prices_id_fk": {
+          "name": "sale_line_items_price_id_prices_id_fk",
           "tableFrom": "sale_line_items",
           "tableTo": "prices",
           "columnsFrom": [
-            "price_id",
-            "organization_id"
+            "price_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "sale_line_items_product_org_fk": {
-          "name": "sale_line_items_product_org_fk",
+        "sale_line_items_product_id_products_id_fk": {
+          "name": "sale_line_items_product_id_products_id_fk",
           "tableFrom": "sale_line_items",
           "tableTo": "products",
           "columnsFrom": [
-            "product_id",
-            "organization_id"
+            "product_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sale_line_items_variant_id_product_variants_id_fk": {
+          "name": "sale_line_items_variant_id_product_variants_id_fk",
+          "tableFrom": "sale_line_items",
+          "tableTo": "product_variants",
+          "columnsFrom": [
+            "variant_id"
+          ],
+          "columnsTo": [
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3933,20 +3490,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "sale_line_items_quantity_range": {
-          "name": "sale_line_items_quantity_range",
-          "value": "\"sale_line_items\".\"quantity\" >= 1 AND \"sale_line_items\".\"quantity\" <= 10"
-        },
-        "sale_line_items_total": {
-          "name": "sale_line_items_total",
-          "value": "\"sale_line_items\".\"unit_amount_minor\" >= 0 AND \"sale_line_items\".\"total_minor\" = \"sale_line_items\".\"unit_amount_minor\" * \"sale_line_items\".\"quantity\""
-        },
-        "sale_line_items_currency": {
-          "name": "sale_line_items_currency",
-          "value": "length(\"sale_line_items\".\"currency\") = 3 AND \"sale_line_items\".\"currency\" = upper(\"sale_line_items\".\"currency\")"
-        }
-      }
+      "checkConstraints": {}
     },
     "sales": {
       "name": "sales",
@@ -4118,14 +3662,6 @@
         }
       },
       "indexes": {
-        "sales_id_org_unique": {
-          "name": "sales_id_org_unique",
-          "columns": [
-            "id",
-            "organization_id"
-          ],
-          "isUnique": true
-        },
         "sales_org_idempotency_unique": {
           "name": "sales_org_idempotency_unique",
           "columns": [
@@ -4165,12 +3701,51 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "sales_member_id_members_id_fk": {
+          "name": "sales_member_id_members_id_fk",
+          "tableFrom": "sales",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sales_location_id_locations_id_fk": {
+          "name": "sales_location_id_locations_id_fk",
+          "tableFrom": "sales",
+          "tableTo": "locations",
+          "columnsFrom": [
+            "location_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "sales_created_by_user_id_users_id_fk": {
           "name": "sales_created_by_user_id_users_id_fk",
           "tableFrom": "sales",
           "tableTo": "users",
           "columnsFrom": [
             "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sales_renews_line_item_id_sale_line_items_id_fk": {
+          "name": "sales_renews_line_item_id_sale_line_items_id_fk",
+          "tableFrom": "sales",
+          "tableTo": "sale_line_items",
+          "columnsFrom": [
+            "renews_line_item_id"
           ],
           "columnsTo": [
             "id"
@@ -4191,47 +3766,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "sales_member_org_fk": {
-          "name": "sales_member_org_fk",
-          "tableFrom": "sales",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "sales_location_org_fk": {
-          "name": "sales_location_org_fk",
-          "tableFrom": "sales",
-          "tableTo": "locations",
-          "columnsFrom": [
-            "location_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "sales_occurrence_org_fk": {
-          "name": "sales_occurrence_org_fk",
+        "sales_occurrence_id_occurrences_id_fk": {
+          "name": "sales_occurrence_id_occurrences_id_fk",
           "tableFrom": "sales",
           "tableTo": "occurrences",
           "columnsFrom": [
-            "occurrence_id",
-            "organization_id"
+            "occurrence_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -4239,40 +3782,7 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "sales_currency_format": {
-          "name": "sales_currency_format",
-          "value": "length(\"sales\".\"currency\") = 3 AND \"sales\".\"currency\" = upper(\"sales\".\"currency\")"
-        },
-        "sales_total_non_negative": {
-          "name": "sales_total_non_negative",
-          "value": "\"sales\".\"total_minor\" >= 0"
-        },
-        "sales_paid_within_total": {
-          "name": "sales_paid_within_total",
-          "value": "\"sales\".\"paid_minor\" >= 0 AND \"sales\".\"paid_minor\" <= \"sales\".\"total_minor\""
-        },
-        "sales_refunded_within_paid": {
-          "name": "sales_refunded_within_paid",
-          "value": "\"sales\".\"refunded_minor\" >= 0 AND \"sales\".\"refunded_minor\" <= \"sales\".\"paid_minor\""
-        },
-        "sales_number_sequence_positive": {
-          "name": "sales_number_sequence_positive",
-          "value": "\"sales\".\"number_sequence\" >= 1"
-        },
-        "sales_channel": {
-          "name": "sales_channel",
-          "value": "\"sales\".\"channel\" IN ('desk', 'online')"
-        },
-        "sales_channel_shape": {
-          "name": "sales_channel_shape",
-          "value": "(\"sales\".\"channel\" = 'desk' AND \"sales\".\"created_by_user_id\" IS NOT NULL AND \"sales\".\"location_id\" IS NOT NULL) OR (\"sales\".\"channel\" = 'online' AND \"sales\".\"created_by_user_id\" IS NULL)"
-        },
-        "sales_void_shape": {
-          "name": "sales_void_shape",
-          "value": "(\"sales\".\"voided_at\" IS NULL AND \"sales\".\"voided_by_user_id\" IS NULL AND \"sales\".\"void_reason\" IS NULL) OR (\"sales\".\"voided_at\" IS NOT NULL AND \"sales\".\"voided_by_user_id\" IS NOT NULL AND \"sales\".\"void_reason\" IS NOT NULL AND length(trim(\"sales\".\"void_reason\")) > 0)"
-        }
-      }
+      "checkConstraints": {}
     },
     "users": {
       "name": "users",
@@ -4471,20 +3981,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "workos_events_status": {
-          "name": "workos_events_status",
-          "value": "\"workos_events\".\"status\" IN ('pending', 'processed', 'ignored', 'failed')"
-        },
-        "workos_events_attempts_non_negative": {
-          "name": "workos_events_attempts_non_negative",
-          "value": "\"workos_events\".\"attempts\" >= 0"
-        },
-        "workos_events_payload_object": {
-          "name": "workos_events_payload_object",
-          "value": "json_valid(\"workos_events\".\"payload\") AND json_type(\"workos_events\".\"payload\") = 'object'"
-        }
-      }
+      "checkConstraints": {}
     }
   },
   "views": {},

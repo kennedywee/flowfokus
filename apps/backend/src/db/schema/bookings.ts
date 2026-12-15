@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, foreignKey, index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { entitlements } from './access.ts'
 import { prices } from './catalog.ts'
 import { members, organizations, users } from './core.ts'
@@ -14,10 +14,10 @@ export const checkouts = sqliteTable(
     organizationId: text('organization_id')
       .notNull()
       .references(() => organizations.id),
-    memberId: text('member_id').notNull(),
-    priceId: text('price_id').notNull(),
-    occurrenceId: text('occurrence_id'),
-    saleId: text('sale_id').unique(),
+    memberId: text('member_id').notNull().references(() => members.id),
+    priceId: text('price_id').notNull().references(() => prices.id),
+    occurrenceId: text('occurrence_id').references(() => occurrences.id),
+    saleId: text('sale_id').unique().references(() => sales.id),
     amountMinor: integer('amount_minor').notNull(),
     currency: text('currency').notNull(),
     provider: text('provider').notNull(),
@@ -33,40 +33,8 @@ export const checkouts = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('checkouts_id_org_unique').on(table.id, table.organizationId),
     unique('checkouts_org_idempotency_unique').on(table.organizationId, table.idempotencyKey),
     unique('checkouts_provider_reference_unique').on(table.provider, table.providerReference),
-    foreignKey({
-      columns: [table.memberId, table.organizationId],
-      foreignColumns: [members.id, members.organizationId],
-      name: 'checkouts_member_org_fk',
-    }),
-    foreignKey({
-      columns: [table.priceId, table.organizationId],
-      foreignColumns: [prices.id, prices.organizationId],
-      name: 'checkouts_price_org_fk',
-    }),
-    foreignKey({
-      columns: [table.occurrenceId, table.organizationId],
-      foreignColumns: [occurrences.id, occurrences.organizationId],
-      name: 'checkouts_occurrence_org_fk',
-    }),
-    foreignKey({
-      columns: [table.saleId, table.organizationId],
-      foreignColumns: [sales.id, sales.organizationId],
-      name: 'checkouts_sale_org_fk',
-    }),
-    check('checkouts_amount_non_negative', sql`${table.amountMinor} >= 0`),
-    check(
-      'checkouts_currency_format',
-      sql`length(${table.currency}) = 3 AND ${table.currency} = upper(${table.currency})`,
-    ),
-    check('checkouts_status', sql`${table.status} IN ('open', 'paid', 'cancelled')`),
-    check('checkouts_quantity_range', sql`${table.quantity} >= 1 AND ${table.quantity} <= 10`),
-    check(
-      'checkouts_paid_shape',
-      sql`(${table.status} = 'paid') = (${table.saleId} IS NOT NULL AND ${table.completedAt} IS NOT NULL)`,
-    ),
   ],
 )
 
@@ -77,12 +45,12 @@ export const bookings = sqliteTable(
     organizationId: text('organization_id')
       .notNull()
       .references(() => organizations.id),
-    memberId: text('member_id'),
-    holderMemberId: text('holder_member_id').notNull(),
-    occurrenceId: text('occurrence_id').notNull(),
-    entitlementId: text('entitlement_id'),
-    checkoutId: text('checkout_id'),
-    saleId: text('sale_id'),
+    memberId: text('member_id').references(() => members.id),
+    holderMemberId: text('holder_member_id').notNull().references(() => members.id),
+    occurrenceId: text('occurrence_id').notNull().references(() => occurrences.id),
+    entitlementId: text('entitlement_id').references(() => entitlements.id),
+    checkoutId: text('checkout_id').references(() => checkouts.id),
+    saleId: text('sale_id').references(() => sales.id),
     bookedByUserId: text('booked_by_user_id').references(() => users.id),
     heldUntil: text('held_until'),
     confirmedAt: text('confirmed_at'),
@@ -97,57 +65,10 @@ export const bookings = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('bookings_id_org_unique').on(table.id, table.organizationId),
     uniqueIndex('index_bookings_one_live_per_member')
       .on(table.occurrenceId, table.memberId)
       .where(sql`${table.cancelledAt} IS NULL AND ${table.memberId} IS NOT NULL`),
     index('index_bookings_occurrence').on(table.occurrenceId, table.cancelledAt, table.confirmedAt, table.heldUntil),
-    foreignKey({
-      columns: [table.memberId, table.organizationId],
-      foreignColumns: [members.id, members.organizationId],
-      name: 'bookings_member_org_fk',
-    }),
-    foreignKey({
-      columns: [table.holderMemberId, table.organizationId],
-      foreignColumns: [members.id, members.organizationId],
-      name: 'bookings_holder_org_fk',
-    }),
-    foreignKey({
-      columns: [table.occurrenceId, table.organizationId],
-      foreignColumns: [occurrences.id, occurrences.organizationId],
-      name: 'bookings_occurrence_org_fk',
-    }),
-    foreignKey({
-      columns: [table.entitlementId, table.organizationId],
-      foreignColumns: [entitlements.id, entitlements.organizationId],
-      name: 'bookings_entitlement_org_fk',
-    }),
-    foreignKey({
-      columns: [table.checkoutId, table.organizationId],
-      foreignColumns: [checkouts.id, checkouts.organizationId],
-      name: 'bookings_checkout_org_fk',
-    }),
-    foreignKey({
-      columns: [table.saleId, table.organizationId],
-      foreignColumns: [sales.id, sales.organizationId],
-      name: 'bookings_sale_org_fk',
-    }),
-    check(
-      'bookings_attended_confirmed',
-      sql`${table.attendedAt} IS NULL OR (${table.confirmedAt} IS NOT NULL AND ${table.cancelledAt} IS NULL)`,
-    ),
-    check(
-      'bookings_cancel_shape',
-      sql`(${table.cancelledAt} IS NULL AND ${table.cancelReason} IS NULL) OR (${table.cancelledAt} IS NOT NULL AND ${table.cancelReason} IS NOT NULL AND length(trim(${table.cancelReason})) > 0)`,
-    ),
-    check(
-      'bookings_confirmed_or_held',
-      sql`(${table.confirmedAt} IS NOT NULL AND ${table.entitlementId} IS NOT NULL) OR (${table.confirmedAt} IS NULL AND ${table.heldUntil} IS NOT NULL AND ${table.checkoutId} IS NOT NULL)`,
-    ),
-    check(
-      'bookings_member_or_guest',
-      sql`(${table.memberId} IS NOT NULL AND ${table.guestName} IS NULL AND ${table.guestEmail} IS NULL) OR (${table.memberId} IS NULL AND ${table.guestName} IS NOT NULL AND length(trim(${table.guestName})) > 0)`,
-    ),
   ],
 )
 
@@ -158,8 +79,8 @@ export const entitlementUsages = sqliteTable(
     organizationId: text('organization_id')
       .notNull()
       .references(() => organizations.id),
-    entitlementId: text('entitlement_id').notNull(),
-    bookingId: text('booking_id').unique(),
+    entitlementId: text('entitlement_id').notNull().references(() => entitlements.id),
+    bookingId: text('booking_id').unique().references(() => bookings.id),
     usedAt: text('used_at').notNull(),
     returnedAt: text('returned_at'),
     createdAt: text('created_at').notNull(),
@@ -167,17 +88,6 @@ export const entitlementUsages = sqliteTable(
   },
   (table) => [
     index('index_entitlement_usages_entitlement').on(table.entitlementId),
-    foreignKey({
-      columns: [table.entitlementId, table.organizationId],
-      foreignColumns: [entitlements.id, entitlements.organizationId],
-      name: 'entitlement_usages_entitlement_org_fk',
-    }),
-    foreignKey({
-      columns: [table.bookingId, table.organizationId],
-      foreignColumns: [bookings.id, bookings.organizationId],
-      name: 'entitlement_usages_booking_org_fk',
-    }),
-    check('entitlement_usages_booking_present', sql`${table.bookingId} IS NOT NULL`),
   ],
 )
 

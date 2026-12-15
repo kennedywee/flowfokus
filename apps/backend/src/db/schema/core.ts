@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, foreignKey, index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { FEATURE_STATES, MEMBERSHIP_STATUSES, WORKOS_EVENT_STATUSES } from './types.ts'
 
 export const organizations = sqliteTable(
@@ -21,16 +21,6 @@ export const organizations = sqliteTable(
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
-  (table) => [
-    check(
-      'organizations_currency_format',
-      sql`length(${table.currency}) = 3 AND ${table.currency} = upper(${table.currency})`,
-    ),
-    check(
-      'organizations_next_sale_number_range',
-      sql`${table.nextSaleNumber} >= 1 AND ${table.nextSaleNumber} <= 1000000000`,
-    ),
-  ],
 )
 
 export const users = sqliteTable('users', {
@@ -65,11 +55,9 @@ export const organizationMemberships = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('organization_memberships_id_org_unique').on(table.id, table.organizationId),
     uniqueIndex('index_organization_memberships_live')
       .on(table.organizationId, table.userId)
       .where(sql`${table.workosDeletedAt} IS NULL`),
-    check('organization_memberships_status', sql`${table.status} IN ('active', 'inactive', 'pending')`),
   ],
 )
 
@@ -88,8 +76,6 @@ export const features = sqliteTable(
   },
   (table) => [
     unique('features_org_key_unique').on(table.organizationId, table.key),
-    check('features_state', sql`${table.state} IN ('off', 'labs', 'on')`),
-    check('features_enabled_only_in_labs', sql`${table.state} = 'labs' OR ${table.enabled} = 0`),
   ],
 )
 
@@ -106,7 +92,6 @@ export const locations = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('locations_id_org_unique').on(table.id, table.organizationId),
     unique('locations_org_name_unique').on(table.organizationId, table.name),
   ],
 )
@@ -125,7 +110,6 @@ export const members = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('members_id_org_unique').on(table.id, table.organizationId),
     uniqueIndex('index_members_org_lower_email').on(table.organizationId, sql`lower(${table.email})`),
     uniqueIndex('index_members_org_user')
       .on(table.organizationId, table.userId)
@@ -140,7 +124,7 @@ export const memberLinkCodes = sqliteTable(
     organizationId: text('organization_id')
       .notNull()
       .references(() => organizations.id),
-    memberId: text('member_id').notNull(),
+    memberId: text('member_id').notNull().references(() => members.id),
     createdByUserId: text('created_by_user_id')
       .notNull()
       .references(() => users.id),
@@ -153,12 +137,6 @@ export const memberLinkCodes = sqliteTable(
   },
   (table) => [
     index('index_member_link_codes_org_member').on(table.organizationId, table.memberId),
-    foreignKey({
-      columns: [table.memberId, table.organizationId],
-      foreignColumns: [members.id, members.organizationId],
-      name: 'member_link_codes_member_org_fk',
-    }),
-    check('member_link_codes_use_shape', sql`(${table.usedAt} IS NULL) = (${table.usedByUserId} IS NULL)`),
   ],
 )
 
@@ -180,14 +158,6 @@ export const workosEvents = sqliteTable(
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
-  (table) => [
-    check('workos_events_status', sql`${table.status} IN ('pending', 'processed', 'ignored', 'failed')`),
-    check('workos_events_attempts_non_negative', sql`${table.attempts} >= 0`),
-    check(
-      'workos_events_payload_object',
-      sql`json_valid(${table.payload}) AND json_type(${table.payload}) = 'object'`,
-    ),
-  ],
 )
 
 export type OrganizationRow = typeof organizations.$inferSelect
