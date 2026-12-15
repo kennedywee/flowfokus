@@ -1,8 +1,9 @@
 import type { BatchItem } from 'drizzle-orm/batch'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { Context, Effect, Layer, Schema } from 'effect'
+import * as schema from './schema.ts'
 
-type AppDb = DrizzleD1Database
+type AppDb = DrizzleD1Database<typeof schema>
 type AppBatchItem = BatchItem<'sqlite'>
 
 export class DatabaseError extends Schema.TaggedError<DatabaseError>()('DatabaseError', {
@@ -19,7 +20,7 @@ export class Database extends Context.Service<
   }
 >()('flowfokus/backend/Database') {
   static layer(d1: D1Database): Layer.Layer<Database> {
-    const db = drizzle(d1)
+    const db = drizzle(d1, { schema })
     const query = Effect.fnUntraced(function* <A>(run: (client: AppDb) => Promise<A>) {
       return yield* Effect.tryPromise({
         try: () => run(db),
