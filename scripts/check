@@ -17,5 +17,6 @@ bun run contract:check
   RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" bundle exec rspec
 )
 bun run test:web
+bun run test:backend
 bun run typecheck
 bun run build

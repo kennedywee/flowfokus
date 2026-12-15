@@ -20,6 +20,10 @@
       ],
       "project": ["src/**/*.{ts,tsx}"]
     },
+    "apps/backend": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "packages/api": {
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["openapi-typescript"],
