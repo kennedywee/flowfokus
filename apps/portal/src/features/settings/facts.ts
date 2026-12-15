@@ -27,6 +27,7 @@ export function zoneLabel(zone: string, now: Date = new Date()): string {
   } catch {
     return city;
   }
+  if (offset === "GMT+0") offset = "GMT";
   return offset && offset !== city ? `${city} (${offset})` : city;
 }
 
