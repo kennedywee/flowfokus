@@ -20,6 +20,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppContext> {
     } finally {
       await runtime.dispose()
     }
+    c.header('Cache-Control', 'private, no-store')
   })
 
   app.route('/', healthRoutes)

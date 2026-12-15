@@ -17,22 +17,23 @@ afterEach(() => {
 
 async function call(path: string, DB: D1Database) {
   const response = await createApp().request(path, {}, { DB })
-  return { status: response.status, body: await response.json() }
+  return { status: response.status, cache: response.headers.get('Cache-Control'), body: await response.json() }
 }
 
 describe('health routes', () => {
   test('GET /up answers without the database', async () => {
-    expect(await call('/up', unavailableD1)).toEqual({ status: 200, body: { data: { status: 'ok' } } })
+    expect(await call('/up', unavailableD1)).toEqual({ status: 200, cache: 'private, no-store', body: { data: { status: 'ok' } } })
   })
 
   test('GET /ready answers when the database answers', async () => {
     testD1 = createTestD1()
-    expect(await call('/ready', testD1.d1)).toEqual({ status: 200, body: { data: { status: 'ok' } } })
+    expect(await call('/ready', testD1.d1)).toEqual({ status: 200, cache: 'private, no-store', body: { data: { status: 'ok' } } })
   })
 
   test('GET /ready answers 503 when the database fails', async () => {
     expect(await call('/ready', unavailableD1)).toEqual({
       status: 503,
+      cache: 'private, no-store',
       body: { error: { code: 'database_unavailable', message: 'The database is not available.' } },
     })
   })
@@ -40,6 +41,7 @@ describe('health routes', () => {
   test('an unknown path answers 404 in the error format', async () => {
     expect(await call('/nowhere', unavailableD1)).toEqual({
       status: 404,
+      cache: 'private, no-store',
       body: { error: { code: 'not_found', message: 'The record was not found.' } },
     })
   })
