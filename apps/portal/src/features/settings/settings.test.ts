@@ -152,6 +152,7 @@ describe("general facts", () => {
     const now = new Date("2026-11-18T04:00:00Z");
     expect(zoneLabel("Asia/Kuala_Lumpur", now)).toBe("Kuala Lumpur (GMT+8)");
     expect(zoneLabel("UTC", now)).toBe("UTC (GMT)");
+    expect(zoneLabel("Europe/London", now)).toBe("London (GMT)");
   });
 
   test("keeps the organization's own zone in the list", () => {
