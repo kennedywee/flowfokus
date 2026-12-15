@@ -5,6 +5,7 @@ WORKDIR /app
 
 # Workspace manifests keep the shared lockfile valid. Only portal source is copied.
 COPY package.json bun.lock ./
+COPY apps/backend/package.json apps/backend/package.json
 COPY apps/portal/package.json apps/portal/package.json
 COPY apps/site/package.json apps/site/package.json
 COPY packages/api/package.json packages/api/package.json
