@@ -15,7 +15,8 @@ export class OrganizationObject extends ProductionObject {
     super(ctx, env)
     void ctx.blockConcurrencyWhile(() => {
       const seed = SEEDS[ctx.id.name ?? '']
-      if (seed) ctx.storage.sql.exec(seed)
+      const isEmpty = ctx.storage.sql.exec('SELECT id FROM locations LIMIT 1').toArray().length === 0
+      if (seed && isEmpty) ctx.storage.sql.exec(seed)
       return Promise.resolve()
     })
   }
