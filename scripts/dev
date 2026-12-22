@@ -34,4 +34,10 @@ bun run --cwd apps/site dev &
 pids+=("$!")
 echo "Portal: http://localhost:4001 | Gym: http://chainsaw.localhost:4002"
 echo "On a Boat machine, run scripts/links for HTTPS links that open on any device."
-wait -n "${pids[@]}"
+# macOS ships Bash 3.2, which has no "wait -n".
+while true; do
+  for pid in "${pids[@]}"; do
+    kill -0 "$pid" 2>/dev/null || { wait "$pid"; exit; }
+  done
+  sleep 1
+done
