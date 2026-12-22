@@ -112,6 +112,7 @@ export const planProductVariants = Effect.fn('Catalog.planProductVariants')(func
   const existingById = new Map(existing.map((v) => [v.id, v]))
 
   const names = new Map(existing.map((v) => [v.id, v.name]))
+  const listed = new Set<string>()
   const plans: BatchWrites[] = []
   const list = rawVariants as unknown[]
   for (let position = 0; position < list.length; position += 1) {
@@ -123,6 +124,10 @@ export const planProductVariants = Effect.fn('Catalog.planProductVariants')(func
     const rawId = Predicate.isString(item.id) && item.id.trim() ? item.id.trim() : null
     const found = rawId ? existingById.get(rawId) : undefined
     if (rawId && !found) return yield* apiError(404, 'not_found', 'The record was not found.')
+    if (found && listed.has(found.id)) {
+      return yield* apiError(422, 'validation_failed', 'Product is invalid.', { variants: ['cannot list a variant twice'] })
+    }
+    if (found) listed.add(found.id)
     const variantId = found?.id ?? crypto.randomUUID()
     const sentName = Predicate.isString(item.name) && item.name.trim() ? item.name.trim() : null
     const name = found && !('name' in item) ? found.name : sentName

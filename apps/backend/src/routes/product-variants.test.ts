@@ -42,6 +42,14 @@ describe('product variants', () => {
     expect(names(kept.data).get(adult!.id)).toBe('Student')
   })
 
+  it('refuses one variant listed twice', async () => {
+    const { create, change } = await setup()
+    const { data } = await create([variant('Adult'), variant('Student')])
+    const { id } = data.variants[0]!
+    const price = (amount_minor: number) => ({ id, price: { amount_minor, duration_days: 30 } })
+    expect(await change(data.id, [price(1500), price(2000)])).toMatchObject({ status: 422, code: 'validation_failed' })
+  })
+
   it('counts variants that the change leaves out', async () => {
     const { create, change } = await setup()
     const { data } = await create([variant('Adult'), variant('Student')])
