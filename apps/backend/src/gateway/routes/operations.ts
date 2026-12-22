@@ -8,6 +8,7 @@ import { jsonError } from '../../http/errors.ts'
 import { matchesSecret } from '../../http/secrets.ts'
 import type { OrganizationNamespace } from '../../organization/caller.ts'
 import { effectHandler, type GatewayContext } from '../runtime.ts'
+import { runWorkosSync } from '../workos-sync/run.ts'
 
 const PAGE_SIZE = 25
 
@@ -60,4 +61,10 @@ operationsRoutes.post(
       return c.json({ data, next })
     }),
   ),
+)
+
+operationsRoutes.post(
+  '/workos-sync',
+  requireOperationsSecret,
+  effectHandler((c) => runWorkosSync({ slug: c.req.query('slug') }).pipe(Effect.map((data) => c.json({ data })))),
 )

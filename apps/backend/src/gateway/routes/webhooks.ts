@@ -8,12 +8,11 @@ import { parseJsonRecordString } from '../../http/idempotency.ts'
 import { Workos } from '../../integrations/workos.ts'
 import { effectHandler, type GatewayContext } from '../runtime.ts'
 import { nonEmptyString } from './webhooks/ordering.ts'
-import { applyWorkosEvent } from './webhooks/workos-sync.ts'
+import { processWorkosEvent, STALE_PENDING_MS } from './webhooks/process-event.ts'
 
 const MAX_BODY_BYTES = 1_048_576
 const ID_RE = /^[A-Za-z0-9_-]{1,255}$/
 const EVENT_RE = /^[a-z_]+(\.[a-z_]+)+$/
-const STALE_PENDING_MS = 5 * 60 * 1000
 
 export const webhookRoutes = new Hono<GatewayContext>()
 
@@ -110,20 +109,10 @@ webhookRoutes.post(
         }),
       )
 
-      const status = yield* applyWorkosEvent(id, eventType, data, occurredAt, nowIso).pipe(
-        Effect.catch((error) =>
-          Effect.gen(function* () {
-            const message = error.message.slice(0, 2000)
-            yield* directory.query((db) =>
-              db
-                .update(workosEvents)
-                .set({ status: 'failed', lastError: message, processedAt: null, updatedAt: nowIso })
-                .where(eq(workosEvents.id, id)),
-            )
-            return yield* apiError(500, 'internal_error', 'The event could not be processed. WorkOS retries the delivery.')
-          }),
-        ),
-      )
+      const status = yield* processWorkosEvent({ id, eventType, payload: doc, occurredAt }, nowIso)
+      if (status === 'failed') {
+        return yield* apiError(500, 'internal_error', 'The event could not be processed. WorkOS retries the delivery.')
+      }
 
       return c.json({
         data: {

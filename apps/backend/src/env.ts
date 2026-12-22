@@ -14,6 +14,7 @@ export interface EnvBindings {
   FLOWFOKUS_TEST_PAYMENTS?: string
   PAYMENTS_ENABLED?: string
   WORKER_SECRET?: string
+  WORKER_SECRET_PREVIOUS?: string
   OPERATIONS_SECRET?: string
   PUBLIC_RATE_LIMIT?: RateLimitBinding
   MEMBER_LINK_RATE_LIMIT?: RateLimitBinding

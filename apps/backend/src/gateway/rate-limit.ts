@@ -15,7 +15,9 @@ function isIpAddress(value: string): boolean {
 
 export function clientIp(c: Context<GatewayContext>, env: EnvBindings): string {
   const forwarded = c.req.header('Flowfokus-Client-IP')?.trim() ?? ''
-  if (matchesSecret(c.req.header('Flowfokus-Worker-Secret'), env.WORKER_SECRET) && isIpAddress(forwarded)) {
+  const sent = c.req.header('Flowfokus-Worker-Secret')
+  const trusted = matchesSecret(sent, env.WORKER_SECRET) || matchesSecret(sent, env.WORKER_SECRET_PREVIOUS)
+  if (trusted && isIpAddress(forwarded)) {
     return forwarded
   }
   return c.req.header('CF-Connecting-IP') ?? 'unknown'

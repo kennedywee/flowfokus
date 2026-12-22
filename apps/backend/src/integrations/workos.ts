@@ -6,6 +6,7 @@ import {
   makeWorkosClient,
   type WorkosInvitation,
   type WorkosOrganizationMembership,
+  type WorkosOrganizationRecord,
   type WorkosRole,
   type WorkosUserRecord,
 } from './workos/client.ts'
@@ -13,7 +14,7 @@ import { makeVerifyJwt } from './workos/jwt.ts'
 import { constantTimeEqual, makeWebhookVerifier, signWorkosWebhook } from './workos/webhook.ts'
 
 export { constantTimeEqual, signWorkosWebhook }
-export type { WorkosRole }
+export type { WorkosRole, WorkosUserRecord }
 
 export class Workos extends Context.Service<
   Workos,
@@ -22,6 +23,8 @@ export class Workos extends Context.Service<
     readonly requireWebhookSecret: Effect.Effect<string, ApiError>
     verifyWebhookSignature(body: string, header: string | undefined, secret: string): Effect.Effect<void, ApiError>
     getUser(id: string): Effect.Effect<WorkosUserRecord, ApiError>
+    getOrganization(id: string): Effect.Effect<WorkosOrganizationRecord, ApiError>
+    listOrganizationUsers(organizationWorkosId: string): Effect.Effect<WorkosUserRecord[], ApiError>
     listRoles(organizationWorkosId: string): Effect.Effect<WorkosRole[], ApiError>
     listInvitations(organizationWorkosId: string): Effect.Effect<WorkosInvitation[], ApiError>
     listOrganizationMemberships(organizationWorkosId: string): Effect.Effect<WorkosOrganizationMembership[], ApiError>

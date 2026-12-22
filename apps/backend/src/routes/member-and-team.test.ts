@@ -298,6 +298,7 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
         return new Response(
           JSON.stringify({
             data: [{ id: 'om_coach_1', user_id: 'user_coach', role: { slug: 'coach' }, status: 'active' }],
+            list_metadata: { after: null },
           }),
           { status: 200 },
         )

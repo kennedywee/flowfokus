@@ -35,7 +35,30 @@ export interface WorkosOrganizationMembership {
   user_id: string
   role_slug: string | null
   status: string
+  updated_at: string | null
 }
+
+export interface WorkosOrganizationRecord {
+  name: string
+  updated_at: string | null
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => Predicate.isObject(value) && !Array.isArray(value)
+const readText = (value: unknown) => (Predicate.isString(value) && value ? value : null)
+
+const readUser = (doc: Record<string, unknown>) => ({
+  id: readText(doc.id) ?? '',
+  email: readText(doc.email) ?? '',
+  first_name: readText(doc.first_name),
+  last_name: readText(doc.last_name),
+  updated_at: readText(doc.updated_at),
+})
+
+const isNextCursor = (value: unknown, seen: ReadonlySet<string>, count: number): value is string | null =>
+  value === null || (Predicate.isString(value) && value !== '' && count > 0 && !seen.has(value))
+
+const incompleteAnswer = (path: string) =>
+  apiError(503, 'workos_unavailable', `WorkOS returned an incomplete answer for ${path}.`)
 
 export function makeWorkosClient(env: EnvBindings) {
   const resolveApiConfig = Effect.fnUntraced(function* () {
@@ -110,15 +133,43 @@ export function makeWorkosClient(env: EnvBindings) {
     return yield* apiError(503, 'workos_unavailable', 'WorkOS is not available. Try again in a moment.')
   })
 
+  // WHY: Sync removes staff who are missing from a list, so a list without a clear end must fail instead of looking complete.
+  const list = Effect.fn('Workos.list')(function* (path: string, params: Record<string, string>) {
+    const records: Record<string, unknown>[] = []
+    const seen = new Set<string>()
+    let after: string | null = null
+    do {
+      const query = new URLSearchParams({ ...params, limit: '100', order: 'asc', ...(after ? { after } : {}) })
+      const page: Record<string, unknown> = yield* request('GET', `${path}?${query}`)
+      const cursor: unknown = isRecord(page.list_metadata) ? page.list_metadata.after : undefined
+      const data: unknown = page.data
+      if (!Array.isArray(data) || !data.every(isRecord) || !isNextCursor(cursor, seen, data.length)) {
+        return yield* incompleteAnswer(path)
+      }
+      records.push(...data)
+      if (cursor) seen.add(cursor)
+      after = cursor
+    } while (after)
+    return records
+  })
+
   const getUser = Effect.fn('Workos.getUser')(function* (id: string) {
-    const doc = yield* request('GET', `/user_management/users/${encodeURIComponent(id)}`)
-    return {
-      id: Predicate.isString(doc.id) ? doc.id : id,
-      email: Predicate.isString(doc.email) ? doc.email : '',
-      first_name: Predicate.isString(doc.first_name) ? doc.first_name : null,
-      last_name: Predicate.isString(doc.last_name) ? doc.last_name : null,
-      updated_at: Predicate.isString(doc.updated_at) ? doc.updated_at : null,
-    }
+    const path = `/user_management/users/${encodeURIComponent(id)}`
+    const user = readUser(yield* request('GET', path))
+    return user.id === id ? user : yield* incompleteAnswer(path)
+  })
+
+  const getOrganization = Effect.fn('Workos.getOrganization')(function* (id: string) {
+    const path = `/organizations/${encodeURIComponent(id)}`
+    const doc = yield* request('GET', path)
+    if (doc.id !== id) return yield* incompleteAnswer(path)
+    return { name: Predicate.isString(doc.name) ? doc.name.trim() : '', updated_at: readText(doc.updated_at) }
+  })
+
+  const listOrganizationUsers = Effect.fn('Workos.listOrganizationUsers')(function* (organizationWorkosId: string) {
+    const path = '/user_management/users'
+    const found = (yield* list(path, { organization_id: organizationWorkosId })).map(readUser)
+    return found.every((user) => user.id) ? found : yield* incompleteAnswer(path)
   })
 
   const listRoles = Effect.fn('Workos.listRoles')(function* (organizationWorkosId: string) {
@@ -172,25 +223,21 @@ export function makeWorkosClient(env: EnvBindings) {
   const listOrganizationMemberships = Effect.fn('Workos.listOrganizationMemberships')(function* (
     organizationWorkosId: string,
   ) {
-    const doc = yield* request(
-      'GET',
-      `/user_management/organization_memberships?organization_id=${encodeURIComponent(organizationWorkosId)}&limit=100`,
-    )
-    const rows: unknown[] = Array.isArray(doc.data) ? doc.data : []
-    return rows
-      .filter((item): item is Record<string, unknown> => Predicate.isObject(item))
-      .map((item) => {
-        const roleObj = Predicate.isObject(item.role) ? (item.role as Record<string, unknown>) : null
-        return {
-          id: Predicate.isString(item.id) ? item.id : '',
-          user_id: Predicate.isString(item.user_id) ? item.user_id : '',
-          role_slug:
-            (roleObj && Predicate.isString(roleObj.slug) ? roleObj.slug : null) ??
-            (Predicate.isString(item.role_slug) ? item.role_slug : null),
-          status: Predicate.isString(item.status) ? item.status : 'active',
-        }
-      })
-      .filter((item) => item.id !== '' && item.user_id !== '')
+    const path = '/user_management/organization_memberships'
+    const rows = yield* list(path, {
+      organization_id: organizationWorkosId,
+      statuses: 'active,inactive,pending',
+    })
+    const memberships = rows
+      .filter((item) => item.organization_id === undefined || item.organization_id === organizationWorkosId)
+      .map((item) => ({
+        id: readText(item.id) ?? '',
+        user_id: readText(item.user_id) ?? '',
+        role_slug: (isRecord(item.role) ? readText(item.role.slug) : null) ?? readText(item.role_slug),
+        status: readText(item.status) ?? 'active',
+        updated_at: readText(item.updated_at),
+      }))
+    return memberships.every((item) => item.id && item.user_id) ? memberships : yield* incompleteAnswer(path)
   })
 
   const createInvitation = Effect.fn('Workos.createInvitation')(function* (input: {
@@ -228,6 +275,8 @@ export function makeWorkosClient(env: EnvBindings) {
 
   return {
     getUser,
+    getOrganization,
+    listOrganizationUsers,
     listRoles,
     listInvitations,
     listOrganizationMemberships,
