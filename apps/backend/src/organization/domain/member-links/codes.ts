@@ -3,11 +3,12 @@ import { and, eq, gt, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
 import { memberLinkCodes } from '../../db/schema.ts'
-import { ApiEnv } from '../../../env.ts'
+import { ApiEnv, isLocalEnv } from '../../../env.ts'
+import { apiError } from '../../../http/errors.ts'
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_LENGTH = 12
-const DEFAULT_LINK_SECRET = 'flowfokus-member-link-local-secret'
+const LOCAL_LINK_SECRET = 'flowfokus-member-link-local-secret'
 
 export const CODE_LIFETIME_DAYS = 7
 
@@ -21,12 +22,14 @@ export function generateLinkCode(): string {
   return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`
 }
 
+// WHY: The first digest uses the current secret. The second keeps codes made before a secret rotation valid.
 export const digestLinkCode = Effect.fn('MemberLinks.digestLinkCode')(function* (code: string) {
   const env = yield* ApiEnv
+  const secret = env.WORKER_SECRET || (isLocalEnv(env) ? LOCAL_LINK_SECRET : null)
+  if (!secret) return yield* apiError(503, 'auth_unavailable', 'Link codes are not configured.')
   const normalized = code.toUpperCase().replace(/[^0-9A-Z]/g, '')
-  return createHmac('sha256', env.WORKER_SECRET || DEFAULT_LINK_SECRET)
-    .update(`member-link:${normalized}`)
-    .digest('hex')
+  const digest = (key: string) => createHmac('sha256', key).update(`member-link:${normalized}`).digest('hex')
+  return { current: digest(secret), previous: env.WORKER_SECRET_PREVIOUS ? digest(env.WORKER_SECRET_PREVIOUS) : null }
 })
 
 export const expireActiveMemberLinkCodes = Effect.fn('MemberLinks.expireActive')(function* (

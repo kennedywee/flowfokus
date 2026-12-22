@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import type { UserRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
@@ -26,7 +26,7 @@ export const issueLinkCode = Effect.fn('MemberLinks.issueLinkCode')(function* (
   const nowIso = DateTime.formatIso(now)
   const expiresAt = DateTime.formatIso(DateTime.add(now, { days: CODE_LIFETIME_DAYS }))
   const code = generateLinkCode()
-  const codeDigest = yield* digestLinkCode(code)
+  const { current: codeDigest } = yield* digestLinkCode(code)
 
   yield* expireActiveMemberLinkCodes(organizationId, member.id, nowIso)
   yield* database.query((db) =>
@@ -65,13 +65,13 @@ export const redeemLinkCode = Effect.fn('MemberLinks.redeemLinkCode')(function* 
   nowIso: string,
 ) {
   const database = yield* Database
-  const digest = yield* digestLinkCode(code)
+  const { current, previous } = yield* digestLinkCode(code)
   const [match] = yield* database.query((db) =>
     db
       .select({ record: memberLinkCodes, member: members })
       .from(memberLinkCodes)
       .innerJoin(members, and(eq(members.id, memberLinkCodes.memberId), eq(members.organizationId, organization.id)))
-      .where(and(eq(memberLinkCodes.organizationId, organization.id), eq(memberLinkCodes.codeDigest, digest)))
+      .where(and(eq(memberLinkCodes.organizationId, organization.id), inArray(memberLinkCodes.codeDigest, previous ? [current, previous] : [current])))
       .limit(1),
   )
   if (!match || match.record.usedAt !== null || match.record.expiresAt <= nowIso) {
