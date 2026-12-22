@@ -1,6 +1,6 @@
 # Release
 
-Flowfokus is not deployed yet. CI and candidate packaging run today. Registry publishing, the deploy workflow, and live WorkOS checks wait for credentials ([#25](https://github.com/kennedywee/flowfokus/issues/25), [#26](https://github.com/kennedywee/flowfokus/issues/26), [#27](https://github.com/kennedywee/flowfokus/issues/27)).
+Production is not deployed yet. A [staging copy](#staging) of the Cloudflare backend runs. CI and candidate packaging run today. Registry publishing, the deploy workflow, and live WorkOS checks wait for credentials ([#25](https://github.com/kennedywee/flowfokus/issues/25), [#26](https://github.com/kennedywee/flowfokus/issues/26), [#27](https://github.com/kennedywee/flowfokus/issues/27)).
 
 ## Flow
 
@@ -51,6 +51,25 @@ A PR with the `preview` label gets one [Boat](https://boat.dev) sandbox, `flowfo
 | `apps/site` | Cloudflare Worker on `*.flowfokus.com/*`. The portal route takes precedence. |
 
 Use the Workers Paid plan in production. Custom gym domains are deferred. They need Cloudflare custom hostnames, a WorkOS redirect URI per domain, and a verified domain record.
+
+## Staging
+
+The `staging` environment in each app's `wrangler.jsonc` runs `apps/backend`, the portal, and one gym site on Cloudflare. It uses a real WorkOS environment. It never takes test payments.
+
+| App | Address |
+| --- | --- |
+| Backend | `staging-api.sewabro.com` |
+| Portal | `staging-portal.sewabro.com` |
+| Gym site | `chainsaw.staging-gym.sewabro.com` |
+
+```sh
+bunx wrangler d1 migrations apply DB --remote --env staging   # in apps/backend
+bunx wrangler deploy --env staging                            # in apps/backend
+CLOUDFLARE_ENV=staging bun run build                          # in apps/portal, then apps/site
+bunx wrangler deploy -c dist/server/wrangler.json             # in apps/portal, then apps/site
+```
+
+Then run `organizations:migrate`. Secrets stay in Cloudflare. Remove local environment files from the outputs with `node scripts/worker-artifacts.mjs --clean` before you deploy an app.
 
 ## Deploy steps
 
