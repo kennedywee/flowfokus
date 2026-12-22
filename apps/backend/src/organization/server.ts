@@ -28,6 +28,7 @@ export class OrganizationServer {
   readonly #now: () => Date
   readonly #runtime: EffectRuntime<AppServices>
   readonly #app: Hono<AppContext>
+  #scheduling: Promise<void> = Promise.resolve()
 
   constructor({ storage, env, migrations, now = () => new Date() }: OrganizationServerOptions) {
     this.#storage = storage
@@ -60,9 +61,16 @@ export class OrganizationServer {
     return schemaStatus(this.#storage)
   }
 
-  async #scheduleAlarm(): Promise<void> {
-    const runAt = await this.#runtime.runPromise(nextJobRunAt().pipe(Effect.map((at) => (at ? Date.parse(at) : null))))
+  // WHY: The object handles requests and alarms side by side. One at a time, each reading the jobs last, no call can replace an earlier alarm with a later one.
+  #scheduleAlarm(): Promise<void> {
+    const next = this.#scheduling.then(() => this.#armAlarm())
+    this.#scheduling = next.catch(() => undefined)
+    return next
+  }
+
+  async #armAlarm(): Promise<void> {
     const scheduled = await this.#storage.getAlarm()
+    const runAt = await this.#runtime.runPromise(nextJobRunAt().pipe(Effect.map((at) => (at ? Date.parse(at) : null))))
     if (runAt !== null && (scheduled === null || runAt < scheduled)) await this.#storage.setAlarm(runAt)
   }
 }

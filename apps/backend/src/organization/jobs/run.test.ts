@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import type { Schemas } from '@flowfokus/api'
 import { addMembers, closeGyms, createGym, NOW, OCCURRENCE_ID, TICKET_PRICE_ID } from '../../test/gym.ts'
-import { CHAINSAW_ID } from '../../test/platform.ts'
+import { CHAINSAW_ID, loadOrganizationMigrations } from '../../test/platform.ts'
+import { createTestStorage } from '../../test/storage.ts'
+import type { EnvBindings } from '../../env.ts'
+import type { Caller } from '../caller.ts'
+import { OrganizationServer } from '../server.ts'
 
 afterEach(closeGyms)
 
@@ -61,5 +65,48 @@ describe('checkout holds', () => {
     consoleError.mockRestore()
     expect(job()).toMatchObject({ attempts: 8, failedAt: gym.clock.now.toISOString() })
     expect(gym.count('bookings WHERE cancelled_at IS NULL')).toBe(1)
+  })
+})
+
+describe('the alarm', () => {
+  it('keeps the earlier time when a request and an alarm schedule side by side', async () => {
+    const { sqlite, storage, alarm } = createTestStorage()
+    let slow: Promise<void> | null = null
+    const getAlarm = async () => {
+      const scheduled = await storage.getAlarm()
+      const wait = slow
+      slow = null
+      await wait
+      return scheduled
+    }
+    const server = new OrganizationServer({
+      storage: { ...storage, getAlarm } as DurableObjectStorage,
+      env: { FLOWFOKUS_ENV: 'test' } as EnvBindings,
+      migrations: loadOrganizationMigrations(),
+      now: () => NOW,
+    })
+    await server.start(() => Promise.resolve(null))
+    const addJob = (id: string, runAt: Date) =>
+      sqlite
+        .query(
+          `INSERT INTO scheduled_jobs (id, organization_id, kind, subject_id, run_at, created_at, updated_at)
+           VALUES (?, ?, 'release_checkout_hold', ?, ?, ?, ?)`,
+        )
+        .run(id, CHAINSAW_ID, id, runAt.toISOString(), NOW.toISOString(), NOW.toISOString())
+
+    let answer = () => {}
+    slow = new Promise((resolve) => {
+      answer = resolve
+    })
+    addJob('later', minutesLater(30))
+    const caller = { area: 'public', organization: { id: CHAINSAW_ID } } as Caller
+    const request = server.handle(new Request('https://gym.test/nothing'), caller)
+    await Bun.sleep(5)
+    addJob('sooner', minutesLater(1))
+    const ring = server.alarm()
+    await Bun.sleep(5)
+    answer()
+    await Promise.all([request, ring])
+    expect(alarm()).toBe(minutesLater(1).getTime())
   })
 })
