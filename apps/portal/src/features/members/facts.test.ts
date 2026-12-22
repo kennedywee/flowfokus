@@ -102,7 +102,7 @@ describe("sale facts", () => {
     expect(fulfillmentFact(paidNotFulfilled)).toEqual({ state: "waiting", label: "Unfulfilled" });
   });
 
-  test("part paid, unpaid, and void come from Rails fields", () => {
+  test("part paid, unpaid, and void come from API fields", () => {
     expect(paymentFact(sale({ payment_status: "partially_paid" })).label).toBe("Part paid");
     expect(paymentFact(sale({ payment_status: "unpaid" })).state).toBe("unpaid");
     expect(paymentFact(sale({ voided_at: iso(NOW), payment_status: "paid" })).state).toBe("void");
@@ -222,7 +222,7 @@ describe("holds", () => {
 });
 
 describe("saleMarks", () => {
-  test("keeps payment and fulfillment apart, with Rails words", () => {
+  test("keeps payment and fulfillment apart, with API words", () => {
     expect(saleMarks(sale())).toEqual({
       payment: { kind: "paid", tone: "good", label: "Paid" },
       fulfillment: { kind: "fulfilled", tone: "good", label: "Fulfilled" },

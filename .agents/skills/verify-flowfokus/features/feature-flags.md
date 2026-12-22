@@ -30,8 +30,8 @@ Preconditions:
 
 - The doctor prints `READY`.
 - `gym_site` is On for Chainsaw. The seed sets it. Check with
-  `docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select f.state, f.enabled from features f join organizations o on o.id = f.organization_id where o.slug = 'chainsaw' and f.key = 'gym_site'"`.
-  It prints `on|f`. After a failed run, set it On again from Developer, Features.
+  `docker exec flowfokus-backend node apps/backend/scripts/query.mjs directory "select f.state, f.enabled from features f join organizations o on o.id = f.organization_id where o.slug = 'chainsaw' and f.key = 'gym_site'"`.
+  It prints `on|0`. After a failed run, set it On again from Developer, Features.
 
 The script `.agents/skills/verify-flowfokus/scripts/proof-feature-flags.mjs` runs every step below and
 writes the proof, with `db.txt` holding the stored state after each step.
@@ -58,4 +58,4 @@ writes the proof, with `db.txt` holding the stored state after each step.
 - The portal reloads the organization after each change. Wait for `networkidle` before you read the
   Settings pages.
 - If `dana@flowfokus.com` gets `Cannot open "chainsaw"`, the local copy of WorkOS memberships is out
-  of date. Run `docker compose exec server bin/rails workos:reconcile`.
+  of date. Run `bun run workos:sync chainsaw`.

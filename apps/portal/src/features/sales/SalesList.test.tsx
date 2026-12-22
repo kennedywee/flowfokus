@@ -92,7 +92,7 @@ describe("SalesList", () => {
     expect(html).not.toContain("hero__stat");
   });
 
-  test("pages the rows 50 at a time, and at Rails' 100 limit says more may exist", () => {
+  test("pages the rows 50 at a time, and at the API's 100 limit says more may exist", () => {
     const html = render({ ok: true, data: rows(100) });
     expect(html).toContain('<dd class="hero__value">100+</dd>');
     expect(html).toContain("1–50 of 100 sales shown");
@@ -111,7 +111,7 @@ describe("SalesList", () => {
   });
 
   test("a failed load shows the failure, and not an empty list", () => {
-    const html = render({ ok: false, error: { status: 503, code: "api_unreachable", message: "Rails did not answer." } });
+    const html = render({ ok: false, error: { status: 503, code: "api_unreachable", message: "The API did not answer." } });
     expect(html).toContain("Sales did not load");
     expect(html).not.toContain("No sales yet");
   });
@@ -172,7 +172,7 @@ describe("SalesList location scope", () => {
     expect(html).not.toContain("No sales yet");
   });
 
-  test("a branch count keeps the plus suffix when the org list hits Rails' 100 limit", () => {
+  test("a branch count keeps the plus suffix when the org list hits the API's 100 limit", () => {
     state.locations = [bangsar, montKiara];
     state.locationScope = montKiara;
     const data = Array.from({ length: 100 }, (_, index) => sale(index + 1, { location_id: index < 12 ? "loc-2" : "loc-1" }));

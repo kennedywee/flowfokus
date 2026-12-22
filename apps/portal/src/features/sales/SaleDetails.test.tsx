@@ -168,7 +168,7 @@ describe("SaleDetails", () => {
     expect(html).toContain("RM 10.00 refunded");
   });
 
-  test("activity lists only what Rails recorded, without a comment box", () => {
+  test("activity lists only what the API recorded, without a comment box", () => {
     const html = render(sale());
     expect(html).toContain("Sold · RM 220.00");
     expect(html).toContain("Paid RM 120.00 by cash");

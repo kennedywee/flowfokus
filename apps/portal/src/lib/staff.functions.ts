@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Schemas } from "@flowfokus/api";
 import { toPublicAccess, type PublicAccess } from "../server/access";
-import { callStaff, currentOrganizationId, currentStaffAccess, signedInUser, staffMemberships } from "../server/rails";
+import { callStaff, currentOrganizationId, currentStaffAccess, signedInUser, staffMemberships } from "../server/api";
 import type { Result } from "./result";
 import { toOrganizationChoices, type StaffOrganizationChoice } from "./start";
 import {

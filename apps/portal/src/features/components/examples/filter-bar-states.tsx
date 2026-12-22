@@ -22,7 +22,7 @@ export default function Example() {
         onChange={() => {}}
         search={<SearchField id="example-states-search" label="Search members" placeholder="Search members" q="" onSearch={() => {}} />}
       />
-      <p className="gallery-caption">No fields (the live Members list: Rails has no member filters yet): no Filter button, search and Display only</p>
+      <p className="gallery-caption">No fields (the live Members list: The API has no member filters yet): no Filter button, search and Display only</p>
       <FilterBar
         fields={[]}
         filters={[]}

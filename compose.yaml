@@ -1,24 +1,5 @@
 name: flowfokus
 
-# Shared by the API and the jobs process.
-x-server-environment: &server-environment
-  RAILS_ENV: development
-  DATABASE_URL: postgres://flowfokus:flowfokus@db:5432/flowfokus_development
-  SECRET_KEY_BASE: local-docker-demo-only-not-a-production-secret
-  FLOWFOKUS_DEMO_MODE: "${FLOWFOKUS_DEMO_MODE:-false}"
-  FLOWFOKUS_DEMO_TOKEN: flowfokus-local-demo-token
-  # Opt-in local test payment provider. Moves no money. Production refuses it.
-  FLOWFOKUS_TEST_PAYMENTS: "${FLOWFOKUS_TEST_PAYMENTS:-false}"
-  WORKOS_CLIENT_ID: client_flowfokus_local
-  WORKOS_ISSUER: http://localhost:4100/user_management/client_flowfokus_local
-  WORKOS_JWKS_URL: http://workos:4100/sso/jwks/client_flowfokus_local
-  WORKOS_API_KEY: sk_test_default
-  WORKOS_API_BASE_URL: http://workos:4100
-  WORKOS_WEBHOOK_SECRET: whsec_flowfokus_local_only
-  RAILS_DEVELOPMENT_HOSTS: server
-  WORKER_SECRET: local-docker-worker-secret-not-for-production
-  PIDFILE: /tmp/flowfokus-server.pid
-
 services:
   workos:
     container_name: flowfokus-workos
@@ -41,44 +22,39 @@ services:
       timeout: 3s
       retries: 30
 
-  server:
-    container_name: flowfokus-server
+  backend:
+    container_name: flowfokus-backend
     build:
-      context: apps/server
-      dockerfile: Dockerfile.dev
-    image: flowfokus-server:development
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: development
+    image: flowfokus-backend:development
     pull_policy: never
     init: true
-    environment: *server-environment
-    volumes:
-      - ./apps/server:/app
-    ports:
-      - "0.0.0.0:4000:4000"
-    depends_on:
-      db:
-        condition: service_healthy
-      workos:
-        condition: service_healthy
-
-  # Retries lost or failed WorkOS events and reconciles gyms every six hours.
-  jobs:
-    container_name: flowfokus-jobs
-    image: flowfokus-server:development
-    pull_policy: never
-    init: true
-    command: ["bin/rails", "workos:recover:watch"]
     environment:
-      <<: *server-environment
-      PIDFILE: /tmp/flowfokus-jobs.pid
+      FLOWFOKUS_DEMO_MODE: "${FLOWFOKUS_DEMO_MODE:-false}"
+      FLOWFOKUS_DEMO_TOKEN: flowfokus-local-demo-token
+      # Opt-in local test payment provider. Moves no money. Production refuses it.
+      FLOWFOKUS_TEST_PAYMENTS: "${FLOWFOKUS_TEST_PAYMENTS:-false}"
+      WORKER_SECRET: local-docker-worker-secret-not-for-production
+      OPERATIONS_SECRET: local-operations-secret-not-for-production
     volumes:
-      - ./apps/server:/app
+      - ./apps/backend/src:/app/apps/backend/src
+      - ./apps/backend/migrations:/app/apps/backend/migrations:ro
+      - ./apps/backend/scripts:/app/apps/backend/scripts:ro
+      - ./apps/backend/seeds:/app/apps/backend/seeds:ro
+      - ./packages/api/src:/app/packages/api/src:ro
+      - backend_data:/app/apps/backend/.wrangler
+    ports:
+      - "127.0.0.1:4000:4000"
     depends_on:
-      db:
-        condition: service_healthy
       workos:
         condition: service_healthy
-      server:
-        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
 
   portal:
     container_name: flowfokus-portal
@@ -90,7 +66,7 @@ services:
     pull_policy: never
     init: true
     environment:
-      API_BASE_URL: http://server:4000
+      API_BASE_URL: http://backend:4000
       FLOWFOKUS_DEMO_MODE: "${FLOWFOKUS_DEMO_MODE:-false}"
       FLOWFOKUS_DEMO_TOKEN: flowfokus-local-demo-token
       WORKOS_CLIENT_ID: client_flowfokus_local
@@ -109,8 +85,8 @@ services:
     ports:
       - "0.0.0.0:4001:4001"
     depends_on:
-      server:
-        condition: service_started
+      backend:
+        condition: service_healthy
       workos:
         condition: service_healthy
 
@@ -124,7 +100,7 @@ services:
     pull_policy: never
     init: true
     environment:
-      API_BASE_URL: http://server:4000
+      API_BASE_URL: http://backend:4000
       WORKER_SECRET: local-docker-worker-secret-not-for-production
       WORKOS_CLIENT_ID: client_flowfokus_local
       WORKOS_API_KEY: sk_test_default
@@ -141,27 +117,10 @@ services:
     ports:
       - "0.0.0.0:4002:4002"
     depends_on:
-      server:
-        condition: service_started
+      backend:
+        condition: service_healthy
       workos:
         condition: service_healthy
 
-  db:
-    container_name: flowfokus-db
-    image: postgres:17
-    environment:
-      POSTGRES_USER: flowfokus
-      POSTGRES_PASSWORD: flowfokus
-      POSTGRES_DB: flowfokus_development
-    ports:
-      - "127.0.0.1:${FLOWFOKUS_DB_PORT:-54329}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U flowfokus -d flowfokus_development"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
 volumes:
-  postgres_data:
+  backend_data:

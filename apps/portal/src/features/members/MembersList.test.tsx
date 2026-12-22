@@ -43,7 +43,7 @@ describe("MembersList", () => {
     expect(html).toContain('aria-label="Page 2"');
   });
 
-  test("at Rails' 200 limit, the count and range say more may exist", () => {
+  test("at the API's 200 limit, the count and range say more may exist", () => {
     const html = render({ ok: true, data: rows(200) });
     expect(html).toContain('<dd class="hero__value">200+</dd>');
     expect(html).toContain("1–50 of 200 members shown");
@@ -62,7 +62,7 @@ describe("MembersList", () => {
   });
 
   test("a failed load shows the failure, and not an empty list", () => {
-    const html = render({ ok: false, error: { status: 503, code: "api_unreachable", message: "Rails did not answer." } });
+    const html = render({ ok: false, error: { status: 503, code: "api_unreachable", message: "The API did not answer." } });
     expect(html).toContain("Members did not load");
     expect(html).not.toContain("No members yet");
   });

@@ -18,6 +18,6 @@ ENV CLOUDFLARE_SEND_METRICS=false WRANGLER_SEND_METRICS=false
 # Cloudflare deploys the Worker bundle. This image is only for local work.
 FROM base AS development
 RUN chmod +x apps/backend/bin/docker-entrypoint
-EXPOSE 4010
+EXPOSE 4000
 ENTRYPOINT ["/app/apps/backend/bin/docker-entrypoint"]
 CMD ["bun", "run", "--cwd", "apps/backend", "dev"]

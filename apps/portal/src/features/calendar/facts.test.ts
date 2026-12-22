@@ -96,7 +96,7 @@ describe("days", () => {
     expect(weekDays("2026-11-16")).toEqual(["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"]);
   });
 
-  test("asks Rails for one day or seven", () => {
+  test("asks the API for one day or seven", () => {
     expect(rangeFor("day", "2026-11-21")).toEqual({ from: "2026-11-21", days: 1 });
     expect(rangeFor("week", "2026-11-21")).toEqual({ from: "2026-11-16", days: 7 });
   });

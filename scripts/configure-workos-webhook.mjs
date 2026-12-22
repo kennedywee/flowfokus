@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 // Configure only the project's local emulator. Live WorkOS setup stays manual.
 const emulator = new URL(process.env.WORKOS_EMULATOR_URL || 'http://127.0.0.1:4100')
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(emulator.hostname), 'The WorkOS emulator must be local')
-const target = new URL(process.argv[2] || 'http://server:4000/webhooks/workos')
+const target = new URL(process.argv[2] || 'http://backend:4000/webhooks/workos')
 const destinations = [
-  'http://server:4000/webhooks/workos',
+  'http://backend:4000/webhooks/workos',
   'http://host.docker.internal:4000/webhooks/workos',
-  'http://backend:4010/webhooks/workos',
 ]
 assert.ok(destinations.includes(target.href), `Use one of ${destinations.join(', ')}`)
 

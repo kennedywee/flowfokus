@@ -159,7 +159,7 @@ function Bookings({ roster, now, canBook, onBook }: { roster: Roster; now: numbe
     }
   }
 
-  // WHY: Attending an already-checked-in row is a no-op in Rails; retain only failed IDs so retry skips succeeded rows.
+  // WHY: Attending an already-checked-in row is a no-op in the API; retain only failed IDs so retry skips succeeded rows.
   async function checkInChosen(retry?: readonly string[]) {
     const ids = retry ? [...retry] : order.filter((id) => chosen.has(id));
     if (running.current || !ids.length) return;

@@ -150,7 +150,7 @@ describe("schedule list", () => {
 });
 
 describe("bookings", () => {
-  test("bands follow the Rails status", () => {
+  test("bands follow the API status", () => {
     expect(bookingGroup("confirmed")).toBe("not_marked");
     expect(bookingGroup("held")).toBe("not_marked");
     expect(bookingGroup("attended")).toBe("attended");

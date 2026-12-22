@@ -15,7 +15,6 @@ COPY apps/portal apps/portal
 COPY packages/api packages/api
 COPY packages/oxlint-plugin-flowfokus packages/oxlint-plugin-flowfokus
 COPY oxlint.config.ts oxlint.config.ts
-COPY apps/server/openapi.yaml apps/server/openapi.yaml
 COPY scripts scripts
 ENV CLOUDFLARE_SEND_METRICS=false WRANGLER_SEND_METRICS=false
 

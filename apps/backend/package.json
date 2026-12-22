@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev src/dev.ts --ip 0.0.0.0 --port 4010",
-    "build": "wrangler deploy --dry-run --outdir dist",
+    "dev": "wrangler dev src/dev.ts --ip 0.0.0.0 --port 4000",
+    "build": "wrangler deploy --dry-run --env=\"\" --outdir dist",
     "db:generate:directory": "drizzle-kit generate --config=drizzle.directory.config.ts",
     "db:generate:organization": "drizzle-kit generate --config=drizzle.organization.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply flowfokus --local",

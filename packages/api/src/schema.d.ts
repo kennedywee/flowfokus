@@ -1241,7 +1241,7 @@ export interface paths {
         /**
          * Receives a signed WorkOS event.
          * @description Called by WorkOS only. No Bearer token and no `Flowfokus-Organization` header.
-         *     Rails checks the `WorkOS-Signature` header against the raw body before it reads
+         *     The API checks the `WorkOS-Signature` header against the raw body before it reads
          *     any JSON: HMAC-SHA256 with `WORKOS_WEBHOOK_SECRET` over `<t>.<raw body>`, and
          *     `t` (milliseconds) within 3 minutes of the server clock.
          *
@@ -1375,14 +1375,14 @@ export interface components {
             /** @description The running number the next sale takes. */
             next_sale_number: number;
             locations: components["schemas"]["Location"][];
-            /** @description The features in effect for this organization. Rails decides; clients only read it. */
+            /** @description The features in effect for this organization. The API decides; clients only read it. */
             features: components["schemas"]["FeatureKey"][];
             /** @description The features in Labs, which staff with settings:manage can turn on or off. */
             labs: components["schemas"]["LabsFeature"][];
             actor: components["schemas"]["Actor"];
         };
         /**
-         * @description A feature flag. The list lives in Rails and grows, so clients must accept a key they do not know.
+         * @description A feature flag. The list grows, so clients must accept a key they do not know.
          *     - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
          *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online. Only `apps/backend` has it.
          */
@@ -1529,7 +1529,7 @@ export interface components {
             renewal: components["schemas"]["RenewalTerms"] | null;
             /** @description The email of the sign-in linked to this member, if any. */
             linked_email: string | null;
-            /** @description Highlighted form answers. Rails leaves it out. */
+            /** @description Highlighted form answers. */
             highlights?: components["schemas"]["FormHighlight"][];
             /** @description Rights that are active now or start later. Expired rights are left out. */
             entitlements: components["schemas"]["Entitlement"][];
@@ -2379,7 +2379,7 @@ export interface components {
             /** @description The attendee, when a member. Null for a guest. */
             member: components["schemas"]["MemberSummary"] | null;
             holder: components["schemas"]["MemberSummary"];
-            /** @description Highlighted form answers. Rails leaves it out. */
+            /** @description Highlighted form answers. */
             highlights?: components["schemas"]["FormHighlight"][];
             /** @description Names of the forms this member still has to fill in for the program. Only on a roster. */
             missing_forms?: string[];

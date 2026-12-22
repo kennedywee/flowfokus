@@ -1,10 +1,10 @@
 # Staff portal
 
-The staff portal for Flowfokus. TanStack Start (React) on Cloudflare Workers. It is the backend for frontend (BFF): the browser talks only to this app, and this app calls the Rails API from server code.
+The staff portal for Flowfokus. TanStack Start (React) on Cloudflare Workers. It is the backend for frontend (BFF): the browser talks only to this app, and this app calls the API from server code.
 
 ## Run locally
 
-Start the WorkOS emulator and Rails first (`docker compose up -d workos server`, ports 4100 and 4000). Then:
+Start the WorkOS emulator and the API first (`docker compose up -d workos backend`, ports 4100 and 4000). Then:
 
 ```sh
 cp apps/portal/.dev.vars.example apps/portal/.dev.vars   # once
@@ -13,7 +13,7 @@ bun run --cwd apps/portal dev                            # http://localhost:4001
 
 Open `http://localhost:4001` and sign in. The local WorkOS emulator holds fake staff users; see [Development](../../docs/development.md#fake-users). With one organization, the portal opens it. With more, it shows a list, and the top bar switches between them. Pages live under `/<organization slug>/…`, for example `/chainsaw/members`.
 
-`scripts/dev` from the repository root starts Rails, the portal, and the gym site together. In `vite dev`, the variables below are also read from the shell.
+`scripts/dev` from the repository root starts the API, the portal, and the gym site together. In `vite dev`, the variables below are also read from the shell.
 
 ## Configuration
 
@@ -21,10 +21,10 @@ Worker variables and secrets. Local values go in `.dev.vars`, which is never com
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `API_BASE_URL` | Variable | Rails base URL. Development defaults to `http://127.0.0.1:4000`. Production has no default; without it, every call fails closed. |
+| `API_BASE_URL` | Variable | API base URL. Development defaults to `http://127.0.0.1:4000`. Production has no default; without it, every call fails closed. |
 | `WORKER_SECRET` | Secret | Optional. Sent as `Flowfokus-Worker-Secret` with `Flowfokus-Client-IP`. |
 | `FLOWFOKUS_DEMO_MODE` | Local only | `true` turns on the local demo actor. |
-| `FLOWFOKUS_DEMO_TOKEN` | Local only | The demo Bearer value. At least 16 characters. Must match Rails. |
+| `FLOWFOKUS_DEMO_TOKEN` | Local only | The demo Bearer value. At least 16 characters. Must match the API. |
 | `WORKOS_CLIENT_ID` | Variable | WorkOS client ID. |
 | `WORKOS_API_KEY` | Secret | WorkOS API key. Production needs it. |
 | `WORKOS_REDIRECT_URI` | Variable | The `/callback` address. Production needs HTTPS. |
@@ -40,8 +40,8 @@ The portal uses the official WorkOS SDK, `@workos/authkit-tanstack-react-start`,
 - `/sign-in` sets a PKCE verifier cookie and sends the browser to AuthKit. `?returnTo=` keeps same-origin paths only.
 - `/callback` checks the `state` against the verifier cookie, exchanges the code, and sets the session cookie. A failure returns to the start page with a notice and no session.
 - The session lives in one encrypted, `httpOnly`, `SameSite=Lax`, host-only cookie: `__Host-hf_session` over HTTPS, `hf_session` over local HTTP. The request middleware refreshes an expired access token and saves the new cookie.
-- The Worker reads the access token from the session and sends it to Rails as a Bearer token. Server functions return display data only (name, email, organizations), never a token. The portal has no AuthKit client provider and no client token store.
-- The organization in the URL picks the organization. When the session holds another one, the Worker refreshes the session for that organization. WorkOS issues the token only for an active membership, and Rails checks that the token matches the slug.
+- The Worker reads the access token from the session and sends it to the API as a Bearer token. Server functions return display data only (name, email, organizations), never a token. The portal has no AuthKit client provider and no client token store.
+- The organization in the URL picks the organization. When the session holds another one, the Worker refreshes the session for that organization. WorkOS issues the token only for an active membership, and the API checks that the token matches the slug.
 - `/sign-out` accepts a same-origin POST only. It clears the session cookie and sends the browser to WorkOS to end the WorkOS session.
 - The SDK package also defines server functions that return tokens. The portal never imports them in browser code, so production builds do not register them. The request guard also refuses any server function outside `src/lib/*.functions.ts`, which covers the development server.
 
@@ -52,7 +52,7 @@ Demo access is opt-in and local only. It skips sign-in. All of these must hold:
 1. A development build (`vite dev`). Production builds do not contain the demo code path at all.
 2. `FLOWFOKUS_DEMO_MODE=true` and a demo token of at least 16 characters.
 
-The Worker attaches the demo Bearer token on the server. The browser never sees it. Rails maps it to the fixed seeded actor (Kennedy, owner at Chainsaw). The portal labels every demo page **Local demo**.
+The Worker attaches the demo Bearer token on the server. The browser never sees it. The API maps it to the fixed seeded actor (Kennedy, owner at Chainsaw). The portal labels every demo page **Local demo**.
 
 Without WorkOS settings or demo access, the portal shows sign-in as unavailable and turns off every staff page and action.
 

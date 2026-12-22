@@ -1,6 +1,6 @@
 # Flowfokus backend
 
-The Cloudflare Workers API that will replace `apps/server`. It uses Hono, Effect, and Drizzle. Until the cutover ([#166](https://github.com/kennedywee/flowfokus/issues/166)), Rails is the default API and owns `openapi.yaml`. This backend serves the same contract.
+The Flowfokus API, on Cloudflare Workers. It uses Hono, Effect, and Drizzle. It owns business rules, permissions, and gym data, and serves [`packages/api/openapi.yaml`](../../packages/api/openapi.yaml).
 
 ## How it stores data
 
@@ -20,13 +20,15 @@ flowchart LR
 
 | Folder | Contents |
 | --- | --- |
-| `src/gateway/` | Authentication, rate limits, WorkOS webhooks, staff, features |
+| `src/gateway/` | Authentication, rate limits, WorkOS webhooks and sync, staff, features |
 | `src/directory/` | The D1 schema and queries |
 | `src/organization/` | The Durable Object: schema, rules in `domain/`, routes, jobs |
 
 ## Scheduled work
 
 Work that must happen later is a row in `scheduled_jobs`. One alarm per gym wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. The only job now releases an unpaid checkout hold after 30 minutes.
+
+A Cron Trigger runs `src/gateway/workos-sync/` every five minutes. It retries WorkOS events and syncs staff. See [WorkOS sync](../../docs/access.md#workos-sync).
 
 ## Run it
 
@@ -35,7 +37,7 @@ Work that must happen later is a row in `scheduled_jobs`. One alarm per gym wake
 ```sh
 cp apps/backend/.dev.vars.example apps/backend/.dev.vars
 bun run --cwd apps/backend db:prepare:local   # first run and after new directory migrations
-bun run --cwd apps/backend dev                # http://localhost:4010
+bun run --cwd apps/backend dev                # http://localhost:4000
 ```
 
 `dev` starts `src/dev.ts`, which also loads the demo records in `seeds/organizations/`. Production starts `src/index.ts`, which has no demo records.

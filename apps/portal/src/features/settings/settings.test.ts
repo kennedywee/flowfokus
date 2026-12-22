@@ -183,7 +183,7 @@ describe("sale numbers", () => {
     expect(saleNumberChanges(saved, { ...saved, next: "5000" }).body).toEqual({ next_sale_number: 5000 });
   });
 
-  test("names the field in a Rails message", () => {
+  test("names the field in an API message", () => {
     expect(fieldMessage("Next number", ["can only go up."])).toBe("Next number can only go up.");
     expect(fieldMessage("Prefix", undefined)).toBeUndefined();
   });

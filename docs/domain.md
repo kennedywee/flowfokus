@@ -1,6 +1,6 @@
 # Domain
 
-Flowfokus sells offers, delivers what was bought, and records how members use it. The Rails models and `db/schema.rb` hold the exact fields. This page holds the rules.
+Flowfokus sells offers, delivers what was bought, and records how members use it. The tables in `apps/backend/src/organization/db/schema/` hold the exact fields. This page holds the rules.
 
 ## Benefit Delivery Cycle
 
@@ -71,7 +71,7 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 - A right with no usage limit is unlimited. A right with no location is valid at every location. Unlimited access still records usage.
 - Processing the same access twice must not use it twice.
 - A booking always uses one entitlement: from a pass, a membership, or a ticket.
-- To book with a pass or membership, Rails locks the time and checks the spot, scope, location, and validity, then books and records one use.
+- To book with a pass or membership, the backend checks the spot, scope, location, and validity, then books and records one use, all in one transaction.
 - One live booking per member attendee and occurrence.
 - In a group purchase, the buyer holds one right with a use per spot, and each attendee gets a booking. Attendees are members or guests by name. An online buyer can name only themself and guests. The hold and the delivery cover every spot or none.
 - An online checkout holds the spot for 30 minutes. When the provider confirms payment, one transaction creates the sale, records the payment, delivers it, and confirms the spot.
@@ -80,7 +80,7 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 
 ## Forms
 
-A gym can define its own forms, such as a waiver or an intake form. Only `apps/backend` has them, behind the `forms` feature.
+A gym can define its own forms, such as a waiver or an intake form. They are behind the `forms` feature.
 
 - A form has a name, optional text to read, and 1 to 20 questions. An answer's kind never changes after the question is saved.
 - A form is filled in by staff only, once per member, or at every online booking. It can cover every program or selected ones.

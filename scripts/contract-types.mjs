@@ -1,4 +1,4 @@
-// Generates packages/api/src/schema.d.ts from apps/server/openapi.yaml.
+// Generates packages/api/src/schema.d.ts from packages/api/openapi.yaml.
 // Pass another output path to write the result there instead.
 //
 // openapi-typescript turns a schema with `x-extensible-enum` into `string`.
@@ -7,7 +7,7 @@
 import { writeFileSync } from "node:fs";
 import openapiTS, { astToString, COMMENT_HEADER, NULL, tsLiteral, tsUnion } from "openapi-typescript";
 
-const source = new URL("../apps/server/openapi.yaml", import.meta.url);
+const source = new URL("../packages/api/openapi.yaml", import.meta.url);
 const output = process.argv[2] ?? new URL("../packages/api/src/schema.d.ts", import.meta.url);
 
 const ast = await openapiTS(source, {

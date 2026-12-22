@@ -374,7 +374,7 @@ describe("toPublicAccess", () => {
 });
 
 describe("resolveApiBaseUrl", () => {
-  test("defaults to local Rails in development only", () => {
+  test("defaults to the local API in development only", () => {
     expect(resolveApiBaseUrl(true, {})).toBe("http://127.0.0.1:4000");
     expect(resolveApiBaseUrl(false, {})).toBeUndefined();
     expect(resolveApiBaseUrl(false, { API_BASE_URL: "https://api.flowfokus.com" })).toBe("https://api.flowfokus.com");
