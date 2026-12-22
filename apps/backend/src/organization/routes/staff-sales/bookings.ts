@@ -5,7 +5,6 @@ import {
   bookMemberWithEntitlement,
   cancelBookingRecord,
   loadMemberById,
-  loadOccurrenceRoster,
 } from '../../domain/bookings/index.ts'
 import { transact } from '../../db/client.ts'
 import { requireBookingById } from '../../domain/queries.ts'
@@ -13,12 +12,15 @@ import { getActor, requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
 import { readJsonObject } from '../../../http/idempotency.ts'
 import { type AppContext, effectHandler } from '../../runtime.ts'
+import { detectForms } from '../forms-feature.ts'
+import { loadStaffRoster } from '../staff-roster.ts'
 
 export const staffBookingRoutes = new Hono<AppContext>()
 
 staffBookingRoutes.post(
   '/bookings',
   requirePermission('bookings:create'),
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const organization = c.env.caller.organization
@@ -43,7 +45,7 @@ staffBookingRoutes.post(
         nowIso,
       )
 
-      const roster = yield* loadOccurrenceRoster(organization.id, occurrenceId, nowIso)
+      const roster = yield* loadStaffRoster(c, occurrenceId, nowIso)
       return c.json({ data: roster }, created ? 201 : 200)
     }),
   ),
@@ -52,6 +54,7 @@ staffBookingRoutes.post(
 staffBookingRoutes.post(
   '/bookings/:id/cancel',
   requirePermission('bookings:manage'),
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const organization = c.env.caller.organization
@@ -70,7 +73,7 @@ staffBookingRoutes.post(
         transact,
       )
 
-      const roster = yield* loadOccurrenceRoster(organization.id, booking.occurrenceId, nowIso)
+      const roster = yield* loadStaffRoster(c, booking.occurrenceId, nowIso)
       return c.json({ data: roster })
     }),
   ),
@@ -79,6 +82,7 @@ staffBookingRoutes.post(
 staffBookingRoutes.post(
   '/bookings/:id/attend',
   requirePermission('bookings:manage'),
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const organization = c.env.caller.organization
@@ -88,7 +92,7 @@ staffBookingRoutes.post(
         Effect.tap((current) => attendBookingRecord(organization.id, current, actor.id, nowIso)),
         transact,
       )
-      const roster = yield* loadOccurrenceRoster(organization.id, booking.occurrenceId, nowIso)
+      const roster = yield* loadStaffRoster(c, booking.occurrenceId, nowIso)
       return c.json({ data: roster })
     }),
   ),

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import type { Schemas } from '@flowfokus/api'
+import type { Permission, Schemas } from '@flowfokus/api'
+import type { Caller } from '../organization/caller.ts'
 import {
   addMembers,
   closeGyms,
@@ -282,6 +283,51 @@ describe('forms in the staff screens', () => {
       gym.clock.now = new Date(gym.clock.now.getTime() + 60_000)
     }
     expect(await roster()).toMatchObject({ highlights: [{ value: 'Shoulder' }], missing_forms: [] })
+  })
+
+  it('names a form for every booking until that booking has it, also after a change to the roster', async () => {
+    const gym = await createGym()
+    const members = addMembers(gym, 2)
+    const form = await addForm(gym, { ...INTAKE, asked: 'every_booking' })
+    const book = async (n: number) => {
+      const { entitlementId } = await sellMembership(gym, members[n]!.id)
+      return { occurrence_id: OCCURRENCE_ID, entitlement_id: entitlementId, member_id: members[n]!.id }
+    }
+    await gym.member(0)('POST', '/member/bookings', { ...(await book(0)), answers: [answers(form, 'Knee')] })
+    const desk = await gym.staff<Schemas['Roster']>('POST', '/staff/bookings', await book(1))
+    const missing = ({ data }: { data: Schemas['Roster'] }) =>
+      Object.fromEntries(data.bookings.map(({ member, missing_forms }) => [member!.id, missing_forms]))
+    const expected = { [members[0]!.id]: [], [members[1]!.id]: ['Intake'] }
+    expect(missing(desk)).toEqual(expected)
+
+    await gym.staff('POST', `/staff/members/${members[1]!.id}/form_records`, answers(form, 'None'))
+    const { id } = desk.data.bookings.find(({ member }) => member!.id === members[1]!.id)!
+    expect(missing(await gym.staff<Schemas['Roster']>('POST', `/staff/bookings/${id}/cancel`, { reason: 'Sick' }))).toEqual(expected)
+    const closed = await gym.staff<Schemas['Roster']>('POST', `/staff/occurrences/${OCCURRENCE_ID}/cancel`, { reason: 'Rain' })
+    expect(missing(closed)).toEqual(expected)
+  })
+
+  it('shows no answers to staff who cannot read members', async () => {
+    const gym = await createGym()
+    const [member] = addMembers(gym, 1)
+    const form = await addForm(gym, { ...INTAKE, asked: 'once' })
+    const { entitlementId } = await sellMembership(gym, member!.id)
+    await gym.member(0)('POST', '/member/bookings', {
+      occurrence_id: OCCURRENCE_ID,
+      entitlement_id: entitlementId,
+      answers: [answers(form, 'Knee')],
+    })
+    const open = async (permissions: Permission[]) => {
+      const caller = { area: 'staff', organization: { id: CHAINSAW_ID }, user: {}, permissions, demo: false }
+      const request = new Request(`https://gym.test/staff/occurrences/${OCCURRENCE_ID}`)
+      const response = await gym.organization(CHAINSAW_ID).server.handle(request, caller as unknown as Caller)
+      return JSON.stringify(await response.json())
+    }
+    expect(await open(['programs:read', 'members:read'])).toContain('Knee')
+    const limited = await open(['programs:read'])
+    expect(limited).toContain(member!.id)
+    expect(limited).not.toContain('Knee')
+    expect(limited).not.toContain('missing_forms')
   })
 
   it('keeps the version when only the highlight changes', async () => {

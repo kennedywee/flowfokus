@@ -8,17 +8,16 @@ import {
   cancelOccurrenceRecord,
   getMemberRightsForOccurrence,
   loadMemberById,
-  loadOccurrenceRoster,
   loadTicketPricesForProgram,
   releaseExpiredHoldForMember,
 } from '../../domain/bookings/index.ts'
 import { fillingBookingCondition } from '../../domain/queries.ts'
-import { addFormsToRoster } from '../../domain/forms/index.ts'
 import { serializeBookings } from '../../domain/serializers/index.ts'
 import { getActor, requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
 import { readJsonObject } from '../../../http/idempotency.ts'
 import { detectForms } from '../forms-feature.ts'
+import { loadStaffRoster } from '../staff-roster.ts'
 import { type AppContext, effectHandler } from '../../runtime.ts'
 
 export const staffOccurrenceRoutes = new Hono<AppContext>()
@@ -29,10 +28,8 @@ staffOccurrenceRoutes.get(
   detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
-      const organization = c.env.caller.organization
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const roster = yield* loadOccurrenceRoster(organization.id, c.req.param('id'), nowIso)
-      return c.json({ data: c.get('hasForms') ? yield* addFormsToRoster(organization.id, roster) : roster })
+      return c.json({ data: yield* loadStaffRoster(c, c.req.param('id'), nowIso) })
     }),
   ),
 )
@@ -40,6 +37,7 @@ staffOccurrenceRoutes.get(
 staffOccurrenceRoutes.post(
   '/occurrences/:id/cancel',
   requirePermission('programs:manage'),
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { organization } = c.env.caller
@@ -49,8 +47,7 @@ staffOccurrenceRoutes.post(
       const reason = Predicate.isString(body.reason) ? body.reason : ''
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       yield* cancelOccurrenceRecord(organization.id, occurrenceId, actor.id, reason, nowIso)
-      const roster = yield* loadOccurrenceRoster(organization.id, occurrenceId, nowIso)
-      return c.json({ data: roster })
+      return c.json({ data: yield* loadStaffRoster(c, occurrenceId, nowIso) })
     }),
   ),
 )

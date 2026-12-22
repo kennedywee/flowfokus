@@ -2,7 +2,7 @@ import type { Schemas } from '@flowfokus/api'
 import { and, desc, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
-import { type ObjectDefinitionRow, objectLinks, objectRecords } from '../../db/schema.ts'
+import { bookings, type ObjectDefinitionRow, objectLinks, objectRecords } from '../../db/schema.ts'
 import { loadLiveForms } from './definitions.ts'
 
 const loadLatestRecords = Effect.fn('Forms.loadLatestRecords')(function* (
@@ -21,6 +21,29 @@ const loadLatestRecords = Effect.fn('Forms.loadLatestRecords')(function* (
   const latest = new Map<string, Schemas['FormValues']>()
   for (const row of rows) if (!latest.has(row.memberId)) latest.set(row.memberId, row.values)
   return latest
+})
+
+const loadAnsweredBookings = Effect.fn('Forms.loadAnsweredBookings')(function* (
+  organizationId: string,
+  formId: string,
+  occurrenceId: string,
+) {
+  const database = yield* Database
+  const rows = yield* database.query((db) =>
+    db
+      .selectDistinct({ bookingId: bookings.id })
+      .from(objectRecords)
+      .innerJoin(objectLinks, and(eq(objectLinks.recordId, objectRecords.id), eq(objectLinks.targetType, 'booking')))
+      .innerJoin(bookings, and(eq(bookings.id, objectLinks.targetId), eq(bookings.organizationId, organizationId)))
+      .where(
+        and(
+          eq(objectRecords.organizationId, organizationId),
+          eq(objectRecords.definitionId, formId),
+          eq(bookings.occurrenceId, occurrenceId),
+        ),
+      ),
+  )
+  return new Set(rows.map(({ bookingId }) => bookingId))
 })
 
 function highlightsOf(form: ObjectDefinitionRow, values: Schemas['FormValues'] | undefined): Schemas['FormHighlight'][] {
@@ -46,15 +69,26 @@ export const addFormsToRoster = Effect.fn('Forms.addFormsToRoster')(function* (
   organizationId: string,
   roster: Schemas['Roster'],
 ) {
-  const forms = (yield* loadLiveForms(organizationId)).filter(
-    ({ asked, fields, programIds }) =>
-      fields.some((field) => field.highlight) ||
-      (asked === 'once' && (programIds.length === 0 || programIds.includes(roster.program.id))),
+  const forms = (yield* loadLiveForms(organizationId))
+    .map((form) => ({
+      form,
+      asks: form.asked !== 'never' && (form.programIds.length === 0 || form.programIds.includes(roster.program.id)),
+    }))
+    .filter(({ form, asks }) => asks || form.fields.some((field) => field.highlight))
+  const answered = yield* Effect.forEach(forms, ({ form, asks }) =>
+    Effect.gen(function* () {
+      return {
+        form,
+        asks,
+        records: yield* loadLatestRecords(organizationId, form),
+        answeredBookings:
+          asks && form.asked === 'every_booking'
+            ? yield* loadAnsweredBookings(organizationId, form.id, roster.id)
+            : null,
+      }
+    }),
   )
-  const answered = yield* Effect.forEach(forms, (form) =>
-    Effect.map(loadLatestRecords(organizationId, form), (records) => ({ form, records })),
-  )
-  const bookings = roster.bookings.map((booking): Schemas['Booking'] => {
+  const rosterBookings = roster.bookings.map((booking): Schemas['Booking'] => {
     const memberId = booking.member?.id
     if (!memberId) return booking
     return {
@@ -62,13 +96,11 @@ export const addFormsToRoster = Effect.fn('Forms.addFormsToRoster')(function* (
       highlights: answered.flatMap(({ form, records }) => highlightsOf(form, records.get(memberId))),
       missing_forms: answered
         .filter(
-          ({ form, records }) =>
-            form.asked === 'once' &&
-            (form.programIds.length === 0 || form.programIds.includes(roster.program.id)) &&
-            !records.has(memberId),
+          ({ asks, records, answeredBookings }) =>
+            asks && !(answeredBookings ? answeredBookings.has(booking.id) : records.has(memberId)),
         )
         .map(({ form }) => form.name),
     }
   })
-  return { ...roster, bookings }
+  return { ...roster, bookings: rosterBookings }
 })
