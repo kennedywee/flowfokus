@@ -9,6 +9,7 @@ Flowfokus is a membership platform for service businesses, starting with gyms. I
 | Document | Covers |
 | --- | --- |
 | [Domain](domain.md) | The Benefit Delivery Cycle and its business rules |
+| [Apps](apps.md) | Apps that a gym builds: drafts, preview, apply, undo, and the tools for an agent |
 | [Architecture](architecture.md) | Stack, layout, API contract, testing |
 | [Identity and access](access.md) | Identity, sign-in, API areas, permissions, feature flags, WorkOS sync |
 | [Development](development.md) | Local setup, fake users, commands, checks, lint |
@@ -18,9 +19,9 @@ Flowfokus is a membership platform for service businesses, starting with gyms. I
 
 ## Scope
 
-Built: organizations and locations, staff access with WorkOS roles, members with optional gym site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags. Gyms can also define their own forms and custom objects.
+Built: organizations and locations, staff access with WorkOS roles, members with optional gym site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags. Gyms can also define their own forms and custom objects, and build [apps](apps.md) from them.
 
-The staff portal has five pages: Calendar, Members, Sales, Programs, and Products. Settings opens as a dialog.
+The staff portal has five pages: Calendar, Members, Sales, Programs, and Products. The pages of a gym's own apps follow them. Settings opens as a dialog.
 
 Deferred: waitlists, courses, recurring billing, walk-in gym check-in, a real payment provider, custom gym domains, and the native mobile app. So are the Home, Inbox, Agents, Check-ins, and Reports pages. Do not build placeholders for them.
 
