@@ -5,6 +5,7 @@ import { Database } from '../../db/client.ts'
 import { memberLinkCodes } from '../../db/schema.ts'
 import { ApiEnv, isLocalEnv } from '../../../env.ts'
 import { apiError } from '../../../http/errors.ts'
+import { usableSecret } from '../../../http/secrets.ts'
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_LENGTH = 12
@@ -25,11 +26,12 @@ export function generateLinkCode(): string {
 // WHY: The first digest uses the current secret. The second keeps codes made before a secret rotation valid.
 export const digestLinkCode = Effect.fn('MemberLinks.digestLinkCode')(function* (code: string) {
   const env = yield* ApiEnv
-  const secret = env.WORKER_SECRET || (isLocalEnv(env) ? LOCAL_LINK_SECRET : null)
+  const secret = usableSecret(env.WORKER_SECRET) ?? (isLocalEnv(env) ? LOCAL_LINK_SECRET : null)
   if (!secret) return yield* apiError(503, 'auth_unavailable', 'Link codes are not configured.')
   const normalized = code.toUpperCase().replace(/[^0-9A-Z]/g, '')
   const digest = (key: string) => createHmac('sha256', key).update(`member-link:${normalized}`).digest('hex')
-  return { current: digest(secret), previous: env.WORKER_SECRET_PREVIOUS ? digest(env.WORKER_SECRET_PREVIOUS) : null }
+  const previous = usableSecret(env.WORKER_SECRET_PREVIOUS)
+  return { current: digest(secret), previous: previous ? digest(previous) : null }
 })
 
 export const expireActiveMemberLinkCodes = Effect.fn('MemberLinks.expireActive')(function* (

@@ -7,7 +7,11 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
+export function usableSecret(secret: string | undefined): string | null {
+  return secret && secret.trim().length >= MIN_SECRET_LENGTH ? secret : null
+}
+
 export function matchesSecret(sent: string | undefined, secret: string | undefined): boolean {
-  if (!sent || !secret || secret.length < MIN_SECRET_LENGTH) return false
-  return constantTimeEqual(sent, secret)
+  const expected = usableSecret(secret)
+  return Boolean(sent && expected && constantTimeEqual(sent, expected))
 }
