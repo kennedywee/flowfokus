@@ -6,10 +6,10 @@ import { SubmitButton } from "../../components/ui";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { archiveEntry, saveEntry } from "../../lib/staff.functions";
-import { toDraft } from "../forms/facts";
 import { FormFields } from "../forms/FormFields";
 import { SaleDialog } from "../sales/SaleDialogs";
 import { ArchiveButton } from "./ArchiveButton";
+import { entryDraft, showsEveryProblem } from "./facts";
 
 const sendEntry = (input: Parameters<typeof saveEntry>[0]["data"]) => saveEntry({ data: input });
 
@@ -29,7 +29,7 @@ export function EntryDialog({
   const { slug } = useOrganization();
   const toast = useToast();
   const save = useAction(sendEntry);
-  const [draft, setDraft] = useState(() => toDraft(entry?.values ?? {}));
+  const [draft, setDraft] = useState(() => entryDraft(object.fields, entry?.values ?? {}));
   const [problems, setProblems] = useState<Record<string, string>>({});
 
   async function submit() {
@@ -71,7 +71,7 @@ export function EntryDialog({
           setDraft((current) => ({ ...current, [fieldId]: answer }));
         }}
       />
-      {save.error && !(save.error.code === "answers_invalid" && save.error.details) ? (
+      {save.error && !showsEveryProblem(object.fields, save.error) ? (
         <FormNotice title="The entry was not saved" error={save.error} />
       ) : null}
       {entry && editable ? (

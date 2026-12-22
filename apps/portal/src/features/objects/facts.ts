@@ -1,5 +1,5 @@
-import type { Schemas } from "@flowfokus/api";
-import { editFields, type FieldDraft, fieldProblems, fieldsBody, newField } from "../forms/facts";
+import type { FormDraft, Schemas } from "@flowfokus/api";
+import { editFields, type FieldDraft, fieldProblems, fieldsBody, newField, toDraft } from "../forms/facts";
 
 export interface ObjectEdit {
   name: string;
@@ -19,4 +19,25 @@ export function objectProblems({ name, fields }: ObjectEdit): Record<string, str
   const [first] = fields;
   if (first && !fields.some(({ kind }) => kind === "text")) problems[first.key] ??= "Add a short text field to name each entry";
   return problems;
+}
+
+export function entryDraft(fields: readonly Schemas["FormField"][], values: Schemas["FormValues"]): FormDraft {
+  const draft = toDraft(values);
+  for (const { id, kind, options } of fields) {
+    const value = draft[id];
+    if (kind === "choice" && typeof value === "string" && !options.includes(value)) delete draft[id];
+    if (kind === "choices" && Array.isArray(value)) draft[id] = value.filter((choice) => options.includes(choice));
+  }
+  return draft;
+}
+
+export const showsEveryProblem = (fields: readonly Schemas["FormField"][], error: { code: string; details?: Record<string, string[]> }) =>
+  error.code === "answers_invalid" &&
+  error.details !== undefined &&
+  Object.keys(error.details).every((id) => fields.some((field) => field.id === id));
+
+export function objectErrorText(details: Record<string, string[]> | undefined): string | undefined {
+  const problem = details?.fields?.[0];
+  if (!problem) return undefined;
+  return /^\d/.test(problem) ? `Field ${problem}.` : `The object ${problem}.`;
 }

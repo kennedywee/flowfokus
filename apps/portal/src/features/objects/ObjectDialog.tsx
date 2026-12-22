@@ -14,7 +14,7 @@ import { type FieldDraft, newField } from "../forms/facts";
 import { FieldRow, MAX_FIELDS } from "../forms/FieldRow";
 import { SaleDialog } from "../sales/SaleDialogs";
 import { ArchiveButton } from "./ArchiveButton";
-import { editObject, objectBody, objectProblems } from "./facts";
+import { editObject, objectBody, objectErrorText, objectProblems } from "./facts";
 
 const sendObject = (input: Parameters<typeof saveObject>[0]["data"]) => saveObject({ data: input });
 
@@ -22,10 +22,12 @@ export function ObjectDialog({
   object,
   onClose,
   onSaved,
+  onArchived,
 }: {
   object?: Schemas["ObjectDefinition"];
   onClose: () => void;
   onSaved: (saved: Schemas["ObjectDefinition"]) => void;
+  onArchived?: () => void;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
@@ -114,7 +116,7 @@ export function ObjectDialog({
         <FormNotice
           title="The object was not saved"
           error={save.error}
-          text={save.error.details?.fields ? `Field ${save.error.details.fields[0]}.` : undefined}
+          text={objectErrorText(save.error.details)}
         />
       ) : null}
       {object ? (
@@ -124,8 +126,8 @@ export function ObjectDialog({
           disabled={save.pending}
           send={() => archiveObject({ data: { slug, id: object.id } })}
           onArchived={() => {
-            onSaved(object);
             onClose();
+            onArchived?.();
           }}
         />
       ) : null}

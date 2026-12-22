@@ -20,10 +20,9 @@ export function Objects() {
   const editable = useCan()("settings:manage");
   const load = useCallback(() => listObjects({ data: { slug } }), [slug]);
   const { data, reload, loaderRef } = useLoaded(load);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [open, setOpen] = useState<Definition | null>(null);
   const [adding, setAdding] = useState(false);
   const objects = data?.ok ? data.data : null;
-  const open = objects?.find(({ id }) => id === openId);
 
   if (open) {
     return (
@@ -31,7 +30,8 @@ export function Objects() {
         key={open.id}
         object={open}
         editable={editable}
-        onBack={() => setOpenId(null)}
+        onBack={() => setOpen(null)}
+        onDefined={setOpen}
         onChanged={() => void reload()}
       />
     );
@@ -58,7 +58,7 @@ export function Objects() {
                   name={object.name}
                   detail={`${object.entry_count} ${object.entry_count === 1 ? "entry" : "entries"}`}
                   label={`Open ${object.name}`}
-                  onOpen={() => setOpenId(object.id)}
+                  onOpen={() => setOpen(object)}
                 />
               </li>
             ))}
@@ -71,7 +71,7 @@ export function Objects() {
           onClose={() => setAdding(false)}
           onSaved={(saved) => {
             void reload();
-            setOpenId(saved.id);
+            setOpen(saved);
           }}
         />
       ) : null}
@@ -83,11 +83,13 @@ function Entries({
   object,
   editable,
   onBack,
+  onDefined,
   onChanged,
 }: {
   object: Definition;
   editable: boolean;
   onBack: () => void;
+  onDefined: (saved: Definition) => void;
   onChanged: () => void;
 }) {
   const { slug } = useOrganization();
@@ -153,8 +155,13 @@ function Entries({
         <ObjectDialog
           object={object}
           onClose={() => setChanging(false)}
-          onSaved={() => {
+          onSaved={(saved) => {
+            onDefined(saved);
             void reload();
+            onChanged();
+          }}
+          onArchived={() => {
+            onBack();
             onChanged();
           }}
         />
