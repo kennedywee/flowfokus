@@ -6,7 +6,13 @@ import { Workos } from '../../../integrations/workos.ts'
 import { markOrganizationDeleted } from '../../workos-sync/organization.ts'
 import { compareRecord, nonEmptyString, readVersion, wasDeleted } from './ordering.ts'
 
-const IGNORED_OUTCOMES = new Set(['organization_not_linked', 'unsupported_event', 'version_conflict'])
+const IGNORED_OUTCOMES = new Set([
+  'organization_deleted',
+  'organization_not_linked',
+  'unsupported_event',
+  'user_deleted',
+  'version_conflict',
+])
 
 class WebhookApplyError extends Schema.TaggedError<WebhookApplyError>()('WebhookApplyError', {
   message: Schema.String,
@@ -66,12 +72,16 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
     if (deleted) {
       const current = existing[0]
       if (current) {
-        yield* directory.query((db) =>
+        const tombstone = { workosDeletedAt: occurredAt, workosUpdatedAt: occurredAt, updatedAt: nowIso }
+        yield* directory.batch((db) => [
+          db.update(users).set(tombstone).where(eq(users.id, current.id)),
           db
-            .update(users)
-            .set({ workosDeletedAt: occurredAt, workosUpdatedAt: occurredAt, updatedAt: nowIso })
-            .where(eq(users.id, current.id)),
-        )
+            .update(organizationMemberships)
+            .set(tombstone)
+            .where(
+              and(eq(organizationMemberships.userId, current.id), isNull(organizationMemberships.workosDeletedAt)),
+            ),
+        ])
       }
       outcome = 'deleted'
     } else if (existing[0]) {
@@ -143,6 +153,8 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
     const org = orgRows[0]
     if (!org) {
       outcome = 'organization_not_linked'
+    } else if (org.workosDeletedAt && !deleted) {
+      outcome = 'organization_deleted'
     } else {
       let userRows = yield* directory.query((db) =>
         db.select().from(users).where(eq(users.workosId, userWorkosId)).limit(1),
@@ -176,7 +188,7 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
       }
 
       const user = userRows[0]
-      if (!user) {
+      if (!user || (user.workosDeletedAt && !deleted)) {
         outcome = 'user_deleted'
       } else {
         const existingByWorkos = yield* directory.query((db) =>
@@ -219,6 +231,22 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
                 .update(organizationMemberships)
                 .set({ workosDeletedAt: occurredAt, workosUpdatedAt: occurredAt, updatedAt: nowIso })
                 .where(eq(organizationMemberships.id, existingLive.id)),
+            )
+          } else {
+            // WHY: A token issued before the deletion can still arrive. This row stops it from adding the membership back.
+            yield* directory.query((db) =>
+              db.insert(organizationMemberships).values({
+                id: crypto.randomUUID(),
+                organizationId: org.id,
+                userId: user.id,
+                workosId,
+                role: roleSlug,
+                status: 'inactive',
+                workosUpdatedAt: occurredAt,
+                workosDeletedAt: occurredAt,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              }),
             )
           }
           outcome = 'deleted'

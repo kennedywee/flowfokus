@@ -204,7 +204,7 @@ describe('integrity guards, WorkOS event ordering, and rate limits', () => {
     })
     expect(((await lateCreate.json()) as { data: { status: string } }).data.status).toBe('ignored')
     const revived = directory
-      .query(`SELECT count(*) AS n FROM organization_memberships WHERE workos_id = 'om_gone'`)
+      .query(`SELECT count(*) AS n FROM organization_memberships WHERE workos_id = 'om_gone' AND workos_deleted_at IS NULL`)
       .get() as { n: number }
     expect(revived.n).toBe(0)
   })
@@ -263,6 +263,72 @@ describe('integrity guards, WorkOS event ordering, and rate limits', () => {
     })
     expect(deleted.status).toBe(200)
     expect(live().n).toBe(0)
+
+    await sendEvent(app, env, {
+      id: 'event_om_after_org_delete',
+      event: 'organization_membership.created',
+      created_at: '2026-12-14T03:59:30.000Z',
+      data: { id: 'om_late', organization_id: 'org_chainsaw', user_id: 'user_kennedy', status: 'active' },
+    })
+    expect(live().n).toBe(0)
+  })
+
+  it('ends the staff memberships of a deleted user and adds none later', async () => {
+    const { app, env, directory } = setup()
+    const live = () =>
+      directory
+        .query(
+          `SELECT count(*) AS n FROM organization_memberships m JOIN users u ON u.id = m.user_id
+           WHERE u.workos_id = 'user_kennedy' AND m.workos_deleted_at IS NULL`,
+        )
+        .get()
+    expect(live()).toEqual({ n: 1 })
+    await sendEvent(app, env, {
+      id: 'event_user_deleted',
+      event: 'user.deleted',
+      created_at: '2026-12-14T03:59:00.000Z',
+      data: { id: 'user_kennedy' },
+    })
+    expect(live()).toEqual({ n: 0 })
+    await sendEvent(app, env, {
+      id: 'event_om_after_user_delete',
+      event: 'organization_membership.created',
+      created_at: '2026-12-14T03:59:30.000Z',
+      data: { id: 'om_late', organization_id: 'org_chainsaw', user_id: 'user_kennedy', status: 'active' },
+    })
+    expect(live()).toEqual({ n: 0 })
+  })
+
+  it('remembers a deleted membership that it never saw', async () => {
+    const { app, env, directory } = setup()
+    directory.exec("DELETE FROM organization_memberships")
+    await sendEvent(app, env, {
+      id: 'event_unseen_deleted',
+      event: 'organization_membership.deleted',
+      created_at: '2026-12-14T03:59:00.000Z',
+      data: { id: 'om_unseen', organization_id: 'org_chainsaw', user_id: 'user_kennedy' },
+    })
+    expect(directory.query('SELECT workos_id, workos_deleted_at FROM organization_memberships').all()).toEqual([
+      { workos_id: 'om_unseen', workos_deleted_at: '2026-12-14T03:59:00.000Z' },
+    ])
+  })
+
+  it('lets one of several retries claim a failed event', async () => {
+    const { app, env, directory } = setup()
+    const event = {
+      id: 'event_claimed_once',
+      event: 'user.created',
+      created_at: '2026-12-14T03:59:00.000Z',
+      data: { id: 'user_claimed', email: 'claimed@example.test' },
+    }
+    await sendEvent(app, env, event)
+    directory.exec("UPDATE workos_events SET status = 'failed' WHERE workos_id = 'event_claimed_once'")
+    const responses = await Promise.all([1, 2, 3].map(() => sendEvent(app, env, event)))
+    const bodies = await Promise.all(responses.map((response) => response.json() as Promise<{ data: { duplicate: boolean } }>))
+    expect(bodies.filter(({ data }) => !data.duplicate)).toHaveLength(1)
+    expect(directory.query("SELECT attempts FROM workos_events WHERE workos_id = 'event_claimed_once'").all()).toEqual([
+      { attempts: 2 },
+    ])
   })
 
   it('rate limits public requests by the client IP that a trusted Worker forwards', async () => {

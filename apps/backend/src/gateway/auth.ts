@@ -119,7 +119,7 @@ export const authenticateStaff = effectMiddleware((c) =>
       return yield* apiError(403, 'organization_mismatch', 'This session has no staff access to this organization.')
     }
     const user = yield* resolveLocalUser(claims)
-    if (!claims.demo && claims.role) {
+    if (!claims.demo && claims.role && organization.workosDeletedAt === null) {
       yield* observeStaffMembership(organization.id, user.id, claims.role)
     }
     c.set('caller', { area: 'staff', organization, user, permissions: claims.permissions, demo: claims.demo })
