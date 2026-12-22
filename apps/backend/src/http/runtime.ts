@@ -1,19 +1,18 @@
-import { Cause, type Effect, Exit, Layer, ManagedRuntime, Option } from 'effect'
-import type { Context, Handler } from 'hono'
-import { Database, type DatabaseError } from '../db/client.ts'
-import type { AppContext, EnvBindings } from '../env.ts'
+import { Cause, type Effect, Exit, type ManagedRuntime, Option } from 'effect'
+import type { Context, Env, Handler, MiddlewareHandler } from 'hono'
 import { ApiError, jsonError, renderApiError } from './errors.ts'
-import { clockLayer } from './time.ts'
 
-type AppServices = Database
-type AppError = ApiError | DatabaseError
-export type AppRuntime = ManagedRuntime.ManagedRuntime<AppServices, never>
+export type EffectRuntime<Services> = ManagedRuntime.ManagedRuntime<Services, never>
 
-export function createRequestRuntime(env: EnvBindings, now: () => Date): AppRuntime {
-  return ManagedRuntime.make(Layer.mergeAll(Database.layer(env.DB), clockLayer(now)))
+interface EffectEnv<Services> extends Env {
+  Variables: { runtime: EffectRuntime<Services> }
 }
 
-function handleFailure(c: Context<AppContext, string>, cause: Cause.Cause<AppError>): Response {
+type Run<E extends Env, P extends string, A, Failure, Services> = (
+  c: Context<E, P>,
+) => Effect.Effect<A, ApiError | Failure, Services>
+
+function handleFailure(c: Context, cause: Cause.Cause<unknown>): Response {
   const error = Cause.findErrorOption(cause)
   if (Option.isSome(error) && error.value instanceof ApiError) {
     return renderApiError(c, error.value)
@@ -22,14 +21,25 @@ function handleFailure(c: Context<AppContext, string>, cause: Cause.Cause<AppErr
   return jsonError(c, 500, 'internal_error', 'Something went wrong.')
 }
 
-export function effectHandler<P extends string>(
-  handler: (c: Context<AppContext, P>) => Effect.Effect<Response, AppError, AppServices>,
-): Handler<AppContext, P> {
-  return async (c) => {
-    const exit = await c.get('runtime').runPromiseExit(handler(c))
-    if (Exit.isSuccess(exit)) {
-      return exit.value
-    }
-    return handleFailure(c, exit.cause)
+export function createEffectHttp<Services, Failure, E extends EffectEnv<Services>>() {
+  const run = <P extends string, A>(c: Context<E, P>, handler: Run<E, P, A, Failure, Services>) => {
+    const { runtime }: { runtime: EffectRuntime<Services> } = c.var
+    return runtime.runPromiseExit(handler(c))
+  }
+
+  return {
+    effectHandler:
+      <P extends string>(handler: Run<E, P, Response, Failure, Services>): Handler<E, P> =>
+      async (c) => {
+        const exit = await run(c, handler)
+        return Exit.isSuccess(exit) ? exit.value : handleFailure(c, exit.cause)
+      },
+    effectMiddleware:
+      (handler: Run<E, string, void, Failure, Services>): MiddlewareHandler<E> =>
+      async (c, next) => {
+        const exit = await run(c, handler)
+        if (Exit.isFailure(exit)) return handleFailure(c, exit.cause)
+        await next()
+      },
   }
 }

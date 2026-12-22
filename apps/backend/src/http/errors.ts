@@ -2,7 +2,6 @@ import type { ErrorCode, Schemas } from '@flowfokus/api'
 import { Schema } from 'effect'
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
-import type { AppContext } from '../env.ts'
 
 const ErrorDetailsSchema = Schema.Record(Schema.String, Schema.Array(Schema.String))
 
@@ -13,8 +12,17 @@ export class ApiError extends Schema.TaggedError<ApiError>()('ApiError', {
   details: Schema.optional(ErrorDetailsSchema),
 }) {}
 
+export function apiError(
+  status: ContentfulStatusCode,
+  code: ErrorCode,
+  message: string,
+  details?: Record<string, string[]>,
+): ApiError {
+  return new ApiError(details ? { status, code, message, details } : { status, code, message })
+}
+
 export function jsonError(
-  c: Context<AppContext>,
+  c: Context,
   status: ContentfulStatusCode,
   code: ErrorCode,
   message: string,
@@ -26,7 +34,7 @@ export function jsonError(
   return c.json(body, status)
 }
 
-export function renderApiError(c: Context<AppContext>, error: ApiError): Response {
+export function renderApiError(c: Context, error: ApiError): Response {
   const details = error.details
     ? Object.fromEntries(Object.entries(error.details).map(([k, v]) => [k, [...v]]))
     : undefined
