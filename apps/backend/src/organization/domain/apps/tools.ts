@@ -46,7 +46,7 @@ function defineTool<S extends Schema.Decoder<object>>(tool: {
       const decoded = decode(input)
       return Exit.isSuccess(decoded)
         ? tool.run(caller, decoded.value)
-        : Effect.fail(apiError(422, 'validation_failed', `The input of ${tool.name} is invalid.`, shapeProblems(decoded.cause)))
+        : Effect.fail(apiError(422, 'validation_failed', `The input of ${tool.name} is invalid.`, shapeProblems(decoded.cause, 'input')))
     },
   }
 }

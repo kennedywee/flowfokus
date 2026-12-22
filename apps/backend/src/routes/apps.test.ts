@@ -334,6 +334,7 @@ describe('app tools for an agent', () => {
       expect(Object.keys(failure.details).sort()).toEqual(['name', 'objects.0.name'])
     }
     expect(await failureOf(call('get_app', { app: 1 }))).toMatchObject({ status: 422, details: { app_id: [expect.any(String)] } })
+    expect(await failureOf(call('get_app', null))).toMatchObject({ details: { input: [expect.any(String)] } })
     const documented = JSON.stringify(listAppTools(['settings:manage']).find(({ name }) => name === 'check_manifest'))
     expect(documented).toContain('member_panels')
     expect(await failureOf(call('apply_app', {}))).toMatchObject({ status: 404 })

@@ -42,11 +42,16 @@ function ApplyDraft({ view }: { view: Schemas["AppPageView"] }) {
   const router = useRouter();
   const toast = useToast();
   const apply = useAction(sendApply);
+  const canRead = useCan()("members:read");
   async function submit() {
     const result = await apply.run({ slug, id: view.app_id, revision: view.app_revision });
     if (!result.ok) return;
     toast.show({ tone: "success", title: `App is live · ${view.app_name}` });
-    await navigate({ to: ".", search: {}, replace: true });
+    await navigate(
+      canRead
+        ? { to: ".", search: {}, replace: true }
+        : { to: "/$org", params: { org: slug }, search: { settings: "apps" }, replace: true },
+    );
     await router.invalidate();
   }
   return (

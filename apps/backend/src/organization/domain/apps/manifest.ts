@@ -61,11 +61,11 @@ function add(problems: Problems, path: string, message: string): void {
   problems[path] = [...(problems[path] ?? []), message]
 }
 
-export function shapeProblems(cause: Cause.Cause<Schema.SchemaError>): Problems {
+export function shapeProblems(cause: Cause.Cause<Schema.SchemaError>, root = 'manifest'): Problems {
   const problems: Problems = {}
   const error = Option.getOrThrow(Cause.findErrorOption(cause))
   for (const { path, message } of formatIssue(error.issue).issues) {
-    add(problems, (path ?? []).map(String).join('.') || 'manifest', message)
+    add(problems, (path ?? []).map(String).join('.') || root, message)
   }
   return problems
 }

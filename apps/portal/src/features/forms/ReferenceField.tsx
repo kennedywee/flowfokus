@@ -28,7 +28,7 @@ export function ReferenceField({
     value,
     label: field.label,
     optional: !field.required,
-    placeholder: `Find a ${REFERENCE_LABEL[target].toLowerCase()}`,
+    placeholder: canFind ? `Find a ${REFERENCE_LABEL[target].toLowerCase()}` : "Not available",
     chosen: value === null ? [] : [{ value, label: known?.id === value ? known.name : "Not available" }],
   };
   if (!canFind) return <Combobox {...picker} options={chosen} disabled />;
