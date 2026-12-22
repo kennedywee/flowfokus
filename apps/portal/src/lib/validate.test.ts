@@ -203,7 +203,7 @@ describe("forms", () => {
   });
 
   test("answers keep their types and reject anything nested", () => {
-    const answers = { slug: "chainsaw", id, form_id: id };
+    const answers = { slug: "chainsaw", id, form_id: id, version: "v1" };
     const values = { a: "text", b: 2, c: true, d: ["x"] };
     expect(formRecordInput({ ...answers, values })).toEqual({ ...answers, values });
     expect(() => formRecordInput({ ...answers, values: { a: { b: 1 } } })).toThrow();

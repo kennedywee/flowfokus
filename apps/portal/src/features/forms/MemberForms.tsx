@@ -64,7 +64,7 @@ function FormRecords({ memberId }: { memberId: string }) {
         {loaded?.records.map((record) => <RecordRow key={record.id} record={record} />)}
       </Section>
       {adding && loaded ? (
-        <RecordDialog memberId={memberId} forms={loaded.forms} onClose={() => setAdding(false)} onSaved={() => void reload()} />
+        <RecordDialog memberId={memberId} forms={loaded.forms} onClose={() => setAdding(false)} onChanged={() => void reload()} />
       ) : null}
     </div>
   );
@@ -109,12 +109,12 @@ function RecordDialog({
   memberId,
   forms,
   onClose,
-  onSaved,
+  onChanged,
 }: {
   memberId: string;
   forms: Schemas["Form"][];
   onClose: () => void;
-  onSaved: () => void;
+  onChanged: () => void;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
@@ -129,13 +129,17 @@ function RecordDialog({
     const read = toFormValues(chosen.fields, draft);
     setProblems(read.problems);
     if (Object.keys(read.problems).length > 0) return;
-    const result = await save.run({ slug, id: memberId, form_id: chosen.id, values: read.values });
+    const result = await save.run({ slug, id: memberId, form_id: chosen.id, version: chosen.version, values: read.values });
     if (!result.ok) {
       setProblems(formProblems(result.error.details));
+      if (result.error.code === "answers_invalid" && !result.error.details) {
+        setDraft({});
+        onChanged();
+      }
       return;
     }
     toast.show({ tone: "success", title: `Form saved · ${chosen.name}` });
-    onSaved();
+    onChanged();
     onClose();
   }
 
@@ -178,7 +182,7 @@ function RecordDialog({
           setDraft((current) => ({ ...current, [fieldId]: answer }));
         }}
       />
-      {save.error && save.error.code !== "answers_invalid" ? (
+      {save.error && !(save.error.code === "answers_invalid" && save.error.details) ? (
         <FormNotice title="The form was not saved" error={save.error} />
       ) : null}
     </SaleDialog>

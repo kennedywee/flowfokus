@@ -2,6 +2,7 @@ import type { Schemas } from '@flowfokus/api'
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
+import { requestFingerprint } from '../../../http/idempotency.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type FormAsked, type ObjectDefinitionRow, objectDefinitions, programs } from '../../db/schema.ts'
 import { readFields } from './fields.ts'
@@ -13,9 +14,12 @@ const MAX_FORMS = 50
 const isAsked = (value: unknown): value is FormAsked =>
   value === 'never' || value === 'once' || value === 'every_booking'
 
+export const formVersion = ({ name, body, fields }: ObjectDefinitionRow) => requestFingerprint({ name, body, fields })
+
 export function serializeForm(row: ObjectDefinitionRow): Schemas['Form'] {
   return {
     id: row.id,
+    version: formVersion(row),
     name: row.name,
     body: row.body,
     asked: row.asked,

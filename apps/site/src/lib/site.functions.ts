@@ -72,7 +72,8 @@ function answers(value: unknown): Answers | undefined {
     const entry = object(item);
     const values = Object.entries(object(entry.values));
     if (values.length > 20) throw new Error("Invalid answers");
-    return { form_id: uuid(entry.form_id, "form"), values: Object.fromEntries(values.map(([id, given]) => [id, answer(given)])) };
+    if (typeof entry.version !== "string" || entry.version.length > 100) throw new Error("Invalid answers");
+    return { form_id: uuid(entry.form_id, "form"), version: entry.version, values: Object.fromEntries(values.map(([id, given]) => [id, answer(given)])) };
   });
 }
 

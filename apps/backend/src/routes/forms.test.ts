@@ -35,6 +35,7 @@ async function addForm({ staff }: Gym, input: object = WAIVER): Promise<Form> {
 
 const signed = (form: Form) => ({
   form_id: form.id,
+  version: form.version,
   values: { [form.fields[0]!.id]: true, [form.fields[1]!.id]: ' Farid 012-345 ' },
 })
 
@@ -117,6 +118,27 @@ describe('forms at booking', () => {
     expect((await options(gym, 0)).forms).toEqual([])
   })
 
+  it('refuses answers to text the member did not see', async () => {
+    const gym = await createGym()
+    const [member] = addMembers(gym, 1)
+    const read = await addForm(gym)
+    const { data: current } = await gym.staff<Form>('PATCH', `/staff/forms/${read.id}`, { body: 'Other terms' })
+    const refused = await checkOut(gym, 0, [signed(read)])
+    expect(refused).toMatchObject({ status: 422, code: 'answers_invalid' })
+    const recorded = await gym.staff('POST', `/staff/members/${member!.id}/form_records`, signed(read))
+    expect(recorded).toMatchObject({ status: 422, code: 'answers_invalid' })
+    for (const table of ['checkouts', 'object_records']) expect(gym.count(table)).toBe(0)
+    expect((await checkOut(gym, 0, [signed(current)])).status).toBe(201)
+  })
+
+  it('does not record a form the member was never shown', async () => {
+    const gym = await createGym()
+    addMembers(gym, 1)
+    await addForm(gym, { ...WAIVER, fields: [{ label: 'Note', kind: 'text' }] })
+    expect((await checkOut(gym, 0)).code).toBe('answers_invalid')
+    expect(gym.count('object_records')).toBe(0)
+  })
+
   it('shows staff what the member answered, even after the form changes', async () => {
     const gym = await createGym()
     const [member] = addMembers(gym, 1)
@@ -178,7 +200,7 @@ describe('forms at booking', () => {
     const [member] = addMembers(gym, 1)
     const form = await addForm(gym)
     const path = `/staff/members/${member!.id}/form_records`
-    expect((await gym.staff('POST', path, { form_id: form.id, values: {} })).code).toBe('answers_invalid')
+    expect((await gym.staff('POST', path, { ...signed(form), values: {} })).code).toBe('answers_invalid')
     const recorded = await gym.staff<Schemas['FormRecord']>('POST', path, signed(form))
     expect(recorded).toMatchObject({ status: 201, data: { session: null, recorded_by: expect.any(String) } })
     expect((await checkOut(gym, 0)).status).toBe(201)
@@ -200,7 +222,7 @@ describe('forms at booking', () => {
         {
           method: 'POST',
           headers: { ...gym.staffHeaders },
-          body: JSON.stringify({ form_id: form.id, values: values(list) }),
+          body: JSON.stringify({ form_id: form.id, version: form.version, values: values(list) }),
         },
         env,
       )

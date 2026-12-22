@@ -12,6 +12,7 @@ const field = (id: string, kind: Schemas["FormFieldKind"], required = false, opt
 
 const waiver: Schemas["Form"] = {
   id: "form",
+  version: "v1",
   name: "Waiver",
   body: "Read this.",
   asked: "once",
@@ -59,7 +60,7 @@ describe("answers", () => {
 
 describe("the form editor", () => {
   test("saves an unchanged form as it was", () => {
-    const { id: _id, archived_at: _archived, ...body } = waiver;
+    const { id: _id, version: _version, archived_at: _archived, ...body } = waiver;
     expect(formBody(editForm(waiver))).toEqual(body);
   });
 

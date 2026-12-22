@@ -118,8 +118,8 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
     setCheckoutKey(crypto.randomUUID());
   }
 
-  function answer(formId: string, fieldId: string, value: FormDraft[string]) {
-    setDrafts((all) => ({ ...all, [formId]: { ...all[formId], [fieldId]: value } }));
+  function answer(version: string, fieldId: string, value: FormDraft[string]) {
+    setDrafts((all) => ({ ...all, [version]: { ...all[version], [fieldId]: value } }));
     setAnswerProblems(({ [fieldId]: _answered, ...others }) => others);
     setCheckoutKey(crypto.randomUUID());
   }
@@ -131,11 +131,11 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
   }
 
   function readAnswers(): Schemas["FormAnswerInput"][] | null {
-    const read = forms.map((form) => ({ form, ...toFormValues(form.fields, drafts[form.id] ?? {}) }));
+    const read = forms.map((form) => ({ form, ...toFormValues(form.fields, drafts[form.version] ?? {}) }));
     const problems = Object.fromEntries(read.flatMap((item) => Object.entries(item.problems)));
     showAnswerProblems(problems);
     if (Object.keys(problems).length > 0) return null;
-    return read.map(({ form, values }) => ({ form_id: form.id, values }));
+    return read.map(({ form, values }) => ({ form_id: form.id, version: form.version, values }));
   }
 
   async function showRefusal(result: { code: string; message: string; details?: Record<string, string[]> }) {
@@ -144,7 +144,9 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
       return;
     }
     await router.invalidate();
-    showAnswerProblems(formProblems(result.details));
+    setCheckoutKey(crypto.randomUUID());
+    if (result.details) showAnswerProblems(formProblems(result.details));
+    else setProblem(result.message);
   }
 
   async function cancelHold(checkoutId: string) {
@@ -275,10 +277,10 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
               <SchemaForm
                 key={form.id}
                 form={form}
-                draft={drafts[form.id] ?? {}}
+                draft={drafts[form.version] ?? {}}
                 problems={answerProblems}
                 disabled={pending !== null}
-                onChange={(fieldId, value) => answer(form.id, fieldId, value)}
+                onChange={(fieldId, value) => answer(form.version, fieldId, value)}
               />
             ))}
 

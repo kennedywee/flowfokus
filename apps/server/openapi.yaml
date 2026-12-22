@@ -5247,11 +5247,14 @@ components:
       type: object
       description: An object definition of the gym, such as a waiver or an intake form.
       additionalProperties: false
-      required: [id, name, body, asked, program_ids, fields, archived_at]
+      required: [id, version, name, body, asked, program_ids, fields, archived_at]
       properties:
         id:
           type: string
           format: uuid
+        version:
+          type: string
+          description: Changes when the name, text, or fields change. Send it back with the answers.
         name:
           type: string
         body:
@@ -5317,11 +5320,14 @@ components:
     FormAnswerInput:
       type: object
       additionalProperties: false
-      required: [form_id, values]
+      required: [form_id, version, values]
       properties:
         form_id:
           type: string
           format: uuid
+        version:
+          type: string
+          description: The `version` of the form that was read. An older version returns 422 `answers_invalid` without `details`.
         values:
           $ref: "#/components/schemas/FormValues"
 

@@ -9,13 +9,16 @@ import {
   objectRecords,
   type StoredValues,
 } from '../../db/schema.ts'
-import { loadLiveForms, requireLiveForm } from './definitions.ts'
+import { formVersion, loadLiveForms, requireLiveForm } from './definitions.ts'
 import { checkValues } from './values.ts'
 
 interface LinkTarget {
   type: ObjectLinkTarget
   id: string
 }
+
+const formChanged = (form: ObjectDefinitionRow) =>
+  apiError(422, 'answers_invalid', `${form.name} is new or changed. Read it and answer again.`)
 
 const saveRecord = Effect.fn('Forms.saveRecord')(function* (
   form: ObjectDefinitionRow,
@@ -59,6 +62,7 @@ export const recordFormForMember = Effect.fn('Forms.recordFormForMember')(functi
   options: { recordedByUserId: string; nowIso: string },
 ) {
   const form = yield* requireLiveForm(organizationId, Predicate.isString(body.form_id) ? body.form_id : '')
+  if (body.version !== formVersion(form)) return yield* formChanged(form)
   const { values, errors } = checkValues(form.fields, body.values)
   if (Object.keys(errors).length > 0) {
     return yield* apiError(422, 'answers_invalid', `${form.name} is not complete.`, errors)
@@ -94,12 +98,20 @@ export const loadFormsToAsk = Effect.fn('Forms.loadFormsToAsk')(function* (
   return forms.filter((form) => form.asked === 'every_booking' || !answeredIds.has(form.id))
 })
 
-function readAnswers(raw: unknown): Map<string, unknown> {
-  const answers = new Map<string, unknown>()
+interface Answer {
+  version: unknown
+  values: unknown
+}
+
+function readAnswers(raw: unknown): Map<string, Answer> {
+  const answers = new Map<string, Answer>()
   if (!Array.isArray(raw)) return answers
   for (const answer of raw) {
     if (Predicate.hasProperty(answer, 'form_id') && Predicate.isString(answer.form_id)) {
-      answers.set(answer.form_id, Predicate.hasProperty(answer, 'values') ? answer.values : undefined)
+      answers.set(answer.form_id, {
+        version: Predicate.hasProperty(answer, 'version') ? answer.version : undefined,
+        values: Predicate.hasProperty(answer, 'values') ? answer.values : undefined,
+      })
     }
   }
   return answers
@@ -117,9 +129,12 @@ export const recordBookingAnswers = Effect.fn('Forms.recordBookingAnswers')(func
   ]
   const errors: Record<string, string[]> = {}
   for (const form of yield* loadFormsToAsk(booking.organizationId, booking.memberId, booking.programId)) {
-    const checked = checkValues(form.fields, answers.get(form.id))
+    const answer = answers.get(form.id)
+    if (answer && answer.version !== formVersion(form)) return yield* formChanged(form)
+    const checked = checkValues(form.fields, answer?.values)
     Object.assign(errors, checked.errors)
     if (Object.keys(checked.errors).length === 0) {
+      if (!answer) return yield* formChanged(form)
       yield* saveRecord(form, checked.values, targets, { recordedByUserId: null, nowIso })
     }
   }

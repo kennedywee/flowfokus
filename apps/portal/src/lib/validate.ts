@@ -469,6 +469,7 @@ export function formRecordInput(value: unknown): FormRecordInput {
   return {
     ...idInput(input),
     form_id: uuidField(input, "form_id"),
+    version: textField(input, "version", 100),
     values: Object.fromEntries(values.map(([id, given]) => [id, formValue(given)])),
   };
 }

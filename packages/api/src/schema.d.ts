@@ -2447,6 +2447,8 @@ export interface components {
         Form: {
             /** Format: uuid */
             id: string;
+            /** @description Changes when the name, text, or fields change. Send it back with the answers. */
+            version: string;
             name: string;
             /** @description Text to read before answering, such as the terms of a waiver. */
             body: string | null;
@@ -2471,6 +2473,8 @@ export interface components {
         FormAnswerInput: {
             /** Format: uuid */
             form_id: string;
+            /** @description The `version` of the form that was read. An older version returns 422 `answers_invalid` without `details`. */
+            version: string;
             values: components["schemas"]["FormValues"];
         };
         FormRecord: {

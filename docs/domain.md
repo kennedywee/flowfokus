@@ -85,6 +85,7 @@ A gym can define its own forms, such as a waiver or an intake form. Only `apps/b
 - A form has a name, optional text to read, and 1 to 20 questions. An answer's kind never changes after the question is saved.
 - A form is filled in by staff only, once per member, or at every online booking. It can cover every program or selected ones.
 - An online booking or checkout must carry the answers. They are saved in the same transaction as the spot, so a missing answer holds nothing.
+- Answers name the version of the form that was read. If staff changed it meanwhile, the answers are refused and the new form is shown.
 - The buyer answers for a group. A booking made by staff does not ask for forms.
 - A record keeps the text, questions, and answers as they were. Records never change. Archiving a form keeps its records.
 - A form never changes a price, a spot, or a right.

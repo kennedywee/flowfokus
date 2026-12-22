@@ -167,9 +167,9 @@ export const listFormRecords = createServerFn({ method: "GET" })
 export const saveFormRecord = createServerFn({ method: "POST" })
   .validator((input: FormRecordInput) => formRecordInput(input))
   .handler(async ({ data }): Promise<Result<Schemas["FormRecord"]>> => {
-    const { slug, id, form_id, values } = data;
+    const { slug, id, ...body } = data;
     return callStaff(slug, (api) =>
-      api.POST("/staff/members/{id}/form_records", { params: { path: { id } }, body: { form_id, values } }),
+      api.POST("/staff/members/{id}/form_records", { params: { path: { id } }, body }),
     );
   });
 
