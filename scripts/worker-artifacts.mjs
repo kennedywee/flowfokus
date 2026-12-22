@@ -3,8 +3,9 @@ import { join } from 'node:path'
 
 const clean = process.argv.includes('--clean')
 const appIndex = process.argv.indexOf('--app')
-const apps = appIndex < 0 ? ['portal', 'site'] : [process.argv[appIndex + 1]]
-if (apps.some((app) => !['portal', 'site'].includes(app))) throw new Error('Expected --app portal or --app site')
+const workers = ['backend', 'portal', 'site']
+const apps = appIndex < 0 ? workers : [process.argv[appIndex + 1]]
+if (apps.some((app) => !workers.includes(app))) throw new Error(`Expected --app with one of: ${workers.join(', ')}`)
 for (const app of apps) {
   const root = `apps/${app}/dist`
   let removed = 0

@@ -13,6 +13,9 @@ COPY packages/oxlint-plugin-flowfokus/package.json packages/oxlint-plugin-flowfo
 RUN bun install --frozen-lockfile
 COPY apps/backend apps/backend
 COPY packages/api packages/api
+COPY packages/oxlint-plugin-flowfokus packages/oxlint-plugin-flowfokus
+COPY oxlint.config.ts oxlint.config.ts
+COPY scripts scripts
 ENV CLOUDFLARE_SEND_METRICS=false WRANGLER_SEND_METRICS=false
 
 # Cloudflare deploys the Worker bundle. This image is only for local work.

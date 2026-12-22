@@ -68,7 +68,7 @@ CLOUDFLARE_ENV=staging bun run build                          # in apps/portal, 
 bunx wrangler deploy -c dist/server/wrangler.json             # in apps/portal, then apps/site
 ```
 
-Then run `organizations:migrate`. Secrets stay in Cloudflare. Remove local environment files from the outputs with `node scripts/worker-artifacts.mjs --clean` before you deploy an app.
+Then run `organizations:migrate`. Secrets stay in Cloudflare. Remove local environment files from the outputs with `node scripts/worker-artifacts.mjs --app <app> --clean` before you deploy an app.
 
 ## Deploy steps
 
