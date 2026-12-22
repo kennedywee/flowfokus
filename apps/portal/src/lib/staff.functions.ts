@@ -185,10 +185,8 @@ export const listMembers = createServerFn({ method: "GET" })
 export const createMember = createServerFn({ method: "POST" })
   .validator((input: CreateMemberInput) => createMemberInput(input))
   .handler(
-    async ({ data }): Promise<Result<Schemas["Member"]>> =>
-      callStaff(data.slug, (api) =>
-        api.POST("/staff/members", { body: { name: data.name, email: data.email } }),
-      ),
+    async ({ data: { slug, ...body } }): Promise<Result<Schemas["Member"]>> =>
+      callStaff(slug, (api) => api.POST("/staff/members", { body })),
   );
 
 export interface MemberRecord {

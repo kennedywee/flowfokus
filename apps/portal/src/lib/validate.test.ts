@@ -185,8 +185,8 @@ describe("catalog inputs", () => {
 });
 
 describe("forms", () => {
-  const field = { label: "Injuries", kind: "text", required: true, options: [], extra: "x" };
-  const form = { slug: "chainsaw", name: "Waiver", body: null, asked: "once", program_ids: [id], fields: [field], extra: "x" };
+  const field = { label: "Injuries", kind: "text", required: true, highlight: true, options: [], extra: "x" };
+  const form = { slug: "chainsaw", name: "Waiver", body: null, asked: "once", on_new_member: true, program_ids: [id], fields: [field], extra: "x" };
 
   test("a form keeps only contract fields", () => {
     const { extra: _field, ...kept } = field;

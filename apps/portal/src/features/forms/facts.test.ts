@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { formProblems, toFormValues, type Schemas } from "@flowfokus/api";
-import { answerText, editForm, formBody, formEditProblems, formSummary } from "./facts";
+import { answerText, editForm, formBody, formEditProblems, formSummary, rosterNote } from "./facts";
 
 const field = (id: string, kind: Schemas["FormFieldKind"], required = false, options: string[] = []) => ({
   id,
   label: id,
   kind,
   required,
+  highlight: false,
   options,
 });
 
@@ -16,6 +17,7 @@ const waiver: Schemas["Form"] = {
   name: "Waiver",
   body: "Read this.",
   asked: "once",
+  on_new_member: false,
   program_ids: ["box"],
   archived_at: null,
   fields: [field("injuries", "long_text"), field("level", "choice", true, ["New", "Regular"])],
@@ -88,5 +90,18 @@ test("a form's summary says when it is asked and for what", () => {
   expect(formSummary(waiver, names)).toBe("Once per member · Boxing · 2 questions");
   expect(formSummary({ ...waiver, program_ids: ["box", "gone"] }, names)).toBe("Once per member · Boxing and 1 more · 2 questions");
   expect(formSummary({ ...waiver, asked: "every_booking", program_ids: [] }, names)).toBe("Every online booking · Every program · 2 questions");
+  expect(formSummary({ ...waiver, on_new_member: true }, names)).toBe("Once per member · Boxing · New members · 2 questions");
   expect(formSummary({ ...waiver, asked: "never", program_ids: [], fields: waiver.fields.slice(0, 1) }, names)).toBe("Staff only · 1 question");
+});
+
+test("the roster names a ticked box and gives other answers with their question", () => {
+  const item = { field_id: "a", form_name: "Intake" };
+  expect(rosterNote(undefined)).toBeNull();
+  expect(rosterNote([{ ...item, label: "Asthma", kind: "checkbox", value: false }])).toBeNull();
+  expect(
+    rosterNote([
+      { ...item, label: "Asthma", kind: "checkbox", value: true },
+      { ...item, label: "Injuries", kind: "text", value: "Knee" },
+    ]),
+  ).toBe("Asthma · Injuries: Knee");
 });

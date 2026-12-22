@@ -18,17 +18,17 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { listFormRecords, listForms, saveFormRecord } from "../../lib/staff.functions";
 import { Empty, Section } from "../members/Section";
 import { SaleDialog } from "../sales/SaleDialogs";
-import { answerText } from "./facts";
+import { answerText, formatDay } from "./facts";
 import { FormFields } from "./FormFields";
 
 const sendRecord = (input: Parameters<typeof saveFormRecord>[0]["data"]) => saveFormRecord({ data: input });
 
-export function MemberForms({ memberId }: { memberId: string }) {
+export function MemberForms({ memberId, onRecorded }: { memberId: string; onRecorded: () => void }) {
   const { features } = useOrganization();
-  return features.includes("forms") ? <FormRecords memberId={memberId} /> : null;
+  return features.includes("forms") ? <FormRecords memberId={memberId} onRecorded={onRecorded} /> : null;
 }
 
-function FormRecords({ memberId }: { memberId: string }) {
+function FormRecords({ memberId, onRecorded }: { memberId: string; onRecorded: () => void }) {
   const { slug } = useOrganization();
   const canRecord = useCan()("members:create");
   const load = useCallback(async () => {
@@ -64,16 +64,11 @@ function FormRecords({ memberId }: { memberId: string }) {
         {loaded?.records.map((record) => <RecordRow key={record.id} record={record} />)}
       </Section>
       {adding && loaded ? (
-        <RecordDialog memberId={memberId} forms={loaded.forms} onClose={() => setAdding(false)} onChanged={() => void reload()} />
+        <RecordDialog memberId={memberId} forms={loaded.forms} onClose={() => setAdding(false)} onChanged={() => { void reload(); onRecorded(); }} />
       ) : null}
     </div>
   );
 }
-
-const formatDay = (day: string) =>
-  new Intl.DateTimeFormat("en-MY", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
 
 function RecordRow({ record }: { record: Schemas["FormRecord"] }) {
   const { timezone } = useOrganization();

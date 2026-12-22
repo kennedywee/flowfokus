@@ -147,6 +147,10 @@ export function FormDialog({
           </Field>
         )}
       </div>
+      <label className="form-question__toggle">
+        <Checkbox checked={edit.onNewMember} disabled={save.pending} onCheckedChange={(next) => change({ onNewMember: next === true })} />
+        Fill in when adding a member
+      </label>
       <fieldset className="form-dialog__fields" disabled={save.pending}>
         <legend>Questions</legend>
         {edit.fields.map((field, index) => (
@@ -240,9 +244,13 @@ function QuestionRow({
         disabled={field.id !== undefined}
         onValueChange={(value) => onChange({ kind: keyOf(FIELD_KIND_LABEL, value) })}
       />
-      <label className="form-question__required">
+      <label className="form-question__toggle">
         <Checkbox checked={field.required} onCheckedChange={(next) => onChange({ required: next === true })} />
         Required
+      </label>
+      <label className="form-question__toggle">
+        <Checkbox checked={field.highlight} onCheckedChange={(next) => onChange({ highlight: next === true })} />
+        Show on roster
       </label>
       <Button
         type="button"

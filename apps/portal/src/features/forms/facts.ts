@@ -27,6 +27,7 @@ export interface FieldDraft {
   label: string;
   kind: FieldKind;
   required: boolean;
+  highlight: boolean;
   options: string;
 }
 
@@ -34,20 +35,22 @@ export interface FormEdit {
   name: string;
   body: string;
   asked: Asked;
+  onNewMember: boolean;
   programIds: string[];
   fields: FieldDraft[];
 }
 
 export function newField(): FieldDraft {
-  return { key: crypto.randomUUID(), label: "", kind: "text", required: false, options: "" };
+  return { key: crypto.randomUUID(), label: "", kind: "text", required: false, highlight: false, options: "" };
 }
 
 export function editForm(form: Schemas["Form"] | undefined): FormEdit {
-  if (!form) return { name: "", body: "", asked: "once", programIds: [], fields: [newField()] };
+  if (!form) return { name: "", body: "", asked: "once", onNewMember: false, programIds: [], fields: [newField()] };
   return {
     name: form.name,
     body: form.body ?? "",
     asked: form.asked,
+    onNewMember: form.on_new_member,
     programIds: form.program_ids,
     fields: form.fields.map(({ options, ...field }) => ({ ...field, key: field.id, options: options.join("\n") })),
   };
@@ -60,12 +63,14 @@ export function formBody(edit: FormEdit): Required<Schemas["FormInput"]> {
     name: edit.name.trim(),
     body: edit.body.trim() || null,
     asked: edit.asked,
+    on_new_member: edit.onNewMember,
     program_ids: edit.asked === "never" ? [] : edit.programIds,
-    fields: edit.fields.map(({ id, label, kind, required, options }) => ({
+    fields: edit.fields.map(({ id, label, kind, required, highlight, options }) => ({
       ...(id ? { id } : {}),
       label: label.trim(),
       kind,
       required,
+      highlight,
       options: hasOptions(kind) ? optionLines(options) : [],
     })),
   };
@@ -83,10 +88,21 @@ export function formEditProblems(edit: FormEdit): Record<string, string> {
 
 export function formSummary(form: Schemas["Form"], programNames: ReadonlyMap<string, string>): string {
   const questions = `${form.fields.length} ${form.fields.length === 1 ? "question" : "questions"}`;
-  if (form.asked === "never") return `${ASKED_LABEL.never} · ${questions}`;
+  const parts = [...(form.on_new_member ? ["New members"] : []), questions].join(" · ");
+  if (form.asked === "never") return `${ASKED_LABEL.never} · ${parts}`;
   const [first, ...rest] = form.program_ids.map((id) => programNames.get(id) ?? "Another program");
   const scope = !first ? "Every program" : rest.length ? `${first} and ${rest.length} more` : first;
-  return `${ASKED_LABEL[form.asked]} · ${scope} · ${questions}`;
+  return `${ASKED_LABEL[form.asked]} · ${scope} · ${parts}`;
+}
+
+const DAY = new Intl.DateTimeFormat("en-MY", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+
+export const formatDay = (day: string) => DAY.format(new Date(`${day}T00:00:00Z`));
+
+export function rosterNote(highlights: readonly Schemas["FormHighlight"][] | undefined): string | null {
+  const notes = (highlights ?? []).filter((item) => item.value !== false);
+  if (notes.length === 0) return null;
+  return notes.map((item) => (item.value === true ? item.label : `${item.label}: ${answerText(item.value, formatDay, item.kind)}`)).join(" · ");
 }
 
 export function answerText(value: Schemas["FormValues"][string] | undefined, formatDay: (day: string) => string, kind: FieldKind): string {

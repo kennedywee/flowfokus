@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Section } from "../members/Section";
 import { KIND_ICON } from "../programs/kinds";
+import { rosterNote } from "../forms/facts";
 import { ArrivalRibbon } from "./ArrivalRibbon";
 import { arrivedText, clockStat } from "./arrival";
 import { BookMemberDialog } from "./BookMember";
@@ -296,7 +297,7 @@ function BookingRow({
   const manage = can("bookings:manage") && live && !roster.cancelled_at;
   const held = booking.status === "held";
   const gone = booking.status === "cancelled" || booking.status === "expired";
-  const note = [holderNote(booking), gone ? cancelNote(booking, roster.cancel_reason) : null].filter(Boolean).join(" · ");
+  const note = [holderNote(booking), gone ? cancelNote(booking, roster.cancel_reason) : rosterNote(booking.highlights)].filter(Boolean).join(" · ");
   const when = bookingWhen(booking, now, tz);
   const rowActions = manage || booking.member !== null || booking.sale_id !== null;
   const checkable = manage && !busy;
@@ -362,10 +363,16 @@ function BookingRow({
         <Tile size="small">{initials(name).slice(0, 2)}</Tile>
         <span className="session-row__who">
           {person}
-          {note ? <span className="session-row__note">{note}</span> : null}
+          {note ? <span className="session-row__note" title={note}>{note}</span> : null}
         </span>
       </ListTableCell>
       <ListTableCell className="session-row__right">
+        {!gone && booking.missing_forms?.length ? (
+          <span className="session-row__waiting">
+            <Dot tone="warning" />
+            {booking.missing_forms.join(", ")} missing
+          </span>
+        ) : null}
         {held ? (
           <span className="session-row__waiting">
             <Dot tone="warning" />

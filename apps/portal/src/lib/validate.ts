@@ -123,6 +123,7 @@ export function createMemberInput(value: unknown): CreateMemberInput {
     slug: slugField(input),
     name: textField(input, "name", 200),
     email: textField(input, "email", 320),
+    ...(input.answers === undefined ? {} : { answers: formAnswers(input.answers) }),
   };
 }
 
@@ -433,6 +434,7 @@ function formField(value: unknown): Schemas["FormFieldInput"] {
     label: textField(input, "label", 200),
     kind: textField(input, "kind", 40) as Schemas["FormFieldKind"],
     required: input.required === true,
+    highlight: input.highlight === true,
     options: options.map((option) => textField({ option }, "option", 100)),
   };
 }
@@ -449,6 +451,7 @@ export function formInput(value: unknown): FormInput {
     name: textField(input, "name", 100),
     body: input.body === null ? null : textField(input, "body", 20_000),
     asked,
+    on_new_member: input.on_new_member === true,
     program_ids: input.program_ids.map((id) => uuidField({ id }, "id")),
     fields: input.fields.map(formField),
   };
@@ -462,16 +465,25 @@ function formValue(value: unknown): Schemas["FormValues"][string] {
   return textField({ value }, "value", 5000);
 }
 
-export function formRecordInput(value: unknown): FormRecordInput {
+function formAnswer(value: unknown): Schemas["FormAnswerInput"] {
   const input = record(value);
   const values = Object.entries(record(input.values));
   if (values.length > 20) throw new InputError("Invalid values");
   return {
-    ...idInput(input),
     form_id: uuidField(input, "form_id"),
     version: textField(input, "version", 100),
     values: Object.fromEntries(values.map(([id, given]) => [id, formValue(given)])),
   };
+}
+
+function formAnswers(value: unknown): Schemas["FormAnswerInput"][] {
+  if (!Array.isArray(value) || value.length > 50) throw new InputError("Invalid answers");
+  return value.map(formAnswer);
+}
+
+export function formRecordInput(value: unknown): FormRecordInput {
+  const input = record(value);
+  return { ...idInput(input), ...formAnswer(input) };
 }
 
 const INVITATION_ID = /^invitation_[A-Za-z0-9]{1,100}$/;
