@@ -186,6 +186,7 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
       env,
     )
     const checkout2 = ((await checkout2Res.json()) as { data: Schemas['Checkout'] }).data
+    expect(checkout2).toMatchObject({ status: 'open', provider: 'test', payment_url: null })
 
     const payCo = await app.request(
       `/member/checkouts/${checkout2.id}/test_payment`,

@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { bookings, checkouts } from '../../db/schema.ts'
-import { ApiEnv, isTestPaymentsEnabled } from '../../../env.ts'
 import { apiError } from '../../../http/errors.ts'
 import { removeJob } from '../../jobs/queue.ts'
 import { cancelBookingRecord } from '../bookings/index.ts'
@@ -16,7 +15,6 @@ export const cancelMemberCheckout = Effect.fn('Checkouts.cancelMemberCheckout')(
   nowIso: string,
 ) {
   const database = yield* Database
-  const env = yield* ApiEnv
   const checkout = yield* requireMemberCheckout(organizationId, memberId, checkoutId)
   if (checkout.status === 'paid') {
     return yield* apiError(422, 'checkout_closed', 'This checkout is already paid.')
@@ -44,5 +42,5 @@ export const cancelMemberCheckout = Effect.fn('Checkouts.cancelMemberCheckout')(
     }
   }
 
-  return yield* loadCheckout(organizationId, checkout.id, nowIso, isTestPaymentsEnabled(env))
+  return yield* loadCheckout(organizationId, checkout.id, nowIso)
 }, transact)

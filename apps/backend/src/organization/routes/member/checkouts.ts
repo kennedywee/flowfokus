@@ -52,12 +52,11 @@ memberCheckoutRoutes.get(
   requireMember,
   effectHandler((c) =>
     Effect.gen(function* () {
-      const env = yield* ApiEnv
       const organization = c.env.caller.organization
       const member = yield* getMember(c)
       const checkout = yield* requireMemberCheckout(organization.id, member.id, c.req.param('id'))
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const data = yield* loadCheckout(organization.id, checkout.id, nowIso, isTestPaymentsEnabled(env))
+      const data = yield* loadCheckout(organization.id, checkout.id, nowIso)
       return c.json({ data })
     }),
   ),
@@ -94,7 +93,7 @@ memberCheckoutRoutes.post(
 
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       yield* completeCheckoutRecord(organization.id, checkout, nowIso)
-      const data = yield* loadCheckout(organization.id, checkout.id, nowIso, testPayments)
+      const data = yield* loadCheckout(organization.id, checkout.id, nowIso)
       return c.json({ data })
     }),
   ),

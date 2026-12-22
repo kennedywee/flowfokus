@@ -10,7 +10,6 @@ export const loadCheckout = Effect.fn('Serializers.loadCheckout')(function* (
   organizationId: string,
   checkoutId: string,
   nowIso: string,
-  testPaymentsEnabled: boolean,
 ) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
@@ -69,10 +68,7 @@ export const loadCheckout = Effect.fn('Serializers.loadCheckout')(function* (
     id: checkout.id,
     status: effectiveStatus,
     provider: checkout.provider,
-    payment_url:
-      checkout.status === 'open' && testPaymentsEnabled && checkout.provider === 'test'
-        ? `/checkouts/${checkout.id}/test-payment`
-        : null,
+    payment_url: null,
     amount_minor: checkout.amountMinor,
     currency: checkout.currency,
     expires_at: checkout.expiresAt,

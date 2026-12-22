@@ -54,7 +54,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
   )
   if (existing[0]) {
     yield* assertSameFingerprint(existing[0].requestFingerprint, fp)
-    const data = yield* loadCheckout(organization.id, existing[0].id, nowIso, testPayments)
+    const data = yield* loadCheckout(organization.id, existing[0].id, nowIso)
     return { data, created: false }
   }
 
@@ -178,6 +178,6 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     if (inserted[0]) yield* completeCheckoutRecord(organization.id, inserted[0], nowIso)
   }
 
-  const data = yield* loadCheckout(organization.id, checkoutId, nowIso, testPayments)
+  const data = yield* loadCheckout(organization.id, checkoutId, nowIso)
   return { data, created: true }
 }, transact)
