@@ -39,7 +39,7 @@ memberCheckoutRoutes.post(
         organization,
         member,
         idempotencyKey,
-        { priceId, occurrenceId, quantity, attendeesRaw, answersRaw: body.answers, asksForms: c.get('asksForms') === true },
+        { priceId, occurrenceId, quantity, attendeesRaw, answersRaw: body.answers, hasForms: c.get('hasForms') === true },
         now,
       )
       return c.json({ data }, created ? 201 : 200)

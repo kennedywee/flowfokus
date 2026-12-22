@@ -17,7 +17,6 @@ export const requireFormsFeature = effectMiddleware((c) =>
 export const detectForms = effectMiddleware((c) =>
   Effect.gen(function* () {
     const { id } = c.env.caller.organization
-    const forms = yield* loadLiveForms(id)
-    c.set('asksForms', forms.some((form) => form.asked !== 'never') && (yield* isFeatureInEffect(id, 'forms')))
+    c.set('hasForms', (yield* loadLiveForms(id)).length > 0 && (yield* isFeatureInEffect(id, 'forms')))
   }),
 )

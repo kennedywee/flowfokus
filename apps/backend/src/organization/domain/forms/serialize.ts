@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { loadUserNames } from '../../../directory/staff.ts'
 import { Database } from '../../db/client.ts'
@@ -12,7 +12,7 @@ import {
   programs,
 } from '../../db/schema.ts'
 
-const loadSessions = Effect.fn('Forms.loadSessions')(function* (organizationId: string, recordIds: string[]) {
+const loadSessions = Effect.fn('Forms.loadSessions')(function* (organizationId: string, memberId: string) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
     db
@@ -26,20 +26,18 @@ const loadSessions = Effect.fn('Forms.loadSessions')(function* (organizationId: 
       .innerJoin(bookings, and(eq(bookings.id, objectLinks.targetId), eq(objectLinks.targetType, 'booking')))
       .innerJoin(occurrences, eq(occurrences.id, bookings.occurrenceId))
       .innerJoin(programs, eq(programs.id, occurrences.programId))
-      .where(and(eq(objectLinks.organizationId, organizationId), inArray(objectLinks.recordId, recordIds))),
+      .where(and(eq(objectLinks.organizationId, organizationId), eq(bookings.holderMemberId, memberId))),
   )
   return new Map(rows.map((row) => [row.recordId, row]))
 })
 
 export const serializeFormRecords = Effect.fn('Forms.serializeFormRecords')(function* (
   organizationId: string,
+  memberId: string,
   records: readonly ObjectRecordRow[],
 ) {
   if (records.length === 0) return []
-  const sessions = yield* loadSessions(
-    organizationId,
-    records.map((record) => record.id),
-  )
+  const sessions = yield* loadSessions(organizationId, memberId)
   const names = yield* loadUserNames(records.flatMap((record) => record.recordedByUserId ?? []))
   return records.map((record): Schemas['FormRecord'] => {
     const session = sessions.get(record.id)
@@ -81,6 +79,7 @@ export const loadMemberFormRecords = Effect.fn('Forms.loadMemberFormRecords')(fu
   )
   return yield* serializeFormRecords(
     organizationId,
+    memberId,
     rows.map((row) => row.record),
   )
 })

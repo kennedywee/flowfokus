@@ -27,7 +27,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     quantity: number
     attendeesRaw: unknown
     answersRaw: unknown
-    asksForms: boolean
+    hasForms: boolean
   },
   now: DateTime.Utc,
 ) {
@@ -157,7 +157,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
       { kind: 'release_checkout_hold', subjectId: checkoutId, runAt: expiresAt },
       nowIso,
     )
-    if (input.asksForms) {
+    if (input.hasForms) {
       yield* recordBookingAnswers(
         {
           organizationId: organization.id,

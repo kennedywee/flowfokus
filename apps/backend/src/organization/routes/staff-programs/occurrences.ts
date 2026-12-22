@@ -13,10 +13,12 @@ import {
   releaseExpiredHoldForMember,
 } from '../../domain/bookings/index.ts'
 import { fillingBookingCondition } from '../../domain/queries.ts'
+import { addFormsToRoster } from '../../domain/forms/index.ts'
 import { serializeBookings } from '../../domain/serializers/index.ts'
 import { getActor, requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
 import { readJsonObject } from '../../../http/idempotency.ts'
+import { detectForms } from '../forms-feature.ts'
 import { type AppContext, effectHandler } from '../../runtime.ts'
 
 export const staffOccurrenceRoutes = new Hono<AppContext>()
@@ -24,12 +26,13 @@ export const staffOccurrenceRoutes = new Hono<AppContext>()
 staffOccurrenceRoutes.get(
   '/occurrences/:id',
   requirePermission('programs:read'),
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const organization = c.env.caller.organization
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       const roster = yield* loadOccurrenceRoster(organization.id, c.req.param('id'), nowIso)
-      return c.json({ data: roster })
+      return c.json({ data: c.get('hasForms') ? yield* addFormsToRoster(organization.id, roster) : roster })
     }),
   ),
 )

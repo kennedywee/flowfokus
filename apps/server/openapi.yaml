@@ -3213,6 +3213,14 @@ components:
           type: string
           format: email
           maxLength: 320
+        answers:
+          type: array
+          maxItems: 50
+          description: |
+            Answers to the forms with `on_new_member`. Only `apps/backend` reads them. A missing or wrong answer
+            returns 422 `answers_invalid`, with details by field id.
+          items:
+            $ref: "#/components/schemas/FormAnswerInput"
 
     MemberSummary:
       type: object
@@ -3275,6 +3283,11 @@ components:
           type: string
           nullable: true
           description: The email of the sign-in linked to this member, if any.
+        highlights:
+          type: array
+          description: Highlighted form answers. Rails leaves it out.
+          items:
+            $ref: "#/components/schemas/FormHighlight"
         entitlements:
           type: array
           description: Rights that are active now or start later. Expired rights are left out.
@@ -5083,6 +5096,16 @@ components:
               description: The attendee, when a member. Null for a guest.
             holder:
               $ref: "#/components/schemas/MemberSummary"
+            highlights:
+              type: array
+              description: Highlighted form answers. Rails leaves it out.
+              items:
+                $ref: "#/components/schemas/FormHighlight"
+            missing_forms:
+              type: array
+              description: Names of the forms this member still has to fill in for the program. Only on a roster.
+              items:
+                type: string
             guest_email:
               type: string
               nullable: true
@@ -5191,7 +5214,7 @@ components:
     FormField:
       type: object
       additionalProperties: false
-      required: [id, label, kind, required, options]
+      required: [id, label, kind, required, highlight, options]
       properties:
         id:
           type: string
@@ -5203,6 +5226,9 @@ components:
         required:
           type: boolean
           description: Needs an answer. A required `checkbox` must be ticked.
+        highlight:
+          type: boolean
+          description: Staff see the latest answer next to the member, on the member page and the roster.
         options:
           type: array
           description: What a `choice` or `choices` field offers. Empty for other kinds.
@@ -5226,6 +5252,9 @@ components:
         required:
           type: boolean
           default: false
+        highlight:
+          type: boolean
+          default: false
         options:
           type: array
           maxItems: 30
@@ -5247,7 +5276,7 @@ components:
       type: object
       description: An object definition of the gym, such as a waiver or an intake form.
       additionalProperties: false
-      required: [id, version, name, body, asked, program_ids, fields, archived_at]
+      required: [id, version, name, body, asked, on_new_member, program_ids, fields, archived_at]
       properties:
         id:
           type: string
@@ -5263,6 +5292,9 @@ components:
           description: Text to read before answering, such as the terms of a waiver.
         asked:
           $ref: "#/components/schemas/FormAsked"
+        on_new_member:
+          type: boolean
+          description: Staff fill the form in when they add a member.
         program_ids:
           type: array
           description: The programs whose bookings ask for the form. Empty means every program.
@@ -5292,6 +5324,8 @@ components:
           maxLength: 20000
         asked:
           $ref: "#/components/schemas/FormAsked"
+        on_new_member:
+          type: boolean
         program_ids:
           type: array
           maxItems: 100
@@ -5309,13 +5343,16 @@ components:
       type: object
       description: Answers by field id. Leave a field out when it has no answer. A date is `YYYY-MM-DD`.
       additionalProperties:
-        oneOf:
-          - type: string
-          - type: number
-          - type: boolean
-          - type: array
-            items:
-              type: string
+        $ref: "#/components/schemas/FormValue"
+
+    FormValue:
+      oneOf:
+        - type: string
+        - type: number
+        - type: boolean
+        - type: array
+          items:
+            type: string
 
     FormAnswerInput:
       type: object
@@ -5330,6 +5367,23 @@ components:
           description: The `version` of the form that was read. An older version returns 422 `answers_invalid` without `details`.
         values:
           $ref: "#/components/schemas/FormValues"
+
+    FormHighlight:
+      type: object
+      description: The latest answer to a highlighted field.
+      additionalProperties: false
+      required: [field_id, form_name, label, kind, value]
+      properties:
+        field_id:
+          type: string
+        form_name:
+          type: string
+        label:
+          type: string
+        kind:
+          $ref: "#/components/schemas/FormFieldKind"
+        value:
+          $ref: "#/components/schemas/FormValue"
 
     FormRecord:
       type: object

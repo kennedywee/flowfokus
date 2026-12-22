@@ -7,10 +7,12 @@ import { members } from '../db/schema.ts'
 import { getActor, requirePermission } from '../auth.ts'
 import { apiError } from '../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
+import { loadMemberHighlights, recordNewMemberAnswers } from '../domain/forms/index.ts'
 import { issueLinkCode, unlinkMember } from '../domain/member-links/index.ts'
 import { loadMemberDetail, loadSales } from '../domain/serializers/index.ts'
 import { recordRenewalSale } from '../domain/sales/index.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler } from '../runtime.ts'
+import { detectForms } from './forms-feature.ts'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -55,6 +57,7 @@ staffMemberRoutes.get(
 staffMemberRoutes.get(
   '/:id',
   requirePermission('members:read'),
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const database = yield* Database
@@ -72,7 +75,8 @@ staffMemberRoutes.get(
 
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       const { detail } = yield* loadMemberDetail(organization.id, member, nowIso)
-      return c.json({ data: detail })
+      const highlights = c.get('hasForms') ? yield* loadMemberHighlights(organization.id, member.id) : []
+      return c.json({ data: { ...detail, highlights } })
     }),
   ),
 )
@@ -80,6 +84,7 @@ staffMemberRoutes.get(
 staffMemberRoutes.post(
   '/',
   requirePermission('members:create'),
+  detectForms,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const database = yield* Database
@@ -122,6 +127,15 @@ staffMemberRoutes.post(
           updatedAt: nowIso,
         }),
       )
+
+      if (c.get('hasForms')) {
+        const actor = yield* getActor(c)
+        yield* recordNewMemberAnswers(
+          { organizationId: organization.id, memberId: id },
+          body.answers,
+          { recordedByUserId: actor.id, nowIso },
+        )
+      }
 
       const data: Schemas['Member'] = { id, name, email, created_at: nowIso }
       return c.json({ data }, 201)

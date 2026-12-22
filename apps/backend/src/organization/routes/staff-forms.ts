@@ -95,7 +95,7 @@ staffFormRoutes.post(
         recordedByUserId: actor.id,
         nowIso: yield* nowIso,
       })
-      const [data] = yield* serializeFormRecords(organization.id, [record])
+      const [data] = yield* serializeFormRecords(organization.id, member.id, [record])
       return c.json({ data }, 201)
     }),
   ),

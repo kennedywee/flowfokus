@@ -117,28 +117,47 @@ function readAnswers(raw: unknown): Map<string, Answer> {
   return answers
 }
 
-export const recordBookingAnswers = Effect.fn('Forms.recordBookingAnswers')(function* (
-  booking: { organizationId: string; memberId: string; programId: string; bookingIds: readonly string[] },
+const recordAnswers = Effect.fn('Forms.recordAnswers')(function* (
+  forms: readonly ObjectDefinitionRow[],
+  targets: readonly LinkTarget[],
   rawAnswers: unknown,
-  nowIso: string,
+  options: { recordedByUserId: string | null; nowIso: string },
 ) {
   const answers = readAnswers(rawAnswers)
-  const targets: LinkTarget[] = [
-    { type: 'member', id: booking.memberId },
-    ...booking.bookingIds.map((id) => ({ type: 'booking', id }) as const),
-  ]
   const errors: Record<string, string[]> = {}
-  for (const form of yield* loadFormsToAsk(booking.organizationId, booking.memberId, booking.programId)) {
+  for (const form of forms) {
     const answer = answers.get(form.id)
     if (answer && answer.version !== formVersion(form)) return yield* formChanged(form)
     const checked = checkValues(form.fields, answer?.values)
     Object.assign(errors, checked.errors)
     if (Object.keys(checked.errors).length === 0) {
       if (!answer) return yield* formChanged(form)
-      yield* saveRecord(form, checked.values, targets, { recordedByUserId: null, nowIso })
+      yield* saveRecord(form, checked.values, targets, options)
     }
   }
   if (Object.keys(errors).length > 0) {
     return yield* apiError(422, 'answers_invalid', 'Some answers are missing or not valid.', errors)
   }
+})
+
+export const recordBookingAnswers = Effect.fn('Forms.recordBookingAnswers')(function* (
+  booking: { organizationId: string; memberId: string; programId: string; bookingIds: readonly string[] },
+  rawAnswers: unknown,
+  nowIso: string,
+) {
+  const forms = yield* loadFormsToAsk(booking.organizationId, booking.memberId, booking.programId)
+  const targets: LinkTarget[] = [
+    { type: 'member', id: booking.memberId },
+    ...booking.bookingIds.map((id) => ({ type: 'booking', id }) as const),
+  ]
+  yield* recordAnswers(forms, targets, rawAnswers, { recordedByUserId: null, nowIso })
+}, transact)
+
+export const recordNewMemberAnswers = Effect.fn('Forms.recordNewMemberAnswers')(function* (
+  member: { organizationId: string; memberId: string },
+  rawAnswers: unknown,
+  options: { recordedByUserId: string; nowIso: string },
+) {
+  const forms = (yield* loadLiveForms(member.organizationId)).filter((form) => form.onNewMember)
+  yield* recordAnswers(forms, [{ type: 'member', id: member.memberId }], rawAnswers, options)
 }, transact)

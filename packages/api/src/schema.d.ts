@@ -1496,6 +1496,11 @@ export interface components {
             name: string;
             /** Format: email */
             email: string;
+            /**
+             * @description Answers to the forms with `on_new_member`. Only `apps/backend` reads them. A missing or wrong answer
+             *     returns 422 `answers_invalid`, with details by field id.
+             */
+            answers?: components["schemas"]["FormAnswerInput"][];
         };
         MemberSummary: {
             /** Format: uuid */
@@ -1524,6 +1529,8 @@ export interface components {
             renewal: components["schemas"]["RenewalTerms"] | null;
             /** @description The email of the sign-in linked to this member, if any. */
             linked_email: string | null;
+            /** @description Highlighted form answers. Rails leaves it out. */
+            highlights?: components["schemas"]["FormHighlight"][];
             /** @description Rights that are active now or start later. Expired rights are left out. */
             entitlements: components["schemas"]["Entitlement"][];
             /** @description Coming bookings, then the 10 latest earlier ones. */
@@ -2372,6 +2379,10 @@ export interface components {
             /** @description The attendee, when a member. Null for a guest. */
             member: components["schemas"]["MemberSummary"] | null;
             holder: components["schemas"]["MemberSummary"];
+            /** @description Highlighted form answers. Rails leaves it out. */
+            highlights?: components["schemas"]["FormHighlight"][];
+            /** @description Names of the forms this member still has to fill in for the program. Only on a roster. */
+            missing_forms?: string[];
             guest_email: string | null;
         };
         MemberBooking: components["schemas"]["BookingBase"] & {
@@ -2423,6 +2434,8 @@ export interface components {
             kind: components["schemas"]["FormFieldKind"];
             /** @description Needs an answer. A required `checkbox` must be ticked. */
             required: boolean;
+            /** @description Staff see the latest answer next to the member, on the member page and the roster. */
+            highlight: boolean;
             /** @description What a `choice` or `choices` field offers. Empty for other kinds. */
             options: string[];
         };
@@ -2433,6 +2446,8 @@ export interface components {
             kind: components["schemas"]["FormFieldKind"];
             /** @default false */
             required: boolean;
+            /** @default false */
+            highlight: boolean;
             options?: string[];
         };
         /**
@@ -2453,6 +2468,8 @@ export interface components {
             /** @description Text to read before answering, such as the terms of a waiver. */
             body: string | null;
             asked: components["schemas"]["FormAsked"];
+            /** @description Staff fill the form in when they add a member. */
+            on_new_member: boolean;
             /** @description The programs whose bookings ask for the form. Empty means every program. */
             program_ids: string[];
             fields: components["schemas"]["FormField"][];
@@ -2463,19 +2480,29 @@ export interface components {
             name?: string;
             body?: string | null;
             asked?: components["schemas"]["FormAsked"];
+            on_new_member?: boolean;
             program_ids?: string[];
             fields?: components["schemas"]["FormFieldInput"][];
         };
         /** @description Answers by field id. Leave a field out when it has no answer. A date is `YYYY-MM-DD`. */
         FormValues: {
-            [key: string]: string | number | boolean | string[];
+            [key: string]: components["schemas"]["FormValue"];
         };
+        FormValue: string | number | boolean | string[];
         FormAnswerInput: {
             /** Format: uuid */
             form_id: string;
             /** @description The `version` of the form that was read. An older version returns 422 `answers_invalid` without `details`. */
             version: string;
             values: components["schemas"]["FormValues"];
+        };
+        /** @description The latest answer to a highlighted field. */
+        FormHighlight: {
+            field_id: string;
+            form_name: string;
+            label: string;
+            kind: components["schemas"]["FormFieldKind"];
+            value: components["schemas"]["FormValue"];
         };
         FormRecord: {
             /** Format: uuid */

@@ -235,3 +235,68 @@ describe('forms at booking', () => {
     expect((await send([])).data?.values).toEqual({})
   })
 })
+
+describe('forms in the staff screens', () => {
+  const INTAKE = {
+    name: 'Intake',
+    on_new_member: true,
+    fields: [
+      { label: 'Injuries', kind: 'text', highlight: true },
+      { label: 'Emergency contact', kind: 'text', required: true },
+    ],
+  }
+  const answers = (form: Form, injuries: string) => ({
+    form_id: form.id,
+    version: form.version,
+    values: { [form.fields[0]!.id]: injuries, [form.fields[1]!.id]: 'Mei' },
+  })
+
+  it('adds a member together with the answers, or not at all', async () => {
+    const gym = await createGym()
+    const form = await addForm(gym, INTAKE)
+    const before = gym.count('members')
+    const person = { name: 'Siti', email: 'siti@example.test' }
+    const refused = await gym.staff('POST', '/staff/members', person)
+    expect(refused).toMatchObject({ status: 422, code: 'answers_invalid' })
+    expect(gym.count('members')).toBe(before)
+
+    const added = await gym.staff<Schemas['Member']>('POST', '/staff/members', { ...person, answers: [answers(form, 'Knee')] })
+    expect(added.status).toBe(201)
+    const { data } = await gym.staff<Schemas['MemberDetail']>('GET', `/staff/members/${added.data.id}`)
+    expect(data.highlights).toMatchObject([{ form_name: 'Intake', label: 'Injuries', value: 'Knee' }])
+  })
+
+  it('shows the latest highlighted answer and the missing forms on the roster', async () => {
+    const gym = await createGym()
+    const [member] = addMembers(gym, 1)
+    const { entitlementId } = await sellMembership(gym, member!.id)
+    await gym.member(0)('POST', '/member/bookings', { occurrence_id: OCCURRENCE_ID, entitlement_id: entitlementId })
+    const roster = async () =>
+      (await gym.staff<Schemas['Roster']>('GET', `/staff/occurrences/${OCCURRENCE_ID}`)).data.bookings[0]!
+    expect(await roster()).not.toHaveProperty('missing_forms')
+
+    const form = await addForm(gym, { ...INTAKE, asked: 'once' })
+    expect(await roster()).toMatchObject({ highlights: [], missing_forms: ['Intake'] })
+    for (const injuries of ['Knee', 'Shoulder']) {
+      await gym.staff('POST', `/staff/members/${member!.id}/form_records`, answers(form, injuries))
+      gym.clock.now = new Date(gym.clock.now.getTime() + 60_000)
+    }
+    expect(await roster()).toMatchObject({ highlights: [{ value: 'Shoulder' }], missing_forms: [] })
+  })
+
+  it('keeps the version when only the highlight changes', async () => {
+    const gym = await createGym()
+    const form = await addForm(gym, INTAKE)
+    const fields = form.fields.map((field) => ({ ...field, highlight: false }))
+    const changed = await gym.staff<Form>('PATCH', `/staff/forms/${form.id}`, { fields })
+    expect(changed.data.version).toBe(form.version)
+  })
+
+  it('reads a member with more records than one query can name', async () => {
+    const gym = await createGym()
+    const form = await addForm(gym, INTAKE)
+    const path = `/staff/members/${MEMBER_ID}/form_records`
+    for (let n = 0; n < 101; n += 1) await gym.staff('POST', path, answers(form, `Note ${n}`))
+    expect((await gym.staff<Schemas['FormRecord'][]>('GET', path)).data).toHaveLength(100)
+  })
+})

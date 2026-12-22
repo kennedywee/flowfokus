@@ -1,5 +1,8 @@
 import { Database, type SQLQueryBindings } from 'bun:sqlite'
 
+// WHY: Durable Objects and D1 refuse a query with more bound values than this.
+export const MAX_BOUND_VALUES = 100
+
 export interface TestStorage {
   sqlite: Database
   storage: DurableObjectStorage
@@ -12,6 +15,7 @@ export function createTestStorage(sqlite = new Database(':memory:')): TestStorag
   let alarm: number | null = null
 
   const exec = (query: string, ...params: SQLQueryBindings[]) => {
+    if (params.length > MAX_BOUND_VALUES) throw new Error(`too many SQL variables: ${params.length}`)
     if (params.length === 0 && /;\s*\S/.test(query)) {
       sqlite.exec(query)
       return { toArray: () => [], raw: () => ({ toArray: () => [] }) }

@@ -70,7 +70,7 @@ memberBookingRoutes.get(
         ? ((yield* serializeBookings(organization.id, [currentBookingRow], nowIso)).member[0] ?? null)
         : null
 
-      const forms = c.get('asksForms') ? yield* loadFormsToAsk(organization.id, member.id, match.program.id) : []
+      const forms = c.get('hasForms') ? yield* loadFormsToAsk(organization.id, member.id, match.program.id) : []
 
       const data: Schemas['MemberBookingOptions'] = {
         occurrence: {
@@ -173,7 +173,7 @@ memberBookingRoutes.post(
         null,
         nowIso,
       )
-      if (created && c.get('asksForms')) {
+      if (created && c.get('hasForms')) {
         yield* recordBookingAnswers(
           {
             organizationId: organization.id,

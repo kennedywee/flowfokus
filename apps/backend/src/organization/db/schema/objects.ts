@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { index, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core'
 import { FORM_ASKED, OBJECT_LINK_TARGETS } from './types.ts'
 
 export type StoredField = Schemas['FormField']
@@ -11,6 +11,7 @@ export const objectDefinitions = sqliteTable('object_definitions', {
   name: text('name').notNull(),
   body: text('body'),
   asked: text('asked', { enum: FORM_ASKED }).notNull().default('never'),
+  onNewMember: integer('on_new_member', { mode: 'boolean' }).notNull().default(false),
   programIds: text('program_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
   fields: text('fields', { mode: 'json' }).$type<StoredField[]>().notNull(),
   archivedAt: text('archived_at'),

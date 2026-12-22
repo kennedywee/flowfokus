@@ -46,6 +46,7 @@ function readField(raw: unknown, current: ReadonlyMap<string, StoredField>): Che
       label,
       kind: input.kind,
       required: input.required === true,
+      highlight: input.highlight === true,
       options: options.value,
     },
   }

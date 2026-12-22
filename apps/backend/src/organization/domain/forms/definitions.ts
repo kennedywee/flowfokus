@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { requestFingerprint } from '../../../http/idempotency.ts'
@@ -14,7 +14,8 @@ const MAX_FORMS = 50
 const isAsked = (value: unknown): value is FormAsked =>
   value === 'never' || value === 'once' || value === 'every_booking'
 
-export const formVersion = ({ name, body, fields }: ObjectDefinitionRow) => requestFingerprint({ name, body, fields })
+export const formVersion = ({ name, body, fields }: ObjectDefinitionRow) =>
+  requestFingerprint({ name, body, fields: fields.map(({ highlight: _highlight, ...shown }) => shown) })
 
 export function serializeForm(row: ObjectDefinitionRow): Schemas['Form'] {
   return {
@@ -23,6 +24,7 @@ export function serializeForm(row: ObjectDefinitionRow): Schemas['Form'] {
     name: row.name,
     body: row.body,
     asked: row.asked,
+    on_new_member: row.onNewMember,
     program_ids: row.programIds,
     fields: row.fields,
     archived_at: row.archivedAt,
@@ -51,12 +53,10 @@ const readProgramIds = Effect.fnUntraced(function* (organizationId: string, raw:
   if (ids.length === 0) return ids
   const database = yield* Database
   const found = yield* database.query((db) =>
-    db
-      .select({ id: programs.id })
-      .from(programs)
-      .where(and(eq(programs.organizationId, organizationId), inArray(programs.id, ids))),
+    db.select({ id: programs.id }).from(programs).where(eq(programs.organizationId, organizationId)),
   )
-  return found.length === ids.length ? ids : null
+  const known = new Set(found.map((program) => program.id))
+  return ids.every((id) => known.has(id)) ? ids : null
 })
 
 const readFormInput = Effect.fnUntraced(function* (
@@ -75,6 +75,8 @@ const readFormInput = Effect.fnUntraced(function* (
   const asked = body.asked === undefined ? (current?.asked ?? 'never') : body.asked
   if (!isAsked(asked)) errors.asked = ['is not included in the list']
 
+  const onNewMember = body.on_new_member === undefined ? (current?.onNewMember ?? false) : body.on_new_member === true
+
   const programIds =
     body.program_ids === undefined
       ? (current?.programIds ?? [])
@@ -90,7 +92,7 @@ const readFormInput = Effect.fnUntraced(function* (
   if (Object.keys(errors).length > 0 || !isAsked(asked) || !programIds || !fields.ok) {
     return yield* apiError(422, 'validation_failed', 'Form is invalid.', errors)
   }
-  return { name, body: text, asked, programIds, fields: fields.value }
+  return { name, body: text, asked, onNewMember, programIds, fields: fields.value }
 })
 
 export const createForm = Effect.fn('Forms.createForm')(function* (
