@@ -31,12 +31,15 @@ const saveRecord = Effect.fn('Forms.saveRecord')(function* (
     id: crypto.randomUUID(),
     organizationId,
     definitionId: form.id,
+    handle: null,
     name: form.name,
     body: form.body,
     fields: form.fields,
     values,
     recordedByUserId: options.recordedByUserId,
+    archivedAt: null,
     createdAt: options.nowIso,
+    updatedAt: null,
   }
   const database = yield* Database
   yield* database.batch((db) => [

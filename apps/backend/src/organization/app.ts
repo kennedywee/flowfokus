@@ -7,6 +7,7 @@ import { publicRoutes } from './routes/public.ts'
 import { staffCatalogRoutes } from './routes/staff-catalog.ts'
 import { staffFormRoutes } from './routes/staff-forms.ts'
 import { staffMemberRoutes } from './routes/staff-members.ts'
+import { staffObjectRoutes } from './routes/staff-objects.ts'
 import { staffProgramRoutes } from './routes/staff-programs.ts'
 import { staffSalesRoutes } from './routes/staff-sales.ts'
 import { staffSettingsRoutes } from './routes/staff-settings.ts'
@@ -30,6 +31,7 @@ export function createOrganizationApp(runtime: EffectRuntime<AppServices>): Hono
   app.route('/staff', staffSettingsRoutes)
   app.route('/staff/members', staffMemberRoutes)
   app.route('/staff', staffFormRoutes)
+  app.route('/staff', staffObjectRoutes)
   app.route('/staff', staffCatalogRoutes)
   app.route('/staff', staffProgramRoutes)
   app.route('/staff', staffSalesRoutes)

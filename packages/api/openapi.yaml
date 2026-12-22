@@ -1636,6 +1636,263 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/objects:
+    get:
+      tags: [staff]
+      operationId: listStaffObjects
+      summary: The gym's live custom objects, by name. Needs members:read.
+      description: |
+        Returns 404 `not_found` while the `objects` feature is off.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectDefinitionsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [staff]
+      operationId: createStaffObject
+      summary: Define a custom object. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ObjectDefinitionInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectDefinitionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/objects/{id}:
+    patch:
+      tags: [staff]
+      operationId: updateStaffObject
+      summary: Change a custom object. Needs settings:manage.
+      description: |
+        Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it and its values. The `type` of
+        an object and the kind of a kept field cannot change.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ObjectDefinitionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectDefinitionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/objects/{id}/archive:
+    post:
+      tags: [staff]
+      operationId: archiveStaffObject
+      summary: Stop using a custom object. Its entries stay stored. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectDefinitionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/objects/{id}/entries:
+    get:
+      tags: [staff]
+      operationId: listStaffObjectEntries
+      summary: The live entries of a custom object, by display name. Needs members:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectEntriesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [staff]
+      operationId: createStaffObjectEntry
+      summary: Add an entry. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ObjectEntryInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectEntryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/objects/{id}/entries/{entryId}:
+    patch:
+      tags: [staff]
+      operationId: updateStaffObjectEntry
+      summary: Change an entry. Needs settings:manage.
+      description: |
+        `values` replaces every value of the entry.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - $ref: "#/components/parameters/EntryIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ObjectEntryInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectEntryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/objects/{id}/entries/{entryId}/archive:
+    post:
+      tags: [staff]
+      operationId: archiveStaffObjectEntry
+      summary: Remove an entry from the list. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - $ref: "#/components/parameters/EntryIdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectEntryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/hosts:
     get:
       tags: [staff]
@@ -2607,6 +2864,14 @@ components:
         type: string
         minLength: 8
         maxLength: 255
+    EntryIdPath:
+      name: entryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
     FeatureKeyPath:
       name: key
       in: path
@@ -2968,10 +3233,12 @@ components:
       description: |
         A feature flag. The list grows, so clients must accept a key they do not know.
         - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
-        - `forms`: forms the gym defines, such as a waiver, asked when a member books online. Only `apps/backend` has it.
+        - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
+        - `objects`: custom objects the gym defines, such as coach profiles, and their entries.
       x-extensible-enum:
         - gym_site
         - forms
+        - objects
 
     FeatureState:
       type: string
@@ -5378,6 +5645,135 @@ components:
           $ref: "#/components/schemas/FormFieldKind"
         value:
           $ref: "#/components/schemas/FormValue"
+
+    ObjectKey:
+      type: string
+      description: Lowercase letters and digits, with single `-` or `_` between them.
+      minLength: 1
+      maxLength: 60
+
+    ObjectDefinition:
+      type: object
+      description: A custom object of the gym, such as a coach profile. Forms are listed under `/staff/forms`.
+      additionalProperties: false
+      required: [id, type, name, fields, entry_count, archived_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: Names the object for software. Unique in the gym, also among forms. It never changes.
+        name:
+          type: string
+        fields:
+          type: array
+          description: The first `text` field gives each entry its display name.
+          items:
+            $ref: "#/components/schemas/FormField"
+        entry_count:
+          type: integer
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    ObjectDefinitionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+          description: Made from the name when left out.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        fields:
+          type: array
+          description: Needs at least one `text` field.
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/FormFieldInput"
+
+    ObjectEntry:
+      type: object
+      additionalProperties: false
+      required: [id, object_id, handle, display_name, values, created_at, updated_at, archived_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        object_id:
+          type: string
+          format: uuid
+        handle:
+          type: string
+          description: Unique among the entries of the object.
+        display_name:
+          type: string
+          description: The value of the first `text` field, or the handle when it is empty.
+        values:
+          $ref: "#/components/schemas/FormValues"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    ObjectEntryInput:
+      type: object
+      additionalProperties: false
+      properties:
+        handle:
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+          description: Made from the display name when left out.
+        values:
+          $ref: "#/components/schemas/FormValues"
+
+    ObjectDefinitionsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ObjectDefinition"
+
+    ObjectDefinitionResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ObjectDefinition"
+
+    ObjectEntriesResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ObjectEntry"
+
+    ObjectEntryResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ObjectEntry"
 
     FormRecord:
       type: object

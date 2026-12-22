@@ -13,6 +13,10 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
     name: 'Forms',
     description: 'Waivers and questions that members answer when they book online.',
   },
+  objects: {
+    name: 'Custom objects',
+    description: 'Records with fields the gym chooses, such as coach profiles or equipment.',
+  },
 }
 
 export function isKnownFeatureKey(key: string): key is Schemas['FeatureKey'] {

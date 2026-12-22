@@ -5,6 +5,8 @@ import { apiError } from '../../../http/errors.ts'
 import { requestFingerprint } from '../../../http/idempotency.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type FormAsked, type ObjectDefinitionRow, objectDefinitions, programs } from '../../db/schema.ts'
+import { freeKey } from '../objects/keys.ts'
+import { loadTypes } from '../objects/types.ts'
 import { readFields } from './fields.ts'
 
 const MAX_NAME = 100
@@ -37,7 +39,13 @@ export const loadLiveForms = Effect.fn('Forms.loadLiveForms')(function* (organiz
     db
       .select()
       .from(objectDefinitions)
-      .where(and(eq(objectDefinitions.organizationId, organizationId), isNull(objectDefinitions.archivedAt)))
+      .where(
+        and(
+          eq(objectDefinitions.organizationId, organizationId),
+          eq(objectDefinitions.purpose, 'form'),
+          isNull(objectDefinitions.archivedAt),
+        ),
+      )
       .orderBy(asc(sql`lower(${objectDefinitions.name})`), asc(objectDefinitions.id)),
   )
 })
@@ -107,6 +115,8 @@ export const createForm = Effect.fn('Forms.createForm')(function* (
   const row = {
     id: crypto.randomUUID(),
     organizationId,
+    purpose: 'form' as const,
+    type: freeKey(input.name, 'form', yield* loadTypes(organizationId)),
     ...input,
     archivedAt: null,
     createdAt: nowIso,
