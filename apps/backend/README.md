@@ -1,23 +1,70 @@
 # Flowfokus backend
 
-The Cloudflare Workers API that will replace `apps/server`. It uses Hono, Effect, Drizzle and D1. #158 tracks the move. Until the cutover, `apps/server` still serves the API and owns `openapi.yaml`.
+The Cloudflare Workers API that will replace `apps/server`. It uses Hono, Effect, and Drizzle. Until the cutover ([#166](https://github.com/kennedywee/flowfokus/issues/166)), Rails is the default API and owns `openapi.yaml`. This backend serves the same contract.
 
-It now serves the health checks, `GET /up` and `GET /ready`.
+## How it stores data
+
+```mermaid
+flowchart LR
+  request["API request"] --> gateway["Gateway Worker<br/>token, slug, rate limit"]
+  gateway --> directory[("Directory, D1<br/>gyms, users, staff, features")]
+  gateway -- "caller and request" --> a["Durable Object<br/>Chainsaw + SQLite"]
+  gateway --> b["Durable Object<br/>Irongate + SQLite"]
+```
+
+- **Directory:** one D1 database for what every gym shares: organizations, users, staff memberships, feature states, and WorkOS events.
+- **Organization object:** one Durable Object per gym, named by the organization's ID. Its SQLite database holds members, catalog, programs, sales, bookings, and forms.
+- The gateway checks who is calling. The object runs the business rules. One gym never opens another gym's database.
+- A write runs in one `transactionSync`, so checking a spot and taking it cannot be split by another request. Never `await` outside I/O inside a transaction.
+
+| Folder | Contents |
+| --- | --- |
+| `src/gateway/` | Authentication, rate limits, WorkOS webhooks, staff, features |
+| `src/directory/` | The D1 schema and queries |
+| `src/organization/` | The Durable Object: schema, rules in `domain/`, routes, jobs |
+
+## Scheduled work
+
+Work that must happen later is a row in `scheduled_jobs`. One alarm per gym wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. The only job now releases an unpaid checkout hold after 30 minutes.
 
 ## Run it
 
+`docs/development.md` has the Docker setup with the portal and the gym site. To run the backend alone on the host:
+
 ```sh
-bun run --cwd apps/backend dev
+cp apps/backend/.dev.vars.example apps/backend/.dev.vars
+bun run --cwd apps/backend db:prepare:local   # first run and after new directory migrations
+bun run --cwd apps/backend dev                # http://localhost:4010
 ```
 
-Wrangler serves the Worker on port 4010 with a local D1 database.
+`dev` starts `src/dev.ts`, which also loads the demo records in `seeds/organizations/`. Production starts `src/index.ts`, which has no demo records.
+
+## Change the schema
+
+```sh
+bun run --cwd apps/backend db:generate:directory      # after a change in src/directory/schema.ts
+bun run --cwd apps/backend db:generate:organization   # after a change in src/organization/db/schema/
+```
+
+Commit the generated files. Never edit a migration that has shipped.
+
+A gym's database migrates when its object wakes on the new code, before it answers a request. Each migration runs in its own transaction. If one fails, that gym stays on its last good schema and answers with errors until a fix ships. Other gyms are not affected. `docs/release.md` has the rollout steps.
+
+**A migration must not rename a table that others point to.** Drizzle generates "create new, copy, drop, rename" for changes SQLite cannot do in place. That pattern fails here, because foreign keys stay on. Rewrite the generated SQL in this order:
+
+1. `CREATE TABLE old AS SELECT * FROM the_table`
+2. `DROP TABLE the_table`
+3. Create `the_table` with its final name, and its indexes.
+4. Copy the rows back, then drop `old`.
+
+The migrator defers foreign keys and checks them before it commits.
 
 ## Check it
 
 ```sh
 bun run --cwd apps/backend typecheck
 bun run --cwd apps/backend test
-bun run --cwd apps/backend build
+bun run --cwd apps/backend build   # bundles with a dry run; deploys nothing
 ```
 
-`build` bundles the Worker with `wrangler deploy --dry-run`. It does not deploy.
+The tests give each gym its own in-memory SQLite database. They do not run `workerd`, so check alarms and object calls with `dev`.

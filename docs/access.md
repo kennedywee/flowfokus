@@ -97,6 +97,7 @@ Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays 
 - Developer sets states in Settings, Developer, Features. Staff with `settings:manage` turn Labs features on or off.
 - Moving a feature out of Labs clears the organization's choice.
 - Feature keys are an `x-extensible-enum`, so clients must accept unknown keys.
+- `forms` decides whether the organization can define [forms](domain.md#forms). Rails does not have this feature.
 - `gym_site` decides whether the organization has a gym site. When it is off, Rails does not serve the organization on `/public` and `/member`.
 
 ## WorkOS sync

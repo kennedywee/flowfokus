@@ -68,6 +68,8 @@ Server secrets: `DATABASE_URL`, `SECRET_KEY_BASE`, `WORKER_SECRET`, and the Work
 
 **Migrations stay backward compatible.** Add first, remove in a later release. Old mobile apps and the previous server may still run against the new schema.
 
+**`apps/backend` migrates per gym.** After its deploy, each gym migrates when it next wakes. Run `bun run organizations:migrate` with `BACKEND_URL` and `OPERATIONS_SECRET` to wake them all and list any that failed. Test one gym first with `bun run organizations:migrate <slug>`. The output has the Cloudflare restore point from before each gym's last migration. No command restores a gym from it yet. The [backend README](../apps/backend/README.md#change-the-schema) has the rules for migrations.
+
 **When a migration can fail on production rows**, such as a new check constraint: inspect production with a read-only script, decide per finding, repair approved rows in one transaction, verify again right before the deploy, and link the record in the approval.
 
 ## Before the first release

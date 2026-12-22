@@ -22,6 +22,20 @@ docker compose up -d
 - The `flowfokus-jobs` container retries WorkOS events and reconciles gyms.
 - `*.localhost` names reach your machine without `/etc/hosts` entries.
 
+## Run on the new backend
+
+The portal and gym site can use [`apps/backend`](../apps/backend/README.md) instead of Rails. It keeps its own small set of demo data.
+
+```sh
+alias dcb='docker compose -f compose.yaml -f compose.backend.yaml'
+dcb build backend portal site
+dcb run --rm backend bun run --cwd apps/backend db:prepare:local   # first run and after new directory migrations
+dcb up -d backend portal site
+bun run workos:webhook http://backend:4010/webhooks/workos
+```
+
+The backend is at `http://127.0.0.1:4010`. To go back to Rails, run `docker compose up -d --remove-orphans` and `bun run workos:webhook`.
+
 ## Run apps on the host
 
 ```sh
@@ -57,7 +71,7 @@ Change users and roles in `workos-emulate.config.yaml`, then run `docker compose
 
 | Setting | Effect |
 | --- | --- |
-| `FLOWFOKUS_TEST_PAYMENTS=true docker compose up -d server jobs` | The gym site sells online through a test provider. No money moves. |
+| `FLOWFOKUS_TEST_PAYMENTS=true docker compose up -d server jobs` (or `dcb up -d backend`) | The gym site sells online through a test provider. No money moves. |
 | `FLOWFOKUS_DEMO_MODE=true docker compose up -d server portal` | Skips sign-in with a fixed demo actor. |
 | `FLOWFOKUS_DEV_AUTH_HOSTS` and `FLOWFOKUS_WORKOS_BIND_IP=0.0.0.0` in `.env` | Sign in from another device, for example over Tailscale. Keep `localhost` in the host list. Recreate `workos server portal` after a change. |
 | `scripts/links` | On a Boat machine, prints HTTPS links for the portal and the emulator. The portal link holds an access token: treat it like a password. |

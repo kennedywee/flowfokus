@@ -24,6 +24,13 @@ Start with `docs/README.md`. It lists the documents and their topics. Read `docs
 - Use Rails `db/schema.rb`. Do not switch to `db/structure.sql`. Keep database protections reproducible through a fresh schema load.
 - All tenant-owned queries must use the current organization. Verify linked records belong to that organization.
 
+## Cloudflare backend
+
+- `apps/backend` will replace Rails. Read `apps/backend/README.md` before you change it. Rails stays the default until the cutover.
+- Each gym's records live in its own Durable Object. Only shared identity, staff, and feature data belongs in the directory.
+- Generate migrations with Drizzle. Do not use a migration that renames a rebuilt table.
+- Money and capacity stay in the core tables. Forms only add facts to them.
+
 ## Identity and access
 
 - Local staff sign-in uses WorkOS Emulate in Docker. Do not require real WorkOS credentials for local work.

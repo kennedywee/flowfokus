@@ -17,6 +17,7 @@ Open the staff portal at `http://localhost:4001` and sign in as `kennedy@flowfok
 ## Project
 
 - `apps/server`: Rails 8 API and the OpenAPI contract.
+- `apps/backend`: the Cloudflare Workers API that will replace `apps/server`.
 - `apps/portal`: staff portal.
 - `apps/site`: gym site, with public pages and the member area.
 - `packages/api`: generated API types and the shared client.

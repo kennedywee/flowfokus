@@ -21,10 +21,10 @@ const failed = []
 let after = null
 do {
   const page = await migratePage({ slug, after })
-  for (const { slug: name, version, error } of page.data) {
+  for (const { slug: name, version, restore_point: restorePoint, error } of page.data) {
     seen += 1
     if (error) failed.push(name)
-    console.log(error ? `FAILED  ${name}: ${error}` : `ok      ${name} ${version}`)
+    console.log(error ? `FAILED  ${name}: ${error}` : `ok      ${name} ${version}${restorePoint ? ` (restore point ${restorePoint})` : ''}`)
   }
   after = page.next
 } while (after)

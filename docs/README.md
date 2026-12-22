@@ -13,11 +13,12 @@ Flowfokus is a membership platform for service businesses, starting with gyms. I
 | [Identity and access](access.md) | Identity, sign-in, API areas, permissions, feature flags, WorkOS sync |
 | [Development](development.md) | Local setup, fake users, commands, checks, lint |
 | [Release](release.md) | Tags, workflows, previews, hosting, deploy steps |
+| [Backend](../apps/backend/README.md) | The Cloudflare backend: storage per gym, migrations, scheduled jobs |
 | [Design system](design-system.md) | Tokens, components, the gallery, screen rules |
 
 ## Scope
 
-Built: organizations and locations, staff access with WorkOS roles, members with optional gym site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags.
+Built: organizations and locations, staff access with WorkOS roles, members with optional gym site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags. Gym-defined forms run on `apps/backend` only.
 
 The staff portal has five pages: Calendar, Members, Sales, Programs, and Products. Settings opens as a dialog.
 
