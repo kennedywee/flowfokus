@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { type BatchWrites, Database } from '../../db/client.ts'
 import { prices, productVariants } from '../../db/schema.ts'
@@ -7,6 +7,14 @@ import { apiError } from '../../../http/errors.ts'
 import { normalizeBenefits, variantBenefitStatements } from './benefits.ts'
 
 export const MAX_DURATION_DAYS = 3660
+const MAX_VARIANTS = 10
+
+function variantNameProblem(names: (string | null)[]): string | null {
+  if (names.length > MAX_VARIANTS) return `can include at most ${MAX_VARIANTS} variants`
+  if (names.length > 1 && names.includes(null)) return 'each need a name when a product has more than one'
+  const present = names.flatMap((name) => (name === null ? [] : [name.toLowerCase()]))
+  return new Set(present).size < present.length ? 'need different names' : null
+}
 
 const planVariantPrice = Effect.fn('Catalog.planVariantPrice')(function* (
   organization: OrganizationRow,
@@ -93,10 +101,17 @@ export const planProductVariants = Effect.fn('Catalog.planProductVariants')(func
     db
       .select()
       .from(productVariants)
-      .where(and(eq(productVariants.organizationId, organization.id), eq(productVariants.productId, productId))),
+      .where(
+        and(
+          eq(productVariants.organizationId, organization.id),
+          eq(productVariants.productId, productId),
+          isNull(productVariants.archivedAt),
+        ),
+      ),
   )
   const existingById = new Map(existing.map((v) => [v.id, v]))
 
+  const names = new Map(existing.map((v) => [v.id, v.name]))
   const plans: BatchWrites[] = []
   const list = rawVariants as unknown[]
   for (let position = 0; position < list.length; position += 1) {
@@ -106,11 +121,12 @@ export const planProductVariants = Effect.fn('Catalog.planProductVariants')(func
     }
     const item = raw as Record<string, unknown>
     const rawId = Predicate.isString(item.id) && item.id.trim() ? item.id.trim() : null
-    const name = Predicate.isString(item.name) && item.name.trim() ? item.name.trim() : null
-
     const found = rawId ? existingById.get(rawId) : undefined
     if (rawId && !found) return yield* apiError(404, 'not_found', 'The record was not found.')
     const variantId = found?.id ?? crypto.randomUUID()
+    const sentName = Predicate.isString(item.name) && item.name.trim() ? item.name.trim() : null
+    const name = found && !('name' in item) ? found.name : sentName
+    names.set(variantId, name)
     plans.push((db) => [
       found
         ? db.update(productVariants).set({ name, position, updatedAt: nowIso }).where(eq(productVariants.id, variantId))
@@ -125,7 +141,7 @@ export const planProductVariants = Effect.fn('Catalog.planProductVariants')(func
           }),
     ])
 
-    if ('benefits' in item) {
+    if (!found || 'benefits' in item) {
       const normalized = yield* normalizeBenefits(organization.id, item.benefits)
       plans.push((db) => variantBenefitStatements(db, organization.id, productId, variantId, normalized, nowIso))
     }
@@ -134,6 +150,17 @@ export const planProductVariants = Effect.fn('Catalog.planProductVariants')(func
       plans.push(yield* planVariantPrice(organization, productId, variantId, item.price as Record<string, unknown>, nowIso))
     }
   }
-  const writes: BatchWrites = (db) => plans.flatMap((plan) => plan(db))
+
+  const problem = variantNameProblem([...names.values()])
+  if (problem) return yield* apiError(422, 'validation_failed', 'Product is invalid.', { variants: [problem] })
+
+  // WHY: Live names are unique and rows change one at a time, so swapping two names would collide midway.
+  const renamed = existing.filter((v) => names.get(v.id) !== v.name).map((v) => v.id)
+  const writes: BatchWrites = (db) => [
+    ...(renamed.length > 0
+      ? [db.update(productVariants).set({ name: null }).where(inArray(productVariants.id, renamed))]
+      : []),
+    ...plans.flatMap((plan) => plan(db)),
+  ]
   return writes
 })
