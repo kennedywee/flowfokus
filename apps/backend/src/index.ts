@@ -1,5 +1,5 @@
 import { createApp } from './app.ts'
 
-const app = createApp()
+export { OrganizationObject } from './organization/object.ts'
 
-export default app
+export default createApp()

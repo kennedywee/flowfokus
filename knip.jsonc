@@ -21,7 +21,7 @@
       "project": ["src/**/*.{ts,tsx}"]
     },
     "apps/backend": {
-      "entry": ["src/**/*.test.ts"],
+      "entry": ["src/dev.ts", "src/**/*.test.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/api": {
