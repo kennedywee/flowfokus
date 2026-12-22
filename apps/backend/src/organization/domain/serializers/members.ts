@@ -1,10 +1,9 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, asc, desc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm'
+import { and, asc, eq, gt, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { loadUserEmail } from '../../../directory/staff.ts'
 import { Database } from '../../db/client.ts'
 import {
-  bookings,
   entitlements,
   fulfillments,
   membershipPeriods,
@@ -12,6 +11,7 @@ import {
   saleLineItems,
 } from '../../db/schema.ts'
 import type { MemberRow } from '../../db/schema.ts'
+import { loadRecentBookings } from '../bookings/recent.ts'
 import { serializeBookings, serializeEntitlement } from './bookings.ts'
 import { loadSales } from './sales.ts'
 
@@ -46,19 +46,7 @@ export const loadMemberDetail = Effect.fn('Serializers.loadMemberDetail')(functi
           )
           .orderBy(asc(entitlements.startsAt), asc(entitlements.createdAt)),
       ),
-      database.query((db) =>
-        db
-          .select()
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.organizationId, organizationId),
-              isNotNull(bookings.confirmedAt),
-              or(eq(bookings.memberId, member.id), eq(bookings.holderMemberId, member.id)),
-            ),
-          )
-          .orderBy(desc(bookings.createdAt)),
-      ),
+      loadRecentBookings(organizationId, member.id, nowIso),
       loadSales(organizationId, { memberId: member.id, limit: 20, onlyOpen: true }),
     ],
   )

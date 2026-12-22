@@ -13,3 +13,4 @@ export {
 } from './occupancy.ts'
 export { getMemberRightsForOccurrence } from './rights.ts'
 export { loadOccurrenceRoster } from './roster.ts'
+export { loadRecentBookings } from './recent.ts'

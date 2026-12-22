@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, desc, eq, isNotNull, or } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
@@ -10,6 +10,7 @@ import {
   countFillingBookings,
   getMemberRightsForOccurrence,
   loadProgramHostsMap,
+  loadRecentBookings,
   loadTicketPricesForProgram,
   releaseExpiredHoldForMember,
 } from '../../domain/bookings/index.ts'
@@ -107,25 +108,11 @@ memberBookingRoutes.get(
   requireMember,
   effectHandler((c) =>
     Effect.gen(function* () {
-      const database = yield* Database
       const organization = c.env.caller.organization
       const member = yield* getMember(c)
       const nowIso = DateTime.formatIso(yield* DateTime.now)
 
-      const rows = yield* database.query((db) =>
-        db
-          .select()
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.organizationId, organization.id),
-              isNotNull(bookings.confirmedAt),
-              or(eq(bookings.memberId, member.id), eq(bookings.holderMemberId, member.id)),
-            ),
-          )
-          .orderBy(desc(bookings.createdAt)),
-      )
-
+      const rows = yield* loadRecentBookings(organization.id, member.id, nowIso)
       const serialized = yield* serializeBookings(organization.id, rows, nowIso)
       return c.json({ data: serialized.member })
     }),
