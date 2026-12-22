@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Local development only. Writes the Worker settings from the container
+# environment.
+set -eu
+umask 077
+{
+  printf 'FLOWFOKUS_ENV=development\n'
+  printf 'FLOWFOKUS_DEMO_MODE=%s\n' "${FLOWFOKUS_DEMO_MODE:-false}"
+  printf 'FLOWFOKUS_DEMO_TOKEN=%s\n' "${FLOWFOKUS_DEMO_TOKEN:-}"
+  printf 'FLOWFOKUS_TEST_PAYMENTS=%s\n' "${FLOWFOKUS_TEST_PAYMENTS:-false}"
+  printf 'WORKOS_CLIENT_ID=%s\n' "${WORKOS_CLIENT_ID:-client_flowfokus_local}"
+  printf 'WORKOS_ISSUER=%s\n' "${WORKOS_ISSUER:-http://localhost:4100/user_management/client_flowfokus_local}"
+  printf 'WORKOS_JWKS_URL=%s\n' "${WORKOS_JWKS_URL:-http://workos:4100/sso/jwks/client_flowfokus_local}"
+  printf 'WORKOS_API_KEY=%s\n' "${WORKOS_API_KEY:-sk_test_default}"
+  printf 'WORKOS_API_BASE_URL=%s\n' "${WORKOS_API_BASE_URL:-http://workos:4100}"
+  printf 'WORKOS_WEBHOOK_SECRET=%s\n' "${WORKOS_WEBHOOK_SECRET:-whsec_flowfokus_local_only}"
+  printf 'WORKER_SECRET=%s\n' "${WORKER_SECRET:-}"
+  printf 'OPERATIONS_SECRET=%s\n' "${OPERATIONS_SECRET:-}"
+} > /app/apps/backend/.dev.vars
+exec "$@"
