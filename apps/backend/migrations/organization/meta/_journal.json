@@ -29,6 +29,13 @@
       "when": 1797963948661,
       "tag": "0003_custom_objects",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797965330380,
+      "tag": "0004_gym_apps",
+      "breakpoints": true
     }
   ]
 }

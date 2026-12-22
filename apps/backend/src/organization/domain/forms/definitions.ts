@@ -115,6 +115,7 @@ export const createForm = Effect.fn('Forms.createForm')(function* (
   const row = {
     id: crypto.randomUUID(),
     organizationId,
+    appId: null,
     purpose: 'form' as const,
     type: freeKey(input.name, 'form', yield* loadTypes(organizationId)),
     ...input,

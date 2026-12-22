@@ -45,6 +45,8 @@ function readValue(field: StoredField, raw: unknown): CheckedValue {
         : { error: 'is not one of the options' }
     case 'choices':
       return readChoices(raw, field.options)
+    case 'reference':
+      return Predicate.isString(raw) ? { value: raw } : { error: 'is not a record' }
     case 'checkbox':
       return Predicate.isBoolean(raw) ? { value: raw } : { error: 'is not true or false' }
   }

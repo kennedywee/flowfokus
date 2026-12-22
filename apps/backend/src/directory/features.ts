@@ -13,6 +13,10 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
     name: 'Forms',
     description: 'Waivers and questions that members answer when they book online.',
   },
+  apps: {
+    name: 'Apps',
+    description: 'Pages and records that the gym puts together for its own work, such as locker rentals.',
+  },
   objects: {
     name: 'Custom objects',
     description: 'Records with fields the gym chooses, such as coach profiles or equipment.',

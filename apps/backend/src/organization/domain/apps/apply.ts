@@ -1,0 +1,140 @@
+import { and, eq } from 'drizzle-orm'
+import { Effect } from 'effect'
+import { apiError } from '../../../http/errors.ts'
+import { Database, transact } from '../../db/client.ts'
+import { type GymAppRow, objectDefinitions, type StoredField, type StoredManifest } from '../../db/schema.ts'
+import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
+import { insertVersion, nextNumber } from './draft.ts'
+import {
+  type AppActor,
+  changeVersion,
+  draftOf,
+  isApplied,
+  liveOf,
+  type LoadedApp,
+  requireAppAt,
+  touchApp,
+} from './store.ts'
+
+const requirePerson = ({ source }: AppActor) =>
+  source === 'staff' ? Effect.void : Effect.fail(apiError(403, 'forbidden', 'Only a person can change what is live.'))
+
+export const toStoredFields = (fields: StoredManifest['objects'][number]['fields']): StoredField[] =>
+  fields.map((field) => ({ ...field, highlight: false }))
+
+const writeObjects = Effect.fnUntraced(function* (
+  { id: appId, organizationId }: GymAppRow,
+  objects: StoredManifest['objects'],
+  nowIso: string,
+) {
+  const owned = (yield* loadDefinitions(organizationId)).filter((definition) => definition.appId === appId)
+  const database = yield* Database
+  for (const { type, name, fields } of objects) {
+    const existing = owned.find((definition) => definition.type === type)
+    const shape = { name, fields: toStoredFields(fields), archivedAt: null, updatedAt: nowIso }
+    yield* database.query((db) =>
+      existing
+        ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, existing.id)))
+        : db.insert(objectDefinitions).values({
+            id: crypto.randomUUID(),
+            organizationId,
+            appId,
+            purpose: 'object',
+            type,
+            createdAt: nowIso,
+            ...shape,
+          }),
+    )
+  }
+  const kept = new Set(objects.map(({ type }) => type))
+  for (const definition of owned) {
+    if (kept.has(definition.type) || definition.archivedAt) continue
+    yield* database.query((db) =>
+      db
+        .update(objectDefinitions)
+        .set({ archivedAt: nowIso, updatedAt: nowIso })
+        .where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, definition.id))),
+    )
+  }
+})
+
+const retireLive = Effect.fnUntraced(function* (loaded: LoadedApp, nowIso: string) {
+  const live = liveOf(loaded)
+  if (live) yield* changeVersion(live, { status: 'past', updatedAt: nowIso })
+})
+
+export const applyDraft = Effect.fn('Apps.applyDraft')(function* (
+  organizationId: string,
+  appId: string,
+  body: Record<string, unknown>,
+  actor: AppActor,
+  nowIso: string,
+) {
+  yield* requirePerson(actor)
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  const draft = draftOf(loaded)
+  if (!draft) return yield* apiError(422, 'validation_failed', 'This app has no draft.')
+  const manifest = yield* checkManifest(organizationId, draft.manifest, { appId, versions: loaded.versions })
+  yield* writeObjects(loaded.app, manifest.objects, nowIso)
+  yield* retireLive(loaded, nowIso)
+  const number = nextNumber(loaded.versions.filter(({ id }) => id !== draft.id))
+  yield* changeVersion(draft, {
+    number,
+    status: 'live',
+    appliedByUserId: actor.userId,
+    appliedAt: nowIso,
+    updatedAt: nowIso,
+  })
+  yield* touchApp(loaded.app, nowIso)
+}, transact)
+
+export const restoreVersion = Effect.fn('Apps.restoreVersion')(function* (
+  organizationId: string,
+  appId: string,
+  body: Record<string, unknown>,
+  actor: AppActor,
+  nowIso: string,
+) {
+  yield* requirePerson(actor)
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  const target = loaded.versions.find((version) => version.number === body.version && isApplied(version))
+  if (!target) return yield* apiError(404, 'not_found', 'The record was not found.')
+  const { archivedAt } = loaded.app
+  if (target.status === 'live' && !archivedAt) {
+    return yield* apiError(422, 'validation_failed', 'This version is live already.')
+  }
+  if (archivedAt) yield* checkRoomForApp(organizationId)
+  const manifest = yield* checkManifest(organizationId, target.manifest, { appId, versions: loaded.versions })
+  yield* writeObjects(loaded.app, manifest.objects, nowIso)
+  yield* retireLive(loaded, nowIso)
+  yield* insertVersion(
+    loaded.app,
+    {
+      number: nextNumber(loaded.versions),
+      status: 'live',
+      source: 'staff',
+      manifest,
+      restoredFrom: target.number,
+      appliedByUserId: actor.userId,
+      appliedAt: nowIso,
+    },
+    { userId: actor.userId, nowIso },
+  )
+  yield* touchApp(loaded.app, nowIso, { archivedAt: null })
+}, transact)
+
+export const archiveApp = Effect.fn('Apps.archiveApp')(function* (
+  organizationId: string,
+  appId: string,
+  body: Record<string, unknown>,
+  actor: AppActor,
+  nowIso: string,
+) {
+  yield* requirePerson(actor)
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  if (loaded.app.archivedAt) return
+  const draft = draftOf(loaded)
+  if (draft) yield* changeVersion(draft, { status: 'discarded', updatedAt: nowIso })
+  yield* writeObjects(loaded.app, [], nowIso)
+  yield* touchApp(loaded.app, nowIso, { archivedAt: nowIso })
+}, transact)

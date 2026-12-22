@@ -1,0 +1,146 @@
+import type { Schemas } from '@flowfokus/api'
+import type { StoredManifest } from '../../db/schema.ts'
+import { freeKey } from '../objects/keys.ts'
+
+type Field = Schemas['AppField']
+
+const field = (id: string, label: string, kind: Field['kind'], extra: Partial<Field> = {}): Field => ({
+  id,
+  label,
+  kind,
+  required: false,
+  options: [],
+  ...extra,
+})
+
+const LOCKERS: StoredManifest = {
+  schema_version: 1,
+  name: 'Locker rentals',
+  icon: 'item',
+  objects: [
+    {
+      type: 'locker',
+      name: 'Locker',
+      fields: [
+        field('number', 'Number', 'text', { required: true }),
+        field('status', 'Status', 'choice', { required: true, options: ['Free', 'Rented', 'Out of order'] }),
+        field('member', 'Member', 'reference', { reference_target: 'member' }),
+        field('rented_until', 'Rented until', 'date'),
+        field('notes', 'Notes', 'long_text'),
+      ],
+    },
+  ],
+  pages: [
+    {
+      slug: 'lockers',
+      title: 'Lockers',
+      blocks: [
+        { kind: 'metric', title: 'Free', object_type: 'locker', filter: { field: 'status', value: 'Free' } },
+        { kind: 'metric', title: 'Rented', object_type: 'locker', filter: { field: 'status', value: 'Rented' } },
+        {
+          kind: 'table',
+          title: 'Lockers',
+          object_type: 'locker',
+          columns: ['number', 'status', 'member', 'rented_until'],
+        },
+      ],
+    },
+  ],
+  member_panels: [
+    { title: 'Lockers', object_type: 'locker', reference_field: 'member', columns: ['number', 'rented_until'] },
+  ],
+}
+
+const EQUIPMENT: StoredManifest = {
+  schema_version: 1,
+  name: 'Equipment care',
+  icon: 'activity',
+  objects: [
+    {
+      type: 'equipment',
+      name: 'Equipment',
+      fields: [
+        field('name', 'Name', 'text', { required: true }),
+        field('condition', 'Condition', 'choice', { required: true, options: ['Good', 'Needs repair', 'Out of use'] }),
+        field('last_checked', 'Last checked', 'date'),
+        field('program', 'Program', 'reference', { reference_target: 'program' }),
+      ],
+    },
+    {
+      type: 'repair',
+      name: 'Repair',
+      fields: [
+        field('item', 'Item', 'text', { required: true }),
+        field('reported_on', 'Reported on', 'date', { required: true }),
+        field('done', 'Done', 'checkbox'),
+        field('details', 'Details', 'long_text'),
+      ],
+    },
+  ],
+  pages: [
+    {
+      slug: 'equipment',
+      title: 'Equipment',
+      blocks: [
+        {
+          kind: 'metric',
+          title: 'Needs repair',
+          object_type: 'equipment',
+          filter: { field: 'condition', value: 'Needs repair' },
+        },
+        {
+          kind: 'table',
+          title: 'Equipment',
+          object_type: 'equipment',
+          columns: ['name', 'condition', 'last_checked', 'program'],
+        },
+      ],
+    },
+    {
+      slug: 'repairs',
+      title: 'Repairs',
+      blocks: [
+        {
+          kind: 'table',
+          title: 'Open repairs',
+          object_type: 'repair',
+          columns: ['item', 'reported_on'],
+          filter: { field: 'done', value: false },
+        },
+        {
+          kind: 'table',
+          title: 'Finished repairs',
+          object_type: 'repair',
+          columns: ['item', 'reported_on'],
+          filter: { field: 'done', value: true },
+        },
+      ],
+    },
+  ],
+  member_panels: [],
+}
+
+export const BLUEPRINTS: Schemas['AppBlueprint'][] = [
+  { key: 'locker-rentals', description: 'Lockers, and the member who rents each one.', manifest: LOCKERS },
+  { key: 'equipment-care', description: 'Equipment, its condition, and the repairs it needs.', manifest: EQUIPMENT },
+]
+
+export function fitBlueprint(manifest: StoredManifest, taken: ReadonlySet<string>): StoredManifest {
+  const used = new Set(taken)
+  const names = new Map<string, string>()
+  for (const { type } of manifest.objects) {
+    const free = freeKey(type, 'object', used)
+    used.add(free)
+    names.set(type, free)
+  }
+  const rename = (type: string) => names.get(type) ?? type
+  return {
+    ...manifest,
+    objects: manifest.objects.map((object) => ({ ...object, type: rename(object.type) })),
+    pages: manifest.pages.map((page) => ({
+      ...page,
+      blocks: page.blocks.map((block) => ({ ...block, object_type: rename(block.object_type) })),
+    })),
+    member_panels: manifest.member_panels.map((panel) => ({ ...panel, object_type: rename(panel.object_type) })),
+  }
+}

@@ -859,7 +859,7 @@ export interface paths {
         /** The live entries of a custom object, by display name. Needs members:read. */
         get: operations["listStaffObjectEntries"];
         put?: never;
-        /** Add an entry. Needs settings:manage. */
+        /** Add an entry. Needs members:create. */
         post: operations["createStaffObjectEntry"];
         delete?: never;
         options?: never;
@@ -881,7 +881,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change an entry. Needs settings:manage.
+         * Change an entry. Needs members:create.
          * @description `values` replaces every value of the entry.
          */
         patch: operations["updateStaffObjectEntry"];
@@ -896,8 +896,205 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Remove an entry from the list. Needs settings:manage. */
+        /** Remove an entry from the list. Needs members:create. */
         post: operations["archiveStaffObjectEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/app-blueprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ready-made apps to start from. Needs settings:manage. */
+        get: operations["listStaffAppBlueprints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The apps of the gym. Needs settings:manage.
+         * @description An archived app is listed when it was live once, because it can be restored.
+         */
+        get: operations["listStaffApps"];
+        put?: never;
+        /**
+         * Start an app as a draft. Needs settings:manage.
+         * @description Send a `blueprint` or a `manifest`. A blueprint gets free names when its own are taken.
+         */
+        post: operations["createStaffApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An app with its draft and its versions. Needs settings:manage. */
+        get: operations["getStaffApp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the draft of an app. Needs settings:manage.
+         * @description Staff keep the live version until the draft is applied. A draft that would not work is refused.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        put: operations["saveStaffAppDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps/{id}/draft/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Throw away the draft of an app. Needs settings:manage.
+         * @description An app that was never live is archived with it.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["discardStaffAppDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make the draft live. Needs settings:manage.
+         * @description Entries stay when an object or a field leaves the app. They return with it.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["applyStaffApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make an earlier version live again. Needs settings:manage.
+         * @description The old manifest becomes a new version. This also brings back an archived app.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["restoreStaffApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/apps/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an app away from staff. Needs settings:manage.
+         * @description Its entries are kept.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["archiveStaffApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/app-pages/{app}/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of an app with its records. Needs members:read. */
+        get: operations["getStaffAppPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/members/{id}/app-panels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the apps of the gym show on a member. Needs members:read. */
+        get: operations["listStaffMemberAppPanels"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1387,7 +1584,7 @@ export interface components {
          *     - `unauthenticated` (401), `invalid_token` (401)
          *     - `forbidden` (403), `organization_mismatch` (403)
          *     - `not_found` (404)
-         *     - `idempotency_key_reused` (409)
+         *     - `idempotency_key_reused`, `version_conflict` (409)
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
          *       `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
@@ -1399,7 +1596,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -1491,6 +1688,8 @@ export interface components {
             locations: components["schemas"]["Location"][];
             /** @description The features in effect for this organization. The API decides; clients only read it. */
             features: components["schemas"]["FeatureKey"][];
+            /** @description The live apps and their pages. Left out when the `apps` feature is off. */
+            apps?: components["schemas"]["AppNav"][];
             /** @description The features in Labs, which staff with settings:manage can turn on or off. */
             labs: components["schemas"]["LabsFeature"][];
             actor: components["schemas"]["Actor"];
@@ -1500,8 +1699,9 @@ export interface components {
          *     - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
          *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
          *     - `objects`: custom objects the gym defines, such as coach profiles, and their entries.
+         *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
          */
-        FeatureKey: "gym_site" | "forms" | "objects";
+        FeatureKey: "gym_site" | "forms" | "objects" | "apps";
         /**
          * @description - `off`: the organization does not have the feature.
          *     - `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.
@@ -2541,7 +2741,7 @@ export interface components {
             return_use: boolean;
         };
         /** @description The kind of answer. The list grows, so clients must accept a kind they do not know. */
-        FormFieldKind: "text" | "long_text" | "number" | "date" | "choice" | "choices" | "checkbox";
+        FormFieldKind: "text" | "long_text" | "number" | "date" | "choice" | "choices" | "checkbox" | "reference";
         FormField: {
             /** @description The key of this field's answer in `values`. */
             id: string;
@@ -2553,7 +2753,11 @@ export interface components {
             highlight: boolean;
             /** @description What a `choice` or `choices` field offers. Empty for other kinds. */
             options: string[];
+            /** @description What a `reference` field points at. Its value is the id of that record. Forms never have one. */
+            reference_target?: components["schemas"]["ReferenceTarget"];
         };
+        /** @description The records a `reference` field points at. The list grows, so clients must accept a target they do not know. */
+        ReferenceTarget: "member" | "program";
         FormFieldInput: {
             /** @description Send it for a field the form already has. Leave it out for a new field. */
             id?: string;
@@ -2564,6 +2768,8 @@ export interface components {
             /** @default false */
             highlight: boolean;
             options?: string[];
+            /** @description Needed for a `reference` field, and only on custom objects. It never changes. */
+            reference_target?: components["schemas"]["ReferenceTarget"];
         };
         /**
          * @description When the gym site asks a member to fill the form.
@@ -2651,12 +2857,22 @@ export interface components {
             /** @description The value of the first `text` field, or the handle when it is empty. */
             display_name: string;
             values: components["schemas"]["FormValues"];
+            /** @description The records that the `reference` fields point at, by field id. A record the caller may not read is left out. */
+            references: {
+                [key: string]: components["schemas"]["RecordReference"];
+            };
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
             /** Format: date-time */
             archived_at: string | null;
+        };
+        RecordReference: {
+            target: components["schemas"]["ReferenceTarget"];
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         ObjectEntryInput: {
             /** @description Made from the display name when left out. */
@@ -2674,6 +2890,221 @@ export interface components {
         };
         ObjectEntryResponse: {
             data: components["schemas"]["ObjectEntry"];
+        };
+        /** @description The list grows, so clients must accept an icon they do not know. */
+        AppIcon: "item" | "activity" | "schedule" | "location" | "people" | "products" | "time";
+        AppField: {
+            /** @description Names the value in each entry. Its kind and target never change, also after the field was removed. */
+            id: components["schemas"]["ObjectKey"];
+            label: string;
+            kind: components["schemas"]["FormFieldKind"];
+            required: boolean;
+            /** @description What a `choice` or `choices` field offers. Empty for other kinds. */
+            options: string[];
+            /** @description Needed for a `reference` field. */
+            reference_target?: components["schemas"]["ReferenceTarget"];
+        };
+        AppObject: {
+            /** @description Unique in the gym, also among forms, custom objects, and other apps. */
+            type: components["schemas"]["ObjectKey"];
+            name: string;
+            /** @description The first `text` field gives each entry its display name. */
+            fields: components["schemas"]["AppField"][];
+        };
+        /** @description Keeps the entries whose field has this value. An empty checkbox counts as false. */
+        AppFilter: {
+            /** @description A `choice` or `checkbox` field of the object. */
+            field: string;
+            value: string | boolean;
+        };
+        /** @description The number of entries. */
+        AppMetricBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "metric";
+            title: string;
+            object_type: string;
+            filter?: components["schemas"]["AppFilter"];
+        };
+        /** @description A list of entries. */
+        AppTableBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "table";
+            title: string;
+            object_type: string;
+            /** @description Field ids, in order. */
+            columns: string[];
+            filter?: components["schemas"]["AppFilter"];
+        };
+        AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"];
+        AppPage: {
+            slug: components["schemas"]["ObjectKey"];
+            title: string;
+            blocks: components["schemas"]["AppBlock"][];
+        };
+        /** @description Shows the entries that point at a member on the page of that member. */
+        AppMemberPanel: {
+            title: string;
+            object_type: string;
+            /** @description A `reference` field of the object that points at a member. */
+            reference_field: string;
+            /** @description Field ids, in order. */
+            columns: string[];
+        };
+        /** @description Everything an app is made of. Pages and panels use the objects of the same app. */
+        AppManifest: {
+            /** @enum {integer} */
+            schema_version: 1;
+            name: string;
+            icon: components["schemas"]["AppIcon"];
+            objects: components["schemas"]["AppObject"][];
+            pages: components["schemas"]["AppPage"][];
+            member_panels: components["schemas"]["AppMemberPanel"][];
+        };
+        AppBlueprint: {
+            key: string;
+            description: string;
+            manifest: components["schemas"]["AppManifest"];
+        };
+        AppSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description Names the app in addresses. It never changes. */
+            slug: string;
+            name: string;
+            icon: components["schemas"]["AppIcon"];
+            /** @description Grows with every change to the app. */
+            revision: number;
+            /** @description The number of the version that staff use. */
+            live_version: number | null;
+            has_draft: boolean;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @description A `past` version was live before.
+         * @enum {string}
+         */
+        AppVersionStatus: "draft" | "live" | "past" | "discarded";
+        /** @description Who wrote the version. An `agent` can only write drafts. */
+        AppVersionSource: "staff" | "blueprint" | "agent";
+        AppVersion: {
+            number: number;
+            status: components["schemas"]["AppVersionStatus"];
+            source: components["schemas"]["AppVersionSource"];
+            /** @description The earlier version this one copies. */
+            restored_from: number | null;
+            created_by_name: string | null;
+            applied_by_name: string | null;
+            /** Format: date-time */
+            applied_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AppChange: {
+            /** @enum {string} */
+            action: "added" | "changed" | "removed";
+            /** @enum {string} */
+            subject: "app" | "object" | "field" | "page" | "member_panel";
+            name: string;
+            /** @description The object a field belongs to. */
+            parent: string | null;
+            /** @description How many entries a removed object has. They are kept. */
+            entry_count: number | null;
+        };
+        AppDetail: {
+            app: components["schemas"]["AppSummary"];
+            live: components["schemas"]["AppManifest"] | null;
+            draft: components["schemas"]["AppManifest"] | null;
+            /** @description What applying the draft changes. */
+            changes: components["schemas"]["AppChange"][];
+            /** @description Newest first, without discarded drafts. */
+            versions: components["schemas"]["AppVersion"][];
+        };
+        AppCreate: {
+            /** @description The `key` of a blueprint. */
+            blueprint?: string;
+            manifest?: components["schemas"]["AppManifest"];
+        };
+        AppDraftInput: {
+            revision: number;
+            manifest: components["schemas"]["AppManifest"];
+        };
+        AppRevisionInput: {
+            revision: number;
+        };
+        AppRestoreInput: {
+            revision: number;
+            /** @description The number of a version that was live. */
+            version: number;
+        };
+        AppTable: {
+            title: string;
+            /**
+             * Format: uuid
+             * @description Null in a preview of an object that does not exist yet.
+             */
+            object_id: string | null;
+            object_name: string;
+            fields: components["schemas"]["FormField"][];
+            /** @description Field ids, in order. */
+            columns: string[];
+            entries: components["schemas"]["ObjectEntry"][];
+        };
+        AppMetric: {
+            title: string;
+            value: number;
+        };
+        /** @description One of the two is set. */
+        AppPageBlock: {
+            metric: components["schemas"]["AppMetric"] | null;
+            table: components["schemas"]["AppTable"] | null;
+        };
+        AppPageView: {
+            /** Format: uuid */
+            app_id: string;
+            app_name: string;
+            app_revision: number;
+            draft: boolean;
+            title: string;
+            blocks: components["schemas"]["AppPageBlock"][];
+        };
+        AppPanel: {
+            app_name: string;
+            /** @description The field that points at the member. */
+            reference_field: string;
+            table: components["schemas"]["AppTable"];
+        };
+        AppNav: {
+            slug: string;
+            name: string;
+            icon: components["schemas"]["AppIcon"];
+            pages: {
+                slug: string;
+                title: string;
+            }[];
+        };
+        AppBlueprintsResponse: {
+            data: components["schemas"]["AppBlueprint"][];
+        };
+        AppsResponse: {
+            data: components["schemas"]["AppSummary"][];
+        };
+        AppDetailResponse: {
+            data: components["schemas"]["AppDetail"];
+        };
+        AppPageResponse: {
+            data: components["schemas"]["AppPageView"];
+        };
+        AppPanelsResponse: {
+            data: components["schemas"]["AppPanel"][];
         };
         FormRecord: {
             /** Format: uuid */
@@ -4585,6 +5016,339 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffAppBlueprints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppBlueprintsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveStaffAppDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppDraftInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    discardStaffAppDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppRevisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    applyStaffApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppRevisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    restoreStaffApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppRestoreInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveStaffApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppRevisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffAppPage: {
+        parameters: {
+            query?: {
+                /** @description Shows the page as the draft would. Needs settings:manage. */
+                draft?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: string;
+                /** @description The `slug` of the page. */
+                page: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffMemberAppPanels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPanelsResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

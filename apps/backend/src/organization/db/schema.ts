@@ -1,3 +1,4 @@
+export { type GymAppRow, gymApps, type GymAppVersionRow, gymAppVersions, type StoredManifest } from './schema/apps.ts'
 export {
   benefitGrants,
   type EntitlementRow,
@@ -37,6 +38,7 @@ export {
 export { type OccurrenceRow, occurrences, programHosts, type ProgramRow, programs } from './schema/programs.ts'
 export { payments, refunds, type SaleLineItemRow, saleLineItems, type SaleRow, sales } from './schema/sales.ts'
 export {
+  type AppSource,
   type BenefitKind,
   type FormAsked,
   type JobKind,

@@ -1,6 +1,6 @@
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
-import { getActor, requirePermission } from '../auth.ts'
+import { getStaff, requirePermission } from '../auth.ts'
 import {
   archiveEntry,
   archiveObject,
@@ -13,13 +13,14 @@ import {
   updateObject,
 } from '../domain/objects/index.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler, transactionHandler } from '../runtime.ts'
-import { requireFeature } from './feature.ts'
+import { requireEntryFeature, requireFeature } from './feature.ts'
 
 export const staffObjectRoutes = new Hono<AppContext>()
 
 const nowIso = Effect.map(DateTime.now, DateTime.formatIso)
 const canRead = requirePermission('members:read')
 const canManage = requirePermission('settings:manage')
+const canWrite = requirePermission('members:create')
 const objectsOn = requireFeature('objects')
 
 staffObjectRoutes.get(
@@ -29,7 +30,8 @@ staffObjectRoutes.get(
   effectHandler((c) =>
     Effect.gen(function* () {
       const objects = yield* loadObjects(c.env.caller.organization.id)
-      return c.json({ data: objects.map(({ definition, entries }) => serializeObject(definition, entries)) })
+      const standalone = objects.filter(({ definition }) => definition.appId === null)
+      return c.json({ data: standalone.map(({ definition, entries }) => serializeObject(definition, entries)) })
     }),
   ),
 )
@@ -71,23 +73,24 @@ staffObjectRoutes.post(
 staffObjectRoutes.get(
   '/objects/:id/entries',
   canRead,
-  objectsOn,
+  requireEntryFeature,
   effectHandler((c) =>
     Effect.gen(function* () {
-      return c.json({ data: yield* loadEntries(c.env.caller.organization.id, c.req.param('id')) })
+      const { organization, permissions } = yield* getStaff(c)
+      return c.json({ data: yield* loadEntries(organization.id, c.req.param('id'), permissions) })
     }),
   ),
 )
 
 staffObjectRoutes.post(
   '/objects/:id/entries',
-  canManage,
-  objectsOn,
+  canWrite,
+  requireEntryFeature,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
-      const actor = yield* getActor(c)
-      const options = { recordedByUserId: actor.id, nowIso: yield* nowIso }
-      const entry = yield* createEntry(c.env.caller.organization.id, c.req.param('id'), body, options)
+      const { organization, permissions, user } = yield* getStaff(c)
+      const options = { recordedByUserId: user.id, permissions, nowIso: yield* nowIso }
+      const entry = yield* createEntry(organization.id, c.req.param('id'), body, options)
       return c.json({ data: entry }, 201)
     }),
   ),
@@ -95,24 +98,28 @@ staffObjectRoutes.post(
 
 staffObjectRoutes.patch(
   '/objects/:id/entries/:entryId',
-  canManage,
-  objectsOn,
+  canWrite,
+  requireEntryFeature,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const { id, entryId } = c.req.param()
-      return c.json({ data: yield* updateEntry(c.env.caller.organization.id, id, entryId, body, yield* nowIso) })
+      const { organization, permissions } = yield* getStaff(c)
+      const options = { permissions, nowIso: yield* nowIso }
+      return c.json({ data: yield* updateEntry(organization.id, id, entryId, body, options) })
     }),
   ),
 )
 
 staffObjectRoutes.post(
   '/objects/:id/entries/:entryId/archive',
-  canManage,
-  objectsOn,
+  canWrite,
+  requireEntryFeature,
   transactionHandler((c) =>
     Effect.gen(function* () {
       const { id, entryId } = c.req.param()
-      return c.json({ data: yield* archiveEntry(c.env.caller.organization.id, id, entryId, yield* nowIso) })
+      const { organization, permissions } = yield* getStaff(c)
+      const options = { permissions, nowIso: yield* nowIso }
+      return c.json({ data: yield* archiveEntry(organization.id, id, entryId, options) })
     }),
   ),
 )
