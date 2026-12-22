@@ -1,0 +1,94 @@
+import { createServerFn } from "@tanstack/react-start";
+import type { Schemas } from "@flowfokus/api";
+import { callStaff } from "../server/api";
+import type { Result } from "./result";
+import {
+  appDraftInput,
+  type AppDraftInput,
+  appPageInput,
+  type AppPageInput,
+  appRestoreInput,
+  type AppRestoreInput,
+  appRevisionInput,
+  type AppRevisionInput,
+  appStartInput,
+  type AppStartInput,
+  idInput,
+  type IdInput,
+  slugInput,
+  type SlugInput,
+} from "./validate";
+
+type Detail = Result<Schemas["AppDetail"]>;
+
+export const listApps = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["AppSummary"][]>> => callStaff(data.slug, (api) => api.GET("/staff/apps")));
+
+export const listAppBlueprints = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["AppBlueprint"][]>> => callStaff(data.slug, (api) => api.GET("/staff/app-blueprints")),
+  );
+
+export const getApp = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Detail> =>
+      callStaff(data.slug, (api) => api.GET("/staff/apps/{id}", { params: { path: { id: data.id } } })),
+  );
+
+export const startApp = createServerFn({ method: "POST" })
+  .validator((input: AppStartInput) => appStartInput(input))
+  .handler(async ({ data: { slug, ...body } }): Promise<Detail> => callStaff(slug, (api) => api.POST("/staff/apps", { body })));
+
+export const saveAppDraft = createServerFn({ method: "POST" })
+  .validator((input: AppDraftInput) => appDraftInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Detail> =>
+      callStaff(slug, (api) => api.PUT("/staff/apps/{id}/draft", { params: { path: { id } }, body })),
+  );
+
+export const discardAppDraft = createServerFn({ method: "POST" })
+  .validator((input: AppRevisionInput) => appRevisionInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Detail> =>
+      callStaff(slug, (api) => api.POST("/staff/apps/{id}/draft/discard", { params: { path: { id } }, body })),
+  );
+
+export const applyApp = createServerFn({ method: "POST" })
+  .validator((input: AppRevisionInput) => appRevisionInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Detail> =>
+      callStaff(slug, (api) => api.POST("/staff/apps/{id}/apply", { params: { path: { id } }, body })),
+  );
+
+export const restoreApp = createServerFn({ method: "POST" })
+  .validator((input: AppRestoreInput) => appRestoreInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Detail> =>
+      callStaff(slug, (api) => api.POST("/staff/apps/{id}/restore", { params: { path: { id } }, body })),
+  );
+
+export const archiveApp = createServerFn({ method: "POST" })
+  .validator((input: AppRevisionInput) => appRevisionInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Detail> =>
+      callStaff(slug, (api) => api.POST("/staff/apps/{id}/archive", { params: { path: { id } }, body })),
+  );
+
+export const getAppPage = createServerFn({ method: "GET" })
+  .validator((input: AppPageInput) => appPageInput(input))
+  .handler(
+    async ({ data: { slug, app, page, draft } }): Promise<Result<Schemas["AppPageView"]>> =>
+      callStaff(slug, (api) =>
+        api.GET("/staff/app-pages/{app}/{page}", { params: { path: { app, page }, query: draft ? { draft } : {} } }),
+      ),
+  );
+
+export const listAppPanels = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["AppPanel"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/members/{id}/app-panels", { params: { path: { id: data.id } } })),
+  );

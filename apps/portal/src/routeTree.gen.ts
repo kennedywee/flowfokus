@@ -37,6 +37,7 @@ import { Route as OrgScheduleIndexRouteImport } from './routes/$org/schedule/ind
 import { Route as OrgScheduleOccurrenceIdRouteImport } from './routes/$org/schedule/$occurrenceId'
 import { Route as OrgSettingsIndexRouteImport } from './routes/$org/settings/index'
 import { Route as OrgSettingsPageRouteImport } from './routes/$org/settings/$page'
+import { Route as OrgAppsAppSlugPageSlugRouteImport } from './routes/$org/apps/$appSlug/$pageSlug'
 import { Route as OrgProductsProductIdEditRouteImport } from './routes/$org/products/$productId_.edit'
 import { Route as OrgProgramsProgramIdEditRouteImport } from './routes/$org/programs/$programId_.edit'
 
@@ -180,6 +181,11 @@ const OrgSettingsPageRoute = OrgSettingsPageRouteImport.update({
   path: '/settings/$page',
   getParentRoute: () => OrgRouteRoute,
 } as any)
+const OrgAppsAppSlugPageSlugRoute = OrgAppsAppSlugPageSlugRouteImport.update({
+  id: '/apps/$appSlug/$pageSlug',
+  path: '/apps/$appSlug/$pageSlug',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
 const OrgProductsProductIdEditRoute =
   OrgProductsProductIdEditRouteImport.update({
     id: '/products/$productId_/edit',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/$org/sales/': typeof OrgSalesIndexRoute
   '/$org/schedule/': typeof OrgScheduleIndexRoute
   '/$org/settings/': typeof OrgSettingsIndexRoute
+  '/$org/apps/$appSlug/$pageSlug': typeof OrgAppsAppSlugPageSlugRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
 }
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/$org/sales': typeof OrgSalesIndexRoute
   '/$org/schedule': typeof OrgScheduleIndexRoute
   '/$org/settings': typeof OrgSettingsIndexRoute
+  '/$org/apps/$appSlug/$pageSlug': typeof OrgAppsAppSlugPageSlugRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
 }
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/$org/sales/': typeof OrgSalesIndexRoute
   '/$org/schedule/': typeof OrgScheduleIndexRoute
   '/$org/settings/': typeof OrgSettingsIndexRoute
+  '/$org/apps/$appSlug/$pageSlug': typeof OrgAppsAppSlugPageSlugRoute
   '/$org/products/$productId_/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId_/edit': typeof OrgProgramsProgramIdEditRoute
 }
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/$org/sales/'
     | '/$org/schedule/'
     | '/$org/settings/'
+    | '/$org/apps/$appSlug/$pageSlug'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/$org/sales'
     | '/$org/schedule'
     | '/$org/settings'
+    | '/$org/apps/$appSlug/$pageSlug'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
   id:
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/$org/sales/'
     | '/$org/schedule/'
     | '/$org/settings/'
+    | '/$org/apps/$appSlug/$pageSlug'
     | '/$org/products/$productId_/edit'
     | '/$org/programs/$programId_/edit'
   fileRoutesById: FileRoutesById
@@ -592,6 +604,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSettingsPageRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/$org/apps/$appSlug/$pageSlug': {
+      id: '/$org/apps/$appSlug/$pageSlug'
+      path: '/apps/$appSlug/$pageSlug'
+      fullPath: '/$org/apps/$appSlug/$pageSlug'
+      preLoaderRoute: typeof OrgAppsAppSlugPageSlugRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
     '/$org/products/$productId_/edit': {
       id: '/$org/products/$productId_/edit'
       path: '/products/$productId/edit'
@@ -630,6 +649,7 @@ interface OrgRouteRouteChildren {
   OrgSalesIndexRoute: typeof OrgSalesIndexRoute
   OrgScheduleIndexRoute: typeof OrgScheduleIndexRoute
   OrgSettingsIndexRoute: typeof OrgSettingsIndexRoute
+  OrgAppsAppSlugPageSlugRoute: typeof OrgAppsAppSlugPageSlugRoute
   OrgProductsProductIdEditRoute: typeof OrgProductsProductIdEditRoute
   OrgProgramsProgramIdEditRoute: typeof OrgProgramsProgramIdEditRoute
 }
@@ -655,6 +675,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgSalesIndexRoute: OrgSalesIndexRoute,
   OrgScheduleIndexRoute: OrgScheduleIndexRoute,
   OrgSettingsIndexRoute: OrgSettingsIndexRoute,
+  OrgAppsAppSlugPageSlugRoute: OrgAppsAppSlugPageSlugRoute,
   OrgProductsProductIdEditRoute: OrgProductsProductIdEditRoute,
   OrgProgramsProgramIdEditRoute: OrgProgramsProgramIdEditRoute,
 }
