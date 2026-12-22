@@ -2,7 +2,7 @@ import { and, asc, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Directory } from '../../directory/client.ts'
 import { organizations, workosEvents } from '../../directory/schema.ts'
-import { processWorkosEvent, STALE_PENDING_MS } from '../routes/webhooks/process-event.ts'
+import { claimWorkosEvent, processWorkosEvent, STALE_PENDING_MS } from '../routes/webhooks/process-event.ts'
 import { reconcileOrganization } from './reconcile.ts'
 
 const MINUTE_MS = 60 * 1000
@@ -36,16 +36,10 @@ const retryDueEvents = Effect.fn('WorkosSync.retryDueEvents')(function* () {
     })
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
 
-  const statuses = yield* Effect.forEach(due, (event) =>
-    directory
-      .query((db) =>
-        db
-          .update(workosEvents)
-          .set({ status: 'pending', attempts: event.attempts + 1, updatedAt: nowIso })
-          .where(eq(workosEvents.id, event.id)),
-      )
-      .pipe(Effect.andThen(processWorkosEvent(event, nowIso))),
-  )
+  const statuses: string[] = []
+  for (const event of due) {
+    if (yield* claimWorkosEvent(event, nowIso)) statuses.push(yield* processWorkosEvent(event, nowIso))
+  }
   return { retried: statuses.length, failed: statuses.filter((status) => status === 'failed').length }
 })
 

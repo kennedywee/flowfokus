@@ -1,9 +1,10 @@
-import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
+import { and, eq, inArray, lt } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Directory } from '../../directory/client.ts'
 import { type OrganizationRow, organizationMemberships, organizations, users } from '../../directory/schema.ts'
 import { apiError } from '../../http/errors.ts'
 import { Workos, type WorkosUserRecord } from '../../integrations/workos.ts'
+import { markOrganizationDeleted } from './organization.ts'
 
 const IDS_PER_QUERY = 90
 
@@ -62,12 +63,7 @@ export const reconcileOrganization = Effect.fn('WorkosSync.reconcileOrganization
   const at = DateTime.formatIso(yield* DateTime.now)
   const remoteOrganization = yield* orNullWhenMissing(workos.getOrganization(workosId))
   if (!remoteOrganization) {
-    yield* directory.query((db) =>
-      db
-        .update(organizations)
-        .set({ workosDeletedAt: at, workosUpdatedAt: at, updatedAt: at })
-        .where(and(eq(organizations.id, organization.id), isNull(organizations.workosDeletedAt))),
-    )
+    yield* markOrganizationDeleted(organization.id, at, at)
     return 1
   }
 

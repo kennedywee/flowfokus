@@ -8,7 +8,7 @@ import { parseJsonRecordString } from '../../http/idempotency.ts'
 import { Workos } from '../../integrations/workos.ts'
 import { effectHandler, type GatewayContext } from '../runtime.ts'
 import { nonEmptyString } from './webhooks/ordering.ts'
-import { processWorkosEvent, STALE_PENDING_MS } from './webhooks/process-event.ts'
+import { claimWorkosEvent, processWorkosEvent, STALE_PENDING_MS } from './webhooks/process-event.ts'
 
 const MAX_BODY_BYTES = 1_048_576
 const ID_RE = /^[A-Za-z0-9_-]{1,255}$/
@@ -67,47 +67,42 @@ webhookRoutes.post(
         ? subjectId
         : nonEmptyString(data.organization_id)
 
-      const existing = yield* directory.query((db) =>
-        db.select().from(workosEvents).where(eq(workosEvents.workosId, workosId)).limit(1),
+      const [inserted] = yield* directory.query((db) =>
+        db
+          .insert(workosEvents)
+          .values({
+            id: crypto.randomUUID(),
+            workosId,
+            eventType,
+            subjectId,
+            organizationWorkosId,
+            occurredAt,
+            payload: doc,
+            status: 'pending',
+            attempts: 1,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          })
+          .onConflictDoNothing({ target: workosEvents.workosId })
+          .returning({ id: workosEvents.id }),
       )
-      const previous = existing[0]
-      const retryable =
-        previous &&
-        (previous.status === 'failed' ||
-          (previous.status === 'pending' && Date.parse(nowIso) - Date.parse(previous.updatedAt) > STALE_PENDING_MS))
-      if (previous && !retryable) {
-        return c.json({
-          data: {
-            id: previous.workosId,
-            event: previous.eventType,
-            status: previous.status,
-            duplicate: true,
-          },
-        })
+      const [previous] = inserted
+        ? []
+        : yield* directory.query((db) =>
+            db.select().from(workosEvents).where(eq(workosEvents.workosId, workosId)).limit(1),
+          )
+      if (previous) {
+        const retryable =
+          previous.status === 'failed' ||
+          (previous.status === 'pending' && Date.parse(nowIso) - Date.parse(previous.updatedAt) > STALE_PENDING_MS)
+        if (!retryable || !(yield* claimWorkosEvent(previous, nowIso))) {
+          return c.json({
+            data: { id: previous.workosId, event: previous.eventType, status: previous.status, duplicate: true },
+          })
+        }
       }
-
-      const id = previous?.id ?? crypto.randomUUID()
-      const attempts = (previous?.attempts ?? 0) + 1
-      yield* directory.query((db) =>
-        previous
-          ? db
-              .update(workosEvents)
-              .set({ status: 'pending', attempts, updatedAt: nowIso })
-              .where(eq(workosEvents.id, previous.id))
-          : db.insert(workosEvents).values({
-          id,
-          workosId,
-          eventType,
-          subjectId,
-          organizationWorkosId,
-          occurredAt,
-          payload: doc,
-          status: 'pending',
-          attempts,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        }),
-      )
+      const id = inserted?.id ?? previous?.id
+      if (!id) return yield* apiError(500, 'internal_error', 'The event could not be stored. WorkOS retries the delivery.')
 
       const status = yield* processWorkosEvent({ id, eventType, payload: doc, occurredAt }, nowIso)
       if (status === 'failed') {

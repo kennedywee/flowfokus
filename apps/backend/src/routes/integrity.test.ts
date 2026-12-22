@@ -209,6 +209,62 @@ describe('integrity guards, WorkOS event ordering, and rate limits', () => {
     expect(revived.n).toBe(0)
   })
 
+  it('keeps the first record when two events with one version disagree', async () => {
+    const { app, env, directory } = setup()
+    const send = async (id: string, firstName: string, createdAt: string) => {
+      const response = await sendEvent(app, env, {
+        id,
+        event: 'user.updated',
+        created_at: createdAt,
+        data: { id: 'user_kennedy', first_name: firstName, updated_at: '2026-12-14T03:00:00.000Z' },
+      })
+      return ((await response.json()) as { data: { status: string } }).data.status
+    }
+    expect(await send('event_one', 'First', '2026-12-14T03:00:01.000Z')).toBe('processed')
+    expect(await send('event_two', 'First', '2026-12-14T03:00:02.000Z')).toBe('processed')
+    expect(await send('event_three', 'Second', '2026-12-14T03:00:03.000Z')).toBe('ignored')
+    expect(directory.query("SELECT first_name AS name FROM users WHERE workos_id = 'user_kennedy'").get()).toEqual({
+      name: 'First',
+    })
+  })
+
+  it('processes one of several deliveries of the same event', async () => {
+    const { app, env, directory } = setup()
+    const event = {
+      id: 'event_twice',
+      event: 'user.created',
+      created_at: '2026-12-14T03:59:00.000Z',
+      data: { id: 'user_twice', email: 'twice@example.test' },
+    }
+    const responses = await Promise.all([1, 2, 3].map(() => sendEvent(app, env, event)))
+    expect(responses.map(({ status }) => status)).toEqual([200, 200, 200])
+    const bodies = await Promise.all(responses.map((response) => response.json() as Promise<{ data: { duplicate: boolean } }>))
+    expect(bodies.filter(({ data }) => !data.duplicate)).toHaveLength(1)
+    expect(directory.query("SELECT attempts FROM workos_events WHERE workos_id = 'event_twice'").all()).toEqual([
+      { attempts: 1 },
+    ])
+  })
+
+  it('ends the staff memberships of a deleted organization', async () => {
+    const { app, env, directory } = setup()
+    const live = () =>
+      directory
+        .query(
+          `SELECT count(*) AS n FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id
+           WHERE o.workos_id = 'org_chainsaw' AND m.workos_deleted_at IS NULL`,
+        )
+        .get() as { n: number }
+    expect(live().n).toBeGreaterThan(0)
+    const deleted = await sendEvent(app, env, {
+      id: 'event_org_deleted',
+      event: 'organization.deleted',
+      created_at: '2026-12-14T03:59:00.000Z',
+      data: { id: 'org_chainsaw' },
+    })
+    expect(deleted.status).toBe(200)
+    expect(live().n).toBe(0)
+  })
+
   it('rate limits public requests by the client IP that a trusted Worker forwards', async () => {
     const keys: string[] = []
     const limiter: RateLimitBinding = {

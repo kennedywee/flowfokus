@@ -3,7 +3,8 @@ import { Effect, Predicate, Schema } from 'effect'
 import { Directory } from '../../../directory/client.ts'
 import { organizationMemberships, organizations, users, workosEvents } from '../../../directory/schema.ts'
 import { Workos } from '../../../integrations/workos.ts'
-import { isStaleVersion, nonEmptyString, wasDeleted } from './ordering.ts'
+import { markOrganizationDeleted } from '../../workos-sync/organization.ts'
+import { compareRecord, nonEmptyString, readVersion, wasDeleted } from './ordering.ts'
 
 const IGNORED_OUTCOMES = new Set(['organization_not_linked', 'unsupported_event', 'version_conflict'])
 
@@ -53,6 +54,7 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
     return yield* finishEvent(eventId, 'version_conflict', nowIso)
   }
 
+  const version = readVersion(data, occurredAt)
   let outcome = 'unsupported_event'
 
   if (subject === 'user') {
@@ -72,23 +74,22 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
         )
       }
       outcome = 'deleted'
-    } else if (existing[0] && isStaleVersion(existing[0].workosUpdatedAt, occurredAt)) {
-      outcome = 'version_conflict'
     } else if (existing[0]) {
       const current = existing[0]
-      yield* directory.query((db) =>
-        db
-          .update(users)
-          .set({
-            email: nonEmptyString(data.email) ?? current.email,
-            firstName: Predicate.isString(data.first_name) ? data.first_name : current.firstName,
-            lastName: Predicate.isString(data.last_name) ? data.last_name : current.lastName,
-            workosUpdatedAt: occurredAt,
-            updatedAt: nowIso,
-          })
-          .where(eq(users.id, current.id)),
-      )
-      outcome = 'updated'
+      const values = {
+        email: nonEmptyString(data.email) ?? current.email,
+        firstName: Predicate.isString(data.first_name) ? data.first_name : current.firstName,
+        lastName: Predicate.isString(data.last_name) ? data.last_name : current.lastName,
+      }
+      outcome = compareRecord(current, values, version)
+      if (outcome === 'updated') {
+        yield* directory.query((db) =>
+          db
+            .update(users)
+            .set({ ...values, workosUpdatedAt: version, updatedAt: nowIso })
+            .where(eq(users.id, current.id)),
+        )
+      }
     } else {
       yield* directory.query((db) =>
         db.insert(users).values({
@@ -97,7 +98,7 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
           email: nonEmptyString(data.email) ?? `${workosId}@unknown.invalid`,
           firstName: Predicate.isString(data.first_name) ? data.first_name : null,
           lastName: Predicate.isString(data.last_name) ? data.last_name : null,
-          workosUpdatedAt: occurredAt,
+          workosUpdatedAt: version,
           createdAt: nowIso,
           updatedAt: nowIso,
         }),
@@ -114,27 +115,19 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
     if (!current) {
       outcome = 'organization_not_linked'
     } else if (deleted) {
-      yield* directory.query((db) =>
-        db
-          .update(organizations)
-          .set({ workosDeletedAt: occurredAt, workosUpdatedAt: occurredAt, updatedAt: nowIso })
-          .where(eq(organizations.id, current.id)),
-      )
+      yield* markOrganizationDeleted(current.id, occurredAt, nowIso)
       outcome = 'deleted'
-    } else if (isStaleVersion(current.workosUpdatedAt, occurredAt)) {
-      outcome = 'version_conflict'
     } else {
-      yield* directory.query((db) =>
-        db
-          .update(organizations)
-          .set({
-            name: nonEmptyString(data.name) ?? current.name,
-            workosUpdatedAt: occurredAt,
-            updatedAt: nowIso,
-          })
-          .where(eq(organizations.id, current.id)),
-      )
-      outcome = 'updated'
+      const values = { name: nonEmptyString(data.name) ?? current.name }
+      outcome = compareRecord(current, values, version)
+      if (outcome === 'updated') {
+        yield* directory.query((db) =>
+          db
+            .update(organizations)
+            .set({ ...values, workosUpdatedAt: version, updatedAt: nowIso })
+            .where(eq(organizations.id, current.id)),
+        )
+      }
     }
   } else if (subject === 'organization_membership') {
     const workosId = nonEmptyString(data.id)
@@ -214,7 +207,7 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
         const roleSlug =
           nonEmptyString(roleObj?.slug) ?? nonEmptyString(data.role_slug) ?? existingLive?.role ?? 'receptionist'
         const statusRaw = nonEmptyString(data.status)
-        const status =
+        const status: 'active' | 'inactive' | 'pending' =
           statusRaw === 'active' || statusRaw === 'inactive' || statusRaw === 'pending' ? statusRaw : 'active'
 
         if (!deleted && existingByWorkos[0]?.workosDeletedAt) {
@@ -229,23 +222,17 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
             )
           }
           outcome = 'deleted'
-        } else if (existingLive && isStaleVersion(existingLive.workosUpdatedAt, occurredAt)) {
-          outcome = 'version_conflict'
         } else if (existingLive) {
-          yield* directory.query((db) =>
-            db
-              .update(organizationMemberships)
-              .set({
-                workosId,
-                role: roleSlug,
-                status,
-                workosUpdatedAt: occurredAt,
-                syncedAt: nowIso,
-                updatedAt: nowIso,
-              })
-              .where(eq(organizationMemberships.id, existingLive.id)),
-          )
-          outcome = 'updated'
+          const values = { workosId, role: roleSlug, status }
+          outcome = compareRecord(existingLive, values, version)
+          if (outcome === 'updated') {
+            yield* directory.query((db) =>
+              db
+                .update(organizationMemberships)
+                .set({ ...values, workosUpdatedAt: version, syncedAt: nowIso, updatedAt: nowIso })
+                .where(eq(organizationMemberships.id, existingLive.id)),
+            )
+          }
         } else {
           yield* directory.query((db) =>
             db.insert(organizationMemberships).values({
@@ -255,7 +242,7 @@ export const applyWorkosEvent = Effect.fn('Webhooks.applyWorkosEvent')(function*
               workosId,
               role: roleSlug,
               status,
-              workosUpdatedAt: occurredAt,
+              workosUpdatedAt: version,
               syncedAt: nowIso,
               createdAt: nowIso,
               updatedAt: nowIso,

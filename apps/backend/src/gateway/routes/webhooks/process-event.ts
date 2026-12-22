@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Directory } from '../../../directory/client.ts'
 import { workosEvents } from '../../../directory/schema.ts'
@@ -24,4 +24,26 @@ export const processWorkosEvent = Effect.fn('Webhooks.processWorkosEvent')(funct
         .pipe(Effect.as('failed' as const)),
     ),
   )
+})
+
+// WHY: Two deliveries or two sync runs can read the same event. Only the one that still finds it as it was read may process it.
+export const claimWorkosEvent = Effect.fn('Webhooks.claimWorkosEvent')(function* (
+  event: Pick<typeof workosEvents.$inferSelect, 'id' | 'status' | 'attempts' | 'updatedAt'>,
+  nowIso: string,
+) {
+  const directory = yield* Directory
+  const claimed = yield* directory.query((db) =>
+    db
+      .update(workosEvents)
+      .set({ status: 'pending', attempts: event.attempts + 1, updatedAt: nowIso })
+      .where(
+        and(
+          eq(workosEvents.id, event.id),
+          eq(workosEvents.status, event.status),
+          eq(workosEvents.attempts, event.attempts),
+        ),
+      )
+      .returning({ id: workosEvents.id }),
+  )
+  return claimed.length > 0
 })
