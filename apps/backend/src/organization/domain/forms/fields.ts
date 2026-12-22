@@ -34,7 +34,7 @@ function readField(raw: unknown, current: ReadonlyMap<string, StoredField>): Che
   if (!isFieldKind(input.kind)) return fail('has an unknown kind')
   if (input.id !== undefined) {
     const kept = Predicate.isString(input.id) ? current.get(input.id) : undefined
-    if (!kept) return fail('is not a field of this form')
+    if (!kept) return fail('is not a known field')
     if (kept.kind !== input.kind) return fail('cannot change its kind')
   }
   const options = readOptions(input.kind, input.options)

@@ -68,6 +68,6 @@ export function checkValues(
     }
   }
   const known = new Set(fields.map((field) => field.id))
-  for (const id of Object.keys(input)) if (!known.has(id)) errors[id] = ['is not a field of this form']
+  for (const id of Object.keys(input)) if (!known.has(id)) errors[id] = ['is not a known field']
   return { values, errors }
 }

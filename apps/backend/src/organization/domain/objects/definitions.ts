@@ -26,7 +26,11 @@ export const loadObjects = Effect.fn('Objects.loadObjects')(function* (organizat
       .from(objectDefinitions)
       .leftJoin(
         objectRecords,
-        and(eq(objectRecords.definitionId, objectDefinitions.id), isNull(objectRecords.archivedAt)),
+        and(
+          eq(objectRecords.organizationId, organizationId),
+          eq(objectRecords.definitionId, objectDefinitions.id),
+          isNull(objectRecords.archivedAt),
+        ),
       )
       .where(liveObjects(organizationId))
       .groupBy(objectDefinitions.id)

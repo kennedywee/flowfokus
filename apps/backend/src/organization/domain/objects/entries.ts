@@ -58,12 +58,23 @@ const requireEntry = Effect.fnUntraced(function* (organizationId: string, object
 const loadHandles = Effect.fnUntraced(function* (definition: ObjectDefinitionRow) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
-    db.select({ handle: objectRecords.handle }).from(objectRecords).where(eq(objectRecords.definitionId, definition.id)),
+    db
+      .select({ handle: objectRecords.handle })
+      .from(objectRecords)
+      .where(
+        and(
+          eq(objectRecords.organizationId, definition.organizationId),
+          eq(objectRecords.definitionId, definition.id),
+        ),
+      ),
   )
   return new Set(rows.flatMap(({ handle }) => handle ?? []))
 })
 
 const checkEntry = Effect.fnUntraced(function* (definition: ObjectDefinitionRow, raw: unknown) {
+  if (raw !== undefined && (!Predicate.isObject(raw) || Array.isArray(raw))) {
+    return yield* apiError(422, 'validation_failed', 'Entry is invalid.', { values: ['must be an object'] })
+  }
   const { values, errors } = checkValues(definition.fields, raw)
   if (Object.keys(errors).length === 0) return values
   return yield* apiError(422, 'answers_invalid', 'Some values are missing or not valid.', errors)

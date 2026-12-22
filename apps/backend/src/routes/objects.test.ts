@@ -87,6 +87,20 @@ describe('custom objects', () => {
     expect(entry!.values).toEqual({ [object.fields[0]!.id]: 'Aina' })
   })
 
+  it.each([[null], ['text'], [[]]])('keeps the values when it is sent %j', async (sent) => {
+    const gym = await createGym()
+    const { path, values } = await define(gym, { ...COACH, fields: COACH.fields.map((field) => ({ ...field, required: false })) })
+    const { data } = await gym.staff<Entry>('POST', path, { values: values('Aina') })
+    expect((await gym.staff('PATCH', `${path}/${data.id}`, { values: sent })).status).toBe(422)
+    expect((await gym.staff<Entry[]>('GET', path)).data[0]!.values).toEqual(data.values)
+  })
+
+  it('makes a plain handle from an accented name', async () => {
+    const gym = await createGym()
+    const { path, values } = await define(gym)
+    expect((await gym.staff<Entry>('POST', path, { values: values('Joséphine São') })).data.handle).toBe('josephine-sao')
+  })
+
   it('keeps forms and objects apart', async () => {
     const gym = await createGym()
     const { object } = await define(gym)

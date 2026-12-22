@@ -9,6 +9,7 @@ export const isKey = (value: unknown): value is string =>
 export function freeKey(name: string, fallback: string, taken: ReadonlySet<string>): string {
   const plain = name
     .normalize('NFKD')
+    .replace(/\p{Mn}+/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, MAX_KEY - 5)
