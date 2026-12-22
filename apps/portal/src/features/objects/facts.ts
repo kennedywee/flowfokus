@@ -1,5 +1,5 @@
 import type { FormDraft, Schemas } from "@flowfokus/api";
-import { editFields, type FieldDraft, fieldProblems, fieldsBody, newField, toDraft } from "../forms/facts";
+import { answerText, editFields, type FieldDraft, fieldProblems, fieldsBody, formatDay, newField, toDraft } from "../forms/facts";
 
 export interface ObjectEdit {
   name: string;
@@ -20,6 +20,14 @@ export function objectProblems({ name, fields }: ObjectEdit): Record<string, str
   if (first && !fields.some(({ kind }) => kind === "text")) problems[first.key] ??= "Add a short text field to name each entry";
   return problems;
 }
+
+export function entryText(entry: Pick<Schemas["ObjectEntry"], "values" | "references">, { id, kind }: Pick<Schemas["FormField"], "id" | "kind">): string {
+  if (kind !== "reference" || entry.values[id] === undefined) return answerText(entry.values[id], formatDay, kind);
+  return entry.references[id]?.name ?? "Unknown";
+}
+
+export const presetValues = (preset: Schemas["ObjectEntry"]["references"]): Schemas["FormValues"] =>
+  Object.fromEntries(Object.entries(preset).map(([fieldId, { id }]) => [fieldId, id]));
 
 export function entryDraft(fields: readonly Schemas["FormField"][], values: Schemas["FormValues"]): FormDraft {
   const draft = toDraft(values);

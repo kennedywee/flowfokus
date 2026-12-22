@@ -361,12 +361,14 @@
   font-weight: var(--font-weight-regular);
   line-height: 16px;
 }
+.form-dialog .combobox__input,
 .new-sale__group .combobox__input {
   min-height: 32px;
   padding-left: 32px;
   border-radius: var(--radius-compact);
   font-size: var(--text-sm);
 }
+.form-dialog .combobox__field > svg,
 .new-sale__group .combobox__field > svg {
   left: 10px;
   width: 14px;
@@ -439,6 +441,7 @@
   text-align: end;
 }
 @media (pointer: coarse) {
+  .form-dialog .combobox__input,
   .new-sale__group .combobox__input,
   .new-sale__native.select,
   .new-sale__quantity.input {

@@ -4,6 +4,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ReferenceField } from "./ReferenceField";
 
 type Answer = FormDraft[string];
 
@@ -12,18 +13,36 @@ export function FormFields({
   draft,
   problems,
   disabled,
+  references = {},
   onChange,
 }: {
   fields: Schemas["FormField"][];
   draft: FormDraft;
   problems: Record<string, string>;
   disabled: boolean;
+  references?: Schemas["ObjectEntry"]["references"];
   onChange: (fieldId: string, answer: Answer) => void;
 }) {
   return fields.map((field) => {
     const id = `answer-${field.id}`;
     const problem = problems[field.id];
     const labelId = `${id}-label`;
+    if (field.reference_target) {
+      const answer = draft[field.id];
+      return (
+        <ReferenceField
+          key={field.id}
+          id={id}
+          field={field}
+          target={field.reference_target}
+          value={typeof answer === "string" && answer ? answer : null}
+          known={references[field.id]}
+          error={problem ? `This ${problem}.` : undefined}
+          disabled={disabled}
+          onChange={(value) => onChange(field.id, value ?? "")}
+        />
+      );
+    }
     return (
       <Field key={field.id} className="form-answer" data-kind={field.kind}>
         <FieldLabel id={labelId} htmlFor={id}>
@@ -90,6 +109,7 @@ function AnswerControl({
       );
     case "long_text":
       return <Textarea {...shared} className="settings-input" rows={3} maxLength={5000} value={text} onChange={(event) => onChange(event.target.value)} />;
+    case "reference":
     case "text":
     case "number":
     case "date":

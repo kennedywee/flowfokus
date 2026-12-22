@@ -1,9 +1,10 @@
 import type { FormDraft, Schemas } from "@flowfokus/api";
 
 type FieldKind = Schemas["FormFieldKind"];
+type ReferenceTarget = Schemas["ReferenceTarget"];
 type Asked = Schemas["FormAsked"];
 
-export const FIELD_KIND_LABEL: Record<FieldKind, string> = {
+export const FIELD_KIND_LABEL: Record<Exclude<FieldKind, "reference">, string> = {
   text: "Short text",
   long_text: "Long text",
   number: "Number",
@@ -12,6 +13,8 @@ export const FIELD_KIND_LABEL: Record<FieldKind, string> = {
   choices: "Several choices",
   checkbox: "Tick box",
 };
+
+export const REFERENCE_LABEL: Record<ReferenceTarget, string> = { member: "Member", program: "Program" };
 
 export const ASKED_LABEL: Record<Asked, string> = {
   never: "Staff only",
@@ -29,6 +32,7 @@ export interface FieldDraft {
   required: boolean;
   highlight: boolean;
   options: string;
+  reference_target?: ReferenceTarget;
 }
 
 export interface FormEdit {
@@ -59,16 +63,17 @@ export function editForm(form: Schemas["Form"] | undefined): FormEdit {
   };
 }
 
-const optionLines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+export const optionLines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 export const fieldsBody = (fields: readonly FieldDraft[]): Schemas["FormFieldInput"][] =>
-  fields.map(({ id, label, kind, required, highlight, options }) => ({
+  fields.map(({ id, label, kind, required, highlight, options, reference_target }) => ({
     ...(id ? { id } : {}),
     label: label.trim(),
     kind,
     required,
     highlight,
     options: hasOptions(kind) ? optionLines(options) : [],
+    ...(kind === "reference" && reference_target ? { reference_target } : {}),
   }));
 
 export function formBody(edit: FormEdit): Required<Schemas["FormInput"]> {

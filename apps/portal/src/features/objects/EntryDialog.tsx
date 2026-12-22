@@ -9,7 +9,7 @@ import { archiveEntry, saveEntry } from "../../lib/staff.functions";
 import { FormFields } from "../forms/FormFields";
 import { SaleDialog } from "../sales/SaleDialogs";
 import { ArchiveButton } from "./ArchiveButton";
-import { entryDraft, showsEveryProblem } from "./facts";
+import { entryDraft, presetValues, showsEveryProblem } from "./facts";
 
 const sendEntry = (input: Parameters<typeof saveEntry>[0]["data"]) => saveEntry({ data: input });
 
@@ -17,19 +17,21 @@ export function EntryDialog({
   object,
   entry,
   editable,
+  preset = {},
   onClose,
   onSaved,
 }: {
-  object: Schemas["ObjectDefinition"];
+  object: Pick<Schemas["ObjectDefinition"], "id" | "name" | "fields">;
   entry: Schemas["ObjectEntry"] | undefined;
   editable: boolean;
+  preset?: Schemas["ObjectEntry"]["references"];
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
   const save = useAction(sendEntry);
-  const [draft, setDraft] = useState(() => entryDraft(object.fields, entry?.values ?? {}));
+  const [draft, setDraft] = useState(() => entryDraft(object.fields, entry?.values ?? presetValues(preset)));
   const [problems, setProblems] = useState<Record<string, string>>({});
 
   async function submit() {
@@ -66,6 +68,7 @@ export function EntryDialog({
         draft={draft}
         problems={problems}
         disabled={save.pending || !editable}
+        references={entry?.references ?? preset}
         onChange={(fieldId, answer) => {
           setProblems(({ [fieldId]: _answered, ...others }) => others);
           setDraft((current) => ({ ...current, [fieldId]: answer }));

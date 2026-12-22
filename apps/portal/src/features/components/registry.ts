@@ -408,6 +408,8 @@ export const GALLERY: readonly GalleryEntry[] = [
       { name: "options", type: "{ value; label; detail? }[]", note: "Filtered on label and detail." },
       { name: "value", type: "string | null", note: "The picked value." },
       { name: "onChange", type: "(value: string | null) => void", note: "Null when the text box is emptied." },
+      { name: "optional", type: "boolean", note: "Adds Optional to the label." },
+      { name: "onSearch", type: "(query: string) => void", note: "Runs while someone types, for a list that the API searches." },
     ],
   },
   {

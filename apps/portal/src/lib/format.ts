@@ -98,6 +98,8 @@ export function failureMessage(error: Failure): string {
       return "Check the connection, then try again.";
     case "organization_mismatch":
       return "You do not have staff access to this organization.";
+    case "version_conflict":
+      return "Someone else changed this. Open it again to see the latest version.";
     case "forbidden":
       return "Your role does not allow this action.";
     case "not_found":

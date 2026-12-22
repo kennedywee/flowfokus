@@ -21,6 +21,7 @@ export function Combobox({
   options,
   value,
   onChange,
+  onSearch,
   placeholder,
   emptyText = "Nothing matches.",
   name,
@@ -30,12 +31,14 @@ export function Combobox({
   describedBy,
   disabled = false,
   required = false,
+  optional = false,
 }: {
   id: string;
   label: string;
   options: ComboboxOption[];
   value: string | null;
   onChange: (value: string | null) => void;
+  onSearch?: (query: string) => void;
   placeholder?: string;
   emptyText?: ReactNode;
   name?: string;
@@ -45,6 +48,7 @@ export function Combobox({
   describedBy?: string;
   disabled?: boolean;
   required?: boolean;
+  optional?: boolean;
 }) {
   const labels = useMemo(() => new Map(options.map((option) => [option.value, option.label])), [options]);
   const [query, setQuery] = useState(() => (value === null ? "" : (labels.get(value) ?? "")));
@@ -55,7 +59,10 @@ export function Combobox({
   const status = open ? (matches.length === 0 ? "No matches" : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`) : "";
 
   return (
-    <Field id={id} label={label} hint={hint} error={error}>
+    <Field
+      id={id}
+      label={optional ? <>{label}<span className="settings-field__optional"> Optional</span></> : label}
+      hint={hint} error={error}>
       <ComboboxRoot
         value={value}
         onValueChange={(next) => onChange(typeof next === "string" ? next : null)}
@@ -65,6 +72,7 @@ export function Combobox({
         query={query}
         onQueryChange={(next, details) => {
           setQuery(next);
+          if (details.reason === "input-change") onSearch?.(next);
           // WHY: Clearing the text clears the picked value so the form cannot submit a stale selection.
           if (next === "" && value !== null && (details.reason === "input-change" || details.reason === "clear-press")) {
             onChange(null);

@@ -5,13 +5,20 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FIELD_KIND_LABEL, type FieldDraft, hasOptions } from "./facts";
+import { FIELD_KIND_LABEL, type FieldDraft, hasOptions, REFERENCE_LABEL } from "./facts";
 
 export const MAX_FIELDS = 20;
 export const choices = <K extends string>(labels: Record<K, string>) =>
   (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
 export const keyOf = <K extends string>(labels: Record<K, string>, value: string) =>
   (Object.keys(labels) as K[]).find((key) => key === value);
+
+const TYPES = { ...FIELD_KIND_LABEL, ...REFERENCE_LABEL };
+
+function typeChange(value: string): Partial<FieldDraft> {
+  const target = keyOf(REFERENCE_LABEL, value);
+  return target ? { kind: "reference", reference_target: target } : { kind: keyOf(FIELD_KIND_LABEL, value), reference_target: undefined };
+}
 
 export function FieldRow({
   noun,
@@ -46,11 +53,11 @@ export function FieldRow({
       <Select
         className="settings-select"
         aria-label={noun === "Question" ? `Answer to ${named}` : `Type of ${named}`}
-        value={field.kind}
-        options={choices(FIELD_KIND_LABEL)}
+        value={field.reference_target ?? field.kind}
+        options={noun === "Question" ? choices(FIELD_KIND_LABEL) : choices(TYPES)}
         searchable={false}
         disabled={field.id !== undefined}
-        onValueChange={(value) => onChange({ kind: keyOf(FIELD_KIND_LABEL, value) })}
+        onValueChange={(value) => onChange(typeChange(value))}
       />
       <label className="form-question__toggle">
         <Checkbox checked={field.required} onCheckedChange={(next) => onChange({ required: next === true })} />
