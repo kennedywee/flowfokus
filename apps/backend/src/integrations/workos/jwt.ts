@@ -53,7 +53,7 @@ function isPublicHttpsUrl(raw: string): boolean {
   try {
     const parsed = new URL(raw)
     if (parsed.protocol !== 'https:') return false
-    const host = parsed.hostname.toLowerCase()
+    const host = parsed.hostname.toLowerCase().replace(/\.+$/, '')
     const isAddress = host.startsWith('[') || /^\d+(\.\d+){3}$/.test(host)
     return host.includes('.') && !host.endsWith('.localhost') && !isAddress
   } catch {
