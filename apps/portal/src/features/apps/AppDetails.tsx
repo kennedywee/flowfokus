@@ -67,7 +67,6 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
   const restore = ({ number }: Version) =>
     void change({ say: `Version ${number} restored`, run: () => restoreApp({ data: { ...target, version: number } }) });
   const history = versions.filter(({ status }) => status !== "draft");
-  const firstPage = draft?.pages[0];
 
   return (
     <SettingsPage
@@ -83,7 +82,7 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
       }
     >
       {act.error ? <FormNotice title="Nothing changed" error={act.error} text={appErrorText(act.error.details)} /> : null}
-      {draft && firstPage ? (
+      {draft ? (
         <section className="settings-section" aria-labelledby="app-draft">
           <h3 className="settings-section__title" id="app-draft">Draft</h3>
           {changes.length ? (
@@ -99,14 +98,17 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
             <Button type="button" size="compact" disabled={act.pending} onClick={() => void change({ say: "App is live", run: () => applyApp({ data: target }) })}>
               Apply draft
             </Button>
-            <Link
-              to="/$org/apps/$appSlug/$pageSlug"
-              params={{ org: slug, appSlug: app.slug, pageSlug: firstPage.slug }}
-              search={{ draft: true }}
-              className={buttonVariants({ variant: "secondary", size: "compact" })}
-            >
-              Preview
-            </Link>
+            {draft.pages.map((page) => (
+              <Link
+                key={page.slug}
+                to="/$org/apps/$appSlug/$pageSlug"
+                params={{ org: slug, appSlug: app.slug, pageSlug: page.slug }}
+                search={{ draft: true }}
+                className={buttonVariants({ variant: "secondary", size: "compact" })}
+              >
+                {draft.pages.length > 1 ? `Preview ${page.title}` : "Preview"}
+              </Link>
+            ))}
             <Button type="button" variant="ghost" size="compact" disabled={act.pending} onClick={() => setAsking("discard")}>
               Discard…
             </Button>
