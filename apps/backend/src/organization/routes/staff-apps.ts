@@ -97,7 +97,6 @@ staffAppRoutes.post('/apps/:id/archive', canManage, appsOn, writeHandler(archive
 
 staffAppRoutes.get(
   '/app-pages/:app/:page',
-  canRead,
   appsOn,
   effectHandler((c) =>
     Effect.gen(function* () {

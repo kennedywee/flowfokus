@@ -1,4 +1,4 @@
-import type { Schemas } from '@flowfokus/api'
+import type { Permission, Schemas } from '@flowfokus/api'
 import { ORGANIZATION_HEADER } from '../gateway/claims.ts'
 import { signInMembers } from './identity.ts'
 import { CHAINSAW_ID, closeTestPlatforms, createTestPlatform, type TestPlatform } from './platform.ts'
@@ -70,6 +70,8 @@ export async function createGym(clock: { now: Date } = { now: NOW }) {
     staffHeaders,
     count: (from: string) => (gym.query(`SELECT count(*) AS n FROM ${from}`).get() as { n: number }).n,
     staff: sender(() => Promise.resolve(staffHeaders)),
+    staffWith: (permissions: Permission[]) =>
+      sender(() => members.headers('user_kennedy', {}, { org_id: 'org_chainsaw', role: 'custom', permissions })),
     member: (n: number) => sender(() => members.headers(`user_racer_${n}`)),
   }
 }

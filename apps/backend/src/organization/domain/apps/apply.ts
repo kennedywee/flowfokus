@@ -10,7 +10,7 @@ import {
   changeVersion,
   draftOf,
   isApplied,
-  liveOf,
+  lastLiveOf,
   type LoadedApp,
   requireAppAt,
   touchApp,
@@ -59,7 +59,7 @@ const writeObjects = Effect.fnUntraced(function* (
 })
 
 const retireLive = Effect.fnUntraced(function* (loaded: LoadedApp, nowIso: string) {
-  const live = liveOf(loaded)
+  const live = lastLiveOf(loaded)
   if (live) yield* changeVersion(live, { status: 'past', updatedAt: nowIso })
 })
 

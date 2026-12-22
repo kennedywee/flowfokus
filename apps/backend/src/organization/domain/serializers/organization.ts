@@ -44,7 +44,7 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     next_sale_number: numbering.nextNumber,
     locations: orgLocations.map((loc) => ({ id: loc.id, name: loc.name, address: loc.address })),
     features: inEffect,
-    ...(inEffect.includes('apps') ? { apps: yield* loadAppNav(organization.id) } : {}),
+    ...(inEffect.includes('apps') && permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id) } : {}),
     labs: featureList
       .filter((f) => f.state === 'labs')
       .map((f) => ({ key: f.key, name: f.name, description: f.description, enabled: f.enabled })),

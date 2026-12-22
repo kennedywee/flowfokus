@@ -46,7 +46,7 @@ An object that belongs to an app changes only through the app. `/staff/objects` 
 | Open a page or a member panel | `members:read` |
 | Add, change, or archive an entry | `members:create` |
 | See the name of a program that an entry points at | `programs:read` |
-| Draft, preview, apply, restore, or archive an app | `settings:manage` |
+| Draft, preview, apply, restore, or archive an app | `settings:manage`. A preview shows entries only with `members:read`. |
 
 ## Limits
 

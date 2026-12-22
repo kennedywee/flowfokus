@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
 import { listAppTools, runAppTool, type ToolCaller } from '../organization/domain/apps/tools.ts'
-import { archiveApp, applyDraft, restoreVersion } from '../organization/domain/apps/index.ts'
+import { archiveApp, applyDraft, BLUEPRINTS, restoreVersion } from '../organization/domain/apps/index.ts'
 import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { closeGyms, createGym, type Gym, KENNEDY_ID, MEMBER_ID, NOW, NOW_ISO, PROGRAM_ID } from '../test/gym.ts'
@@ -119,8 +119,72 @@ describe('gym apps', () => {
     expect((await gym.staff('GET', entries)).status).toBe(404)
     expect((await gym.staff('GET', '/staff/app-pages/locker-rentals/lockers')).status).toBe(404)
     expect((await gym.staff<Schemas['AppSummary'][]>('GET', '/staff/apps')).data).toMatchObject([{ live_version: null }])
+    expect((await gym.staff<Detail>('GET', path)).data).toMatchObject({ live: null, versions: [{ number: 1, status: 'past' }] })
     expect((await gym.staff('POST', `${path}/restore`, { revision: 3, version: 1 })).status).toBe(200)
     expect((await gym.staff<Entry[]>('GET', entries)).data).toHaveLength(1)
+  })
+
+  it('previews the kept entries of an object that comes back', async () => {
+    const gym = await createGym()
+    const { path, manifest, page, entries } = await openLockers(gym)
+    await gym.staff('POST', entries, { values: { number: 'A1', status: 'Free' } })
+    const other = JSON.parse(JSON.stringify(withoutStatus(manifest)).replaceAll('"locker"', '"box"')) as Manifest
+    await gym.staff('PUT', `${path}/draft`, { revision: 2, manifest: { ...other, member_panels: [] } })
+    expect((await gym.staff('POST', `${path}/apply`, { revision: 3 })).status).toBe(200)
+    expect((await page()).blocks[0]!.table!.entries).toEqual([])
+    await gym.staff('PUT', `${path}/draft`, { revision: 4, manifest })
+    expect((await page('?draft=true')).blocks[2]!.table!.entries).toMatchObject([{ display_name: 'A1' }])
+  })
+
+  it('shows and changes only what the role allows', async () => {
+    const gym = await createGym()
+    const { path, manifest, entries } = await openLockers(gym)
+    await gym.staff('POST', entries, { values: { number: 'A1', status: 'Free' } })
+    await gym.staff('PUT', `${path}/draft`, { revision: 2, manifest })
+    const live = '/staff/app-pages/locker-rentals/lockers'
+    const draft = `${live}?draft=true`
+    const panels = `/staff/members/${MEMBER_ID}/app-panels`
+    const entry = { values: { number: 'A2', status: 'Free' } }
+
+    const reader = gym.staffWith(['members:read'])
+    expect((await reader('GET', live)).status).toBe(200)
+    expect((await reader('GET', panels)).status).toBe(200)
+    expect((await reader('GET', draft)).status).toBe(403)
+    expect((await reader('GET', path)).status).toBe(403)
+    expect((await reader('POST', `${path}/apply`, { revision: 3 })).status).toBe(403)
+    expect((await reader('POST', entries, entry)).status).toBe(403)
+    expect((await gym.staffWith(['members:read', 'members:create'])('POST', entries, entry)).status).toBe(201)
+
+    const manager = gym.staffWith(['settings:manage'])
+    const preview = await manager<Page>('GET', draft)
+    expect(preview.data.blocks[2]!.table!.entries).toEqual([])
+    expect((await manager('GET', live)).status).toBe(403)
+    expect((await manager('GET', panels)).status).toBe(403)
+    expect((await manager<Schemas['StaffOrganization']>('GET', '/staff/organization')).data).not.toHaveProperty('apps')
+  })
+
+  it('names a program only for a role that can read programs', async () => {
+    const gym = await createGym()
+    const fields = [{ label: 'Name', kind: 'text' }, { label: 'Program', kind: 'reference', reference_target: 'program' }]
+    const { data: object } = await gym.staff<Schemas['ObjectDefinition']>('POST', '/staff/objects', { name: 'Kit', fields })
+    const [name, program] = object.fields
+    const entries = `/staff/objects/${object.id}/entries`
+    await gym.staff('POST', entries, { values: { [name!.id]: 'Bag', [program!.id]: PROGRAM_ID } })
+    const [shown] = (await gym.staff<Entry[]>('GET', entries)).data
+    expect(shown!.references[program!.id]).toMatchObject({ target: 'program', id: PROGRAM_ID })
+    const [hidden] = (await gym.staffWith(['members:read', 'settings:manage'])<Entry[]>('GET', entries)).data
+    expect(hidden!.references).toEqual({})
+  })
+
+  it('stops at ten apps, and makes room when one is archived', async () => {
+    const gym = await createGym()
+    const { path } = await openLockers(gym)
+    const start = () => gym.staff('POST', '/staff/apps', { blueprint: 'locker-rentals' })
+    for (let n = 2; n <= 10; n += 1) expect((await start()).status).toBe(201)
+    expect((await start()).status).toBe(422)
+    await gym.staff('POST', `${path}/archive`, { revision: 2 })
+    expect((await start()).status).toBe(201)
+    expect((await gym.staff('POST', `${path}/restore`, { revision: 3, version: 1 })).status).toBe(422)
   })
 
   it('refuses a write that did not read the latest change', async () => {
@@ -157,7 +221,7 @@ describe('gym apps', () => {
     expect((await gym.staff('PATCH', object, { name: 'Else' })).status).toBe(404)
     expect((await gym.staff('POST', `${object}/archive`)).status).toBe(404)
     gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    for (const path of [entries, '/staff/apps', '/staff/app-pages/locker-rentals/lockers']) {
+    for (const path of [entries, `/staff/members/${MEMBER_ID}/app-panels`, '/staff/apps', '/staff/app-pages/locker-rentals/lockers']) {
       expect((await gym.staff('GET', path)).status).toBe(404)
     }
     expect((await gym.staff<Schemas['StaffOrganization']>('GET', '/staff/organization')).data).not.toHaveProperty('apps')
@@ -215,7 +279,7 @@ describe('app tools for an agent', () => {
     applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO }
-    return { sqlite, runtime, caller, call: (name: string, input: unknown) => runtime.runPromise(runAppTool(caller, name, input)) }
+    return { gym, sqlite, runtime, caller, call: (name: string, input: unknown) => runtime.runPromise(runAppTool(caller, name, input)) }
   }
 
   it('drafts an app, and leaves going live to a person', async () => {
@@ -250,9 +314,28 @@ describe('app tools for an agent', () => {
     expect(await failureOf(call('list_apps', {}))).toMatchObject({ status: 403 })
   })
 
+  it('does nothing while the feature is off', async () => {
+    const { gym, call, sqlite } = await createAgent()
+    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
+    const [blueprint] = BLUEPRINTS
+    for (const [name, input] of [['list_apps', {}], ['create_app_draft', { manifest: blueprint!.manifest }]] as const) {
+      expect(await failureOf(call(name, input))).toMatchObject({ status: 404 })
+    }
+    expect(sqlite.query('SELECT count(*) AS n FROM gym_apps').get()).toEqual({ n: 0 })
+  })
+
   it('says what is wrong with a manifest', async () => {
     const { call } = await createAgent()
-    expect(await failureOf(call('check_manifest', { manifest: { name: 'Lockers' } }))).toMatchObject({ status: 422 })
+    const [blueprint] = (await call('list_blueprints', {})) as Schemas['AppBlueprint'][]
+    const [object] = blueprint!.manifest.objects
+    const broken = { ...blueprint!.manifest, name: ' ', objects: [{ ...object!, name: '' }] }
+    for (const name of ['check_manifest', 'create_app_draft']) {
+      const failure = (await failureOf(call(name, { manifest: broken }))) as { details: Record<string, string[]> }
+      expect(Object.keys(failure.details).sort()).toEqual(['name', 'objects.0.name'])
+    }
+    expect(await failureOf(call('get_app', { app: 1 }))).toMatchObject({ status: 422, details: { app_id: [expect.any(String)] } })
+    const documented = JSON.stringify(listAppTools(['settings:manage']).find(({ name }) => name === 'check_manifest'))
+    expect(documented).toContain('member_panels')
     expect(await failureOf(call('apply_app', {}))).toMatchObject({ status: 404 })
   })
 })

@@ -122,7 +122,7 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
               <VersionRow
                 key={version.number}
                 version={version}
-                live={version.status === "live" && !archived}
+                live={version.status === "live"}
                 disabled={act.pending}
                 onRestore={() => restore(version)}
               />
@@ -158,7 +158,7 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
         <AppEditor
           detail={detail}
           onClose={() => setEditing(false)}
-          onSaved={() => void reload()}
+          onSaved={() => void Promise.all([reload(), router.invalidate()])}
         />
       ) : null}
     </SettingsPage>

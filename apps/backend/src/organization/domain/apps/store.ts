@@ -22,11 +22,12 @@ export interface LoadedApp {
 }
 
 export const draftOf = ({ versions }: LoadedApp) => versions.find(({ status }) => status === 'draft')
-export const liveOf = ({ versions }: LoadedApp) => versions.find(({ status }) => status === 'live')
+export const lastLiveOf = ({ versions }: LoadedApp) => versions.find(({ status }) => status === 'live')
+export const liveOf = (loaded: LoadedApp) => (loaded.app.archivedAt ? undefined : lastLiveOf(loaded))
 export const isApplied = ({ appliedAt }: GymAppVersionRow) => appliedAt !== null
 
 export function shownManifest(loaded: LoadedApp): StoredManifest {
-  const shown = liveOf(loaded) ?? draftOf(loaded) ?? loaded.versions[0]
+  const shown = lastLiveOf(loaded) ?? draftOf(loaded) ?? loaded.versions[0]
   if (!shown) throw new Error('An app has no version.')
   return shown.manifest
 }

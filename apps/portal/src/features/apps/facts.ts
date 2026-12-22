@@ -253,6 +253,8 @@ export function appManifest(edit: AppEdit): Manifest {
 
 export type EditorPart = "objects" | "pages" | "panels";
 
+export const fieldProblemKey = (type: string, field: string) => `${type}/${field}`;
+
 export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<string, string>> {
   const app: Record<string, string> = {};
   const objects: Record<string, string> = {};
@@ -262,7 +264,9 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   for (const object of edit.objects) {
     if (!object.name.trim()) objects[object.type] = "Enter a name, for example Locker";
     else if (!object.fields.some(({ kind }) => kind === "text")) objects[object.type] = "Add a short text field to name each entry";
-    Object.assign(objects, fieldProblems(object.fields, "Enter a field name"));
+    for (const [field, problem] of Object.entries(fieldProblems(object.fields, "Enter a field name"))) {
+      objects[fieldProblemKey(object.type, field)] = problem;
+    }
   }
   for (const page of edit.pages) {
     if (!page.title.trim()) pages[page.key] = "Enter a page name";

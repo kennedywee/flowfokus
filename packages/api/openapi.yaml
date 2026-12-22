@@ -2220,7 +2220,7 @@ paths:
     get:
       tags: [staff]
       operationId: getStaffAppPage
-      summary: A page of an app with its records. Needs members:read.
+      summary: A page of an app with its records. Needs members:read, or settings:manage for a draft.
       security:
         - bearerAuth: []
           organizationHeader: []

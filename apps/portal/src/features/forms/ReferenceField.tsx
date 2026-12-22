@@ -2,7 +2,7 @@ import { useCallback, type ComponentProps } from "react";
 import type { Schemas } from "@flowfokus/api";
 import { Combobox, type ComboboxOption } from "../../components/Combobox";
 import { useLoaded } from "../../lib/hooks";
-import { useOrganization } from "../../lib/organization";
+import { useCan, useOrganization } from "../../lib/organization";
 import { listPrograms } from "../../lib/staff.functions";
 import { useMemberSearch } from "../schedule/useMemberSearch";
 import { REFERENCE_LABEL } from "./facts";
@@ -22,15 +22,17 @@ export function ReferenceField({
   target: Schemas["ReferenceTarget"];
   known: Schemas["RecordReference"] | undefined;
 }) {
-  const picker: PickerProps = {
+  const canFind = useCan()(target === "member" ? "members:read" : "programs:read");
+  const { chosen, ...picker }: PickerProps = {
     ...props,
     value,
     label: field.label,
     optional: !field.required,
     placeholder: `Find a ${REFERENCE_LABEL[target].toLowerCase()}`,
-    chosen: value === null ? [] : [{ value, label: known?.id === value ? known.name : "Unknown" }],
+    chosen: value === null ? [] : [{ value, label: known?.id === value ? known.name : "Not available" }],
   };
-  return target === "member" ? <MemberPicker {...picker} /> : <ProgramPicker {...picker} />;
+  if (!canFind) return <Combobox {...picker} options={chosen} disabled />;
+  return target === "member" ? <MemberPicker {...picker} chosen={chosen} /> : <ProgramPicker {...picker} chosen={chosen} />;
 }
 
 function withChosen(chosen: ComboboxOption[], found: ComboboxOption[]): ComboboxOption[] {

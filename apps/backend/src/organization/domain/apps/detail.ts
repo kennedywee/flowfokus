@@ -14,7 +14,7 @@ function serializeSummary(loaded: LoadedApp): Schemas['AppSummary'] {
     name,
     icon,
     revision: app.revision,
-    live_version: app.archivedAt ? null : (liveOf(loaded)?.number ?? null),
+    live_version: liveOf(loaded)?.number ?? null,
     has_draft: draftOf(loaded) !== undefined,
     archived_at: app.archivedAt,
     updated_at: app.updatedAt,
@@ -40,14 +40,15 @@ export const loadAppDetail = Effect.fn('Apps.loadAppDetail')(function* (organiza
   const names = yield* loadUserNames(
     shown.flatMap(({ createdByUserId, appliedByUserId }) => [createdByUserId, appliedByUserId ?? createdByUserId]),
   )
+  const live = liveOf(loaded)
   const detail: Schemas['AppDetail'] = {
     app: serializeSummary(loaded),
-    live: liveOf(loaded)?.manifest ?? null,
+    live: live?.manifest ?? null,
     draft: draftOf(loaded)?.manifest ?? null,
     changes: yield* loadChanges(loaded),
     versions: shown.map((version) => ({
       number: version.number,
-      status: version.status,
+      status: version.status === 'live' && version !== live ? 'past' : version.status,
       source: version.source,
       restored_from: version.restoredFrom,
       created_by_name: names.get(version.createdByUserId) ?? null,

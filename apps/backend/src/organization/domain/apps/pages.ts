@@ -4,8 +4,9 @@ import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { members, type StoredManifest } from '../../db/schema.ts'
-import { loadLiveRows, loadObjects, serializeEntries } from '../objects/index.ts'
+import { loadLiveRows, serializeEntries } from '../objects/index.ts'
 import { toStoredFields } from './apply.ts'
+import { loadDefinitions } from './check.ts'
 import { draftOf, liveOf, loadOpenApps, type LoadedApp } from './store.ts'
 
 interface Reader {
@@ -18,7 +19,7 @@ type TableData = Omit<Schemas['AppTable'], 'title' | 'columns'>
 
 const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
-const isLive = (loaded: LoadedApp) => loaded.app.archivedAt === null && liveOf(loaded) !== undefined
+const isLive = (loaded: LoadedApp) => liveOf(loaded) !== undefined
 
 const matches = (filter: Schemas['AppFilter'] | undefined) => (entry: Entry) =>
   !filter || (entry.values[filter.field] ?? (filter.value === false ? false : undefined)) === filter.value
@@ -29,13 +30,13 @@ const loadTables = Effect.fnUntraced(function* (
   manifest: StoredManifest,
   types: ReadonlySet<string>,
 ) {
-  const owned = (yield* loadObjects(organizationId)).filter(({ definition }) => definition.appId === appId)
+  const owned = (yield* loadDefinitions(organizationId)).filter((definition) => definition.appId === appId)
   const tables = new Map<string, TableData>()
   for (const object of manifest.objects) {
     if (!types.has(object.type)) continue
-    const definition = owned.find((row) => row.definition.type === object.type)?.definition
+    const definition = owned.find(({ type }) => type === object.type)
     const fields = toStoredFields(object.fields)
-    const rows = definition ? yield* loadLiveRows(definition) : []
+    const rows = definition && permissions.includes('members:read') ? yield* loadLiveRows(definition) : []
     const entries = yield* serializeEntries({ organizationId, fields }, rows, permissions)
     tables.set(object.type, { object_id: definition?.id ?? null, object_name: object.name, fields, entries })
   }
@@ -56,8 +57,9 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
   names: { app: string; page: string },
   options: { draft: boolean },
 ) {
-  if (options.draft && !reader.permissions.includes('settings:manage')) {
-    return yield* apiError(403, 'forbidden', 'This action needs the settings:manage permission.')
+  const needed = options.draft ? 'settings:manage' : 'members:read'
+  if (!reader.permissions.includes(needed)) {
+    return yield* apiError(403, 'forbidden', `This action needs the ${needed} permission.`)
   }
   const loaded = (yield* loadOpenApps(reader.organizationId)).find(({ app }) => app.slug === names.app)
   if (!loaded || loaded.app.archivedAt) return yield* notFound()

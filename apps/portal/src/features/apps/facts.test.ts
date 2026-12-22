@@ -89,6 +89,14 @@ describe("the app editor", () => {
     expect(Object.values(problems.panels)).toEqual(["Choose an object with a Member field"]);
   });
 
+  test("keeps the problems of two objects apart when their fields share an ID", () => {
+    const edit = editApp(manifest, manifest);
+    const [locker] = edit.objects;
+    const fields = locker!.fields.map((item) => (item.key === "number" ? { ...item, label: "" } : item));
+    const objects = [{ ...locker!, fields }, { ...locker!, type: "number" }];
+    expect(appProblems({ ...edit, objects }).objects).toEqual({ "locker/number": "Enter a field name" });
+  });
+
   test("offers a filter for each choice and each side of a tick box", () => {
     const [locker] = editApp(manifest, manifest).objects;
     expect(filterOptions(locker).map(({ label }) => label)).toEqual(["Every entry", "Status: Free", "Status: Rented", "Paid: Yes", "Paid: No"]);

@@ -1074,7 +1074,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A page of an app with its records. Needs members:read. */
+        /** A page of an app with its records. Needs members:read, or settings:manage for a draft. */
         get: operations["getStaffAppPage"];
         put?: never;
         post?: never;

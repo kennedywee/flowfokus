@@ -57,8 +57,8 @@ export async function signInMembers(now: Date) {
       : new Response('not found', { status: 404 })) as typeof fetch
   return {
     env: { WORKOS_CLIENT_ID: CLIENT_ID, WORKOS_ISSUER: ISSUER, WORKOS_JWKS_URL: JWKS_URL, WORKOS_API_KEY: 'sk_test_mock' },
-    headers: async (userWorkosId: string, extra: Record<string, string> = {}) => ({
-      Authorization: `Bearer ${await signer.sign({ sub: userWorkosId })}`,
+    headers: async (userWorkosId: string, extra: Record<string, string> = {}, claims: object = {}) => ({
+      Authorization: `Bearer ${await signer.sign({ sub: userWorkosId, ...claims })}`,
       'Flowfokus-Organization': 'chainsaw',
       'Content-Type': 'application/json',
       ...extra,

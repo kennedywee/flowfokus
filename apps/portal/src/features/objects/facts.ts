@@ -23,7 +23,7 @@ export function objectProblems({ name, fields }: ObjectEdit): Record<string, str
 
 export function entryText(entry: Pick<Schemas["ObjectEntry"], "values" | "references">, { id, kind }: Pick<Schemas["FormField"], "id" | "kind">): string {
   if (kind !== "reference" || entry.values[id] === undefined) return answerText(entry.values[id], formatDay, kind);
-  return entry.references[id]?.name ?? "Unknown";
+  return entry.references[id]?.name ?? "Not available";
 }
 
 export const presetValues = (preset: Schemas["ObjectEntry"]["references"]): Schemas["FormValues"] =>

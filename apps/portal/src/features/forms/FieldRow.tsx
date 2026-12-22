@@ -21,6 +21,7 @@ function typeChange(value: string): Partial<FieldDraft> {
 }
 
 export function FieldRow({
+  id: ownId,
   noun,
   field,
   number,
@@ -28,6 +29,7 @@ export function FieldRow({
   onChange,
   onRemove,
 }: {
+  id?: string;
   noun: "Question" | "Field";
   field: FieldDraft;
   number: number;
@@ -35,7 +37,7 @@ export function FieldRow({
   onChange: (next: Partial<FieldDraft>) => void;
   onRemove: (() => void) | undefined;
 }) {
-  const id = `question-${field.key}`;
+  const id = ownId ?? `question-${field.key}`;
   const named = `${noun.toLowerCase()} ${number}`;
   const invalid = problem ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
   return (
