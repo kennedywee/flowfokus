@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --ip 0.0.0.0 --port 4010",
+    "dev": "wrangler dev src/dev.ts --ip 0.0.0.0 --port 4010",
     "build": "wrangler deploy --dry-run --outdir dist",
+    "db:generate:directory": "drizzle-kit generate --config=drizzle.directory.config.ts",
+    "db:generate:organization": "drizzle-kit generate --config=drizzle.organization.config.ts",
+    "db:migrate:local": "wrangler d1 migrations apply flowfokus --local",
+    "db:seed:local": "wrangler d1 execute flowfokus --local --file=seeds/directory.sql",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test"
   },
@@ -18,6 +22,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
     "@types/bun": "1.4.3",
+    "drizzle-kit": "^0.31.4",
     "wrangler": "4.151.1"
   }
 }
