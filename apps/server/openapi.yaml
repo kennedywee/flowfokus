@@ -848,6 +848,72 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/members/{id}/form_records:
+    get:
+      tags: [staff]
+      operationId: listStaffMemberFormRecords
+      summary: A member's form records, newest first. Needs members:read.
+      x-served-by: apps/backend
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormRecordsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [staff]
+      operationId: createStaffMemberFormRecord
+      summary: Record a form for a member. Needs members:create.
+      description: |
+        A record never changes. Add another record when something changes.
+      x-served-by: apps/backend
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormAnswerInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormRecordResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/products:
     get:
       tags: [staff]
@@ -1440,6 +1506,139 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/forms:
+    get:
+      tags: [staff]
+      operationId: listStaffForms
+      summary: The gym's live forms, by name. Needs members:read.
+      description: |
+        Returns 404 `not_found` while the `forms` feature is off.
+      x-served-by: apps/backend
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [staff]
+      operationId: createStaffForm
+      summary: Create a form. Needs settings:manage.
+      x-served-by: apps/backend
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/forms/{id}:
+    patch:
+      tags: [staff]
+      operationId: updateStaffForm
+      summary: Change a form. Needs settings:manage.
+      description: |
+        Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it. The kind of a kept
+        field cannot change. Records keep the fields they were answered with.
+      x-served-by: apps/backend
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/forms/{id}/archive:
+    post:
+      tags: [staff]
+      operationId: archiveStaffForm
+      summary: Stop using a form. Needs settings:manage.
+      description: |
+        Its records stay.
+      x-served-by: apps/backend
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
@@ -2514,7 +2713,8 @@ components:
           `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
           `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
           `schedule_invalid`, `occurrence_full`, `occurrence_unavailable`, `occurrence_required`,
-          `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant` (422)
+          `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant`,
+          `answers_invalid` (422)
         - `member_not_linked` (403)
         - `rate_limited` (429)
         - `internal_error` (500)
@@ -2551,6 +2751,7 @@ components:
         - checkout_closed
         - attendees_invalid
         - last_variant
+        - answers_invalid
         - payments_unavailable
         - rate_limited
         - internal_error
@@ -2773,8 +2974,10 @@ components:
       description: |
         A feature flag. The list lives in Rails and grows, so clients must accept a key they do not know.
         - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
+        - `forms`: forms the gym defines, such as a waiver, asked when a member books online. Only `apps/backend` has it.
       x-extensible-enum:
         - gym_site
+        - forms
 
     FeatureState:
       type: string
@@ -4973,6 +5176,239 @@ components:
           default: true
           description: Give the use back to the member's pass or membership.
 
+    FormFieldKind:
+      type: string
+      description: The kind of answer. The list grows, so clients must accept a kind they do not know.
+      x-extensible-enum:
+        - text
+        - long_text
+        - number
+        - date
+        - choice
+        - choices
+        - checkbox
+
+    FormField:
+      type: object
+      additionalProperties: false
+      required: [id, label, kind, required, options]
+      properties:
+        id:
+          type: string
+          description: The key of this field's answer in `values`.
+        label:
+          type: string
+        kind:
+          $ref: "#/components/schemas/FormFieldKind"
+        required:
+          type: boolean
+          description: Needs an answer. A required `checkbox` must be ticked.
+        options:
+          type: array
+          description: What a `choice` or `choices` field offers. Empty for other kinds.
+          items:
+            type: string
+
+    FormFieldInput:
+      type: object
+      additionalProperties: false
+      required: [label, kind]
+      properties:
+        id:
+          type: string
+          description: Send it for a field the form already has. Leave it out for a new field.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          $ref: "#/components/schemas/FormFieldKind"
+        required:
+          type: boolean
+          default: false
+        options:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+
+    FormAsked:
+      type: string
+      description: |
+        When the gym site asks a member to fill the form.
+        - `never`: only staff record it.
+        - `once`: at the first online booking. A record from staff counts too.
+        - `every_booking`: at every online booking.
+      enum: [never, once, every_booking]
+
+    Form:
+      type: object
+      description: An object definition of the gym, such as a waiver or an intake form.
+      additionalProperties: false
+      required: [id, name, body, asked, program_ids, fields, archived_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        body:
+          type: string
+          nullable: true
+          description: Text to read before answering, such as the terms of a waiver.
+        asked:
+          $ref: "#/components/schemas/FormAsked"
+        program_ids:
+          type: array
+          description: The programs whose bookings ask for the form. Empty means every program.
+          items:
+            type: string
+            format: uuid
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormField"
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    FormInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        body:
+          type: string
+          nullable: true
+          maxLength: 20000
+        asked:
+          $ref: "#/components/schemas/FormAsked"
+        program_ids:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/FormFieldInput"
+
+    FormValues:
+      type: object
+      description: Answers by field id. Leave a field out when it has no answer. A date is `YYYY-MM-DD`.
+      additionalProperties:
+        oneOf:
+          - type: string
+          - type: number
+          - type: boolean
+          - type: array
+            items:
+              type: string
+
+    FormAnswerInput:
+      type: object
+      additionalProperties: false
+      required: [form_id, values]
+      properties:
+        form_id:
+          type: string
+          format: uuid
+        values:
+          $ref: "#/components/schemas/FormValues"
+
+    FormRecord:
+      type: object
+      additionalProperties: false
+      required: [id, form_id, name, body, fields, values, recorded_at, recorded_by, session]
+      properties:
+        id:
+          type: string
+          format: uuid
+        form_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The form's name when it was recorded.
+        body:
+          type: string
+          nullable: true
+          description: The form's text when it was recorded.
+        fields:
+          type: array
+          description: The form's fields when it was recorded.
+          items:
+            $ref: "#/components/schemas/FormField"
+        values:
+          $ref: "#/components/schemas/FormValues"
+        recorded_at:
+          type: string
+          format: date-time
+        recorded_by:
+          type: string
+          nullable: true
+          description: The staff member who recorded it. Null when the member filled it.
+        session:
+          type: object
+          nullable: true
+          description: The booked time the answers belong to, if any.
+          additionalProperties: false
+          required: [occurrence_id, program_name, starts_at]
+          properties:
+            occurrence_id:
+              type: string
+              format: uuid
+            program_name:
+              type: string
+            starts_at:
+              type: string
+              format: date-time
+
+    FormsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Form"
+
+    FormResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Form"
+
+    FormRecordsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormRecord"
+
+    FormRecordResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/FormRecord"
+
     MemberBookingInput:
       type: object
       additionalProperties: false
@@ -4984,6 +5420,14 @@ components:
         entitlement_id:
           type: string
           format: uuid
+        answers:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to the `forms` of the booking options. A missing or wrong answer returns 422 `answers_invalid`,
+            with details by field id.
+          items:
+            $ref: "#/components/schemas/FormAnswerInput"
 
     PublicProgram:
       type: object
@@ -5088,6 +5532,11 @@ components:
             - $ref: "#/components/schemas/MemberBooking"
           nullable: true
           description: The member's live booking for this time, if any.
+        forms:
+          type: array
+          description: The forms to fill before booking this time. Missing means none.
+          items:
+            $ref: "#/components/schemas/Form"
 
     CheckoutInput:
       type: object
@@ -5113,6 +5562,14 @@ components:
           description: Who comes to each spot. Omit for one spot for the member.
           items:
             $ref: "#/components/schemas/MemberAttendeeInput"
+        answers:
+          type: array
+          maxItems: 20
+          description: |
+            Answers to the `forms` of the booking options. A missing or wrong answer returns 422 `answers_invalid`,
+            with details by field id.
+          items:
+            $ref: "#/components/schemas/FormAnswerInput"
 
     CheckoutAttendee:
       type: object

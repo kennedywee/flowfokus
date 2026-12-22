@@ -25,11 +25,22 @@ export {
   saleNumbering,
 } from './schema/core.ts'
 export { type ScheduledJobRow, scheduledJobs } from './schema/jobs.ts'
+export {
+  type ObjectDefinitionRow,
+  objectDefinitions,
+  objectLinks,
+  type ObjectRecordRow,
+  objectRecords,
+  type StoredField,
+  type StoredValues,
+} from './schema/objects.ts'
 export { type OccurrenceRow, occurrences, programHosts, type ProgramRow, programs } from './schema/programs.ts'
 export { payments, refunds, type SaleLineItemRow, saleLineItems, type SaleRow, sales } from './schema/sales.ts'
 export {
   type BenefitKind,
+  type FormAsked,
   type JobKind,
+  type ObjectLinkTarget,
   type ProductKind,
   type ProgramKind,
   type StoredAttendee,

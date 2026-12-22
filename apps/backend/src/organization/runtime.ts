@@ -14,7 +14,7 @@ export type AppServices = ApiEnv | Directory | Database
 
 export interface AppContext {
   Bindings: { caller: Caller }
-  Variables: { runtime: EffectRuntime<AppServices>; member?: MemberRow }
+  Variables: { runtime: EffectRuntime<AppServices>; member?: MemberRow; asksForms?: boolean }
 }
 
 export function createOrganizationRuntime(

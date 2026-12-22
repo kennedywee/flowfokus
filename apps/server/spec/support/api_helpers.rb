@@ -67,9 +67,10 @@ module ContractCoverage
     end
 
     # Operations and success statuses that never received a checked response.
+    # Only apps/backend serves an operation with `x-served-by`.
     def missing_success
       document.fetch("paths").flat_map do |template, operations|
-        operations.flat_map do |method, operation|
+        operations.reject { |_, operation| operation.key?("x-served-by") }.flat_map do |method, operation|
           operation.fetch("responses").keys.select { |status| status.start_with?("2") }.map do |status|
             [ method.upcase, template, status ]
           end

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Directory } from './client.ts'
 import { organizationMemberships, type UserRow, users } from './schema.ts'
@@ -43,6 +43,14 @@ export const loadActiveStaff = Effect.fn('Directory.loadActiveStaff')(function* 
   return rows
     .map(({ membership, user }) => ({ id: membership.id, name: formatActorName(user) }))
     .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id.localeCompare(b.id))
+})
+
+export const loadUserNames = Effect.fn('Directory.loadUserNames')(function* (userIds: readonly string[]) {
+  const ids = [...new Set(userIds)]
+  if (ids.length === 0) return new Map<string, string>()
+  const directory = yield* Directory
+  const rows = yield* directory.query((db) => db.select().from(users).where(inArray(users.id, ids)))
+  return new Map(rows.map((row) => [row.id, formatActorName(row)]))
 })
 
 export const loadUserEmail = Effect.fn('Directory.loadUserEmail')(function* (userId: string) {

@@ -13,9 +13,11 @@ import {
   loadTicketPricesForProgram,
   releaseExpiredHoldForMember,
 } from '../../domain/bookings/index.ts'
+import { loadFormsToAsk, recordBookingAnswers, serializeForm } from '../../domain/forms/index.ts'
 import { serializeBookings } from '../../domain/serializers/index.ts'
 import { getMember, requireMember } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
+import { detectForms } from '../forms-feature.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler, transactionHandler } from '../../runtime.ts'
 
 export const memberBookingRoutes = new Hono<AppContext>()
@@ -23,6 +25,7 @@ export const memberBookingRoutes = new Hono<AppContext>()
 memberBookingRoutes.get(
   '/occurrences/:id',
   requireMember,
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const database = yield* Database
@@ -67,6 +70,8 @@ memberBookingRoutes.get(
         ? ((yield* serializeBookings(organization.id, [currentBookingRow], nowIso)).member[0] ?? null)
         : null
 
+      const forms = c.get('asksForms') ? yield* loadFormsToAsk(organization.id, member.id, match.program.id) : []
+
       const data: Schemas['MemberBookingOptions'] = {
         occurrence: {
           id: match.occurrence.id,
@@ -90,6 +95,7 @@ memberBookingRoutes.get(
         rights,
         ticket_prices: ticketPrices,
         booking: serializedCurrent,
+        forms: forms.map(serializeForm),
       }
       return c.json({ data })
     }),
@@ -129,6 +135,7 @@ memberBookingRoutes.get(
 memberBookingRoutes.post(
   '/bookings',
   requireMember,
+  detectForms,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const database = yield* Database
@@ -142,7 +149,7 @@ memberBookingRoutes.post(
 
       const publishedOcc = yield* database.query((db) =>
         db
-          .select({ id: occurrences.id })
+          .select({ id: occurrences.id, programId: occurrences.programId })
           .from(occurrences)
           .innerJoin(
             programs,
@@ -166,6 +173,18 @@ memberBookingRoutes.post(
         null,
         nowIso,
       )
+      if (created && c.get('asksForms')) {
+        yield* recordBookingAnswers(
+          {
+            organizationId: organization.id,
+            memberId: member.id,
+            programId: publishedOcc[0].programId,
+            bookingIds: [bookingId],
+          },
+          body.answers,
+          nowIso,
+        )
+      }
 
       const bookingRows = yield* database.query((db) =>
         db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1),

@@ -1,0 +1,129 @@
+import { and, eq } from 'drizzle-orm'
+import { Effect, Predicate } from 'effect'
+import { apiError } from '../../../http/errors.ts'
+import { Database, transact } from '../../db/client.ts'
+import {
+  type ObjectDefinitionRow,
+  type ObjectLinkTarget,
+  objectLinks,
+  objectRecords,
+  type StoredValues,
+} from '../../db/schema.ts'
+import { loadLiveForms, requireLiveForm } from './definitions.ts'
+import { checkValues } from './values.ts'
+
+interface LinkTarget {
+  type: ObjectLinkTarget
+  id: string
+}
+
+const saveRecord = Effect.fn('Forms.saveRecord')(function* (
+  form: ObjectDefinitionRow,
+  values: StoredValues,
+  targets: readonly LinkTarget[],
+  options: { recordedByUserId: string | null; nowIso: string },
+) {
+  const { organizationId } = form
+  const record = {
+    id: crypto.randomUUID(),
+    organizationId,
+    definitionId: form.id,
+    name: form.name,
+    body: form.body,
+    fields: form.fields,
+    values,
+    recordedByUserId: options.recordedByUserId,
+    createdAt: options.nowIso,
+  }
+  const database = yield* Database
+  yield* database.batch((db) => [
+    db.insert(objectRecords).values(record),
+    ...targets.map((target) =>
+      db.insert(objectLinks).values({
+        id: crypto.randomUUID(),
+        organizationId,
+        recordId: record.id,
+        targetType: target.type,
+        targetId: target.id,
+        createdAt: options.nowIso,
+      }),
+    ),
+  ])
+  return record
+}, transact)
+
+export const recordFormForMember = Effect.fn('Forms.recordFormForMember')(function* (
+  organizationId: string,
+  memberId: string,
+  body: Record<string, unknown>,
+  options: { recordedByUserId: string; nowIso: string },
+) {
+  const form = yield* requireLiveForm(organizationId, Predicate.isString(body.form_id) ? body.form_id : '')
+  const { values, errors } = checkValues(form.fields, body.values)
+  if (Object.keys(errors).length > 0) {
+    return yield* apiError(422, 'answers_invalid', `${form.name} is not complete.`, errors)
+  }
+  return yield* saveRecord(form, values, [{ type: 'member', id: memberId }], options)
+}, transact)
+
+export const loadFormsToAsk = Effect.fn('Forms.loadFormsToAsk')(function* (
+  organizationId: string,
+  memberId: string,
+  programId: string,
+) {
+  const forms = (yield* loadLiveForms(organizationId)).filter(
+    (form) => form.asked !== 'never' && (form.programIds.length === 0 || form.programIds.includes(programId)),
+  )
+  if (!forms.some((form) => form.asked === 'once')) return forms
+
+  const database = yield* Database
+  const answered = yield* database.query((db) =>
+    db
+      .selectDistinct({ id: objectRecords.definitionId })
+      .from(objectRecords)
+      .innerJoin(objectLinks, eq(objectLinks.recordId, objectRecords.id))
+      .where(
+        and(
+          eq(objectRecords.organizationId, organizationId),
+          eq(objectLinks.targetType, 'member'),
+          eq(objectLinks.targetId, memberId),
+        ),
+      ),
+  )
+  const answeredIds = new Set(answered.map((row) => row.id))
+  return forms.filter((form) => form.asked === 'every_booking' || !answeredIds.has(form.id))
+})
+
+function readAnswers(raw: unknown): Map<string, unknown> {
+  const answers = new Map<string, unknown>()
+  if (!Array.isArray(raw)) return answers
+  for (const answer of raw) {
+    if (Predicate.hasProperty(answer, 'form_id') && Predicate.isString(answer.form_id)) {
+      answers.set(answer.form_id, Predicate.hasProperty(answer, 'values') ? answer.values : undefined)
+    }
+  }
+  return answers
+}
+
+export const recordBookingAnswers = Effect.fn('Forms.recordBookingAnswers')(function* (
+  booking: { organizationId: string; memberId: string; programId: string; bookingIds: readonly string[] },
+  rawAnswers: unknown,
+  nowIso: string,
+) {
+  const answers = readAnswers(rawAnswers)
+  const targets: LinkTarget[] = [
+    { type: 'member', id: booking.memberId },
+    ...booking.bookingIds.map((id) => ({ type: 'booking', id }) as const),
+  ]
+  const errors: Record<string, string[]> = {}
+  for (const form of yield* loadFormsToAsk(booking.organizationId, booking.memberId, booking.programId)) {
+    const checked = checkValues(form.fields, answers.get(form.id))
+    Object.assign(errors, checked.errors)
+    if (Object.keys(checked.errors).length === 0) {
+      yield* saveRecord(form, checked.values, targets, { recordedByUserId: null, nowIso })
+    }
+  }
+  if (Object.keys(errors).length > 0) {
+    return yield* apiError(422, 'answers_invalid', 'Some answers are missing or not valid.', errors)
+  }
+}, transact)

@@ -9,6 +9,7 @@ import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
 import { enqueueJob } from '../../jobs/queue.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from '../bookings/index.ts'
+import { recordBookingAnswers } from '../forms/index.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { buildAttendeeEntries, resolveTicketOccurrence } from '../sales/index.ts'
 import { loadCheckout } from '../serializers/index.ts'
@@ -25,6 +26,8 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     occurrenceId: string | null
     quantity: number
     attendeesRaw: unknown
+    answersRaw: unknown
+    asksForms: boolean
   },
   now: DateTime.Utc,
 ) {
@@ -39,6 +42,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     occurrence_id: input.occurrenceId,
     quantity: input.quantity,
     attendees: input.attendeesRaw,
+    answers: input.answersRaw,
   })
 
   const existing = yield* database.query((db) =>
@@ -127,25 +131,24 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     createdAt: nowIso,
     updatedAt: nowIso,
   }
+  const heldBookings = occurrence
+    ? attendeeList.map((attendee): typeof bookings.$inferInsert => ({
+        id: crypto.randomUUID(),
+        organizationId: organization.id,
+        memberId: attendee.member_id ?? null,
+        holderMemberId: member.id,
+        occurrenceId: occurrence.id,
+        checkoutId,
+        heldUntil: expiresAt,
+        guestName: attendee.member_id ? null : (attendee.guest_name ?? null),
+        guestEmail: attendee.member_id ? null : (attendee.guest_email ?? null),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }))
+    : []
   yield* database.batch((db) => [
     db.insert(checkouts).values(checkoutRow),
-    ...(occurrence
-      ? attendeeList.map((attendee) =>
-          db.insert(bookings).values({
-            id: crypto.randomUUID(),
-            organizationId: organization.id,
-            memberId: attendee.member_id ?? null,
-            holderMemberId: member.id,
-            occurrenceId: occurrence.id,
-            checkoutId,
-            heldUntil: expiresAt,
-            guestName: attendee.member_id ? null : (attendee.guest_name ?? null),
-            guestEmail: attendee.member_id ? null : (attendee.guest_email ?? null),
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          }),
-        )
-      : []),
+    ...heldBookings.map((booking) => db.insert(bookings).values(booking)),
   ])
 
   if (occurrence) {
@@ -154,6 +157,18 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
       { kind: 'release_checkout_hold', subjectId: checkoutId, runAt: expiresAt },
       nowIso,
     )
+    if (input.asksForms) {
+      yield* recordBookingAnswers(
+        {
+          organizationId: organization.id,
+          memberId: member.id,
+          programId: occurrence.programId,
+          bookingIds: heldBookings.map((booking) => booking.id),
+        },
+        input.answersRaw,
+        nowIso,
+      )
+    }
   }
 
   if (free) {

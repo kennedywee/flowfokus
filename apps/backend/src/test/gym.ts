@@ -67,6 +67,7 @@ export async function createGym(clock: { now: Date } = { now: NOW }) {
     ...platform,
     gym,
     clock,
+    staffHeaders,
     count: (from: string) => (gym.query(`SELECT count(*) AS n FROM ${from}`).get() as { n: number }).n,
     staff: sender(() => Promise.resolve(staffHeaders)),
     member: (n: number) => sender(() => members.headers(`user_racer_${n}`)),

@@ -9,10 +9,14 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
     name: 'Gym site',
     description: "Public pages, the shop, and the member area at the gym's own address.",
   },
+  forms: {
+    name: 'Forms',
+    description: 'Waivers and questions that members answer when they book online.',
+  },
 }
 
 export function isKnownFeatureKey(key: string): key is Schemas['FeatureKey'] {
-  return key === 'gym_site'
+  return Object.hasOwn(FEATURE_LIST, key)
 }
 
 export function gymSiteFeatureEnabledJoin() {
@@ -43,4 +47,12 @@ export const loadFeatureList = Effect.fn('Directory.loadFeatureList')(function* 
       in_effect: state === 'on' || (state === 'labs' && enabled),
     }
   })
+})
+
+export const isFeatureInEffect = Effect.fn('Directory.isFeatureInEffect')(function* (
+  organizationId: string,
+  key: Schemas['FeatureKey'],
+) {
+  const list = yield* loadFeatureList(organizationId)
+  return list.some((feature) => feature.key === key && feature.in_effect)
 })

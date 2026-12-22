@@ -11,6 +11,7 @@ import { ApiEnv, isTestPaymentsEnabled } from '../../../env.ts'
 import { getMember, requireMember } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../../http/idempotency.ts'
+import { detectForms } from '../forms-feature.ts'
 import { type AppContext, effectHandler, transactionHandler } from '../../runtime.ts'
 
 export const memberCheckoutRoutes = new Hono<AppContext>()
@@ -18,6 +19,7 @@ export const memberCheckoutRoutes = new Hono<AppContext>()
 memberCheckoutRoutes.post(
   '/checkouts',
   requireMember,
+  detectForms,
   effectHandler((c) =>
     Effect.gen(function* () {
       const organization = c.env.caller.organization
@@ -37,7 +39,7 @@ memberCheckoutRoutes.post(
         organization,
         member,
         idempotencyKey,
-        { priceId, occurrenceId, quantity, attendeesRaw },
+        { priceId, occurrenceId, quantity, attendeesRaw, answersRaw: body.answers, asksForms: c.get('asksForms') === true },
         now,
       )
       return c.json({ data }, created ? 201 : 200)
