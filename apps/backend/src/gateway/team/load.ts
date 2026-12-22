@@ -106,5 +106,5 @@ export const loadTeamState = Effect.fn('Team.loadTeamState')(function* (
       grantable: canGrant(role.permissions),
     })),
   }
-  return { data, roles, workosOrgId }
+  return { data, roles, workosOrgId, remoteMemberships }
 })

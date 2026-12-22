@@ -101,9 +101,9 @@ teamRoutes.patch(
         c.req.param('id'),
         actor.id,
       )
-      const { roles } = yield* loadTeamState(organization, actor, permissions)
-      yield* assertManageableTarget(roles, membership.role, permissions)
-      yield* assertGrantableRole(roles, roleSlug, permissions)
+      const team = yield* loadTeamState(organization, actor, permissions)
+      yield* assertGrantableRole(team.roles, roleSlug, permissions)
+      yield* assertManageableTarget(team, workosMembershipId, permissions, roleSlug)
 
       yield* workos.updateMembershipRole(workosMembershipId, roleSlug)
       const nowIso = DateTime.formatIso(yield* DateTime.now)
@@ -134,8 +134,8 @@ teamRoutes.delete(
         c.req.param('id'),
         actor.id,
       )
-      const { roles } = yield* loadTeamState(organization, actor, permissions)
-      yield* assertManageableTarget(roles, membership.role, permissions)
+      const team = yield* loadTeamState(organization, actor, permissions)
+      yield* assertManageableTarget(team, workosMembershipId, permissions, null)
       yield* workos.deleteMembership(workosMembershipId)
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       yield* directory.query((db) =>

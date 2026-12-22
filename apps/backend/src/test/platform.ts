@@ -7,6 +7,7 @@ import type { OrganizationMigrations } from '../organization/db/migrator.ts'
 import { OrganizationServer } from '../organization/server.ts'
 import { createTestD1, type TestD1 } from './d1.ts'
 import { createTestStorage } from './storage.ts'
+import { forgetSigningKeys } from '../integrations/workos/jwt.ts'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8')
@@ -47,6 +48,7 @@ export interface TestPlatform {
 const openPlatforms: (() => void)[] = []
 
 export function closeTestPlatforms(): void {
+  forgetSigningKeys()
   while (openPlatforms.length > 0) openPlatforms.pop()?.()
 }
 

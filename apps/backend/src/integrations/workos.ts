@@ -14,7 +14,7 @@ import { makeVerifyJwt } from './workos/jwt.ts'
 import { constantTimeEqual, makeWebhookVerifier, signWorkosWebhook } from './workos/webhook.ts'
 
 export { constantTimeEqual, signWorkosWebhook }
-export type { WorkosRole, WorkosUserRecord }
+export type { WorkosOrganizationMembership, WorkosRole, WorkosUserRecord }
 
 export class Workos extends Context.Service<
   Workos,

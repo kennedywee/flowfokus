@@ -4,7 +4,12 @@ import { Effect } from 'effect'
 import { Directory } from '../../directory/client.ts'
 import { organizationMemberships } from '../../directory/schema.ts'
 import { type ApiError, apiError } from '../../http/errors.ts'
-import type { WorkosRole } from '../../integrations/workos.ts'
+import type { WorkosOrganizationMembership, WorkosRole } from '../../integrations/workos.ts'
+
+interface LiveTeam {
+  readonly roles: readonly WorkosRole[]
+  readonly remoteMemberships: readonly WorkosOrganizationMembership[]
+}
 
 export const assertGrantableRole = Effect.fnUntraced(function* (
   roles: readonly WorkosRole[],
@@ -60,18 +65,31 @@ export const requireManageableMembership = Effect.fn('Team.requireManageableMemb
   return { membership, workosMembershipId: membership.workosId }
 })
 
+const REFUSED_TARGET = 'You cannot change a teammate whose role has permissions you do not hold.'
+const MANAGE = 'staff:manage'
+
+// WHY: The stored role can be older than the one in WorkOS, so these checks read the WorkOS memberships only.
 export const assertManageableTarget = Effect.fnUntraced(function* (
-  roles: readonly WorkosRole[],
-  targetRoleSlug: string,
+  { roles, remoteMemberships }: LiveTeam,
+  workosMembershipId: string,
   permissions: readonly Permission[],
+  nextRole: string | null,
 ): Effect.fn.Return<void, ApiError> {
-  const targetRole = roles.find((r) => r.slug === targetRoleSlug)
-  if (!targetRole || targetRole.permissions.some((p) => !permissions.includes(p))) {
-    return yield* apiError(
-      422,
-      'staff_change_refused',
-      'You cannot change a teammate whose role has permissions you do not hold.',
-    )
+  const permissionsOf = (slug: string | null) => roles.find((role) => role.slug === slug)?.permissions
+  const target = remoteMemberships.find(({ id }) => id === workosMembershipId)
+  if (!target) {
+    return yield* apiError(422, 'staff_change_refused', 'WorkOS no longer has this membership. Reload the team.')
+  }
+  const held = permissionsOf(target.role_slug)
+  if (!held || held.some((permission) => !permissions.includes(permission))) {
+    return yield* apiError(422, 'staff_change_refused', REFUSED_TARGET)
+  }
+  if (!held.includes(MANAGE) || permissionsOf(nextRole)?.includes(MANAGE)) return
+  const anotherManager = remoteMemberships.some(
+    ({ id, status, role_slug }) =>
+      id !== target.id && status === 'active' && permissionsOf(role_slug)?.includes(MANAGE),
+  )
+  if (!anotherManager) {
+    return yield* apiError(422, 'staff_change_refused', `At least one active member must keep ${MANAGE}.`)
   }
 })
-

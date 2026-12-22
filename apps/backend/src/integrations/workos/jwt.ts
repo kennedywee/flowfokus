@@ -7,11 +7,13 @@ import type { IdentityClaims } from './claims.ts'
 const DEFAULT_WORKOS_API_BASE = 'https://api.workos.com'
 const LEEWAY_SECONDS = 5
 const JWKS_TTL_MS = 300_000
+const JWKS_REFETCH_COOLDOWN_MS = 30_000
 
 const JwkKeySchema = Schema.Struct({
   kid: Schema.optional(Schema.String),
   kty: Schema.optional(Schema.String),
   alg: Schema.optional(Schema.String),
+  use: Schema.optional(Schema.String),
   n: Schema.optional(Schema.String),
   e: Schema.optional(Schema.String),
 })
@@ -28,6 +30,10 @@ const decodeJwksOption = Schema.decodeUnknownOption(JwksDocumentSchema)
 type JwkKey = typeof JwkKeySchema.Type
 
 const jwksCache = new Map<string, { keys: readonly JwkKey[]; fetchedAt: number }>()
+
+export function forgetSigningKeys(): void {
+  jwksCache.clear()
+}
 
 function base64UrlDecode(input: string): Uint8Array {
   const padded = input.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (input.length % 4)) % 4)
@@ -59,7 +65,8 @@ const fetchJwks = Effect.fn('Workos.fetchJwks')(function* (url: string, force = 
   const now = yield* DateTime.now
   const nowMs = DateTime.toEpochMillis(now)
   const cached = jwksCache.get(url)
-  if (!force && cached && nowMs - cached.fetchedAt < JWKS_TTL_MS) {
+  const keepFor = force ? JWKS_REFETCH_COOLDOWN_MS : JWKS_TTL_MS
+  if (cached && nowMs - cached.fetchedAt < keepFor) {
     return cached.keys
   }
   const response = yield* Effect.tryPromise({
@@ -74,7 +81,9 @@ const fetchJwks = Effect.fn('Workos.fetchJwks')(function* (url: string, force = 
     catch: () => apiError(503, 'auth_unavailable', 'WorkOS signing keys could not be loaded.'),
   })
   const doc = Option.getOrUndefined(decodeJwksOption(raw))
-  const keys = doc?.keys ?? []
+  const keys = (doc?.keys ?? []).filter(
+    ({ kty, use, alg }) => kty === 'RSA' && (use === undefined || use === 'sig') && (alg === undefined || alg === 'RS256'),
+  )
   jwksCache.set(url, { keys, fetchedAt: nowMs })
   return keys
 })
@@ -129,7 +138,7 @@ export function makeVerifyJwt(env: EnvBindings) {
 
     const kid = Predicate.isString(header.kid) ? header.kid : undefined
     let keys = yield* fetchJwks(jwksUrl)
-    let jwk = keys.find((candidate) => (kid ? candidate.kid === kid : candidate.kty === 'RSA'))
+    let jwk = keys.find((candidate) => !kid || candidate.kid === kid)
     if (!jwk && kid) {
       keys = yield* fetchJwks(jwksUrl, true)
       jwk = keys.find((candidate) => candidate.kid === kid)
@@ -194,7 +203,8 @@ export function makeVerifyJwt(env: EnvBindings) {
         return yield* apiError(401, 'invalid_token', 'The access token audience does not match.')
       }
     }
-    if (Predicate.isString(azp) && azp !== clientId) {
+    const claimedClient = payload.client_id
+    if ((Predicate.isString(azp) && azp !== clientId) || (claimedClient !== undefined && claimedClient !== clientId)) {
       return yield* apiError(401, 'invalid_token', 'The access token client does not match.')
     }
 
