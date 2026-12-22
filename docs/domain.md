@@ -92,6 +92,18 @@ A gym can define its own forms, such as a waiver or an intake form. They are beh
 - A record keeps the text, questions, and answers as they were. Records never change. Archiving a form keeps its records.
 - A form never changes a price, a spot, or a right.
 
+## Custom objects
+
+A gym can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature.
+
+- An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
+- An object needs at least one short text field. The first one names each entry.
+- An entry has a handle that is unique in its object. The backend checks every value against the object's fields.
+- Staff with `members:read` see objects and entries. Staff with `settings:manage` change them.
+- Objects and entries are archived, not deleted.
+- Forms and objects share `object_definitions` and `object_records`. The `purpose` column separates them.
+- An entry never changes a price, a spot, or a right.
+
 ## Refund, revoke, and void
 
 - A refund never changes access. Revoking access is a separate action.

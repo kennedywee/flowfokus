@@ -98,6 +98,7 @@ Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays 
 - Moving a feature out of Labs clears the organization's choice.
 - Feature keys are an `x-extensible-enum`, so clients must accept unknown keys.
 - `forms` decides whether the organization can define [forms](domain.md#forms).
+- `objects` decides whether the organization can define [custom objects](domain.md#custom-objects).
 - `gym_site` decides whether the organization has a gym site. When it is off, the backend does not serve the organization on `/public` and `/member`.
 
 ## WorkOS sync

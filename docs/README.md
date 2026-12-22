@@ -18,7 +18,7 @@ Flowfokus is a membership platform for service businesses, starting with gyms. I
 
 ## Scope
 
-Built: organizations and locations, staff access with WorkOS roles, members with optional gym site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags. Gyms can also define their own forms.
+Built: organizations and locations, staff access with WorkOS roles, members with optional gym site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags. Gyms can also define their own forms and custom objects.
 
 The staff portal has five pages: Calendar, Members, Sales, Programs, and Products. Settings opens as a dialog.
 
