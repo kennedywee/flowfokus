@@ -16,6 +16,7 @@ flowchart LR
 - **Organization object:** one Durable Object per gym, named by the organization's ID. Its SQLite database holds members, catalog, programs, sales, bookings, and forms.
 - The gateway checks who is calling. The object runs the business rules. One gym never opens another gym's database.
 - A write runs in one `transactionSync`, so checking a spot and taking it cannot be split by another request. Never `await` outside I/O inside a transaction.
+- D1 and Durable Object SQLite refuse a query with more than 100 bound values. Join tables instead of passing a list of IDs. The test database has the same limit.
 
 | Folder | Contents |
 | --- | --- |
