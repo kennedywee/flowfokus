@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, formInput, formRecordInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
+import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, entryInput, formInput, formRecordInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
 import { parseAmountToMinor } from "./format";
 
 const id = "0b7c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d";
@@ -207,5 +207,13 @@ describe("forms", () => {
     const values = { a: "text", b: 2, c: true, d: ["x"] };
     expect(formRecordInput({ ...answers, values })).toEqual({ ...answers, values });
     expect(() => formRecordInput({ ...answers, values: { a: { b: 1 } } })).toThrow();
+  });
+});
+
+describe("custom objects", () => {
+  test("an entry keeps only contract fields and rejects a path as an id", () => {
+    const entry = { slug: "chainsaw", id, entryId: id, values: { a: "Aina" } };
+    expect(entryInput({ ...entry, extra: "x" })).toEqual(entry);
+    expect(() => entryInput({ ...entry, entryId: "../x" })).toThrow();
   });
 });

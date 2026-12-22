@@ -465,14 +465,18 @@ function formValue(value: unknown): Schemas["FormValues"][string] {
   return textField({ value }, "value", 5000);
 }
 
+function formValues(value: unknown): Schemas["FormValues"] {
+  const values = Object.entries(record(value));
+  if (values.length > 20) throw new InputError("Invalid values");
+  return Object.fromEntries(values.map(([id, given]) => [id, formValue(given)]));
+}
+
 function formAnswer(value: unknown): Schemas["FormAnswerInput"] {
   const input = record(value);
-  const values = Object.entries(record(input.values));
-  if (values.length > 20) throw new InputError("Invalid values");
   return {
     form_id: uuidField(input, "form_id"),
     version: textField(input, "version", 100),
-    values: Object.fromEntries(values.map(([id, given]) => [id, formValue(given)])),
+    values: formValues(input.values),
   };
 }
 
@@ -669,4 +673,35 @@ export interface CancelOccurrenceInput extends IdInput {
 export function cancelOccurrenceInput(value: unknown): CancelOccurrenceInput {
   const input = record(value);
   return { slug: slugField(input), id: uuidField(input, "id"), reason: textField(input, "reason", 500) };
+}
+
+export type ObjectInput = SlugInput & { id?: string; name: string; fields: Schemas["FormFieldInput"][] };
+
+export function objectInput(value: unknown): ObjectInput {
+  const input = record(value);
+  if (!Array.isArray(input.fields) || input.fields.length > 20) throw new InputError("Invalid fields");
+  return {
+    slug: slugField(input),
+    ...(input.id === undefined ? {} : { id: uuidField(input, "id") }),
+    name: textField(input, "name", 100),
+    fields: input.fields.map(formField),
+  };
+}
+
+export type EntryIdInput = IdInput & { entryId: string };
+
+export function entryIdInput(value: unknown): EntryIdInput {
+  const input = record(value);
+  return { ...idInput(input), entryId: uuidField(input, "entryId") };
+}
+
+export type EntryInput = IdInput & { entryId?: string; values: Schemas["FormValues"] };
+
+export function entryInput(value: unknown): EntryInput {
+  const input = record(value);
+  return {
+    ...idInput(input),
+    ...(input.entryId === undefined ? {} : { entryId: uuidField(input, "entryId") }),
+    values: formValues(input.values),
+  };
 }

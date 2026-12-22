@@ -40,6 +40,9 @@
   gap: 6px var(--space-2);
   align-items: center;
 }
+.form-question[data-noun="Field"] {
+  grid-template-columns: minmax(0, 1fr) 124px auto auto;
+}
 .form-question__toggle {
   display: inline-flex;
   align-items: center;
@@ -135,7 +138,8 @@
   .form-dialog__pair {
     grid-template-columns: 1fr;
   }
-  .form-question {
+  .form-question,
+  .form-question[data-noun="Field"] {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   }
   .form-question__label {

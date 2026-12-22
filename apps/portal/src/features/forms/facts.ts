@@ -1,4 +1,4 @@
-import type { Schemas } from "@flowfokus/api";
+import type { FormDraft, Schemas } from "@flowfokus/api";
 
 type FieldKind = Schemas["FormFieldKind"];
 type Asked = Schemas["FormAsked"];
@@ -44,6 +44,9 @@ export function newField(): FieldDraft {
   return { key: crypto.randomUUID(), label: "", kind: "text", required: false, highlight: false, options: "" };
 }
 
+export const editFields = (fields: readonly Schemas["FormField"][]): FieldDraft[] =>
+  fields.map(({ options, ...field }) => ({ ...field, key: field.id, options: options.join("\n") }));
+
 export function editForm(form: Schemas["Form"] | undefined): FormEdit {
   if (!form) return { name: "", body: "", asked: "once", onNewMember: false, programIds: [], fields: [newField()] };
   return {
@@ -52,11 +55,21 @@ export function editForm(form: Schemas["Form"] | undefined): FormEdit {
     asked: form.asked,
     onNewMember: form.on_new_member,
     programIds: form.program_ids,
-    fields: form.fields.map(({ options, ...field }) => ({ ...field, key: field.id, options: options.join("\n") })),
+    fields: editFields(form.fields),
   };
 }
 
 const optionLines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+
+export const fieldsBody = (fields: readonly FieldDraft[]): Schemas["FormFieldInput"][] =>
+  fields.map(({ id, label, kind, required, highlight, options }) => ({
+    ...(id ? { id } : {}),
+    label: label.trim(),
+    kind,
+    required,
+    highlight,
+    options: hasOptions(kind) ? optionLines(options) : [],
+  }));
 
 export function formBody(edit: FormEdit): Required<Schemas["FormInput"]> {
   return {
@@ -65,25 +78,27 @@ export function formBody(edit: FormEdit): Required<Schemas["FormInput"]> {
     asked: edit.asked,
     on_new_member: edit.onNewMember,
     program_ids: edit.asked === "never" ? [] : edit.programIds,
-    fields: edit.fields.map(({ id, label, kind, required, highlight, options }) => ({
-      ...(id ? { id } : {}),
-      label: label.trim(),
-      kind,
-      required,
-      highlight,
-      options: hasOptions(kind) ? optionLines(options) : [],
-    })),
+    fields: fieldsBody(edit.fields),
   };
 }
 
 export function formEditProblems(edit: FormEdit): Record<string, string> {
   const problems: Record<string, string> = {};
   if (!edit.name.trim()) problems.name = "Enter a name, for example Waiver";
-  for (const field of edit.fields) {
-    if (!field.label.trim()) problems[field.key] = "Enter a question";
+  return { ...problems, ...fieldProblems(edit.fields, "Enter a question") };
+}
+
+export function fieldProblems(fields: readonly FieldDraft[], blank: string): Record<string, string> {
+  const problems: Record<string, string> = {};
+  for (const field of fields) {
+    if (!field.label.trim()) problems[field.key] = blank;
     else if (hasOptions(field.kind) && optionLines(field.options).length === 0) problems[field.key] = "Enter at least one option";
   }
   return problems;
+}
+
+export function toDraft(values: Schemas["FormValues"]): FormDraft {
+  return Object.fromEntries(Object.entries(values).map(([id, value]) => [id, typeof value === "number" ? String(value) : value]));
 }
 
 export function formSummary(form: Schemas["Form"], programNames: ReadonlyMap<string, string>): string {

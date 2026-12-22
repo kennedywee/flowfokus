@@ -29,6 +29,12 @@ import {
   type InvitationIdInput,
   type InviteInput,
   type MemberRoleInput,
+  entryIdInput,
+  entryInput,
+  objectInput,
+  type EntryIdInput,
+  type EntryInput,
+  type ObjectInput,
   formInput,
   formRecordInput,
   type FormInput,
@@ -172,6 +178,53 @@ export const saveFormRecord = createServerFn({ method: "POST" })
       api.POST("/staff/members/{id}/form_records", { params: { path: { id } }, body }),
     );
   });
+
+export const listObjects = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ObjectDefinition"][]>> => callStaff(data.slug, (api) => api.GET("/staff/objects")),
+  );
+
+export const saveObject = createServerFn({ method: "POST" })
+  .validator((input: ObjectInput) => objectInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["ObjectDefinition"]>> => {
+    const { slug, id, ...body } = data;
+    return id
+      ? callStaff(slug, (api) => api.PATCH("/staff/objects/{id}", { params: { path: { id } }, body }))
+      : callStaff(slug, (api) => api.POST("/staff/objects", { body }));
+  });
+
+export const archiveObject = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ObjectDefinition"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/objects/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
+export const listEntries = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ObjectEntry"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/objects/{id}/entries", { params: { path: { id: data.id } } })),
+  );
+
+export const saveEntry = createServerFn({ method: "POST" })
+  .validator((input: EntryInput) => entryInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["ObjectEntry"]>> => {
+    const { slug, id, entryId, values } = data;
+    return entryId
+      ? callStaff(slug, (api) =>
+          api.PATCH("/staff/objects/{id}/entries/{entryId}", { params: { path: { id, entryId } }, body: { values } }),
+        )
+      : callStaff(slug, (api) => api.POST("/staff/objects/{id}/entries", { params: { path: { id } }, body: { values } }));
+  });
+
+export const archiveEntry = createServerFn({ method: "POST" })
+  .validator((input: EntryIdInput) => entryIdInput(input))
+  .handler(
+    async ({ data: { slug, id, entryId } }): Promise<Result<Schemas["ObjectEntry"]>> =>
+      callStaff(slug, (api) => api.POST("/staff/objects/{id}/entries/{entryId}/archive", { params: { path: { id, entryId } } })),
+  );
 
 export const listMembers = createServerFn({ method: "GET" })
   .validator((input: MemberSearchInput) => memberSearchInput(input))

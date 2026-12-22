@@ -6,16 +6,24 @@ import { Icon } from "@/components/ui/icon";
 export function SettingsPage({
   title,
   action,
+  back,
   containerRef,
   children,
 }: {
   title: string;
   action?: ReactNode;
+  back?: { label: string; onClick: () => void };
   containerRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   return (
     <div className="settings-page" ref={containerRef}>
+      {back ? (
+        <Button type="button" variant="ghost" size="compact" className="settings-page__back" onClick={back.onClick}>
+          <Icon name="chevronLeft" aria-hidden="true" focusable="false" />
+          {back.label}
+        </Button>
+      ) : null}
       <header className="settings-page__head">
         <h2 className="settings-page__title">{title}</h2>
         {action}

@@ -19,22 +19,15 @@ import { SaleDialog } from "../sales/SaleDialogs";
 import {
   ASKED_LABEL,
   editForm,
-  FIELD_KIND_LABEL,
   type FieldDraft,
   formBody,
   formEditProblems,
-  hasOptions,
   newField,
 } from "./facts";
+import { choices, FieldRow, keyOf, MAX_FIELDS } from "./FieldRow";
 
 const sendForm = (input: Parameters<typeof saveForm>[0]["data"]) => saveForm({ data: input });
 const sendArchive = (input: Parameters<typeof archiveForm>[0]["data"]) => archiveForm({ data: input });
-
-const MAX_FIELDS = 20;
-const choices = <K extends string>(labels: Record<K, string>) =>
-  (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
-const keyOf = <K extends string>(labels: Record<K, string>, value: string) =>
-  (Object.keys(labels) as K[]).find((key) => key === value);
 
 export function FormDialog({
   form,
@@ -154,8 +147,9 @@ export function FormDialog({
       <fieldset className="form-dialog__fields" disabled={save.pending}>
         <legend>Questions</legend>
         {edit.fields.map((field, index) => (
-          <QuestionRow
+          <FieldRow
             key={field.key}
+            noun="Question"
             field={field}
             number={index + 1}
             problem={problems[field.key]}
@@ -205,78 +199,6 @@ export function FormDialog({
         />
       ) : null}
     </SaleDialog>
-  );
-}
-
-function QuestionRow({
-  field,
-  number,
-  problem,
-  onChange,
-  onRemove,
-}: {
-  field: FieldDraft;
-  number: number;
-  problem: string | undefined;
-  onChange: (next: Partial<FieldDraft>) => void;
-  onRemove: (() => void) | undefined;
-}) {
-  const id = `question-${field.key}`;
-  const invalid = problem ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
-  return (
-    <div className="form-question" role="group" aria-label={`Question ${number}`}>
-      <Input
-        id={id}
-        className="settings-input form-question__label"
-        aria-label={`Question ${number}`}
-        placeholder={`Question ${number}`}
-        maxLength={200}
-        value={field.label}
-        {...invalid}
-        onChange={(event) => onChange({ label: event.target.value })}
-      />
-      <Select
-        className="settings-select"
-        aria-label={`Answer to question ${number}`}
-        value={field.kind}
-        options={choices(FIELD_KIND_LABEL)}
-        searchable={false}
-        disabled={field.id !== undefined}
-        onValueChange={(value) => onChange({ kind: keyOf(FIELD_KIND_LABEL, value) })}
-      />
-      <label className="form-question__toggle">
-        <Checkbox checked={field.required} onCheckedChange={(next) => onChange({ required: next === true })} />
-        Required
-      </label>
-      <label className="form-question__toggle">
-        <Checkbox checked={field.highlight} onCheckedChange={(next) => onChange({ highlight: next === true })} />
-        Show on roster
-      </label>
-      <Button
-        type="button"
-        variant="ghost"
-        size="compact"
-        className="button--icon"
-        aria-label={`Remove question ${number}`}
-        disabled={!onRemove}
-        onClick={onRemove}
-      >
-        <Icon name="close" aria-hidden="true" focusable="false" />
-      </Button>
-      {hasOptions(field.kind) ? (
-        <Textarea
-          className="settings-input form-question__options"
-          rows={3}
-          aria-label={`Options for question ${number}, one per line`}
-          placeholder="One option per line"
-          value={field.options}
-          onChange={(event) => onChange({ options: event.target.value })}
-        />
-      ) : null}
-      <FieldError id={`${id}-error`} className="form-question__error">
-        {problem}
-      </FieldError>
-    </div>
   );
 }
 
