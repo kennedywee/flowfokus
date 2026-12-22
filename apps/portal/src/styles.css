@@ -30,6 +30,7 @@
 @import "./styles/calendar.css" layer(components);
 @import "./styles/settings.css" layer(components);
 @import "./styles/features.css" layer(components);
+@import "./styles/forms.css" layer(components);
 @import "./styles/gallery.css" layer(components);
 
 /*

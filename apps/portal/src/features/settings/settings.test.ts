@@ -28,18 +28,19 @@ describe("settings pages", () => {
   });
 
   test("search finds pages by name and by other words", () => {
-    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "gym-site", "locations", "labs", "staff", "roles", "features"]);
+    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "gym-site", "locations", "forms", "labs", "staff", "roles", "features"]);
     expect(matchSettingsPages("theme").map((page) => page.slug)).toEqual(["appearance"]);
     expect(matchSettingsPages(" Staff ").map((page) => page.slug)).toEqual(["staff"]);
     expect(matchSettingsPages("permissions").map((page) => page.slug)).toEqual(["roles"]);
     expect(matchSettingsPages("billing")).toEqual([]);
   });
 
-  test("shows Gym site, Labs, and Features only when Rails says so", () => {
+  test("shows Gym site, Forms, Labs, and Features only when the API says so", () => {
     const owner = ["settings:manage", "staff:manage"];
     const slugs = (reach: Parameters<typeof settingsPagesFor>[0]) => settingsPagesFor(reach).map((page) => page.slug);
     expect(slugs({ features: [], labs: [], permissions: owner })).toEqual(["appearance", "general", "sales", "locations", "staff", "roles"]);
     expect(slugs({ features: ["gym_site"], labs: [], permissions: owner })).toContain("gym-site");
+    expect(slugs({ features: ["forms"], labs: [], permissions: owner })).toContain("forms");
     expect(slugs({ features: [], labs: [{ key: "gym_site" }], permissions: owner })).toEqual(
       ["appearance", "general", "sales", "locations", "labs", "staff", "roles"],
     );

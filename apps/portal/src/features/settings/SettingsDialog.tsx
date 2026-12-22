@@ -3,6 +3,7 @@ import { Link, getRouteApi, useNavigate, useRouter } from "@tanstack/react-route
 import type { Schemas } from "@flowfokus/api";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
+import { useLoaded } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { getTeam } from "../../lib/staff.functions";
@@ -11,6 +12,7 @@ import { General } from "./General";
 import { Sales } from "./Sales";
 import { Features } from "./Features";
 import { GymSite } from "./GymSite";
+import { Forms } from "./Forms";
 import { Labs } from "./Labs";
 import { Locations } from "./Locations";
 import { Roles } from "./Roles";
@@ -114,6 +116,8 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
       return <GymSite />;
     case "locations":
       return <Locations />;
+    case "forms":
+      return <Forms />;
     case "labs":
       return <Labs />;
     case "features":
@@ -198,34 +202,11 @@ function SettingsNav({
 type TeamState = {
   data: Result<Schemas["Team"]> | null;
   reload: () => Promise<void>;
-  loaderRef: (el: HTMLDivElement | null) => (() => void) | void;
+  loaderRef: ((element: HTMLElement | null) => (() => void) | void) | undefined;
 };
 
 function useTeam(slug: string, needed: boolean): TeamState {
-  const [data, setData] = useState<Result<Schemas["Team"]> | null>(null);
-  const fetchTeam = useCallback(async () => {
-    try {
-      return await getTeam({ data: { slug } });
-    } catch {
-      return { ok: false, error: { status: 0, code: "invalid_input", message: "" } } as const;
-    }
-  }, [slug]);
-  const reload = useCallback(async () => {
-    setData(await fetchTeam());
-  }, [fetchTeam]);
-  const loaderRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      if (!el || !needed) return;
-      let active = true;
-      void fetchTeam().then((next) => {
-        if (active) setData(next);
-      });
-      return () => {
-        active = false;
-      };
-    },
-    [needed, fetchTeam],
-  );
-  return { data, reload, loaderRef };
+  const load = useCallback(() => getTeam({ data: { slug } }), [slug]);
+  const { data, reload, loaderRef } = useLoaded(load);
+  return { data, reload, loaderRef: needed ? loaderRef : undefined };
 }
-

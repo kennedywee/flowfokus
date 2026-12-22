@@ -1,0 +1,148 @@
+/* Forms the gym defines: the editor, the answers staff type, and a member's records. */
+
+.form-dialog .sale-dialog__body {
+  gap: var(--space-4);
+}
+.form-dialog .field label,
+.form-dialog__fields legend {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+}
+.form-dialog .settings-select.select {
+  width: 100%;
+}
+.form-dialog textarea.input {
+  min-height: 72px;
+  padding-block: 6px;
+}
+.form-dialog__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.form-dialog__fields {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.form-dialog__fields legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.form-question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto auto;
+  gap: 6px var(--space-2);
+  align-items: center;
+}
+.form-question__required {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.form-question__options,
+.form-question__error {
+  grid-column: 1 / -1;
+}
+.form-answer[data-kind="checkbox"] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.form-answer[data-kind="checkbox"] label {
+  order: 1;
+}
+.form-answer[data-kind="checkbox"] .field__error {
+  order: 2;
+  grid-column: 1 / -1;
+}
+
+.form-record + .form-record {
+  border-top: 1px solid var(--color-line);
+}
+.form-record__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  text-align: start;
+}
+.form-record__head:focus-visible {
+  outline: var(--focus-ring);
+}
+.form-record__head[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+.form-record__name {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
+}
+.form-record__about {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-record__head time {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.form-record__answers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-3) 20px;
+  font-size: var(--text-sm);
+}
+.form-record__answers div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-3);
+}
+.form-record__answers dt {
+  color: var(--color-ink-2);
+}
+.form-record__answers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.form-record__body {
+  max-height: 160px;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
+.form-record .form-record__body {
+  padding: 0 0 var(--space-3) 20px;
+}
+
+@media (max-width: 767.98px) {
+  .form-dialog__pair {
+    grid-template-columns: 1fr;
+  }
+  .form-question {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .form-question__label {
+    grid-column: 1 / -1;
+  }
+  .form-record__head {
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+  }
+}

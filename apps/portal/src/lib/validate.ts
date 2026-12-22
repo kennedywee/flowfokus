@@ -420,6 +420,59 @@ export function locationInput(value: unknown): LocationInput {
   };
 }
 
+const FORM_ASKED: ReadonlyArray<Schemas["FormAsked"]> = ["never", "once", "every_booking"];
+
+export type FormInput = SlugInput & { id?: string } & Required<Schemas["FormInput"]>;
+
+function formField(value: unknown): Schemas["FormFieldInput"] {
+  const input = record(value);
+  const options = Array.isArray(input.options) ? input.options : [];
+  if (options.length > 30) throw new InputError("Invalid options");
+  return {
+    ...(input.id === undefined ? {} : { id: textField(input, "id", 100) }),
+    label: textField(input, "label", 200),
+    kind: textField(input, "kind", 40) as Schemas["FormFieldKind"],
+    required: input.required === true,
+    options: options.map((option) => textField({ option }, "option", 100)),
+  };
+}
+
+export function formInput(value: unknown): FormInput {
+  const input = record(value);
+  const asked = FORM_ASKED.find((choice) => choice === input.asked);
+  if (!asked) throw new InputError("Invalid asked");
+  if (!Array.isArray(input.program_ids) || input.program_ids.length > 100) throw new InputError("Invalid program_ids");
+  if (!Array.isArray(input.fields) || input.fields.length > 20) throw new InputError("Invalid fields");
+  return {
+    slug: slugField(input),
+    ...(input.id === undefined ? {} : { id: uuidField(input, "id") }),
+    name: textField(input, "name", 100),
+    body: input.body === null ? null : textField(input, "body", 20_000),
+    asked,
+    program_ids: input.program_ids.map((id) => uuidField({ id }, "id")),
+    fields: input.fields.map(formField),
+  };
+}
+
+export type FormRecordInput = IdInput & Schemas["FormAnswerInput"];
+
+function formValue(value: unknown): Schemas["FormValues"][string] {
+  if (typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return value;
+  if (Array.isArray(value) && value.length <= 30) return value.map((item) => textField({ item }, "item", 100));
+  return textField({ value }, "value", 5000);
+}
+
+export function formRecordInput(value: unknown): FormRecordInput {
+  const input = record(value);
+  const values = Object.entries(record(input.values));
+  if (values.length > 20) throw new InputError("Invalid values");
+  return {
+    ...idInput(input),
+    form_id: uuidField(input, "form_id"),
+    values: Object.fromEntries(values.map(([id, given]) => [id, formValue(given)])),
+  };
+}
+
 const INVITATION_ID = /^invitation_[A-Za-z0-9]{1,100}$/;
 
 export interface InviteInput extends SlugInput {

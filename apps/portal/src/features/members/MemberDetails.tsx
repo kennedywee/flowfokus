@@ -34,6 +34,7 @@ import {
   type HoldRow,
   type SaleMark,
 } from "./facts";
+import { MemberForms } from "../forms/MemberForms";
 import { Horizon } from "./Horizon";
 import { Empty, Section } from "./Section";
 import { horizonFor } from "./timeline";
@@ -80,6 +81,7 @@ export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loa
       <Holds member={member} sales={sales} now={now} />
       <RecentSales sales={sales} memberId={member.id} now={now} />
       <Bookings bookings={member.bookings} now={now} />
+      <MemberForms key={`forms-${member.id}`} memberId={member.id} />
       <Activity record={record} now={now} />
     </DetailLayout>
   );

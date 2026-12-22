@@ -147,6 +147,7 @@ icons the portal used before, and what replaced them:
 | Gym access benefit, log in (dumbbell, log-in); Sign out (log-out, flipped) | `checkIns` |
 | Refund, undo (undo-2); renew (refresh-cw); swap (arrow-right-left) | `arrowDown` / `sort` / `sort` |
 | Notes, description (sticky-note, align-left) | `customItem` / `edit` |
+| Forms | `customItem` |
 | Bookings table (table-2) | `capacity` |
 | Programs (calendar-check, layers) | `programs` |
 | Linked, unlinked, new member (user-check, user-x, user-plus) | `profile` |

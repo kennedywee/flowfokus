@@ -29,6 +29,10 @@ import {
   type InvitationIdInput,
   type InviteInput,
   type MemberRoleInput,
+  formInput,
+  formRecordInput,
+  type FormInput,
+  type FormRecordInput,
   locationInput,
   updateOrganizationInput,
   featureStateInput,
@@ -131,6 +135,42 @@ export const saveLocation = createServerFn({ method: "POST" })
     return id
       ? callStaff(slug, (api) => api.PATCH("/staff/locations/{id}", { params: { path: { id } }, body }))
       : callStaff(slug, (api) => api.POST("/staff/locations", { body }));
+  });
+
+export const listForms = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["Form"][]>> => callStaff(data.slug, (api) => api.GET("/staff/forms")));
+
+export const saveForm = createServerFn({ method: "POST" })
+  .validator((input: FormInput) => formInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["Form"]>> => {
+    const { slug, id, ...body } = data;
+    return id
+      ? callStaff(slug, (api) => api.PATCH("/staff/forms/{id}", { params: { path: { id } }, body }))
+      : callStaff(slug, (api) => api.POST("/staff/forms", { body }));
+  });
+
+export const archiveForm = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["Form"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/forms/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
+export const listFormRecords = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["FormRecord"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/members/{id}/form_records", { params: { path: { id: data.id } } })),
+  );
+
+export const saveFormRecord = createServerFn({ method: "POST" })
+  .validator((input: FormRecordInput) => formRecordInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["FormRecord"]>> => {
+    const { slug, id, form_id, values } = data;
+    return callStaff(slug, (api) =>
+      api.POST("/staff/members/{id}/form_records", { params: { path: { id } }, body: { form_id, values } }),
+    );
   });
 
 export const listMembers = createServerFn({ method: "GET" })
