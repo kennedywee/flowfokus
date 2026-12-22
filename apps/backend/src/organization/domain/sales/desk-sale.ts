@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { locations, members, type OccurrenceRow, saleLineItems, sales, type StoredAttendee } from '../../db/schema.ts'
@@ -117,9 +117,13 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
         lines: ['quantity must be 1 for a membership'],
       })
     }
-    resolvedLines.push(
-      yield* snapshotPriceLine(organization.id, match.price, match.product, match.variant, req.quantity),
-    )
+    const line = yield* snapshotPriceLine(organization.id, match.price, match.product, match.variant, req.quantity)
+    if (req.quantity > 1 && line.terms.kind === 'pass' && !line.terms.benefits.some((b) => b.usage_limit !== null)) {
+      return yield* apiError(422, 'validation_failed', 'Sale is invalid.', {
+        lines: ['quantity must be 1 for a pass without a use limit'],
+      })
+    }
+    resolvedLines.push(line)
   }
 
   const membershipCount = resolvedLines.filter((l) => l.terms.kind === 'membership').length
@@ -150,6 +154,16 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
   let attendeeList: StoredAttendee[] = []
   if (occurrence) {
     attendeeList = yield* buildAttendeeEntries(member, firstLine.quantity, input.attendees, true)
+    const memberIds = attendeeList.flatMap(({ member_id }) => member_id ?? [])
+    const found = yield* database.query((db) =>
+      db
+        .select({ id: members.id })
+        .from(members)
+        .where(and(eq(members.organizationId, organization.id), inArray(members.id, memberIds))),
+    )
+    if (found.length !== memberIds.length) {
+      return yield* apiError(422, 'attendees_invalid', 'An attendee was not found.')
+    }
   } else if (input.attendees !== undefined && input.attendees !== null) {
     return yield* apiError(422, 'attendees_invalid', 'Only a ticket names who comes to each spot.')
   }

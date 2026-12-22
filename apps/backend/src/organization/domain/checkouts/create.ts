@@ -72,6 +72,9 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     nowIso,
   )
   if (occurrence) {
+    if (occurrence.startsAt <= nowIso) {
+      return yield* apiError(422, 'occurrence_unavailable', 'This time has already started.')
+    }
     const prog = yield* database.query((db) =>
       db.select({ published: programs.published }).from(programs).where(eq(programs.id, occurrence.programId)).limit(1),
     )

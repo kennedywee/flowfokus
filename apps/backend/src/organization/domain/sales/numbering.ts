@@ -1,8 +1,10 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
-import { saleNumbering } from '../../db/schema.ts'
+import { saleNumbering, sales } from '../../db/schema.ts'
+import { apiError } from '../../../http/errors.ts'
 
+const MAX_SALE_NUMBER = 999_999_999
 const DEFAULT_NUMBERING = { prefix: '#', suffix: '', nextNumber: 1001 }
 
 export const loadSaleNumbering = Effect.fn('Sales.loadSaleNumbering')(function* (organizationId: string) {
@@ -37,7 +39,24 @@ export const saveSaleNumbering = Effect.fn('Sales.saveSaleNumbering')(function* 
 
 export const takeSaleNumber = Effect.fn('Sales.takeSaleNumber')(function* (organizationId: string, nowIso: string) {
   const numbering = yield* loadSaleNumbering(organizationId)
-  const { prefix, suffix, nextNumber } = numbering
-  yield* saveSaleNumbering(organizationId, { ...numbering, nextNumber: nextNumber + 1 }, nowIso)
-  return { numberSequence: nextNumber, number: `${prefix}${nextNumber}${suffix}` }
+  const database = yield* Database
+  const numberFor = (sequence: number) => `${numbering.prefix}${sequence}${numbering.suffix}`
+  const isTaken = (sequence: number) =>
+    database.query((db) =>
+      db
+        .select({ id: sales.id })
+        .from(sales)
+        .where(and(eq(sales.organizationId, organizationId), eq(sales.number, numberFor(sequence))))
+        .limit(1),
+    )
+
+  let sequence = numbering.nextNumber
+  while (sequence <= MAX_SALE_NUMBER && (yield* isTaken(sequence)).length > 0) sequence += 1
+  if (sequence > MAX_SALE_NUMBER) {
+    return yield* apiError(422, 'validation_failed', 'Sale numbers have run out.', {
+      next_sale_number: [`must be between 1 and ${MAX_SALE_NUMBER}`],
+    })
+  }
+  yield* saveSaleNumbering(organizationId, { ...numbering, nextNumber: sequence + 1 }, nowIso)
+  return { numberSequence: sequence, number: numberFor(sequence) }
 })
