@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   Outlet,
@@ -34,7 +34,7 @@ import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { getAccess, getStaffOrganization, listMyOrganizations, type StaffOrganizationChoice } from "../../lib/staff.functions";
 import { resolveActionsReserve, resolveTopbarLink, type ActionsReserveSize, type TopbarLink } from "../../lib/topbar-actions";
 import { THEME_CHOICES, useThemeChoice } from "../../lib/use-theme-choice";
-import { PAGES, readablePages, type PagePath } from "../../lib/pages";
+import { PAGES, pageGroups, readablePages, type Page, type PagePath } from "../../lib/pages";
 import { isSlug, type Theme } from "../../lib/validate";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -55,6 +55,8 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -391,7 +393,7 @@ function Shell({
                 onClick={() => setSearching(true)}
               >
                 <Icon name="search" aria-hidden="true" focusable="false" />
-                <span className="visually-hidden">Search</span>
+                <span className="topbar__search-label">Search</span>
                 <Kbd>{modKey}K</Kbd>
               </button>
               <AssistantToggle modKey={modKey} />
@@ -453,6 +455,31 @@ function AppSidebar({
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
   const built = appPages(data);
+  const groups = pageGroups(data.actor.permissions);
+  const pageLink = (item: Page) => (
+    <Link
+      to={item.to}
+      params={{ org: data.slug }}
+      activeOptions={{ exact: activeTo !== undefined || onAppPage }}
+      inactiveProps={activeTo === item.to ? { "aria-current": "page" } : undefined}
+      onClick={closeDrawer}
+    />
+  );
+  const apps = built.length ? (
+    <NavGroup label="Your apps">
+      {built.map(({ app, page }) => (
+        <SidebarMenuItem key={`${app.slug}/${page.slug}`}>
+          <SidebarMenuButton
+            tooltip={page.title}
+            render={<Link to={APP_PAGE} params={{ org: data.slug, appSlug: app.slug, pageSlug: page.slug }} onClick={closeDrawer} />}
+          >
+            <Icon name={APP_ICON[app.icon]} aria-hidden="true" focusable="false" />
+            <span className="nav-item__label">{page.title}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </NavGroup>
+  ) : null;
 
   return (
     <Sidebar id="app-sidebar">
@@ -482,48 +509,22 @@ function AppSidebar({
         </button>
       </SidebarHeader>
       <SidebarContent aria-label="Staff pages">
-          <SidebarMenu>
-          {readablePages(data.actor.permissions).map((item) => (
-            <SidebarMenuItem key={item.label}>
-              <SidebarMenuButton
-                tooltip={item.label}
-                render={
-                  <Link
-                    to={item.to}
-                    params={{ org: data.slug }}
-                    activeOptions={{ exact: activeTo !== undefined || onAppPage }}
-                    inactiveProps={activeTo === item.to ? { "aria-current": "page" } : undefined}
-                    onClick={closeDrawer}
-                  />
-                }
-              >
-                <Icon name={item.icon} aria-hidden="true" focusable="false" />
-                <span className="nav-item__label">{item.label}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-          </SidebarMenu>
-          {built.length ? (
-            <SidebarMenu className="sidebar__apps" aria-label="Apps">
-              {built.map(({ app, page }) => (
-                <SidebarMenuItem key={`${app.slug}/${page.slug}`}>
-                  <SidebarMenuButton
-                    tooltip={page.title}
-                    render={
-                      <Link
-                        to={APP_PAGE}
-                        params={{ org: data.slug, appSlug: app.slug, pageSlug: page.slug }}
-                        onClick={closeDrawer}
-                      />
-                    }
-                  >
-                    <Icon name={APP_ICON[app.icon]} aria-hidden="true" focusable="false" />
-                    <span className="nav-item__label">{page.title}</span>
+        {groups.map(({ label, pages }) => (
+          <Fragment key={label}>
+            {label === "Customize" ? apps : null}
+            <NavGroup label={label} hideLabel={label === "Desk"}>
+              {pages.map((item) => (
+                <SidebarMenuItem key={item.label}>
+                  <SidebarMenuButton tooltip={item.label} render={pageLink(item)}>
+                    <Icon name={item.icon} aria-hidden="true" focusable="false" />
+                    <span className="nav-item__label">{item.label}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-            </SidebarMenu>
-          ) : null}
+            </NavGroup>
+          </Fragment>
+        ))}
+        {groups.some(({ label }) => label === "Customize") ? null : apps}
       </SidebarContent>
       <SidebarFooter>
         <AccountMenu
@@ -538,6 +539,15 @@ function AppSidebar({
         />
       </SidebarFooter>
     </Sidebar>
+  );
+}
+
+function NavGroup({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: ReactNode }) {
+  return (
+    <SidebarGroup>
+      {hideLabel ? null : <SidebarGroupLabel aria-hidden="true">{label}</SidebarGroupLabel>}
+      <SidebarMenu aria-label={label}>{children}</SidebarMenu>
+    </SidebarGroup>
   );
 }
 
