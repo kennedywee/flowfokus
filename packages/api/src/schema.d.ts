@@ -3137,7 +3137,24 @@ export interface components {
             columns: string[];
             filter?: components["schemas"]["AppFilter"];
         };
-        AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"];
+        /**
+         * @description A screen that the code of the app describes, such as a floor plan. The function `draw` gets
+         *     `{ entries, today }` and returns a list of `AppScreenNode`. Each entry has `id`, `name`, `values`,
+         *     `names` of the records it points at, and the ids of the `actions` it offers now.
+         */
+        AppScreenBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "screen";
+            title: string;
+            object_type: string;
+            filter?: components["schemas"]["AppFilter"];
+            /** @description The function in `code`. It cannot have the id of an action. */
+            draw: components["schemas"]["ObjectKey"];
+        };
+        AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"] | components["schemas"]["AppScreenBlock"];
         AppPage: {
             slug: components["schemas"]["ObjectKey"];
             title: string;
@@ -3162,9 +3179,10 @@ export interface components {
             pages: components["schemas"]["AppPage"][];
             member_panels: components["schemas"]["AppMemberPanel"][];
             /**
-             * @description JavaScript for the actions that have `code`, as an ES module. The default export has one function for each.
-             *     A function gets `{ entry, answers, today, prices }` and returns `{ set: { field: value } }`, or
-             *     `{ refuse: "reason" }` to stop the action. It has no network, no storage, and little time.
+             * @description JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default
+             *     export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
+             *     returns `{ set: { field: value } }`, or `{ refuse: "reason" }` to stop the action. `AppScreenBlock` says
+             *     what the function of a screen gets. Code has no network, no storage, and little time.
              */
             code?: string;
         };
@@ -3280,10 +3298,88 @@ export interface components {
             title: string;
             value: number;
         };
-        /** @description One of the two is set. */
+        /** @enum {string} */
+        AppScreenTone: "neutral" | "good" | "warning" | "critical";
+        AppScreenTile: {
+            title: string;
+            text?: string;
+            /** @description A tile with a tone other than `neutral` has a `text`, so the color never stands alone. */
+            tone?: components["schemas"]["AppScreenTone"];
+            /** @description The id of the entry that the tile opens, with its actions. */
+            entry?: string;
+        };
+        AppScreenText: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            text: string;
+            tone?: components["schemas"]["AppScreenTone"];
+        };
+        AppScreenStats: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "stats";
+            items: {
+                label: string;
+                value: string | number;
+            }[];
+        };
+        /** @description Tiles in rows of `columns`. Null leaves a gap, such as the aisle of a floor plan. */
+        AppScreenGrid: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "grid";
+            columns: number;
+            items: (components["schemas"]["AppScreenTile"] | null)[];
+        };
+        AppScreenList: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "list";
+            items: components["schemas"]["AppScreenTile"][];
+        };
+        AppScreenBars: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "bars";
+            items: {
+                label: string;
+                value: number;
+                /** @description Shown in place of the value. */
+                text?: string;
+            }[];
+        };
+        AppScreenPart: components["schemas"]["AppScreenText"] | components["schemas"]["AppScreenStats"] | components["schemas"]["AppScreenGrid"] | components["schemas"]["AppScreenList"] | components["schemas"]["AppScreenBars"];
+        AppScreenGroup: {
+            /** @enum {string} */
+            kind: "group";
+            title: string;
+            items: components["schemas"]["AppScreenPart"][];
+        };
+        AppScreenNode: components["schemas"]["AppScreenPart"] | components["schemas"]["AppScreenGroup"];
+        AppScreen: {
+            /** @description The entries and the actions that the screen uses. It has no columns. */
+            table: components["schemas"]["AppTable"];
+            /** @description What to draw. When the code did not work, a plain list of the entries. */
+            nodes: components["schemas"]["AppScreenNode"][];
+            /** @description Why the code did not work. Only people who manage apps get the exact reason. */
+            problem: string | null;
+        };
+        /** @description One of the three is set. */
         AppPageBlock: {
             metric: components["schemas"]["AppMetric"] | null;
             table: components["schemas"]["AppTable"] | null;
+            screen: components["schemas"]["AppScreen"] | null;
         };
         AppPageView: {
             /** Format: uuid */

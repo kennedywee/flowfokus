@@ -283,11 +283,15 @@ pages in `lib/pages.ts`.
   thin line. A page of an app is `features/apps/AppPage.tsx`: a title, its
   counts, and one table per block. Each row ends with the actions it offers now.
   A draft shows a Draft tag and Apply draft.
+- A block can also be a screen that code describes (`features/apps/AppScreen.tsx`).
+  Its tiles use the good, warning, and critical washes, always with text. A
+  tile opens a menu with the actions of its entry, then Open. Tiles are 80 to
+  160px wide, and a wide grid scrolls in its own box.
 - An app opens at `/<org>/apps/<id>`, with its draft, what each object has,
   versions, and automation history. Each line of an object opens its part of the editor. Its editor is a page at `/<org>/apps/<id>/draft/edit`. Three parts
   keep that address clear of an app page, which has two.
 - The Code tab of the editor shows with the `app_code` feature, or when the app
-  has code. The app page lists what the code of each action reads and sets, and
+  has code. The app page lists what each action and screen reads and sets, and
   shows the source on demand.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.

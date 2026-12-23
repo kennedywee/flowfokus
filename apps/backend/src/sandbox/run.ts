@@ -1,5 +1,5 @@
 const TIMEOUT_MS = 3000
-const MAX_ANSWER_BYTES = 64 * 1024
+const MAX_ANSWER_BYTES = 256 * 1024
 const MAX_REASON = 300
 const LIMITS = { cpuMs: 50, subRequests: 0 }
 

@@ -39,7 +39,7 @@ export const APP_ICON_LABEL: Record<Schemas["AppIcon"], string> = {
   time: "Time",
 };
 
-export const BLOCK_LABEL: Record<Schemas["AppBlock"]["kind"], string> = { metric: "Count", table: "Table" };
+export const BLOCK_LABEL: Record<Schemas["AppBlock"]["kind"], string> = { metric: "Count", table: "Table", screen: "Screen" };
 
 const ACTION: Record<Schemas["AppChange"]["action"], string> = { added: "Added", changed: "Changed", removed: "Removed" };
 const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["subject"], string> = {
@@ -77,6 +77,7 @@ export interface BlockEdit {
   objectType: string;
   columns: string[];
   filter: string;
+  draw: string | null;
 }
 
 export interface PageEdit {
@@ -127,6 +128,7 @@ export function newBlock(object: ObjectEdit | undefined): BlockEdit {
     objectType: object?.type ?? "",
     columns: object?.fields.slice(0, 4).map(({ key }) => key) ?? [],
     filter: NO_FILTER,
+    draw: null,
   };
 }
 
@@ -176,6 +178,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
         objectType: block.object_type,
         columns: block.kind === "table" ? block.columns : [],
         filter: block.filter ? filterKey(block.filter) : NO_FILTER,
+        draw: block.kind === "screen" ? block.draw : null,
       })),
     })),
     panels: manifest.member_panels.map((panel) => ({
@@ -228,12 +231,15 @@ function slugFor(title: string, fallback: string, taken: ReadonlySet<string>): s
 
 export function appManifest(edit: AppEdit): Manifest {
   const slugs = new Set(edit.pages.flatMap(({ slug }) => slug ?? []));
-  // WHY: The code has one function per action ID, so the IDs are unique in the whole app.
-  const actionIds = new Set(edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])));
-  const newActionId = (label: string, taken: ReadonlySet<string>) => {
-    const id = slugFor(label, "action", new Set([...actionIds, ...taken]));
-    actionIds.add(id);
-    return id;
+  // WHY: The code has one function per action and per screen, so their names are unique in the whole app.
+  const names = new Set([
+    ...edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])),
+    ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, draw }) => (kind === "screen" && draw ? [draw] : []))),
+  ]);
+  const newName = (label: string, fallback: string, taken: ReadonlySet<string> = new Set()) => {
+    const name = slugFor(label, fallback, new Set([...names, ...taken]));
+    names.add(name);
+    return name;
   };
   return {
     schema_version: 1,
@@ -250,7 +256,7 @@ export function appManifest(edit: AppEdit): Manifest {
         options: hasOptions(kind) ? optionLines(options) : [],
         ...(kind === "reference" && reference_target ? { reference_target } : {}),
       })),
-      ...logicManifest({ rules, actions, automations }, newActionId),
+      ...logicManifest({ rules, actions, automations }, (label, taken) => newName(label, "action", taken)),
     })),
     pages: edit.pages.map(({ slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);
@@ -258,9 +264,10 @@ export function appManifest(edit: AppEdit): Manifest {
       return {
         slug,
         title: title.trim(),
-        blocks: blocks.map(({ kind, title: blockTitle, objectType, columns, filter: key }) => {
+        blocks: blocks.map(({ kind, title: blockTitle, objectType, columns, filter: key, draw }) => {
           const filter = readFilter(key);
           const shared = { title: blockTitle.trim(), object_type: objectType, ...(filter ? { filter } : {}) };
+          if (kind === "screen") return { kind, ...shared, draw: draw ?? newName(blockTitle, "screen") };
           return kind === "table" ? { kind, ...shared, columns } : { kind, ...shared };
         }),
       };
@@ -324,9 +331,11 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (!memberFields(object).some(({ key }) => key === panel.referenceField)) panels[panel.key] = "Choose an object with a Member field";
     else if (panel.columns.length === 0) panels[panel.key] = "Choose at least one column";
   }
-  const runsCode = edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0));
-  if (runsCode && !edit.code.trim()) code.code = "Enter the code that the actions run";
-  if (!runsCode && edit.code.trim()) code.code = "Choose what the code sets in an action, or remove the code";
+  const runsCode =
+    edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0)) ||
+    edit.pages.some(({ blocks }) => blocks.some(({ kind }) => kind === "screen"));
+  if (runsCode && !edit.code.trim()) code.code = "Enter the code that the app runs";
+  if (!runsCode && edit.code.trim()) code.code = "Use the code in an action or a screen, or remove the code";
   return { app, objects, rules, actions, automations, code, pages, panels };
 }
 

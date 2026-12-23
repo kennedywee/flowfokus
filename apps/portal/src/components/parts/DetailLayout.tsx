@@ -46,8 +46,8 @@ export function DetailHero({
 export function HeroStats({ stats }: { stats: readonly HeroStat[] }) {
   return (
     <dl className="hero__stats">
-      {stats.map((stat) => (
-        <div key={stat.label} className="hero__stat" data-above={stat.above || undefined}>
+      {stats.map((stat, index) => (
+        <div key={index} className="hero__stat" data-above={stat.above || undefined}>
           <dt className="hero__label">{stat.label}</dt>
           <dd className="hero__value">{stat.value}</dd>
         </div>

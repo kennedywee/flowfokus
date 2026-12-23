@@ -8,7 +8,7 @@ import type { AppCode } from '../../../sandbox/service.ts'
 import type { Database, DatabaseError } from '../../db/client.ts'
 import { loadObjects } from '../objects/index.ts'
 import { BLUEPRINTS } from './blueprints.ts'
-import { requireWorkingCode, tryAction } from './code.ts'
+import { requireWorkingCode, tryAction, tryScreen } from './code.ts'
 import { checkManifest } from './check.ts'
 import { loadAppDetail, loadApps } from './detail.ts'
 import { createApp, saveDraft } from './draft.ts'
@@ -61,6 +61,11 @@ const withManifest = <F extends Schema.Struct.Fields>(fields: F) => ({
   input: Schema.Struct({ ...fields, manifest: Schema.Unknown }),
   documented: Schema.Struct({ ...fields, manifest: ManifestSchema }),
 })
+const todayOf = ({ nowIso, timezone }: ToolCaller) => dayInTimeZone(DateTime.makeUnsafe(nowIso), timezone)
+const requireManifest = (manifest: unknown) => {
+  const read = readManifest(manifest)
+  return read.ok ? Effect.succeed(read.manifest) : apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
+}
 const agent = ({ userId }: ToolCaller) => ({ userId, source: 'agent' as const })
 
 const TOOLS: readonly AppTool[] = [
@@ -125,11 +130,25 @@ const TOOLS: readonly AppTool[] = [
       answers: Schema.Record(Schema.String, Schema.Unknown),
     }),
     run: (caller, { manifest, ...sample }) =>
-      Effect.gen(function* () {
-        const read = readManifest(manifest)
-        if (!read.ok) return yield* apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
-        return yield* tryAction({ ...caller, today: dayInTimeZone(DateTime.makeUnsafe(caller.nowIso), caller.timezone) }, read.manifest, sample)
-      }),
+      Effect.flatMap(requireManifest(manifest), (app) => tryAction({ ...caller, today: todayOf(caller) }, app, sample)),
+  }),
+  defineTool({
+    name: 'try_screen',
+    description: `Draws one screen block with entries you make up, without saving. The function gets { entries, today }. An entry has id, name, values, names of linked records, and the ids of the actions it offers now. It returns a list of nodes:
+{ kind: "text", text, tone? }
+{ kind: "stats", items: [{ label, value }] }
+{ kind: "grid", columns: 1-12, items: [tile or null for a gap] }
+{ kind: "list", items: [tile] }
+{ kind: "bars", items: [{ label, value, text? }] }
+{ kind: "group", title, items: [any of the above] }
+A tile is { title, text?, tone?, entry? }. entry is the id of the entry it opens, with its actions. A tone is neutral, good, warning, or critical, and needs a text.`,
+    ...withManifest({
+      object_type: Schema.String,
+      draw: Schema.String,
+      entries: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)).check(Schema.isMaxLength(50)),
+    }),
+    run: (caller, { manifest, ...sample }) =>
+      Effect.flatMap(requireManifest(manifest), (app) => tryScreen({ ...caller, today: todayOf(caller) }, app, sample)),
   }),
   defineTool({
     name: 'create_app_draft',

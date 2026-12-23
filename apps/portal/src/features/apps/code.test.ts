@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
-import { codeUses, startCode } from "./code";
-import { appManifest, appProblems, changeText, editApp, fitUses } from "./facts";
+import { addStarterCode, codeUses, startCode } from "./code";
+import { appManifest, appProblems, changeText, editApp, fitUses, newBlock } from "./facts";
 
 const field = { required: false, options: [] };
 const manifest: Schemas["AppManifest"] = {
@@ -31,7 +31,7 @@ describe("code in the editor", () => {
   });
 
   test("says in words what each action reads and sets", () => {
-    expect(codeUses(manifest)).toEqual([{ id: "rent", action: "Rent", reads: "The entry, Until, Prices", sets: "Price" }]);
+    expect(codeUses(manifest)).toEqual([{ id: "rent", name: "Rent", reads: "The entry, Until, Prices", sets: "Price" }]);
     expect(changeText({ action: "changed", subject: "code", name: "code", parent: null, entry_count: null })).toBe("Changed code");
   });
 
@@ -39,6 +39,47 @@ describe("code in the editor", () => {
     const source = startCode(editApp(manifest, manifest));
     const { default: app } = (await import(`data:text/javascript;base64,${btoa(source)}`)) as { default: { rent: (input: object) => unknown } };
     expect(app.rent({})).toEqual({ set: { price: null } });
+  });
+
+  test("draws a screen from the start, and names its function after the title", async () => {
+    const block = { ...newBlock(editApp(manifest, null).objects[0]), kind: "screen" as const, title: "Rent" };
+    const edit = editApp(manifest, manifest);
+    const drawn = { ...edit, pages: [{ ...edit.pages[0]!, blocks: [block] }] };
+    const saved = appManifest(drawn);
+    expect(saved.pages[0]!.blocks).toEqual([{ kind: "screen", title: "Rent", object_type: "locker", draw: "rent-2" }]);
+    expect(appManifest(editApp(saved, saved))).toEqual(saved);
+    expect(codeUses(saved)[1]).toEqual({ id: "rent-2", name: "Rent", reads: "Locker (Number, Until, Price)", sets: null });
+    const { default: app } = (await import(`data:text/javascript;base64,${btoa(startCode(drawn))}`)) as { default: Record<string, (input: object) => unknown> };
+    const entries = [{ id: "1", name: "A1", values: {}, names: {}, actions: [] }];
+    expect(app["rent-2"]!({ entries })).toEqual([{ kind: "grid", columns: 4, items: [{ title: "A1", entry: "1" }] }]);
+  });
+
+  test("frees the function name of a block that is no longer a screen", () => {
+    const edit = editApp(manifest, manifest);
+    const block = edit.pages[0]!.blocks[0]!;
+    const blocks = [{ ...block, draw: "floor" }, { ...block, kind: "screen" as const, title: "Floor", draw: null }];
+    expect(appManifest({ ...edit, pages: [{ ...edit.pages[0]!, blocks }] }).pages[0]!.blocks[1]).toMatchObject({ draw: "floor" });
+  });
+
+  test("keeps the function names of the starter code when a title or a label changes", () => {
+    const edit = editApp(manifest, null);
+    const [object] = edit.objects;
+    const [page] = edit.pages;
+    const unsaved = {
+      ...edit,
+      objects: [{ ...object!, actions: object!.actions.map((action) => ({ ...action, id: null })) }],
+      pages: [{ ...page!, blocks: [{ ...page!.blocks[0]!, kind: "screen" as const, title: "Floor" }] }],
+    };
+    const started = { ...unsaved, ...addStarterCode(unsaved) };
+    const renamed = appManifest({
+      ...started,
+      objects: started.objects.map((item) => ({ ...item, actions: item.actions.map((action) => ({ ...action, label: "Hire" })) })),
+      pages: started.pages.map((item) => ({ ...item, blocks: item.blocks.map((block) => ({ ...block, title: "Map" })) })),
+    });
+    expect(renamed.objects[0]!.actions![0]).toMatchObject({ id: "rent", label: "Hire" });
+    expect(renamed.pages[0]!.blocks[0]).toMatchObject({ title: "Map", draw: "floor" });
+    expect(renamed.code).toContain('"floor"(');
+    expect(renamed.code).toContain('"rent"(');
   });
 
   test("keeps fields and actions with the same name apart", async () => {
@@ -56,7 +97,7 @@ describe("code in the editor", () => {
   test("needs code for the actions, and actions for the code", () => {
     const edit = editApp(manifest, manifest);
     expect(appProblems(edit).code).toEqual({});
-    expect(appProblems({ ...edit, code: " " }).code).toEqual({ code: "Enter the code that the actions run" });
+    expect(appProblems({ ...edit, code: " " }).code).toEqual({ code: "Enter the code that the app runs" });
     const [object] = edit.objects;
     const without = fitUses({ ...edit, objects: [{ ...object!, fields: object!.fields.filter(({ key }) => key !== "price") }] });
     expect(without.objects[0]!.actions[0]!.codeSets).toEqual([]);

@@ -297,6 +297,7 @@ describe('app tools for an agent', () => {
       'get_app',
       'check_manifest',
       'try_action',
+      'try_screen',
       'create_app_draft',
       'save_app_draft',
     ])

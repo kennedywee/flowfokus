@@ -20,7 +20,7 @@ export const isEntry = ({ organizationId, id }: Pick<ObjectRecordRow, 'organizat
 type Shape = Pick<ObjectDefinitionRow, 'organizationId' | 'fields' | 'actions'>
 type Entry = Schemas['ObjectEntry']
 
-function readableTargets(permissions: readonly Permission[]): ReadonlySet<Schemas['ReferenceTarget']> {
+export function readableTargets(permissions: readonly Permission[]): ReadonlySet<Schemas['ReferenceTarget']> {
   return new Set([
     ...(permissions.includes('members:read') ? (['member'] as const) : []),
     ...(permissions.includes('programs:read') ? (['program'] as const) : []),
