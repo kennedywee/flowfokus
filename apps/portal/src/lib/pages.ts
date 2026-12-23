@@ -1,7 +1,7 @@
 import type { Permission } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 
-export type PagePath = "/$org/calendar" | "/$org/members" | "/$org/sales" | "/$org/programs" | "/$org/products" | "/$org/apps" | "/$org/automations";
+export type PagePath = "/$org/calendar" | "/$org/members" | "/$org/sales" | "/$org/programs" | "/$org/products" | "/$org/forms" | "/$org/metaobjects" | "/$org/apps" | "/$org/automations";
 
 export type Page = {
   label: string;
@@ -18,6 +18,8 @@ export const PAGES: readonly Page[] = [
   { label: "Sales", icon: "sales", to: "/$org/sales", path: "/sales", permission: "purchases:read" },
   { label: "Programs", icon: "programs", to: "/$org/programs", path: "/programs", permission: "programs:read" },
   { label: "Products", icon: "products", to: "/$org/products", path: "/products", permission: "products:read" },
+  { label: "Forms", icon: "customItem", to: "/$org/forms", path: "/forms", permission: "members:read", feature: "forms" },
+  { label: "Metaobjects", icon: "display", to: "/$org/metaobjects", path: "/metaobjects", permission: "members:read", feature: "objects" },
   { label: "Apps", icon: "developer", to: "/$org/apps", path: "/apps", permission: "settings:manage", feature: "apps" },
   { label: "Automations", icon: "activity", to: "/$org/automations", path: "/automations", permission: "settings:manage", feature: "apps" },
 ];

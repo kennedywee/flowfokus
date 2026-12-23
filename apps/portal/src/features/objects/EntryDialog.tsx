@@ -79,7 +79,6 @@ export function EntryDialog({
       ) : null}
       {entry && editable ? (
         <ArchiveButton
-          noun="entry"
           name={entry.display_name}
           disabled={save.pending}
           send={() => archiveEntry({ data: { slug, id: object.id, entryId: entry.id } })}

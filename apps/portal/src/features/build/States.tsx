@@ -6,6 +6,13 @@ import { FailureNotice } from "../../components/ui";
 import { useOrganization } from "../../lib/organization";
 import type { Failure } from "../../lib/result";
 
+const RECORDS = {
+  app: { list: "/$org/apps", label: "Apps" },
+  form: { list: "/$org/forms", label: "Forms" },
+  metaobject: { list: "/$org/metaobjects", label: "Metaobjects" },
+} as const;
+type RecordName = keyof typeof RECORDS;
+
 export function DidNotLoad({ error, title }: { error: Failure; title: string }) {
   const router = useRouter();
   const [retrying, setRetrying] = useState(false);
@@ -24,38 +31,39 @@ export function DidNotLoad({ error, title }: { error: Failure; title: string }) 
   );
 }
 
-export function AppDidNotLoad({ error }: { error: Failure }) {
+export function RecordDidNotLoad({ record, error }: { record: RecordName; error: Failure }) {
   const { slug } = useOrganization();
+  const { list, label } = RECORDS[record];
   return (
     <div className="page">
       {error.code === "not_found" ? (
         <div className="list-state" role="alert">
-          <p className="list-state__title">This app was not found.</p>
-          <Link to="/$org/apps" params={{ org: slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
-            Back to Apps
+          <p className="list-state__title">This {record} was not found.</p>
+          <Link to={list} params={{ org: slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
+            Back to {label}
           </Link>
         </div>
       ) : (
-        <DidNotLoad error={error} title="This app did not load" />
+        <DidNotLoad error={error} title={`This ${record} did not load`} />
       )}
     </div>
   );
 }
 
-export function AppLocked() {
+export function RecordLocked({ record }: { record: RecordName }) {
   return (
     <div className="page">
       <div className="list-state" role="status">
-        <p className="list-state__title">Your role cannot change apps.</p>
+        <p className="list-state__title">Your role cannot change {RECORDS[record].label.toLowerCase()}.</p>
       </div>
     </div>
   );
 }
 
-export function AppLoading() {
+export function RecordLoading({ record }: { record: RecordName }) {
   return (
     <DetailLayout record="app">
-      <div role="status" aria-busy="true" aria-label="Loading the app" className="sale-loading">
+      <div role="status" aria-busy="true" aria-label={`Loading the ${record}`} className="sale-loading">
         <header className="hero">
           <span className="tile tile--hero skeleton" />
           <div className="hero__text">

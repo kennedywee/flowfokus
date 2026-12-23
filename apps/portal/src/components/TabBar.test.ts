@@ -20,6 +20,10 @@ describe("phone tab bar", () => {
     expect(hidesTabBar("/chainsaw/programs/0b0c/edit", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/products/new", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/products/0b0c/edit", "chainsaw")).toBe(true);
+    expect(hidesTabBar("/chainsaw/forms/0b0c", "chainsaw")).toBe(true);
+    expect(hidesTabBar("/chainsaw/forms", "chainsaw")).toBe(false);
+    expect(hidesTabBar("/chainsaw/metaobjects/0b0c/edit", "chainsaw")).toBe(true);
+    expect(hidesTabBar("/chainsaw/metaobjects/0b0c", "chainsaw")).toBe(false);
     expect(hidesTabBar("/chainsaw/apps/new", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/apps/0b0c/draft/edit", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/apps/lockers/edit", "chainsaw")).toBe(false);

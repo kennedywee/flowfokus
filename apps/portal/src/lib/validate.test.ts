@@ -210,7 +210,7 @@ describe("forms", () => {
   });
 });
 
-describe("custom objects", () => {
+describe("metaobjects", () => {
   test("an entry keeps only contract fields and rejects a path as an id", () => {
     const entry = { slug: "chainsaw", id, entryId: id, values: { a: "Aina" } };
     expect(entryInput({ ...entry, extra: "x" })).toEqual(entry);

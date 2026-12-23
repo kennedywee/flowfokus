@@ -1,14 +1,11 @@
-import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
 import {
   CellStack,
   ListTable,
   ListTableBody,
   ListTableCell,
   ListTableEmpty,
-  ListTableLoading,
   ListTableRow,
   type ListColumn,
 } from "@/components/parts/ListTable";
@@ -19,14 +16,15 @@ import { Icon } from "@/components/ui/icon";
 import { PageActions } from "../../components/PageActions";
 import { useCan, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
+import { ListFrame } from "../build/ListFrame";
+import { DidNotLoad } from "../build/States";
 import { AppRuns } from "./AppRuns";
-import { DidNotLoad } from "./AppStates";
 import type { LoadedAutomations } from "./automationList";
 import { APP_ICON } from "./facts";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-const COLUMNS: ListColumn[] = [
+export const AUTOMATION_COLUMNS: ListColumn[] = [
   { id: "name", label: "Automation" },
   { id: "status", label: "Status", width: "72px" },
 ];
@@ -36,27 +34,27 @@ export function AutomationsList({ loaded }: { loaded: Result<LoadedAutomations> 
   const { slug } = useOrganization();
   if (!can("settings:manage")) {
     return (
-      <Frame>
-        <ListTable label="Automations" columns={COLUMNS}>
+      <ListFrame title="Automations">
+        <ListTable label="Automations" columns={AUTOMATION_COLUMNS}>
           <ListTableEmpty title="Your role cannot change automations." />
         </ListTable>
-      </Frame>
+      </ListFrame>
     );
   }
   if (!loaded.ok) {
     return (
-      <Frame>
+      <ListFrame title="Automations">
         <DidNotLoad error={loaded.error} title="Automations did not load" />
-      </Frame>
+      </ListFrame>
     );
   }
   const { apps, automations, runs } = loaded.data;
   return (
-    <Frame>
+    <ListFrame title="Automations">
       <PageActions>
         <NewAutomation apps={apps} />
       </PageActions>
-      <ListTable label="Automations" columns={COLUMNS}>
+      <ListTable label="Automations" columns={AUTOMATION_COLUMNS}>
         {automations.length ? (
           <ListTableBody>
             {automations.map(({ key, app, name, objectName, live }) => (
@@ -93,29 +91,7 @@ export function AutomationsList({ loaded }: { loaded: Result<LoadedAutomations> 
         )}
       </ListTable>
       {can("members:read") ? <AppRuns runs={runs} /> : null}
-    </Frame>
-  );
-}
-
-export function AutomationsLoading() {
-  return (
-    <Frame>
-      <ListTable label="Automations" columns={COLUMNS}>
-        <ListTableLoading rows={4} label="Loading automations" />
-      </ListTable>
-    </Frame>
-  );
-}
-
-function Frame({ children }: { children: ReactNode }) {
-  return (
-    <div className="page app-page">
-      <RecordBackdrop record="app" />
-      <header className="app-page__head">
-        <h1>Automations</h1>
-      </header>
-      {children}
-    </div>
+    </ListFrame>
   );
 }
 

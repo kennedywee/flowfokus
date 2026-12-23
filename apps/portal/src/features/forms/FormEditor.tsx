@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -7,15 +8,13 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
-import { SubmitButton } from "../../components/ui";
-import { failureMessage } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { archiveForm, saveForm } from "../../lib/staff.functions";
-import { SaleDialog } from "../sales/SaleDialogs";
+import { ArchiveMenu } from "../build/ArchiveMenu";
+import { EditorPage } from "../build/EditorPage";
 import {
   ASKED_LABEL,
   editForm,
@@ -27,25 +26,23 @@ import {
 import { choices, FieldRow, keyOf, MAX_FIELDS } from "./FieldRow";
 
 const sendForm = (input: Parameters<typeof saveForm>[0]["data"]) => saveForm({ data: input });
-const sendArchive = (input: Parameters<typeof archiveForm>[0]["data"]) => archiveForm({ data: input });
 
-export function FormDialog({
+export function FormEditor({
   form,
   programs,
-  onClose,
-  onSaved,
 }: {
   form?: Schemas["Form"];
   programs: Schemas["ProgramListItem"][];
-  onClose: () => void;
-  onSaved: () => void;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
   const save = useAction(sendForm);
-  const [edit, setEdit] = useState(() => editForm(form));
+  const navigate = useNavigate();
+  const router = useRouter();
+  const leaving = useRef(false);
+  const [start] = useState(() => editForm(form));
+  const [edit, setEdit] = useState(start);
   const [problems, setProblems] = useState<Record<string, string>>({});
-  const [archiving, setArchiving] = useState(false);
   const change = (next: Partial<typeof edit>) => setEdit((current) => ({ ...current, ...next }));
   const clearProblem = (key: string) => setProblems(({ [key]: _fixed, ...others }) => others);
   const changeField = (key: string, next: Partial<FieldDraft>) => {
@@ -56,6 +53,12 @@ export function FormDialog({
     }));
   };
 
+  async function leave() {
+    leaving.current = true;
+    await navigate({ to: "/$org/forms", params: { org: slug }, replace: true });
+    await router.invalidate();
+  }
+
   async function submit() {
     const found = formEditProblems(edit);
     setProblems(found);
@@ -63,23 +66,28 @@ export function FormDialog({
     const result = await save.run({ slug, ...(form ? { id: form.id } : {}), ...formBody(edit) });
     if (!result.ok) return;
     toast.show({ tone: "success", title: `${form ? "Form saved" : "Form added"} · ${result.data.name}` });
-    onSaved();
-    onClose();
+    await leave();
   }
 
   return (
-    <SaleDialog
+    <EditorPage
       title={form ? `Edit ${form.name}` : "New form"}
-      wide
-      className="settings-form-dialog form-dialog"
+      icon="customItem"
+      submit={form ? "Save form" : "Add form"}
+      dirty={JSON.stringify(edit) !== JSON.stringify(start)}
+      leaving={leaving}
       pending={save.pending}
-      onClose={onClose}
-      onSubmit={() => void submit()}
-      submit={() => (
-        <SubmitButton compact pending={save.pending} pendingLabel="Saving…">
-          {form ? "Save form" : "Add form"}
-        </SubmitButton>
-      )}
+      onSubmit={submit}
+      actions={
+        form ? (
+          <ArchiveMenu
+            noun="form"
+            name={form.name}
+            send={() => archiveForm({ data: { slug, id: form.id } })}
+            onArchived={() => void leave()}
+          />
+        ) : null
+      }
     >
       <Field>
         <FieldLabel htmlFor="form-name">Name</FieldLabel>
@@ -179,60 +187,6 @@ export function FormDialog({
           text={save.error.details?.fields ? `Question ${save.error.details.fields[0]}.` : undefined}
         />
       ) : null}
-      {form ? (
-        <div>
-          <Button type="button" variant="ghost" size="compact" disabled={save.pending} onClick={() => setArchiving(true)}>
-            <Icon name="visibility" aria-hidden="true" focusable="false" />
-            Archive form…
-          </Button>
-        </div>
-      ) : null}
-      {form ? (
-        <ArchiveForm
-          form={form}
-          open={archiving}
-          onCancel={() => setArchiving(false)}
-          onArchived={() => {
-            onSaved();
-            onClose();
-          }}
-        />
-      ) : null}
-    </SaleDialog>
-  );
-}
-
-function ArchiveForm({
-  form,
-  open,
-  onCancel,
-  onArchived,
-}: {
-  form: Schemas["Form"];
-  open: boolean;
-  onCancel: () => void;
-  onArchived: () => void;
-}) {
-  const { slug } = useOrganization();
-  const toast = useToast();
-  const archive = useAction(sendArchive);
-  return (
-    <ConfirmDialog
-      open={open}
-      tone="critical"
-      title={`Archive ${form.name}?`}
-      confirmLabel="Archive"
-      pendingLabel="Archiving…"
-      pending={archive.pending}
-      onConfirm={async () => {
-        const result = await archive.run({ slug, id: form.id });
-        if (!result.ok) return;
-        toast.show({ tone: "success", title: `Form archived · ${form.name}` });
-        onArchived();
-      }}
-      onCancel={onCancel}
-    >
-      {archive.error ? <p role="alert">{failureMessage(archive.error)}</p> : null}
-    </ConfirmDialog>
+    </EditorPage>
   );
 }

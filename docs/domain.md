@@ -92,9 +92,9 @@ A gym can define its own forms, such as a waiver or an intake form. They are beh
 - A record keeps the text, questions, and answers as they were. Records never change. Archiving a form keeps its records.
 - A form never changes a price, a spot, or a right.
 
-## Custom objects
+## Metaobjects
 
-A gym can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature.
+A gym can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature. The API and the code call them objects.
 
 - An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
 - An object needs at least one short text field. The first one names each entry.

@@ -148,6 +148,7 @@ icons the portal used before, and what replaced them:
 | Refund, undo (undo-2); renew (refresh-cw); swap (arrow-right-left) | `arrowDown` / `sort` / `sort` |
 | Notes, description (sticky-note, align-left) | `customItem` / `edit` |
 | Forms | `customItem` |
+| Metaobjects | `display` |
 | Apps | `developer` |
 | Automations | `activity` |
 | Bookings table (table-2) | `capacity` |
@@ -273,16 +274,17 @@ pages in `lib/pages.ts`.
 - Sidebar: 232px in `--color-sidebar`, with the logo, the collapse button, one
   list of pages, and the account control at the foot. Items are 30px; the
   selected item has `--color-selected`.
-- Pages, in order: Calendar, Members, Sales, Programs, Products, Apps,
-  Automations. The last two need the `apps` feature and `settings:manage`. A role sees
+- Pages, in order: Calendar, Members, Sales, Programs, Products, Forms,
+  Metaobjects, Apps, Automations. The last four need their feature. Apps and
+  Automations also need `settings:manage`. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
 - The pages of the gym's live [apps](../../docs/apps.md) follow in a second list, under a
   thin line. A page of an app is `features/apps/AppPage.tsx`: a title, its
   counts, and one table per block. Each row ends with the actions it offers now.
   A draft shows a Draft tag and Apply draft.
-- An app opens at `/<org>/apps/<id>`, with its draft, versions, and automation
-  history. Its editor is a page at `/<org>/apps/<id>/draft/edit`. Three parts
+- An app opens at `/<org>/apps/<id>`, with its draft, what each object has,
+  versions, and automation history. Each line of an object opens its part of the editor. Its editor is a page at `/<org>/apps/<id>/draft/edit`. Three parts
   keep that address clear of an app page, which has two.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.
@@ -315,7 +317,7 @@ part is in the gallery with its states.
 | `DetailLayout` | A main column and a 296px right panel, as wide as a list page (`--page-max-width`). Below 1100px the panel sits under the main column. |
 | `DetailHero` | A 44px tile, the title, one muted line, and up to two stats. Programs and sessions use the 36px display title. |
 | `ActivityFeed` | Event rows and comments in one feed. The API has no comments yet, so screens show events only. |
-| `RecordBackdrop` | One faint pattern per record: dots (member), rings (sale), orbit dots (program), clock ticks (session), plus marks (product), small blocks (app). Decoration only: `aria-hidden`, and hidden under `prefers-contrast: more`. |
+| `RecordBackdrop` | One faint pattern per record: dots (member), rings (sale), orbit dots (program), clock ticks (session), plus marks (product), small blocks (app, form, metaobject). Decoration only: `aria-hidden`, and hidden under `prefers-contrast: more`. |
 | Marks | `StatusMark` and `TimeMark` show a state with its API word. `CreditRing`, `SpotColumn`, `MixBar`, and `AllowanceBar` draw amounts; always put the number beside them as text. |
 | `TagChip` | A 20px pill with a dot. The dot never carries the meaning alone. |
 
@@ -328,8 +330,8 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
 - **List pages** (Members, Sales, Programs, Products): 36px sides, a 36px title
   with the record count on its last line, then the filter bar, the list table,
   and `ListPager`. The New action and its N key sit in the top bar. Filters,
-  search, and their "is not" flags live in the URL. Apps and Automations have a title and a
-  table only, since a gym has at most 10 open apps. Archived
+  search, and their "is not" flags live in the URL. Forms, Metaobjects, Apps, and Automations
+  have a title and a table only (`features/build/ListFrame.tsx`), since a gym has few. Archived
   apps come last.
 - **Detail pages**: `DetailLayout` with the record's pattern and hero. Sections
   use `Section`: a 32px header with a 12px title and View all, then flush rows.
@@ -337,7 +339,8 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   and destructive actions go in the ⋯ menu.
 - **New and edit pages** are pages, not dialogs, on the record frame. They save
   with ⌘↵ and ask before discarding changes. After a create, the record opens
-  with a toast.
+  with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
+  A form has no other page, so its editor returns to the list.
 - **Settings** is a dialog at `?settings=<page>` on any organization address. A
   switch or select saves when changed, with a toast; a refusal restores the old
   value. Text fields save with one Save button.

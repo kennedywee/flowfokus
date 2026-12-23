@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppDetails } from "../../../features/apps/AppDetails";
-import { AppDidNotLoad, AppLoading, AppLocked } from "../../../features/apps/AppStates";
+import { RecordDidNotLoad, RecordLoading, RecordLocked } from "../../../features/build/States";
 import { loadApp } from "../../../features/apps/load";
 import { listAppRuns } from "../../../lib/app.functions";
 import { useCan } from "../../../lib/organization";
@@ -19,14 +19,14 @@ export const Route = createFileRoute("/$org/apps/$appId")({
       return loaded?.app.ok ? loaded.app.data.app.name : undefined;
     },
   },
-  pendingComponent: AppLoading,
+  pendingComponent: () => <RecordLoading record="app" />,
   component: AppRoute,
 });
 
 function AppRoute() {
   const { app, runs } = Route.useLoaderData();
   const can = useCan();
-  if (!can("settings:manage")) return <AppLocked />;
-  if (!app.ok) return <AppDidNotLoad error={app.error} />;
+  if (!can("settings:manage")) return <RecordLocked record="app" />;
+  if (!app.ok) return <RecordDidNotLoad record="app" error={app.error} />;
   return <AppDetails key={app.data.app.id} detail={app.data} runs={can("members:read") ? runs : null} />;
 }

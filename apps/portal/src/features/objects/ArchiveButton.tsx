@@ -8,13 +8,11 @@ import { useAction } from "../../lib/hooks";
 import type { Result } from "../../lib/result";
 
 export function ArchiveButton({
-  noun,
   name,
   disabled,
   send,
   onArchived,
 }: {
-  noun: "object" | "entry";
   name: string;
   disabled: boolean;
   send: () => Promise<Result<unknown>>;
@@ -27,7 +25,7 @@ export function ArchiveButton({
     <div>
       <Button type="button" variant="ghost" size="compact" disabled={disabled} onClick={() => setAsking(true)}>
         <Icon name="visibility" aria-hidden="true" focusable="false" />
-        Archive {noun}…
+        Archive entry…
       </Button>
       <ConfirmDialog
         open={asking}
@@ -39,7 +37,7 @@ export function ArchiveButton({
         onConfirm={async () => {
           const result = await archive.run(undefined);
           if (!result.ok) return;
-          toast.show({ tone: "success", title: `${noun === "object" ? "Object" : "Entry"} archived · ${name}` });
+          toast.show({ tone: "success", title: `Entry archived · ${name}` });
           onArchived();
         }}
         onCancel={() => setAsking(false)}

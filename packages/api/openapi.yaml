@@ -1640,7 +1640,7 @@ paths:
     get:
       tags: [staff]
       operationId: listStaffObjects
-      summary: The gym's live custom objects, by name. Needs members:read.
+      summary: The gym's live metaobjects, by name. Needs members:read.
       description: |
         Returns 404 `not_found` while the `objects` feature is off.
       security:
@@ -1666,7 +1666,7 @@ paths:
     post:
       tags: [staff]
       operationId: createStaffObject
-      summary: Define a custom object. Needs settings:manage.
+      summary: Define a metaobject. Needs settings:manage.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1700,7 +1700,7 @@ paths:
     patch:
       tags: [staff]
       operationId: updateStaffObject
-      summary: Change a custom object. Needs settings:manage.
+      summary: Change a metaobject. Needs settings:manage.
       description: |
         Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it and its values. The `type` of
         an object and the kind of a kept field cannot change.
@@ -1739,7 +1739,7 @@ paths:
     post:
       tags: [staff]
       operationId: archiveStaffObject
-      summary: Stop using a custom object. Its entries stay stored. Needs settings:manage.
+      summary: Stop using a metaobject. Its entries stay stored. Needs settings:manage.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1767,7 +1767,7 @@ paths:
     get:
       tags: [staff]
       operationId: listStaffObjectEntries
-      summary: The live entries of a custom object, by display name. Needs members:read.
+      summary: The live entries of a metaobject, by display name. Needs members:read.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -3714,7 +3714,7 @@ components:
         A feature flag. The list grows, so clients must accept a key they do not know.
         - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
         - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
-        - `objects`: custom objects the gym defines, such as coach profiles, and their entries.
+        - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
         - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
       x-extensible-enum:
         - gym_site
@@ -6020,7 +6020,7 @@ components:
         reference_target:
           allOf:
             - $ref: "#/components/schemas/ReferenceTarget"
-          description: Needed for a `reference` field, and only on custom objects. It never changes.
+          description: Needed for a `reference` field, and only on metaobjects. It never changes.
 
     FormAsked:
       type: string
@@ -6152,7 +6152,7 @@ components:
 
     ObjectDefinition:
       type: object
-      description: A custom object of the gym, such as a coach profile. Forms are listed under `/staff/forms`.
+      description: A metaobject of the gym, such as a coach profile. Forms are listed under `/staff/forms`.
       additionalProperties: false
       required: [id, type, name, fields, entry_count, archived_at]
       properties:
@@ -6353,7 +6353,7 @@ components:
         type:
           allOf:
             - $ref: "#/components/schemas/ObjectKey"
-          description: Unique in the gym, also among forms, custom objects, and other apps.
+          description: Unique in the gym, also among forms, metaobjects, and other apps.
         name:
           type: string
           minLength: 1

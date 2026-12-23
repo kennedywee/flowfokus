@@ -26,7 +26,7 @@ async function define({ staff }: Gym, input: object = COACH) {
   return { object: data, path: `/staff/objects/${data.id}/entries`, values }
 }
 
-describe('custom objects', () => {
+describe('metaobjects', () => {
   it('names the type once and keeps it', async () => {
     const gym = await createGym()
     const { object } = await define(gym)

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { newField } from "../forms/facts";
-import { editObject, entryDraft, objectBody, objectErrorText, objectProblems, showsEveryProblem } from "./facts";
+import { editObject, entryDraft, objectBody, objectErrorText, objectProblems, shownFields, showsEveryProblem } from "./facts";
 
-describe("custom objects", () => {
+describe("metaobjects", () => {
   test("a new object starts with a required name for its entries", () => {
     const edit = { ...editObject(undefined), name: " Coach profile " };
     expect(objectProblems(edit)).toEqual({});
@@ -23,9 +23,15 @@ describe("custom objects", () => {
     expect(showsEveryProblem(fields, { code: "answers_invalid", details: { added: ["is required"] } })).toBe(false);
   });
 
+  test("lists the name first, then short facts", () => {
+    const field = (id: string, kind: "text" | "long_text" | "date") => ({ id, kind, label: id, required: false, highlight: false, options: [] });
+    const fields = [field("since", "date"), field("notes", "long_text"), field("name", "text"), field("a", "text"), field("b", "text"), field("c", "text")];
+    expect(shownFields(fields)).toEqual(["name", "since", "a", "b"]);
+  });
+
   test("says which field was refused", () => {
     expect(objectErrorText({ fields: ["2 needs options"] })).toBe("Field 2 needs options.");
-    expect(objectErrorText({ fields: ["needs a short text field"] })).toBe("The object needs a short text field.");
+    expect(objectErrorText({ fields: ["needs a short text field"] })).toBe("The metaobject needs a short text field.");
     expect(objectErrorText({ name: ["is too long"] })).toBeUndefined();
   });
 
