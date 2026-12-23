@@ -2,13 +2,11 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
 import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
 import { runAppTool } from '../organization/domain/apps/tools.ts'
-import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { openLockers } from '../test/apps.ts'
 import { openCodeLoader } from '../test/code.ts'
 import { closeGyms, createGym, KENNEDY_ID, MEMBER_ID, MEMBERSHIP_PRICE_ID, NOW, NOW_ISO, TICKET_PRICE_ID } from '../test/gym.ts'
-import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
-import { createTestStorage } from '../test/storage.ts'
+import { CHAINSAW_ID, createMigratedStorage } from '../test/platform.ts'
 
 afterEach(closeGyms)
 
@@ -182,8 +180,7 @@ describe('app code', () => {
 
   it('does not run while the sandbox is missing', async () => {
     const bare = await createGym()
-    const { sqlite, storage } = createTestStorage()
-    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const { sqlite, storage } = createMigratedStorage()
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions: ['settings:manage'], nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     const runtime = createOrganizationRuntime(bare.env, storage, () => NOW)
     const { data } = await bare.staff<Schemas['AppBlueprint'][]>('GET', '/staff/app-blueprints')
@@ -194,8 +191,7 @@ describe('app code', () => {
 
   it('lets an agent try the code without saving', async () => {
     const { gym, manifest } = await openCode()
-    const { storage } = createTestStorage()
-    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const { storage } = createMigratedStorage()
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
     const permissions: Permission[] = ['settings:manage', 'products:read']
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }

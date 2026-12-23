@@ -1,14 +1,14 @@
-import type { Database } from 'bun:sqlite'
+import { Database } from 'bun:sqlite'
 import type { Provider } from '@earendil-works/pi-ai/models'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createApp } from '../app.ts'
 import { AssistantServer } from '../assistant/server.ts'
 import type { EnvBindings } from '../env.ts'
-import type { OrganizationMigrations } from '../organization/db/migrator.ts'
+import { applyMigrations, type OrganizationMigrations } from '../organization/db/migrator.ts'
 import { OrganizationServer } from '../organization/server.ts'
 import { createTestD1, type TestD1 } from './d1.ts'
-import { createTestStorage } from './storage.ts'
+import { createTestStorage, type TestStorage } from './storage.ts'
 import { forgetSigningKeys } from '../integrations/workos/jwt.ts'
 
 const ROOT = resolve(import.meta.dirname, '../..')
@@ -31,6 +31,19 @@ export function loadOrganizationMigrations(): OrganizationMigrations {
 }
 
 const migrations = loadOrganizationMigrations()
+
+let migrated: Uint8Array | undefined
+
+// WHY: Running every migration takes most of a test's setup time, so each test gets a copy of one migrated database.
+export function createMigratedStorage(): TestStorage {
+  if (!migrated) {
+    const { sqlite, storage } = createTestStorage()
+    applyMigrations(storage, migrations, { nowIso: '2026-01-01T00:00:00.000Z', restorePoint: null })
+    migrated = sqlite.serialize()
+    sqlite.close()
+  }
+  return createTestStorage(Database.deserialize(migrated))
+}
 
 interface TestAssistant {
   sqlite: Database
@@ -104,7 +117,7 @@ export function createTestPlatform(
   function organization(id: string): TestOrganization {
     const existing = organizations.get(id)
     if (existing) return existing
-    const { sqlite, storage, alarm } = createTestStorage()
+    const { sqlite, storage, alarm } = createMigratedStorage()
     const server = new OrganizationServer({ storage, env, migrations, now: options.now })
     void server.start(() => Promise.resolve(null))
     const created = { sqlite, server, alarm }

@@ -23,6 +23,7 @@ void mock.module("../../lib/organization", () => ({
   useCan: () => (permission: Permission) => state.allowed.includes(permission),
   useLocationName: () => () => "Bangsar",
   useLocationScope: () => state.locationScope,
+  usePageLabel: () => "Sales",
   useDeskLocation: () => state.locationScope ?? null,
 }));
 void mock.module("../../lib/shortcuts", () => ({ useShortcut: () => undefined, useModKeyLabel: () => "Ctrl" }));

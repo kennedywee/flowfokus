@@ -82,7 +82,7 @@ bun run check              # with host runtimes
 bash scripts/check-docker  # without host runtimes
 ```
 
-`bun run check` runs Oxlint, Knip, the custom lint rule tests, `design:check`, the docs check, contract checks, web and backend tests, type checks, and builds. CI runs the same checks.
+`bun run check` runs Oxlint, Knip, the custom lint rule tests, `design:check`, the docs check, contract checks, web and backend tests, type checks, and builds. They run at the same time, and only a failed check prints its log. `bun run check code` and `bun run check tests` run one part. CI runs the same checks.
 
 With the apps running, run the smoke checks that cover your change. They write records to the local database.
 

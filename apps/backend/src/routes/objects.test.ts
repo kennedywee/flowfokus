@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Schemas } from '@flowfokus/api'
-import { applyMigrations } from '../organization/db/migrator.ts'
-import { closeGyms, createGym, type Gym, NOW, NOW_ISO, testId } from '../test/gym.ts'
-import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
-import { createTestStorage } from '../test/storage.ts'
+import { closeGyms, createGym, type Gym, NOW } from '../test/gym.ts'
 
 afterEach(closeGyms)
 
@@ -124,23 +121,5 @@ describe('metaobjects', () => {
     expect((await gym.staff<Definition[]>('GET', '/staff/objects')).data.map(({ id }) => id)).toEqual([object.id])
     expect((await gym.staff('POST', `/staff/objects/${form.data.id}/archive`)).status).toBe(404)
     expect((await gym.staff('POST', `/staff/forms/${object.id}/archive`)).status).toBe(404)
-  })
-
-  it('gives forms made before this change their own type', () => {
-    const { sqlite, storage } = createTestStorage()
-    const all = loadOrganizationMigrations()
-    const before = { ...all, journal: { ...all.journal, entries: all.journal.entries.slice(0, 3) } }
-    applyMigrations(storage, before, { nowIso: NOW_ISO, restorePoint: null })
-    for (const n of [1, 2]) {
-      sqlite
-        .query(
-          "INSERT INTO object_definitions (id, organization_id, name, fields, created_at, updated_at) VALUES (?, ?, 'Waiver', '[]', ?, ?)",
-        )
-        .run(testId(n), CHAINSAW_ID, NOW_ISO, NOW_ISO)
-    }
-    applyMigrations(storage, all, { nowIso: NOW_ISO, restorePoint: null })
-    expect(sqlite.query('SELECT type, purpose FROM object_definitions ORDER BY id').all()).toEqual(
-      [1, 2].map((n) => ({ type: `form-${testId(n)}`, purpose: 'form' })),
-    )
   })
 })

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
 import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
 import { runAppTool } from '../organization/domain/apps/tools.ts'
-import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { openCodeLoader } from '../test/code.ts'
 import {
@@ -19,8 +18,7 @@ import {
   sellMembership,
   TICKET_PRICE_ID,
 } from '../test/gym.ts'
-import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
-import { createTestStorage } from '../test/storage.ts'
+import { CHAINSAW_ID, createMigratedStorage } from '../test/platform.ts'
 
 afterEach(closeGyms)
 
@@ -261,8 +259,7 @@ describe('what an app adds to the records and the sidebar', () => {
 describe('the tools of an agent', () => {
   it('tries a decision on made-up values', async () => {
     const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
-    const { storage } = createTestStorage()
-    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const { storage } = createMigratedStorage()
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
     const permissions: Permission[] = ['settings:manage']
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }

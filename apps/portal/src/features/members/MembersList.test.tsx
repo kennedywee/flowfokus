@@ -9,6 +9,7 @@ void mock.module("@tanstack/react-router", () => ({
 void mock.module("../../lib/organization", () => ({
   useOrganization: () => ({ slug: "chainsaw", timezone: "Asia/Kuala_Lumpur" }),
   useCan: () => () => true,
+  usePageLabel: () => "Members",
 }));
 void mock.module("../../lib/shortcuts", () => ({ useShortcut: () => undefined }));
 
