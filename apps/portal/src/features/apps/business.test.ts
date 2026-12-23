@@ -135,7 +135,18 @@ describe("an app that shapes the whole business, in the editor", () => {
 
   test("starts with a function for each decision", async () => {
     const { default: app } = (await import(`data:text/javascript;base64,${btoa(startCode(edit))}`)) as { default: Record<string, (input: object) => unknown> };
-    expect(app.may_play!({ records: {} })).toEqual({ allow: true });
-    expect(startCode(edit)).toContain('"member": { "Handicap": "handicap" }');
+    expect(app.may_play!({})).toEqual({ allow: true });
+    expect(startCode(edit)).toContain('"Joined": "joined_on", "Handicap": "handicap" }');
+  });
+
+  test("starts with code that runs, whatever the name of a record is", async () => {
+    const reads = [{ as: "today", object_type: "buggy" }, { as: "class", object_type: "$sales" }, { as: "member", object_type: "buggy" }];
+    const checks = [{ ...edit.business.checks[0]!, asked: "sale" as const, reads }];
+    const code = startCode({ ...edit, business: { ...edit.business, checks } });
+    const { default: app } = (await import(`data:text/javascript;base64,${btoa(code)}`)) as { default: Record<string, (input: object) => unknown> };
+    expect(app.may_play!({})).toEqual({ allow: true });
+    expect(code).toContain('"today": { "Number": "number"');
+    expect(code).toMatch(/"class": \{ "/);
+    expect(code).toContain('"records.member": { "Number"');
   });
 });

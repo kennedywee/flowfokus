@@ -81,12 +81,12 @@ function fieldLabels(fields: readonly Schemas["AppField"][]): Map<string, string
   return labels;
 }
 
-function checkFields({ objects, record_fields: added = {} }: Used, { asked, reads }: Pick<Schemas["AppDecision"], "asked" | "reads">): string {
-  const sources: [string, readonly Schemas["AppField"][]][] = [
-    ["member", added.member ?? []],
-    ["program", asked === "booking" ? (added.program ?? []) : []],
-    ...reads.map(({ as, object_type: type }): [string, readonly Schemas["AppField"][]] => [as, objects.find((object) => object.type === type)?.fields ?? []]),
-  ];
+function checkFields(manifest: Used, { asked, reads }: Pick<Schemas["AppDecision"], "asked" | "reads">): string {
+  const given: Schemas["AppRead"][] = [{ as: "member", object_type: "$members" }, ...(asked === "booking" ? [{ as: "program", object_type: "$programs" }] : [])];
+  const own = new Set(given.map(({ as }) => as));
+  const sources = [...given, ...reads.map(({ as, ...read }) => ({ ...read, as: own.has(as) ? `records.${as}` : as }))].map(
+    ({ as, object_type: type }) => [as, findShape(manifest, type)?.fields ?? []] as const,
+  );
   const lines = sources.flatMap(([name, fields]) => {
     const names = [...fieldLabels(fields)].map(([id, label]) => `${JSON.stringify(label)}: ${JSON.stringify(id)}`);
     return names.length ? [`      ${JSON.stringify(name)}: { ${names.join(", ")} },\n`] : [];
@@ -114,8 +114,7 @@ export function startCode(edit: AppEdit): string {
     }),
   );
   const decisions = (manifest.decisions ?? []).map(({ id, asked, reads }) => {
-    const records = reads.length ? `records: { ${reads.map(({ as }) => as).join(", ")} }` : "records";
-    const about = ["member", ...(asked === "booking" ? ["program", "session"] : ["price"]), records, "today"].join(", ");
+    const about = ["member", ...(asked === "booking" ? ["program", "session"] : ["price"]), "records", "today"].join(", ");
     return `  ${JSON.stringify(id)}({ ${about} }) {\n${checkFields(manifest, { asked, reads })}    return { allow: true };\n  },`;
   });
   const parts = [...actions, ...screens.values(), ...decisions];
