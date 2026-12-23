@@ -381,7 +381,11 @@ a.session-row__name:hover {
   gap: 6px;
   min-width: 0;
 }
+/* The missing form matters more than the right used, so the right gives way first. */
 .session-row__chip {
+  flex-shrink: 1000;
+}
+.session-row__chip span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -390,8 +394,11 @@ a.session-row__name:hover {
   color: var(--color-ink-3);
 }
 .session-row__waiting {
-  flex: none;
   color: var(--color-warning);
+}
+.session-row__waiting span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .session-row__when {
   color: var(--color-ink-3);

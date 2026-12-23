@@ -19,6 +19,10 @@ export function readPrograms(value: string | undefined): string[] {
   return [...new Set(value.split(",").filter((id) => UUID.test(id)))];
 }
 
+export function missingFormsText(forms: readonly string[]): string {
+  return forms.length > 2 ? `${forms.length} forms missing` : `${forms.join(", ")} missing`;
+}
+
 export function dayKey(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" }).format(new Date(iso));
 }
