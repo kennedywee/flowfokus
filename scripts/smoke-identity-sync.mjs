@@ -3,10 +3,10 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 
 // Local integration check. It creates a temporary fake WorkOS user and keeps
-// credentials in this process. Rails retains its identity history after cleanup.
+// credentials in this process. The API retains its identity history after cleanup.
 const workos = new URL(process.env.WORKOS_EMULATOR_URL || 'http://127.0.0.1:4100')
-const rails = new URL(process.env.API_BASE_URL || 'http://127.0.0.1:4000')
-for (const url of [workos, rails]) {
+const api = new URL(process.env.API_BASE_URL || 'http://127.0.0.1:4000')
+for (const url of [workos, api]) {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname), 'Identity smoke endpoints must be local')
 }
 const secret = 'whsec_flowfokus_local_only'
@@ -28,7 +28,7 @@ async function emulator(path, { method = 'GET', body, status = 200 } = {}) {
 }
 
 async function staff(path, token) {
-  const response = await fetch(new URL(path, rails), {
+  const response = await fetch(new URL(path, api), {
     headers: { Authorization: `Bearer ${token}`, 'Flowfokus-Organization': 'chainsaw' },
     signal: AbortSignal.timeout(10_000),
   })
@@ -41,14 +41,14 @@ async function eventually(label, check) {
     if (await check()) return
     await pause(250)
   }
-  assert.fail(`Timed out waiting for ${label}. Check the Rails event ledger and webhook configuration.`)
+  assert.fail(`Timed out waiting for ${label}. Check the API event ledger and webhook configuration.`)
 }
 
 async function replay(event, { valid = true } = {}) {
   const body = JSON.stringify(event)
   const timestamp = Date.now()
   const digest = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')
-  return fetch(new URL('/webhooks/workos', rails), {
+  return fetch(new URL('/webhooks/workos', api), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -94,7 +94,7 @@ try {
     },
   })
   const token = session.access_token
-  await eventually('new staff identity without Rails seeds', async () => {
+  await eventually('new staff identity without seeds', async () => {
     const result = await staff('/staff/memberships', token)
     return result.status === 200 && result.body.data?.length === 1 &&
       result.body.data[0].slug === 'chainsaw' && result.body.data[0].role === 'receptionist'
@@ -135,7 +135,7 @@ try {
     assert.equal(result.status, 200)
     assert.deepEqual(result.body.data, [], 'An older access token must not restore a removed membership')
   }
-  console.log('PASS: new staff without Rails seeds, name and role updates, signature rejection, duplicate delivery, and removal protected from stale token observation.')
+  console.log('PASS: new staff without seeds, name and role updates, signature rejection, duplicate delivery, and removal protected from stale token observation.')
 } finally {
   if (membership) {
     await emulator(`/user_management/organization_memberships/${membership.id}`, { method: 'DELETE', status: 204 })

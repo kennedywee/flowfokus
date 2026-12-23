@@ -28,9 +28,9 @@ async function assert(name, fn) {
   try { await fn(); results.push(`- passed: ${name}`); }
   catch (error) { results.push(`- failed: ${name} (${error.message.split("\n")[0]})`); throw error; }
 }
-// Read-only view of stored rows. psql runs inside the db container.
-const sql = (query) => execFileSync("docker", ["exec", "flowfokus-db", "psql", "-U", "flowfokus",
-  "-d", "flowfokus_development", "-Atc", query], { encoding: "utf8" }).trim();
+// Read-only view of stored rows. The query script runs inside the backend container.
+const sql = (query) => execFileSync("docker", ["exec", "flowfokus-backend", "node",
+  "apps/backend/scripts/query.mjs", "chainsaw", query], { encoding: "utf8" }).trim();
 
 // Signs in through the real portal and WorkOS Emulate pages.
 async function signIn(page, email = "kennedy@flowfokus.com") {
@@ -48,7 +48,7 @@ const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: OUT } });
 const page = await context.newPage();
 try {
-  const before = sql(`select count(*) from members m join organizations o on o.id = m.organization_id where o.slug = 'chainsaw'`);
+  const before = sql(`select count(*) from members`);
 
   await assert("Kennedy signs in and lands on /chainsaw/calendar", async () => {
     await signIn(page);
@@ -89,10 +89,10 @@ try {
   await shot(page, "members-list");
 
   await assert("exactly one row is stored in Chainsaw", async () => {
-    const rows = sql(`select m.name, m.email, o.slug from members m join organizations o on o.id = m.organization_id where m.email = '${EMAIL}'`);
-    const after = sql(`select count(*) from members m join organizations o on o.id = m.organization_id where o.slug = 'chainsaw'`);
+    const rows = sql(`select name, email from members where email = '${EMAIL}'`);
+    const after = sql(`select count(*) from members`);
     writeFileSync(`${OUT}/db.txt`, `members in chainsaw before: ${before}\nmembers in chainsaw after: ${after}\nrow: ${rows}\n`);
-    if (rows !== `${NAME}|${EMAIL}|chainsaw`) throw new Error(`stored row is '${rows}'`);
+    if (rows !== `${NAME}|${EMAIL}`) throw new Error(`stored row is '${rows}'`);
     if (Number(after) !== Number(before) + 1) throw new Error(`count went ${before} -> ${after}`);
   });
 } finally {

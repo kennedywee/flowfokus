@@ -1,8 +1,8 @@
 # Fake identities for local development only. No email is sent.
-# IDs match the Rails seeds and stay stable when the emulator restarts.
+# IDs match the backend seeds and stay stable when the emulator restarts.
 # Fake signing secret for Docker development. Never use it with live WorkOS.
 webhookEndpoints:
-  - endpoint_url: http://server:4000/webhooks/workos
+  - endpoint_url: http://backend:4000/webhooks/workos
     secret: whsec_flowfokus_local_only
     events:
       - user.created

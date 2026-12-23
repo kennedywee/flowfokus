@@ -152,7 +152,7 @@ describe("program page", () => {
 });
 
 describe("adding sessions", () => {
-  test("reads the plan Rails accepts", () => {
+  test("reads the plan the API accepts", () => {
     expect(checkPlan({ date: "2026-11-17", time: "07:00", weeks: "4", weekdays: [2] })).toEqual({});
     expect(checkPlan({ date: "", time: "7am", weeks: "27", weekdays: [] })).toEqual({
       date: "Choose the first date.",
@@ -183,7 +183,7 @@ describe("adding sessions", () => {
     expect(todayIn("Asia/Kuala_Lumpur", new Date("2026-11-17T20:00:00Z"))).toBe("2026-11-18");
   });
 
-  test("the toast counts what Rails added", () => {
+  test("the toast counts what the API added", () => {
     expect(sessionsAdded(4, 4, 12)).toEqual({ title: "4 sessions added", body: "Each session has 12 spots." });
     expect(sessionsAdded(1, 1, 1)).toEqual({ title: "1 session added", body: "Each session has 1 spot." });
     expect(sessionsAdded(2, 4, 12).body).toBe("Sessions that already existed were skipped.");
@@ -191,7 +191,7 @@ describe("adding sessions", () => {
 });
 
 describe("program form", () => {
-  test("checks what Rails checks, in staff words", () => {
+  test("checks what the API checks, in staff words", () => {
     expect(checkDraft(draft)).toEqual({});
     expect(checkDraft({ ...draft, name: " ", capacity: "0", duration: "", locationId: "" })).toEqual({
       name: "Enter a name.",

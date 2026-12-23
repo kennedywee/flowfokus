@@ -29,8 +29,8 @@ Preconditions:
 Steps:
 
 - **Catalog.** Open `/` and wait for `networkidle`. The heading reads `Chainsaw`. The region
-  `Memberships and passes` lists `Monthly Unlimited` at `RM 120.00`, and the region `Locations` lists
-  `Bangsar` and `Mont Kiara`. `Staff Trial` is unpublished and must not appear.
+  `Memberships and passes` lists `All-Access Membership` at `RM 199.00`, and the region `Locations` lists
+  `Main Floor`. An unpublished product must not appear.
 - **Sign in.** Open `/sign-in` and run `page.getByRole('link', { name: 'Sign in' }).click()`. On the
   emulator pages, enter `patrick@example.com`, choose `Continue`, enter `123123qwe`, and choose
   `Continue`. The URL becomes `http://chainsaw.localhost:4002/account`.
@@ -44,10 +44,10 @@ Steps:
   clearly marked test payment page. The account lists the purchase. In the portal, Sales lists an
   online sale with no staff actor or location.
 - **Confirm the stored rows.** Run:
-  `docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select s.channel, s.total_minor, s.paid_minor, p.provider from sales s left join payments p on p.sale_id = s.id order by s.created_at desc limit 3"`.
+  `docker exec flowfokus-backend node apps/backend/scripts/query.mjs chainsaw "select s.channel, s.total_minor, s.paid_minor, p.provider from sales s left join payments p on p.sale_id = s.id order by s.created_at desc limit 3"`.
   The newest row is the online sale, paid through the test provider.
 - **Proof.** Screenshots of the catalog, the unlinked account page, the linked account page, the
-  test payment page, and the portal sale, plus the psql output.
+  test payment page, and the portal sale, plus the query output.
 
 ## Gotchas
 

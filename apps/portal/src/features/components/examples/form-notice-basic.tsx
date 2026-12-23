@@ -5,7 +5,7 @@ export default function Example() {
     <div className="gallery-fill">
       <FormNotice
         title="The program was not saved"
-        error={{ status: 503, code: "api_unreachable", message: "Rails did not answer." }}
+        error={{ status: 503, code: "api_unreachable", message: "The API did not answer." }}
         text="The connection dropped. Your changes are still here; try again."
       />
     </div>

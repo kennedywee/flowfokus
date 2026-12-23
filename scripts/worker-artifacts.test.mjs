@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL('./worker-artifacts.mjs', import.meta.url))
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'flowfokus-artifacts-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const app of ['portal', 'site']) mkdirSync(join(root, `apps/${app}/dist/server`), { recursive: true })
+  for (const app of ['backend', 'portal', 'site']) mkdirSync(join(root, `apps/${app}/dist/server`), { recursive: true })
   return root
 }
 function run(cwd, ...args) {

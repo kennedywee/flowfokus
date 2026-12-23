@@ -49,7 +49,7 @@ type Kind = Schemas["ProgramKind"];
 type CreatePart = "program" | "sessions" | "ticket" | "publish";
 type Created = { id?: string; sessions?: boolean; tickets?: string[]; published?: boolean };
 
-// WHY: Saved work cannot change on retry, so its steps close once Rails has it.
+// WHY: Saved work cannot change on retry, so its steps close once the API has it.
 function closedStep(step: WizardStep, created: Created): boolean {
   if (step === "kind" || step === "details") return Boolean(created.id);
   if (step === "schedule") return Boolean(created.sessions);

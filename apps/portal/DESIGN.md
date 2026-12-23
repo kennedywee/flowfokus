@@ -147,6 +147,7 @@ icons the portal used before, and what replaced them:
 | Gym access benefit, log in (dumbbell, log-in); Sign out (log-out, flipped) | `checkIns` |
 | Refund, undo (undo-2); renew (refresh-cw); swap (arrow-right-left) | `arrowDown` / `sort` / `sort` |
 | Notes, description (sticky-note, align-left) | `customItem` / `edit` |
+| Forms | `customItem` |
 | Bookings table (table-2) | `capacity` |
 | Programs (calendar-check, layers) | `programs` |
 | Linked, unlinked, new member (user-check, user-x, user-plus) | `profile` |
@@ -183,7 +184,7 @@ live, with code, at `localhost:4001/components` (local development only; see
 Good: sales rows use two `StatusMark`s from `saleMarks`
 (`features/members/facts.ts`). Payment (Paid, Part paid, Unpaid, Void) and
 fulfillment (Fulfilled, Unfulfilled, Access revoked) stay two separate marks.
-Bad: setting `state="fulfilled"` because the user clicked Fulfill before Rails
+Bad: setting `state="fulfilled"` because the user clicked Fulfill before the API
 returns success. Payment and fulfillment are separate facts.
 
 Good: `SubmitButton pending={action.pending} pendingLabel="Saving…"` keeps a
@@ -249,10 +250,10 @@ an Undo, or its issue must say why it does not. Design: Paper page
 
 - Use semantic tokens in screens. Change raw swatches only in the palette.
 - Reuse existing components before adding another variant.
-- Keep status words tied to Rails facts. Paid does not mean fulfilled.
+- Keep status words tied to API facts. Paid does not mean fulfilled.
 - Say Fulfill, not Deliver: Fulfill, Fulfill early, Fulfilled, Unfulfilled,
   and Fulfillment for the filter and column. The word matches Paper and the
-  Rails domain term Fulfillment, so staff, designs, and code use one word.
+  API domain term Fulfillment, so staff, designs, and code use one word.
 - Keep focus visible, icon-only controls named, and fields labelled. Text
   fields show focus as a 1px ink border, as in Paper, with no ring. The search
   menu's field has no box at all. Buttons, menus, and other controls keep the
@@ -303,9 +304,9 @@ part is in the gallery with its states.
 | `DisplayPopover` | Sort, column chips, and Reset to default. Focus stays inside; Escape returns it. |
 | `DetailLayout` | A main column and a 296px right panel, as wide as a list page (`--page-max-width`). Below 1100px the panel sits under the main column. |
 | `DetailHero` | A 44px tile, the title, one muted line, and up to two stats. Programs and sessions use the 36px display title. |
-| `ActivityFeed` | Event rows and comments in one feed. Rails has no comments yet, so screens show events only. |
+| `ActivityFeed` | Event rows and comments in one feed. The API has no comments yet, so screens show events only. |
 | `RecordBackdrop` | One faint pattern per record: dots (member), rings (sale), orbit dots (program), clock ticks (session), plus marks (product). Decoration only: `aria-hidden`, and hidden under `prefers-contrast: more`. |
-| Marks | `StatusMark` and `TimeMark` show a state with its Rails word. `CreditRing`, `SpotColumn`, `MixBar`, and `AllowanceBar` draw amounts; always put the number beside them as text. |
+| Marks | `StatusMark` and `TimeMark` show a state with its API word. `CreditRing`, `SpotColumn`, `MixBar`, and `AllowanceBar` draw amounts; always put the number beside them as text. |
 | `TagChip` | A 20px pill with a dot. The dot never carries the meaning alone. |
 
 Where the portal differs from Paper, it is for contrast: muted labels, the
@@ -328,7 +329,7 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
 - **Settings** is a dialog at `?settings=<page>` on any organization address. A
   switch or select saves when changed, with a toast; a refusal restores the old
   value. Text fields save with one Save button.
-- **Missing data**: screens show only Rails data. Leave out what Rails cannot
+- **Missing data**: screens show only API data. Leave out what the API cannot
   supply, and track it in an issue. Do not fill the gap with sample data.
 - **Sign-in screens**: one card with the mark, a title, one message, one
   button, and the account line. There is no password form in the portal.

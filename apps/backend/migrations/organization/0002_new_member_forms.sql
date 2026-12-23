@@ -1,0 +1,1 @@
+ALTER TABLE `object_definitions` ADD `on_new_member` integer DEFAULT false NOT NULL;

@@ -424,6 +424,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/members/{id}/form_records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member's form records, newest first. Needs members:read. */
+        get: operations["listStaffMemberFormRecords"];
+        put?: never;
+        /**
+         * Record a form for a member. Needs members:create.
+         * @description A record never changes. Add another record when something changes.
+         */
+        post: operations["createStaffMemberFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/products": {
         parameters: {
             query?: never;
@@ -701,6 +722,182 @@ export interface paths {
          *     An item that is not on the sale returns 404. Returns the updated sale.
          */
         post: operations["fulfillStaffSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gym's live forms, by name. Needs members:read.
+         * @description Returns 404 `not_found` while the `forms` feature is off.
+         */
+        get: operations["listStaffForms"];
+        put?: never;
+        /** Create a form. Needs settings:manage. */
+        post: operations["createStaffForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a form. Needs settings:manage.
+         * @description Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it. The kind of a kept
+         *     field cannot change. Records keep the fields they were answered with.
+         */
+        patch: operations["updateStaffForm"];
+        trace?: never;
+    };
+    "/staff/forms/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop using a form. Needs settings:manage.
+         * @description Its records stay.
+         */
+        post: operations["archiveStaffForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gym's live custom objects, by name. Needs members:read.
+         * @description Returns 404 `not_found` while the `objects` feature is off.
+         */
+        get: operations["listStaffObjects"];
+        put?: never;
+        /** Define a custom object. Needs settings:manage. */
+        post: operations["createStaffObject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/objects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a custom object. Needs settings:manage.
+         * @description Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it and its values. The `type` of
+         *     an object and the kind of a kept field cannot change.
+         */
+        patch: operations["updateStaffObject"];
+        trace?: never;
+    };
+    "/staff/objects/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop using a custom object. Its entries stay stored. Needs settings:manage. */
+        post: operations["archiveStaffObject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/objects/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The live entries of a custom object, by display name. Needs members:read. */
+        get: operations["listStaffObjectEntries"];
+        put?: never;
+        /** Add an entry. Needs settings:manage. */
+        post: operations["createStaffObjectEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/objects/{id}/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an entry. Needs settings:manage.
+         * @description `values` replaces every value of the entry.
+         */
+        patch: operations["updateStaffObjectEntry"];
+        trace?: never;
+    };
+    "/staff/objects/{id}/entries/{entryId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove an entry from the list. Needs settings:manage. */
+        post: operations["archiveStaffObjectEntry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1158,7 +1355,7 @@ export interface paths {
         /**
          * Receives a signed WorkOS event.
          * @description Called by WorkOS only. No Bearer token and no `Flowfokus-Organization` header.
-         *     Rails checks the `WorkOS-Signature` header against the raw body before it reads
+         *     The API checks the `WorkOS-Signature` header against the raw body before it reads
          *     any JSON: HMAC-SHA256 with `WORKOS_WEBHOOK_SECRET` over `<t>.<raw body>`, and
          *     `t` (milliseconds) within 3 minutes of the server clock.
          *
@@ -1195,13 +1392,14 @@ export interface components {
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
          *       `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
          *       `schedule_invalid`, `occurrence_full`, `occurrence_unavailable`, `occurrence_required`,
-         *       `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant` (422)
+         *       `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant`,
+         *       `answers_invalid` (422)
          *     - `member_not_linked` (403)
          *     - `rate_limited` (429)
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -1291,17 +1489,19 @@ export interface components {
             /** @description The running number the next sale takes. */
             next_sale_number: number;
             locations: components["schemas"]["Location"][];
-            /** @description The features in effect for this organization. Rails decides; clients only read it. */
+            /** @description The features in effect for this organization. The API decides; clients only read it. */
             features: components["schemas"]["FeatureKey"][];
             /** @description The features in Labs, which staff with settings:manage can turn on or off. */
             labs: components["schemas"]["LabsFeature"][];
             actor: components["schemas"]["Actor"];
         };
         /**
-         * @description A feature flag. The list lives in Rails and grows, so clients must accept a key they do not know.
+         * @description A feature flag. The list grows, so clients must accept a key they do not know.
          *     - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
+         *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
+         *     - `objects`: custom objects the gym defines, such as coach profiles, and their entries.
          */
-        FeatureKey: "gym_site";
+        FeatureKey: "gym_site" | "forms" | "objects";
         /**
          * @description - `off`: the organization does not have the feature.
          *     - `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.
@@ -1411,6 +1611,11 @@ export interface components {
             name: string;
             /** Format: email */
             email: string;
+            /**
+             * @description Answers to the forms with `on_new_member`. Only `apps/backend` reads them. A missing or wrong answer
+             *     returns 422 `answers_invalid`, with details by field id.
+             */
+            answers?: components["schemas"]["FormAnswerInput"][];
         };
         MemberSummary: {
             /** Format: uuid */
@@ -1439,6 +1644,8 @@ export interface components {
             renewal: components["schemas"]["RenewalTerms"] | null;
             /** @description The email of the sign-in linked to this member, if any. */
             linked_email: string | null;
+            /** @description Highlighted form answers. */
+            highlights?: components["schemas"]["FormHighlight"][];
             /** @description Rights that are active now or start later. Expired rights are left out. */
             entitlements: components["schemas"]["Entitlement"][];
             /** @description Coming bookings, then the 10 latest earlier ones. */
@@ -2287,6 +2494,10 @@ export interface components {
             /** @description The attendee, when a member. Null for a guest. */
             member: components["schemas"]["MemberSummary"] | null;
             holder: components["schemas"]["MemberSummary"];
+            /** @description Highlighted form answers. */
+            highlights?: components["schemas"]["FormHighlight"][];
+            /** @description Names of the forms this member still has to fill in for the program. Only on a roster. */
+            missing_forms?: string[];
             guest_email: string | null;
         };
         MemberBooking: components["schemas"]["BookingBase"] & {
@@ -2329,11 +2540,188 @@ export interface components {
              */
             return_use: boolean;
         };
+        /** @description The kind of answer. The list grows, so clients must accept a kind they do not know. */
+        FormFieldKind: "text" | "long_text" | "number" | "date" | "choice" | "choices" | "checkbox";
+        FormField: {
+            /** @description The key of this field's answer in `values`. */
+            id: string;
+            label: string;
+            kind: components["schemas"]["FormFieldKind"];
+            /** @description Needs an answer. A required `checkbox` must be ticked. */
+            required: boolean;
+            /** @description Staff see the latest answer next to the member, on the member page and the roster. */
+            highlight: boolean;
+            /** @description What a `choice` or `choices` field offers. Empty for other kinds. */
+            options: string[];
+        };
+        FormFieldInput: {
+            /** @description Send it for a field the form already has. Leave it out for a new field. */
+            id?: string;
+            label: string;
+            kind: components["schemas"]["FormFieldKind"];
+            /** @default false */
+            required: boolean;
+            /** @default false */
+            highlight: boolean;
+            options?: string[];
+        };
+        /**
+         * @description When the gym site asks a member to fill the form.
+         *     - `never`: only staff record it.
+         *     - `once`: at the first online booking. A record from staff counts too.
+         *     - `every_booking`: at every online booking.
+         * @enum {string}
+         */
+        FormAsked: "never" | "once" | "every_booking";
+        /** @description An object definition of the gym, such as a waiver or an intake form. */
+        Form: {
+            /** Format: uuid */
+            id: string;
+            /** @description Changes when the name, text, or fields change. Send it back with the answers. */
+            version: string;
+            name: string;
+            /** @description Text to read before answering, such as the terms of a waiver. */
+            body: string | null;
+            asked: components["schemas"]["FormAsked"];
+            /** @description Staff fill the form in when they add a member. */
+            on_new_member: boolean;
+            /** @description The programs whose bookings ask for the form. Empty means every program. */
+            program_ids: string[];
+            fields: components["schemas"]["FormField"][];
+            /** Format: date-time */
+            archived_at: string | null;
+        };
+        FormInput: {
+            name?: string;
+            body?: string | null;
+            asked?: components["schemas"]["FormAsked"];
+            on_new_member?: boolean;
+            program_ids?: string[];
+            fields?: components["schemas"]["FormFieldInput"][];
+        };
+        /** @description Answers by field id. Leave a field out when it has no answer. A date is `YYYY-MM-DD`. */
+        FormValues: {
+            [key: string]: components["schemas"]["FormValue"];
+        };
+        FormValue: string | number | boolean | string[];
+        FormAnswerInput: {
+            /** Format: uuid */
+            form_id: string;
+            /** @description The `version` of the form that was read. An older version returns 422 `answers_invalid` without `details`. */
+            version: string;
+            values: components["schemas"]["FormValues"];
+        };
+        /** @description The latest answer to a highlighted field. */
+        FormHighlight: {
+            field_id: string;
+            form_name: string;
+            label: string;
+            kind: components["schemas"]["FormFieldKind"];
+            value: components["schemas"]["FormValue"];
+        };
+        /** @description Lowercase letters and digits, with single `-` or `_` between them. */
+        ObjectKey: string;
+        /** @description A custom object of the gym, such as a coach profile. Forms are listed under `/staff/forms`. */
+        ObjectDefinition: {
+            /** Format: uuid */
+            id: string;
+            /** @description Names the object for software. Unique in the gym, also among forms. It never changes. */
+            type: string;
+            name: string;
+            /** @description The first `text` field gives each entry its display name. */
+            fields: components["schemas"]["FormField"][];
+            entry_count: number;
+            /** Format: date-time */
+            archived_at: string | null;
+        };
+        ObjectDefinitionInput: {
+            /** @description Made from the name when left out. */
+            type?: components["schemas"]["ObjectKey"];
+            name?: string;
+            /** @description Needs at least one `text` field. */
+            fields?: components["schemas"]["FormFieldInput"][];
+        };
+        ObjectEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            object_id: string;
+            /** @description Unique among the entries of the object. */
+            handle: string;
+            /** @description The value of the first `text` field, or the handle when it is empty. */
+            display_name: string;
+            values: components["schemas"]["FormValues"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            archived_at: string | null;
+        };
+        ObjectEntryInput: {
+            /** @description Made from the display name when left out. */
+            handle?: components["schemas"]["ObjectKey"];
+            values?: components["schemas"]["FormValues"];
+        };
+        ObjectDefinitionsResponse: {
+            data: components["schemas"]["ObjectDefinition"][];
+        };
+        ObjectDefinitionResponse: {
+            data: components["schemas"]["ObjectDefinition"];
+        };
+        ObjectEntriesResponse: {
+            data: components["schemas"]["ObjectEntry"][];
+        };
+        ObjectEntryResponse: {
+            data: components["schemas"]["ObjectEntry"];
+        };
+        FormRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            form_id: string;
+            /** @description The form's name when it was recorded. */
+            name: string;
+            /** @description The form's text when it was recorded. */
+            body: string | null;
+            /** @description The form's fields when it was recorded. */
+            fields: components["schemas"]["FormField"][];
+            values: components["schemas"]["FormValues"];
+            /** Format: date-time */
+            recorded_at: string;
+            /** @description The staff member who recorded it. Null when the member filled it. */
+            recorded_by: string | null;
+            /** @description The booked time the answers belong to, if any. */
+            session: {
+                /** Format: uuid */
+                occurrence_id: string;
+                program_name: string;
+                /** Format: date-time */
+                starts_at: string;
+            } | null;
+        };
+        FormsResponse: {
+            data: components["schemas"]["Form"][];
+        };
+        FormResponse: {
+            data: components["schemas"]["Form"];
+        };
+        FormRecordsResponse: {
+            data: components["schemas"]["FormRecord"][];
+        };
+        FormRecordResponse: {
+            data: components["schemas"]["FormRecord"];
+        };
         MemberBookingInput: {
             /** Format: uuid */
             occurrence_id: string;
             /** Format: uuid */
             entitlement_id: string;
+            /**
+             * @description Answers to the `forms` of the booking options. A missing or wrong answer returns 422 `answers_invalid`,
+             *     with details by field id.
+             */
+            answers?: components["schemas"]["FormAnswerInput"][];
         };
         PublicProgram: {
             /** Format: uuid */
@@ -2377,6 +2765,8 @@ export interface components {
             ticket_prices: components["schemas"]["Price"][];
             /** @description The member's live booking for this time, if any. */
             booking: components["schemas"]["MemberBooking"] | null;
+            /** @description The forms to fill before booking this time. Missing means none. */
+            forms?: components["schemas"]["Form"][];
         };
         CheckoutInput: {
             /** Format: uuid */
@@ -2393,6 +2783,11 @@ export interface components {
             quantity: number;
             /** @description Who comes to each spot. Omit for one spot for the member. */
             attendees?: components["schemas"]["MemberAttendeeInput"][];
+            /**
+             * @description Answers to the `forms` of the booking options. A missing or wrong answer returns 422 `answers_invalid`,
+             *     with details by field id.
+             */
+            answers?: components["schemas"]["FormAnswerInput"][];
         };
         CheckoutAttendee: {
             name: string;
@@ -2561,6 +2956,7 @@ export interface components {
     parameters: {
         /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
         IdempotencyKey: string;
+        EntryIdPath: string;
         /** @description A feature key, such as `gym_site`. */
         FeatureKeyPath: string;
         InvitationIdPath: string;
@@ -3288,6 +3684,65 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listStaffMemberFormRecords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormRecordsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffMemberFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormAnswerInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormRecordResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listStaffProducts: {
         parameters: {
             query?: never;
@@ -3788,6 +4243,354 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffForms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateStaffForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveStaffForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffObjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectDefinitionsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffObject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectDefinitionInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectDefinitionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateStaffObject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectDefinitionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectDefinitionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveStaffObject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectDefinitionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffObjectEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEntriesResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffObjectEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectEntryInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateStaffObjectEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+                entryId: components["parameters"]["EntryIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectEntryInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveStaffObjectEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+                entryId: components["parameters"]["EntryIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

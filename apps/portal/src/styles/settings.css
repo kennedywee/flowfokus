@@ -200,6 +200,16 @@
   line-height: 36px;
   letter-spacing: -0.035em;
 }
+.button--compact.settings-page__back {
+  justify-self: start;
+  align-self: flex-start;
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.settings-page__actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
 /* The action beside a title is a 32px secondary button with a plus. */
 .button--compact.settings-page__action {
   flex: none;

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import type { Schemas } from "@flowfokus/api";
+import { formProblems, toFormValues, type FormDraft, type Schemas } from "@flowfokus/api";
 import { LogIn } from "lucide-react";
+import { SchemaForm } from "../components/SchemaForm";
 import { formatMoney, PROGRAM_KIND_LABEL } from "../lib/format";
 import { useDates, useGym } from "../lib/site";
 import { getBookingPage, submitBooking, submitCheckout, submitCheckoutCancel } from "../lib/site.functions";
@@ -103,6 +104,9 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
   const [count, setCount] = useState(1);
   const [meComing, setMeComing] = useState(true);
   const [guests, setGuests] = useState<{ name: string; email: string }[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, FormDraft>>({});
+  const [answerProblems, setAnswerProblems] = useState<Record<string, string>>({});
+  const forms = options.forms ?? [];
   const guestCount = count - (meComing ? 1 : 0);
   const maxSpots = Math.max(1, Math.min(10, occurrence.spots_left));
 
@@ -112,6 +116,37 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
     setMeComing(nextMe);
     setGuests((list) => Array.from({ length: needed }, (_, index) => list[index] ?? { name: "", email: "" }));
     setCheckoutKey(crypto.randomUUID());
+  }
+
+  function answer(version: string, fieldId: string, value: FormDraft[string]) {
+    setDrafts((all) => ({ ...all, [version]: { ...all[version], [fieldId]: value } }));
+    setAnswerProblems(({ [fieldId]: _answered, ...others }) => others);
+    setCheckoutKey(crypto.randomUUID());
+  }
+
+  function showAnswerProblems(problems: Record<string, string>) {
+    setAnswerProblems(problems);
+    const first = forms.flatMap((form) => form.fields).find((field) => problems[field.id]);
+    if (first) document.getElementById(`answer-${first.id}`)?.focus();
+  }
+
+  function readAnswers(): Schemas["FormAnswerInput"][] | null {
+    const read = forms.map((form) => ({ form, ...toFormValues(form.fields, drafts[form.version] ?? {}) }));
+    const problems = Object.fromEntries(read.flatMap((item) => Object.entries(item.problems)));
+    showAnswerProblems(problems);
+    if (Object.keys(problems).length > 0) return null;
+    return read.map(({ form, values }) => ({ form_id: form.id, version: form.version, values }));
+  }
+
+  async function showRefusal(result: { code: string; message: string; details?: Record<string, string[]> }) {
+    if (result.code !== "answers_invalid") {
+      setProblem(result.message);
+      return;
+    }
+    await router.invalidate();
+    setCheckoutKey(crypto.randomUUID());
+    if (result.details) showAnswerProblems(formProblems(result.details));
+    else setProblem(result.message);
   }
 
   async function cancelHold(checkoutId: string) {
@@ -129,15 +164,17 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
   }
 
   async function book(right: Schemas["Entitlement"]) {
+    const answers = readAnswers();
+    if (!answers) return;
     setPending(right.id);
     setProblem(null);
     try {
-      const result = await submitBooking({ data: { occurrenceId: occurrence.id, entitlementId: right.id } });
+      const result = await submitBooking({ data: { occurrenceId: occurrence.id, entitlementId: right.id, answers } });
       if (result.ok) {
         await router.invalidate();
         return;
       }
-      setProblem(result.message);
+      await showRefusal(result);
     } catch {
       setProblem("The booking was not sent. Reload the page and try again.");
     } finally {
@@ -151,6 +188,8 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
       return;
     }
     if (count < 1) return;
+    const answers = readAnswers();
+    if (!answers) return;
     setPending(price.id);
     setProblem(null);
     const group = count === 1 && meComing ? {} : {
@@ -161,9 +200,9 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
       ],
     };
     try {
-      const result = await submitCheckout({ data: { key: checkoutKey, priceId: price.id, occurrenceId: occurrence.id, ...group } });
+      const result = await submitCheckout({ data: { key: checkoutKey, priceId: price.id, occurrenceId: occurrence.id, answers, ...group } });
       if (!result.ok) {
-        setProblem(result.message);
+        await showRefusal(result);
         setPending(null);
         return;
       }
@@ -233,6 +272,17 @@ function Options({ options }: { options: Schemas["MemberBookingOptions"] }) {
               {occurrence.spots_left === 1 ? "1 spot left" : `${occurrence.spots_left} spots left`}
             </p>
             {problem ? <Problem title="Not booked" body={problem} /> : null}
+
+            {forms.map((form) => (
+              <SchemaForm
+                key={form.id}
+                form={form}
+                draft={drafts[form.version] ?? {}}
+                problems={answerProblems}
+                disabled={pending !== null}
+                onChange={(fieldId, value) => answer(form.version, fieldId, value)}
+              />
+            ))}
 
             <h2>Use what you have</h2>
             {rights.length ? (

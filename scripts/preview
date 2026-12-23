@@ -17,7 +17,7 @@ ENVIRONMENT="${PREVIEW_ENVIRONMENT:-preview}"
 SIZE="${PREVIEW_SIZE:-small}"
 TTL="${PREVIEW_TTL:-1800}"
 MARKER="<!-- flowfokus-preview -->"
-IMAGES=(flowfokus-server:development flowfokus-portal:development flowfokus-site:development)
+IMAGES=(flowfokus-backend:development flowfokus-portal:development flowfokus-site:development)
 
 die() { echo "preview: $*" >&2; exit 1; }
 
@@ -198,13 +198,12 @@ images_present() { docker image inspect "${IMAGES[@]}" >/dev/null 2>&1; }
 needs_build() {
   local files
   files="$(git diff --name-only "$1" "$2")" || return 0
-  grep -qE '^apps/server/(Gemfile|Gemfile\.lock|Dockerfile.*|\.ruby-version)$' <<<"$files" && return 0
-  grep -vE '^(apps/server/|apps/portal/src/|apps/site/src/|packages/api/src/|docs/|\.github/|scripts/)|^compose\.yaml$|\.md$' \
+  grep -vE '^(apps/backend/(src|migrations|scripts|seeds)/|apps/portal/src/|apps/site/src/|packages/api/src/|docs/|\.github/|scripts/)|^compose\.yaml$|\.md$' \
     <<<"$files" | grep -q .
 }
 
 up() {
-  local sha="${1:?commit}" old="" built=""
+  local sha="${1:?commit}" old=""
   # The caller starts this from the checkout. The helper can be a copy.
   cd "$(git rev-parse --show-toplevel)"
   [[ -f "$HOME/.preview-sha" ]] && old="$(cat "$HOME/.preview-sha")"
@@ -220,15 +219,10 @@ up() {
 
   if [[ -z "$old" ]] || ! images_present || needs_build "$old" "$sha"; then
     docker compose build
-    built=yes
   fi
   # Boat may still create the containers after a resume, so these can collide.
-  retry 90 docker compose run --rm -T server bin/rails db:prepare
-  retry 90 docker compose up -d --wait
-  # Rails does not reload every file. A rebuild already replaced the containers.
-  if [[ -z "$built" && -n "$old" && "$old" != "$sha" ]]; then
-    docker compose restart server jobs
-  fi
+  retry 90 docker compose run --rm -T backend bun run --cwd apps/backend db:prepare:local
+  retry 90 docker compose up -d --wait --remove-orphans
 
   # Vite compiles on the first request. Do that before anyone opens the link.
   curl -s -o /dev/null --max-time 120 http://127.0.0.1:4001/ || true

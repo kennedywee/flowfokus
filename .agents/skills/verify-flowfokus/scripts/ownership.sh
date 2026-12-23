@@ -6,7 +6,7 @@
 # later, even from another checkout, never matches the marker.
 
 MARKER="$REPO/.artifacts/verify-flowfokus/started-by-run"
-SERVICES=(db workos server jobs portal site)
+SERVICES=(workos backend portal site)
 
 current_ids() {
   local name

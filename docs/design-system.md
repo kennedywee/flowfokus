@@ -38,7 +38,7 @@ The portal shows every built component at `localhost:4001/components`, with live
 2. Choose semantic roles for the job, never a swatch.
 3. Use the existing type, space, radius, and motion tokens. One-off geometry can stay local.
 4. Keep loading, empty, failure, and pending states with the owner of the request. Keep the last confirmed facts apart from the action in progress.
-5. Keep status words tied to Rails responses. Payment, fulfillment, and access are separate facts.
+5. Keep status words tied to API responses. Payment, fulfillment, and access are separate facts.
 6. Review with the project skill, and run the checks below.
 
 ## Change the system

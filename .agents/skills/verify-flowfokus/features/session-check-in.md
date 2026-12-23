@@ -20,14 +20,15 @@ Preconditions:
 
 - The doctor prints `READY`.
 - Signed in as `kennedy@flowfokus.com` or `aiman@flowfokus.com`. Marking needs `bookings:manage`.
-- The session has booked members under `To arrive`. Find one with:
-  `docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select o.id, o.starts_at from occurrences o join bookings b on b.occurrence_id = o.id where b.confirmed_at is not null and b.cancelled_at is null and b.attended_at is null group by 1, 2 order by 2"`.
+- The session has booked members under `To arrive`. On a fresh database, create
+  three members and book them first. Find a session with:
+  `docker exec flowfokus-backend node apps/backend/scripts/query.mjs chainsaw "select o.id, o.starts_at from occurrences o join bookings b on b.occurrence_id = o.id where b.confirmed_at is not null and b.cancelled_at is null and b.attended_at is null group by 1, 2 order by 2"`.
 
 Steps:
 
 - **Open the session.** Go to `/chainsaw/calendar/<uuid>` and wait for `networkidle`. The level-1
   heading is the date and time.
-- **Choose rows.** Run `page.getByRole('checkbox', { name: 'Choose Nurul Huda' }).click()` for each
+- **Choose rows.** Run `page.getByRole('checkbox', { name: 'Choose <name>' }).click()` for each
   member. Do not use a pattern that also matches `Choose all rows`, the header box. A floating bar
   with `Check in` appears.
 - **Mark them.** Run `page.getByRole('button', { name: /^Check in$/ }).click()`. A toast reads
@@ -41,10 +42,10 @@ Steps:
   `New sale for <name>`. Press Escape to close the menu, because it blocks single-key shortcuts.
   Then press `?`: the sheet lists no `Check in`.
 - **Confirm the stored rows.** Run:
-  `docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select m.name, b.attended_at from bookings b join members m on m.id = b.member_id where b.occurrence_id = '<uuid>' order by b.attended_at"`.
+  `docker exec flowfokus-backend node apps/backend/scripts/query.mjs chainsaw "select m.name, b.attended_at from bookings b join members m on m.id = b.member_id where b.occurrence_id = '<uuid>' order by b.attended_at"`.
   The marked members have an `attended_at` time.
 - **Proof.** Screenshots of the session before, with three rows chosen, and after, then the member
-  page and the Ctrl K list, plus the psql output.
+  page and the Ctrl K list, plus the query output.
 
 ## Gotchas
 

@@ -20,7 +20,7 @@ export default defineConfig({
     '**/.tanstack/**',
     '**/routeTree.gen.ts',
     'packages/api/src/schema.d.ts',
-    'apps/server/**',
+    'apps/backend/migrations/**',
     'apps/*/scripts/**',
     '.agents/**',
     '.claude/**',

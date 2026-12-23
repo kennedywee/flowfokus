@@ -46,13 +46,13 @@ steps and writes all the proof.
 - **Confirm the list.** Open `/chainsaw/members`. The `Members` table has a link whose name starts
   with the new name and contains the email.
 - **Confirm the stored row.** Run:
-  `docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select m.name, m.email, o.slug from members m join organizations o on o.id = m.organization_id where m.email = '<email>'"`.
-  It prints one row that ends in `|chainsaw`. The Chainsaw member count rose by one.
+  `docker exec flowfokus-backend node apps/backend/scripts/query.mjs chainsaw "select name, email from members where email = '<email>'"`.
+  It prints one row. The Chainsaw member count rose by one.
 - **Permission.** Sign in as `aiman@flowfokus.com` in a new browser context and open
   `/chainsaw/members`. There is no `New member` link. Open `/chainsaw/members/new`: a notice reads
   `You cannot add members`.
 - **Proof.** Screenshots of the refused form, the filled form, the member page, and the list, plus
-  the psql output.
+  the query output.
 
 ## Gotchas
 

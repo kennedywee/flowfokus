@@ -44,7 +44,7 @@ export type LinkResult = { ok: true } | { ok: false; code: string; message: stri
 
 async function memberCall<T>(
   run: (api: FlowfokusClient) => Promise<{ data?: { data: T }; error?: unknown; response: Response }>,
-): Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }> {
+): Promise<ActionResult<T>> {
   const host = currentHost();
   if (host.kind !== "gym") return { ok: false, code: "not_found", message: "This address is not a gym site." };
   const { currentAccessToken } = await import("./member-auth");
@@ -55,7 +55,10 @@ async function memberCall<T>(
   try {
     const outcome = await run(api);
     if (outcome.data !== undefined) return { ok: true, data: outcome.data.data };
-    if (isErrorBody(outcome.error)) return { ok: false, code: outcome.error.error.code, message: outcome.error.error.message };
+    if (isErrorBody(outcome.error)) {
+      const { code, message, details } = outcome.error.error;
+      return { ok: false, code, message, ...(details ? { details } : {}) };
+    }
   } catch {
     // WHY: Network failures fall through to the unreachable fallback.
   }
@@ -168,10 +171,24 @@ export async function loadBookingPage(occurrenceId: string): Promise<BookingPage
   return result.ok ? { kind: "options", options: result.data } : gateFor(result.code, result.message);
 }
 
-export type ActionResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
+export type ActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; code: string; message: string; details?: Record<string, string[]> };
 
-export async function bookWithRight(occurrenceId: string, entitlementId: string): Promise<ActionResult<Schemas["MemberBooking"]>> {
-  return memberCall((api) => api.POST("/member/bookings", { body: { occurrence_id: occurrenceId, entitlement_id: entitlementId } }));
+function answersBody(answers: Schemas["FormAnswerInput"][] | undefined) {
+  return answers?.length ? { answers } : {};
+}
+
+export async function bookWithRight(input: {
+  occurrenceId: string;
+  entitlementId: string;
+  answers?: Schemas["FormAnswerInput"][];
+}): Promise<ActionResult<Schemas["MemberBooking"]>> {
+  return memberCall((api) =>
+    api.POST("/member/bookings", {
+      body: { occurrence_id: input.occurrenceId, entitlement_id: input.entitlementId, ...answersBody(input.answers) },
+    }),
+  );
 }
 
 export async function cancelMemberBooking(bookingId: string): Promise<ActionResult<Schemas["MemberBooking"]>> {
@@ -184,6 +201,7 @@ export async function startCheckout(input: {
   occurrenceId?: string;
   quantity?: number;
   attendees?: Schemas["MemberAttendeeInput"][];
+  answers?: Schemas["FormAnswerInput"][];
 }): Promise<ActionResult<Schemas["Checkout"]>> {
   return memberCall((api) =>
     api.POST("/member/checkouts", {
@@ -193,6 +211,7 @@ export async function startCheckout(input: {
         quantity: input.quantity ?? 1,
         ...(input.occurrenceId ? { occurrence_id: input.occurrenceId } : {}),
         ...(input.attendees ? { attendees: input.attendees } : {}),
+        ...answersBody(input.answers),
       },
     }),
   );

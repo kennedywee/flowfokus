@@ -1,6 +1,6 @@
 ---
 name: lint-the-lesson
-description: "Turn a correction into a check, so no agent can make the same mistake again. Use when the user corrects a mistake an agent made: fix it, then add a RuboCop cop, oxlint rule, type or test that fails on it. Also use when the user asks to lint the lesson or to sweep for repeated mistakes."
+description: "Turn a correction into a check, so no agent can make the same mistake again. Use when the user corrects a mistake an agent made: fix it, then add a oxlint rule, type or test that fails on it. Also use when the user asks to lint the lesson or to sweep for repeated mistakes."
 ---
 
 # Lint the lesson
@@ -35,21 +35,13 @@ Start at the top. Go down only when the level above can't catch the mistake.
 
 1. **Remove the wrong way.** Delete the old helper, pattern or dead code that agents copy. Keep one way to do each thing.
 2. **Make it a type error.** Change types so the wrong code doesn't compile.
-3. **Make it a lint error.** Add a cop, an Oxlint rule, or a CSS check. Its message names the fix: the file, function or option to use instead.
+3. **Make it a lint error.** Add an Oxlint rule, or a CSS check. Its message names the fix: the file, function or option to use instead.
 4. **Make it a failing test.** Test the behaviour, not the implementation.
 5. **Write it down.** Only for judgment calls that no check can catch. Add one short line to `AGENTS.md`.
 
 ## Where checks go in this repo
 
-**Ruby (`apps/server`): a RuboCop cop.**
-
-- Write it in `apps/server/lib/rubocop/cop/flowfokus/<name>.rb` as `RuboCop::Cop::Flowfokus::<Name>`.
-- Require it in `apps/server/lib/rubocop/flowfokus.rb` and enable it in `apps/server/.rubocop.yml`.
-- Add `extend AutoCorrector` when the fix is mechanical.
-- Add a `describe` block to `apps/server/spec/rubocop/cop/flowfokus_spec.rb`: the real mistake as the offense, its correction, and what stays allowed.
-- For old code: `bundle exec rubocop -a --only Flowfokus/<Name>`, and fix any remaining offenses directly. Never add `# rubocop:todo` or `# rubocop:disable`.
-
-**TypeScript (portal, site, and packages): an Oxlint rule.**
+**TypeScript (backend, portal, site, and packages): an Oxlint rule.**
 
 - Add it to `packages/oxlint-plugin-flowfokus/index.js`, with a failing and passing test in `packages/oxlint-plugin-flowfokus/index.test.ts`.
 - Turn it on in `oxlint.config.ts` as `flowfokus/<name>`. Use `overrides` when it applies to one app only.
@@ -65,7 +57,6 @@ Start at the top. Go down only when the level above can't catch the mistake.
 
 **Run the checks:**
 
-- `(cd apps/server && bundle exec rubocop --parallel)` and `(cd apps/server && bundle exec rspec spec/rubocop/cop/flowfokus_spec.rb)`
 - `bun run test:lint` and `bun run lint`
 - `bun run test:tooling` and `bun run design:check`
 - `bun run knip`

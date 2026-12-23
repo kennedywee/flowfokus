@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
+import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, entryInput, formInput, formRecordInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
 import { parseAmountToMinor } from "./format";
 
 const id = "0b7c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d";
@@ -181,5 +181,39 @@ describe("catalog inputs", () => {
     expect(() => createProductInput({ slug: "chainsaw", name: "X", benefits: "all" })).toThrow();
     expect(() => createProductInput({ slug: "chainsaw", name: "X", benefits: [{ name: "Gym", location_id: "../x" }] })).toThrow();
     expect(() => updatePriceInput({ slug: "chainsaw", id, available: "yes" })).toThrow();
+  });
+});
+
+describe("forms", () => {
+  const field = { label: "Injuries", kind: "text", required: true, highlight: true, options: [], extra: "x" };
+  const form = { slug: "chainsaw", name: "Waiver", body: null, asked: "once", on_new_member: true, program_ids: [id], fields: [field], extra: "x" };
+
+  test("a form keeps only contract fields", () => {
+    const { extra: _field, ...kept } = field;
+    const { extra: _form, ...body } = form;
+    expect(formInput(form)).toEqual({ ...body, fields: [kept] } as never);
+  });
+
+  test.each([
+    ["an unknown time to ask", { asked: "sometimes" }],
+    ["a program that is not an id", { program_ids: ["../x"] }],
+    ["too many questions", { fields: Array.from({ length: 21 }, () => field) }],
+  ])("a form rejects %s", (_name, change) => {
+    expect(() => formInput({ ...form, ...change })).toThrow();
+  });
+
+  test("answers keep their types and reject anything nested", () => {
+    const answers = { slug: "chainsaw", id, form_id: id, version: "v1" };
+    const values = { a: "text", b: 2, c: true, d: ["x"] };
+    expect(formRecordInput({ ...answers, values })).toEqual({ ...answers, values });
+    expect(() => formRecordInput({ ...answers, values: { a: { b: 1 } } })).toThrow();
+  });
+});
+
+describe("custom objects", () => {
+  test("an entry keeps only contract fields and rejects a path as an id", () => {
+    const entry = { slug: "chainsaw", id, entryId: id, values: { a: "Aina" } };
+    expect(entryInput({ ...entry, extra: "x" })).toEqual(entry);
+    expect(() => entryInput({ ...entry, entryId: "../x" })).toThrow();
   });
 });

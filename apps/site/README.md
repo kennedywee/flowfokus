@@ -1,10 +1,10 @@
 # Gym site
 
-The public site and member area for each gym. One build serves every gym; the request host chooses which. TanStack Start (React) on Cloudflare Workers. The browser talks only to this app. This app calls `/public/*` on Rails with no credential, and `/member/*` with the signed-in member's Bearer token. It never calls `/staff/*`.
+The public site and member area for each gym. One build serves every gym; the request host chooses which. TanStack Start (React) on Cloudflare Workers. The browser talks only to this app. This app calls `/public/*` on the API with no credential, and `/member/*` with the signed-in member's Bearer token. It never calls `/staff/*`.
 
 ## Run locally
 
-Start Rails first (`apps/server`, port 4000). Then:
+Start the API first (`apps/backend`, port 4000). Then:
 
 ```sh
 cp apps/site/.dev.vars.example apps/site/.dev.vars   # once
@@ -19,7 +19,7 @@ Open `http://chainsaw.localhost:4002`. Browsers send every `*.localhost` name to
 
 | Host | Result |
 | --- | --- |
-| `<slug>.flowfokus.com` | That gym. Rails returns `404` if it does not exist or is not published. |
+| `<slug>.flowfokus.com` | That gym. The API returns `404` if it does not exist or is not published. |
 | `<slug>.localhost:4002` | That gym, in development builds only. |
 | `localhost:4002` | Setup instructions, in development builds only. |
 | Reserved slug (`portal`, `api`, `www`, `admin`, `auth`, `login`, …) | `404` |
@@ -31,7 +31,7 @@ Open `http://chainsaw.localhost:4002`. Browsers send every `*.localhost` name to
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `API_BASE_URL` | Variable | Rails base URL. Development defaults to `http://127.0.0.1:4000`. Production has no default; without it, the site shows a "cannot load" page with status 503. |
+| `API_BASE_URL` | Variable | API base URL. Development defaults to `http://127.0.0.1:4000`. Production has no default; without it, the site shows a "cannot load" page with status 503. |
 | `SITE_BASE_DOMAINS` | Variable | Gym site base domains. Set in `wrangler.jsonc`. |
 | `WORKER_SECRET` | Secret | Sent as `Flowfokus-Worker-Secret` with `Flowfokus-Client-IP`. |
 | `WORKOS_CLIENT_ID` | Variable | Turns member sign-in on, with the settings below. |

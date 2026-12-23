@@ -7,7 +7,7 @@ description: Light aluminum surfaces with graphite offer boards and clear access
 
 The gym site serves public visitors and signed-in members. Lead with the gym
 name, schedule, offers, and account actions. Cut taglines, helper paragraphs,
-and duplicate status panels. The current site uses light aluminum surfaces. The gym name and offers come from Rails. The staff
+and duplicate status panels. The current site uses light aluminum surfaces. The gym name and offers come from the API. The staff
 portal has its own visual system. Read [the system guide](../../docs/design-system.md).
 
 ## Colors
@@ -73,7 +73,7 @@ Good: use `formatMoney` and the returned currency. Bad: divide every amount by
 ## Do's and Don'ts
 
 - Use semantic roles in screen CSS. Keep raw colors in the primitive file.
-- Keep gym names, availability, prices and access facts tied to Rails responses.
+- Keep gym names, availability, prices and access facts tied to API responses.
 - Preserve loading, empty, failure and pending states at the request owner.
 - Keep form labels, visible focus, keyboard navigation, and reduced motion.
 - Keep the public site and staff portal visually distinct.

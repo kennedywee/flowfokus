@@ -1,18 +1,20 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { PageActions } from "../../components/PageActions";
 import { useToast } from "../../components/Toast";
 import { FailureNotice, Field, Kbd, Notice, describedBy } from "../../components/ui";
-import { useAction } from "../../lib/hooks";
+import { formProblems, toFormValues, type FormDraft } from "@flowfokus/api";
+import { useAction, useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
-import { createMember } from "../../lib/staff.functions";
+import { createMember, listForms } from "../../lib/staff.functions";
 import { DetailHero, DetailLayout, HeroTile } from "@/components/parts/DetailLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { checkNewMember, fieldMessage, type NewMemberErrors } from "./list";
 import { Section } from "./Section";
+import { FormFields } from "../forms/FormFields";
 import { onlySettingsChanged } from "../settings/sections";
 
 const sendMember = (input: Parameters<typeof createMember>[0]["data"]) => createMember({ data: input });
@@ -64,9 +66,15 @@ function NewMemberForm() {
   const saved = useRef(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, FormDraft>>({});
+  const [answerProblems, setAnswerProblems] = useState<Record<string, string>>({});
+  const hasForms = organization.features.includes("forms");
+  const loadForms = useCallback(() => listForms({ data: { slug: organization.slug } }), [organization.slug]);
+  const { data: loadedForms, reload: reloadForms, loaderRef } = useLoaded(loadForms);
+  const forms = loadedForms?.ok ? loadedForms.data.filter((item) => item.on_new_member) : [];
   const [local, setLocal] = useState<NewMemberErrors>({});
 
-  const dirty = name.trim() !== "" || email.trim() !== "";
+  const dirty = name.trim() !== "" || email.trim() !== "" || Object.keys(drafts).length > 0;
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => dirty && !saved.current && !onlySettingsChanged(current, next),
     enableBeforeUnload: () => dirty && !saved.current,
@@ -86,6 +94,13 @@ function NewMemberForm() {
     emailError ? { id: "member-email", label: "Email" } : null,
   ].filter((item) => item !== null);
 
+  function showAnswerProblems(problems: Record<string, string>): boolean {
+    setAnswerProblems(problems);
+    const first = forms.flatMap((item) => item.fields).find((field) => problems[field.id]);
+    if (first) focusField(`answer-${first.id}`);
+    return Object.keys(problems).length > 0;
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (action.pending) return;
@@ -96,7 +111,16 @@ function NewMemberForm() {
       return;
     }
 
-    const result = await action.run({ slug: organization.slug, name: name.trim(), email: email.trim() });
+    const read = forms.map((item) => ({ item, ...toFormValues(item.fields, drafts[item.version] ?? {}) }));
+    const problems = Object.fromEntries(read.flatMap((entry) => Object.entries(entry.problems)));
+    if (showAnswerProblems(problems)) return;
+
+    const result = await action.run({
+      slug: organization.slug,
+      name: name.trim(),
+      email: email.trim(),
+      ...(forms.length ? { answers: read.map(({ item, values }) => ({ form_id: item.id, version: item.version, values })) } : {}),
+    });
     if (result.ok) {
       saved.current = true;
       toast.show({ tone: "success", title: "Member created", body: result.data.name });
@@ -107,6 +131,9 @@ function NewMemberForm() {
       });
     } else if (result.error.code === "validation_failed") {
       focusField(result.error.details?.name ? "member-name" : "member-email");
+    } else if (result.error.code === "answers_invalid") {
+      await reloadForms();
+      showAnswerProblems(formProblems(result.error.details));
     }
   }
 
@@ -192,6 +219,24 @@ function NewMemberForm() {
             </Field>
           </div>
         </Section>
+        {hasForms ? <div ref={loaderRef} hidden /> : null}
+        {forms.map((item) => (
+          <Section key={item.version} id={`form-${item.id}`} title={item.name}>
+            {item.body ? <p className="new-member__text">{item.body}</p> : null}
+            <div className="new-member__fields">
+              <FormFields
+                fields={item.fields}
+                draft={drafts[item.version] ?? {}}
+                problems={answerProblems}
+                disabled={action.pending}
+                onChange={(fieldId, answer) => {
+                  setAnswerProblems(({ [fieldId]: _answered, ...others }) => others);
+                  setDrafts((all) => ({ ...all, [item.version]: { ...all[item.version], [fieldId]: answer } }));
+                }}
+              />
+            </div>
+          </Section>
+        ))}
       </form>
 
       <ConfirmDialog

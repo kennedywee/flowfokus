@@ -25,7 +25,7 @@ Every right a member uses traces back to a purchase. Sale, payment, fulfillment,
 
 - Staff portal: one build at `portal.flowfokus.com`. Staff choose the organization in the URL, `/<slug>/…`.
 - Gym site: one build serves every gym. The host chooses the gym, `<slug>.flowfokus.com` or `<slug>.localhost:4002` in development.
-- Both web apps are TanStack Start on Cloudflare Workers. They are the backend for frontend. The browser never calls Rails and never holds an access token.
+- Both web apps are TanStack Start on Cloudflare Workers. They are the backend for frontend. The browser never calls the backend and never holds an access token.
 - Money is integer minor units with a currency. Times are UTC and display in the organization's time zone.
 - Seed gyms: Chainsaw (Bangsar, Mont Kiara, MYR), Irongate (George Town, MYR).
 
@@ -35,7 +35,7 @@ Use [Domain](docs/domain.md) for business behavior, the OpenAPI contract
 for the implemented API, and [Release](docs/release.md) for release limits.
 Do not copy those rules into this file.
 
-Rails owns business rules. Web apps show records, collect input, and display
+The API owns business rules. Web apps show records, collect input, and display
 confirmed results. The stack and ownership are in [Architecture](docs/architecture.md).
 
 ## Brand Commitments
@@ -45,7 +45,7 @@ confirmed results. The stack and ownership are in [Architecture](docs/architectu
 
 ## Evidence on Hand
 
-- Product docs in `docs/`. API contract in `apps/server/openapi.yaml`.
+- Product docs in `docs/`. API contract in `packages/api/openapi.yaml`.
 - The portal has existing logo assets. Do not invent photography, testimonials, customer quotes, or usage metrics.
 - Gym names, locations, offers, and prices come only from the API.
 
@@ -57,7 +57,7 @@ understand. Use layout and clear controls instead of taglines and routine helper
 text. Preserve facts, accessibility, and the consequences of an action.
 
 
-1. The record is the truth. Show what Rails returned; never imply an outcome that did not happen.
+1. The record is the truth. Show what the API returned; never imply an outcome that did not happen.
 2. Every denial and error names the reason and the next step.
 3. The front-desk task comes first. A customer is waiting.
 4. Local demo is clearly local demo. Never present it as real sign-in.

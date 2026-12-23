@@ -7,8 +7,8 @@ this index before you drive the app. Then use the matching feature file as the r
 
 - Launch with `.agents/skills/verify-flowfokus/scripts/launch`. The portal is at
   `http://localhost:4001`, and the gym site is at `http://chainsaw.localhost:4002`.
-- The seeds create Chainsaw (`chainsaw`) with the locations Bangsar and Mont Kiara, the products
-  listed in the skill, and a few months of members, sales, and class bookings. A second gym,
+- The seeds create Chainsaw (`chainsaw`) with one location, one member, one session tomorrow, and
+  the products listed in the skill. Create the other records that a recipe needs. A second gym,
   Irongate (`irongate`), exists for tenant isolation.
 - Staff accounts and the member account are in the skill's Accounts table. The password is
   `123123qwe` for all of them.
@@ -29,7 +29,7 @@ this index before you drive the app. Then use the matching feature file as the r
 
 - Capture the user's action and the resulting state, not only the final screen.
 - UI proof is a screenshot with the page heading visible, and the text of the element that changed.
-- A change to stored data also needs a second, read-only view: a psql query in `flowfokus-db`.
+- A change to stored data also needs a second, read-only view: a query with `apps/backend/scripts/query.mjs`.
 - Record the feature and the entry point with each capture.
 - Report a path that you could not reach, with the command you tried and the missing precondition.
 - Do not report a skipped entry point as verified through another path.

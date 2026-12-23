@@ -59,7 +59,7 @@ const FUNC_COLOR_RE = /\b(?:oklch|oklab|rgb|rgba|hsl|hsla|lab|lch|hwb|color)\s*\
 const SWATCH_RE = /var\(\s*--swatch-/
 const STORAGE_GLOBALS = new Set(['localStorage', 'sessionStorage', 'indexedDB'])
 const GLOBAL_OBJECTS = new Set(['window', 'globalThis', 'self'])
-const RAILS_URL_RE = /^https?:\/\/(?:(?:127\.0\.0\.1|localhost|server):4000|api\.flowfokus\.com)(?:\/|$)/i
+const API_URL_RE = /^https?:\/\/(?:(?:127\.0\.0\.1|localhost|backend):4000|api\.flowfokus\.com)(?:\/|$)/i
 
 const GENERATED_SCHEMA_NAMES = loadGeneratedSchemaNames()
 
@@ -379,7 +379,7 @@ const plugin = {
           if (!isPreviewImport(source, filename)) return
           context.report({
             node,
-            message: `Live features must not import \`${source}\` from \`features/preview\`. Call a Rails-backed server function in \`src/lib/*.functions.ts\` instead; keep sample data and simulated actions in \`features/preview\`.`,
+            message: `Live features must not import \`${source}\` from \`features/preview\`. Call an API-backed server function in \`src/lib/*.functions.ts\` instead; keep sample data and simulated actions in \`features/preview\`.`,
           })
         }
         return {
@@ -502,7 +502,7 @@ const plugin = {
     'client-calls-bff': {
       meta: {
         type: 'problem',
-        docs: { description: 'Ensure browser/client code calls the BFF server functions rather than Rails directly.' },
+        docs: { description: 'Ensure browser/client code calls the BFF server functions rather than the API directly.' },
         schema: [],
       },
       create(context) {
@@ -514,7 +514,7 @@ const plugin = {
           if (source === 'openapi-fetch') {
             context.report({
               node,
-              message: 'Do not create a Rails API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
+              message: 'Do not create an API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to the API.',
             })
             return
           }
@@ -529,7 +529,7 @@ const plugin = {
             if (createsClient) {
               context.report({
                 node,
-                message: 'Do not create a Rails API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
+                message: 'Do not create an API client in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to the API.',
               })
               return
             }
@@ -556,7 +556,7 @@ const plugin = {
             if (isFetch) {
               context.report({
                 node,
-                message: 'Do not call `fetch()` directly in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to Rails.',
+                message: 'Do not call `fetch()` directly in client code. Call a BFF server function in `src/lib/*.functions.ts` instead; only `src/server/` talks to the API.',
               })
             }
           },
@@ -581,10 +581,10 @@ const plugin = {
             }
           },
           Literal(node) {
-            if (typeof node.value !== 'string' || !RAILS_URL_RE.test(node.value)) return
+            if (typeof node.value !== 'string' || !API_URL_RE.test(node.value)) return
             context.report({
               node,
-              message: 'Do not reference the Rails API URL directly in client code. Call a BFF server function in `src/lib/*.functions.ts` instead.',
+              message: 'Do not reference the API URL directly in client code. Call a BFF server function in `src/lib/*.functions.ts` instead.',
             })
           },
         }

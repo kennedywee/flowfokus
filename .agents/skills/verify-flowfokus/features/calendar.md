@@ -32,7 +32,7 @@ Preconditions:
 
 - The doctor prints `READY`.
 - Signed in as `kennedy@flowfokus.com`. Reading needs `programs:read`.
-- Find a busy week: `docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select date_trunc('week', starts_at), count(*) from occurrences group by 1 order by 2 desc"`.
+- Find a busy week: `docker exec flowfokus-backend node apps/backend/scripts/query.mjs chainsaw "select strftime('%Y-%W', starts_at), count(*) from occurrences group by 1 order by 2 desc"`.
 
 Steps:
 
@@ -55,7 +55,7 @@ Steps:
 
 ## Gotchas
 
-- Rails sends no booked member's name, so an appointment block says `Booked` or `Open`.
+- The API sends no booked member's name, so an appointment block says `Booked` or `Open`.
 - The Day grid does not scroll by itself. The toolbar is in view on load. Scroll the page to reach
   the afternoon or the now line.
 - Past sessions are washed out. A screenshot of a past week looks grey by design.

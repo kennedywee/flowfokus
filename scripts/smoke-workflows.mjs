@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 
-// Local end-to-end check of the staff and member workflows, against Rails and
+// Local end-to-end check of the staff and member workflows, against the API and
 // WorkOS Emulate. Uses real emulator tokens. Tokens stay in this process.
 // Creates records in the local database. Safe to run again.
 const workos = new URL(process.env.WORKOS_EMULATOR_URL || 'http://127.0.0.1:4100')
-const rails = new URL(process.env.API_BASE_URL || 'http://127.0.0.1:4000')
-for (const url of [workos, rails]) {
+const api = new URL(process.env.API_BASE_URL || 'http://127.0.0.1:4000')
+for (const url of [workos, api]) {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname), 'Smoke endpoints must be local')
 }
 const clientId = 'client_flowfokus_local'
@@ -30,7 +30,7 @@ async function authenticate(email, organizationId) {
 }
 
 async function call(method, path, { token, status = 200, body, key, organization = gym } = {}) {
-  const response = await fetch(new URL(path, rails), {
+  const response = await fetch(new URL(path, api), {
     method,
     headers: {
       Accept: 'application/json',
@@ -155,7 +155,7 @@ step('team: invite and revoke, change a role and back through WorkOS, refuse sel
 
 // Member linking and the member area
 const patrick = (await call('GET', `/staff/members?q=patrick@example.com`, as(owner))).data.find((item) => item.email === 'patrick@example.com')
-assert.ok(patrick, 'Seeded member Patrick Ng is missing. Run bin/rails db:seed.')
+assert.ok(patrick, 'Seeded member Patrick Ng is missing. Run db:prepare:local in apps/backend.')
 await call('DELETE', `/staff/members/${patrick.id}/link`, as(owner))
 await call('GET', '/member/account', { token: member, status: 403 })
 const code = (await call('POST', `/staff/members/${patrick.id}/link`, { ...as(owner), status: 201 })).data.code

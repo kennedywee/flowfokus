@@ -23,8 +23,8 @@ async function assert(name, fn) {
   try { await fn(); results.push(`- passed: ${name}`); }
   catch (error) { results.push(`- failed: ${name} (${error.message.split("\n")[0]})`); throw error; }
 }
-const sql = (query) => execFileSync("docker", ["exec", "flowfokus-db", "psql", "-U", "flowfokus",
-  "-d", "flowfokus_development", "-Atc", query], { encoding: "utf8" }).trim();
+const sql = (query) => execFileSync("docker", ["exec", "flowfokus-backend", "node",
+  "apps/backend/scripts/query.mjs", "directory", query], { encoding: "utf8" }).trim();
 const flagRow = () => sql(`select f.state || ' enabled=' || f.enabled from features f join organizations o on o.id = f.organization_id where o.slug = 'chainsaw' and f.key = 'gym_site'`);
 const record = (label) => db.push(`${label}: ${flagRow()}`);
 

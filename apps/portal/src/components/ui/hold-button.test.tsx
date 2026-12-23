@@ -176,12 +176,12 @@ describe("HoldButton", () => {
     const original = globalThis.reportError;
     globalThis.reportError = (error) => reported.push(error);
     try {
-      const button = await renderButton(() => Promise.reject(new Error("Rails said no")));
+      const button = await renderButton(() => Promise.reject(new Error("The API said no")));
       await act(async () => button.click());
 
       expect(button.hasAttribute("data-confirmed")).toBe(false);
       expect(button.textContent).toBe("Check in");
-      expect(reported).toEqual([new Error("Rails said no")]);
+      expect(reported).toEqual([new Error("The API said no")]);
     } finally {
       globalThis.reportError = original;
     }

@@ -19,7 +19,7 @@ describe("sortMembers", () => {
     expect(sortMembers(members, { column: "since", direction: "asc" }).map((m) => m.name)).toEqual(["Chloe Lim", "ben tan", "Ánh Nguyen"]);
   });
 
-  test("keeps the order Rails sent for equal values and leaves the input alone", () => {
+  test("keeps the order the API sent for equal values and leaves the input alone", () => {
     const same = [
       { name: "A", created_at: "2026-11-20T10:00:00Z" },
       { name: "B", created_at: "2026-11-20T10:00:00Z" },
@@ -65,7 +65,7 @@ describe("checkNewMember", () => {
 });
 
 describe("fieldMessage", () => {
-  test("turns Rails attribute errors into sentences", () => {
+  test("turns API attribute errors into sentences", () => {
     expect(fieldMessage("Email", ["is already used by another member"])).toBe("Email is already used by another member.");
     expect(fieldMessage("Name", ["can't be blank", "is too long"])).toBe("Name can't be blank. Name is too long.");
     expect(fieldMessage("Email", ["Use a work address."])).toBe("Use a work address.");

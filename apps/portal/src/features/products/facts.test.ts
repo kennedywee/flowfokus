@@ -178,7 +178,7 @@ describe("the form", () => {
     expect(checkDraft(draft, "MYR").benefit?.[9]?.programs).toBe("Pick at least one program.");
   });
 
-  test("sends each variant with its price in Rails' shape", () => {
+  test("sends each variant with its price in the API's shape", () => {
     const draft = { ...startDraft(undefined), name: " Pass " };
     draft.variants[0]!.benefits = startBenefits("pass", 9);
     draft.variants[0]!.amount = "280";

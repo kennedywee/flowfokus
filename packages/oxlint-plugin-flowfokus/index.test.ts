@@ -180,16 +180,16 @@ describe('@flowfokus/oxlint-plugin', () => {
     expect(good).toHaveLength(0)
   })
 
-  test('client-calls-bff flags fetch, direct Rails clients, server runtime imports, re-exports, and Rails URLs in client files', () => {
+  test('client-calls-bff flags fetch, direct API clients, server runtime imports, re-exports, and API URLs in client files', () => {
     const bad = lintSnippet(
       'client-calls-bff',
       'src/features/sales/SalesList.tsx',
-      `import { createFlowfokusClient } from '@flowfokus/api'\nimport { callStaff } from '../../server/rails'\nexport { callStaff as leakedStaff } from '../../server/rails'\nexport * from '../../server/rails'\nexport { createFlowfokusClient as leakedClient } from '@flowfokus/api'\nexport async function load() { void callStaff; void createFlowfokusClient; return fetch('http://127.0.0.1:4000/staff/sales') }`,
+      `import { createFlowfokusClient } from '@flowfokus/api'\nimport { callStaff } from '../../server/api'\nexport { callStaff as leakedStaff } from '../../server/api'\nexport * from '../../server/api'\nexport { createFlowfokusClient as leakedClient } from '@flowfokus/api'\nexport async function load() { void callStaff; void createFlowfokusClient; return fetch('http://127.0.0.1:4000/staff/sales') }`,
     )
     const goodServerFn = lintSnippet(
       'client-calls-bff',
       'src/lib/staff.functions.ts',
-      `import { callStaff } from '../server/rails'\nexport { callStaff }`,
+      `import { callStaff } from '../server/api'\nexport { callStaff }`,
     )
     const goodTypeImport = lintSnippet(
       'client-calls-bff',

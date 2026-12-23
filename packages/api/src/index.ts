@@ -2,6 +2,7 @@ import createClient, { type Client, type Middleware } from "openapi-fetch";
 import type { components, operations, paths } from "./schema.d.ts";
 
 export type { components, operations, paths };
+export { formProblems, toFormValues, type FormDraft } from "./forms.ts";
 
 export type Schemas = components["schemas"];
 export type ErrorBody = Schemas["ErrorResponse"]["error"];

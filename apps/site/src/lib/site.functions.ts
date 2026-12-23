@@ -54,12 +54,39 @@ export const getBookingPage = createServerFn({ method: "GET" })
   .validator((input: { occurrenceId: string }) => ({ occurrenceId: uuid(object(input).occurrenceId, "time") }))
   .handler(async ({ data }): Promise<BookingPage> => loadBookingPage(data.occurrenceId));
 
+type Answers = Schemas["FormAnswerInput"][];
+
+function answer(value: unknown): Schemas["FormValues"][string] {
+  if (typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return value;
+  if (typeof value === "string" && value.length <= 5000) return value;
+  if (Array.isArray(value) && value.length <= 30 && value.every((item) => typeof item === "string" && item.length <= 100)) {
+    return value as string[];
+  }
+  throw new Error("Invalid answer");
+}
+
+function answers(value: unknown): Answers | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 50) throw new Error("Invalid answers");
+  return value.map((item) => {
+    const entry = object(item);
+    const values = Object.entries(object(entry.values));
+    if (values.length > 20) throw new Error("Invalid answers");
+    if (typeof entry.version !== "string" || entry.version.length > 100) throw new Error("Invalid answers");
+    return { form_id: uuid(entry.form_id, "form"), version: entry.version, values: Object.fromEntries(values.map(([id, given]) => [id, answer(given)])) };
+  });
+}
+
 export const submitBooking = createServerFn({ method: "POST" })
-  .validator((input: { occurrenceId: string; entitlementId: string }) => {
+  .validator((input: { occurrenceId: string; entitlementId: string; answers?: Answers }) => {
     const value = object(input);
-    return { occurrenceId: uuid(value.occurrenceId, "time"), entitlementId: uuid(value.entitlementId, "pass") };
+    return {
+      occurrenceId: uuid(value.occurrenceId, "time"),
+      entitlementId: uuid(value.entitlementId, "pass"),
+      answers: answers(value.answers),
+    };
   })
-  .handler(async ({ data }) => bookWithRight(data.occurrenceId, data.entitlementId));
+  .handler(async ({ data }) => bookWithRight(data));
 
 export const submitBookingCancel = createServerFn({ method: "POST" })
   .validator((input: { bookingId: string }) => ({ bookingId: uuid(object(input).bookingId, "booking") }))
@@ -80,7 +107,7 @@ function attendees(value: unknown): Schemas["MemberAttendeeInput"][] | undefined
 }
 
 export const submitCheckout = createServerFn({ method: "POST" })
-  .validator((input: { key: string; priceId: string; occurrenceId?: string; quantity?: number; attendees?: Schemas["MemberAttendeeInput"][] }) => {
+  .validator((input: { key: string; priceId: string; occurrenceId?: string; quantity?: number; attendees?: Schemas["MemberAttendeeInput"][]; answers?: Answers }) => {
     const value = object(input);
     const quantity = value.quantity === undefined ? undefined : Number(value.quantity);
     if (quantity !== undefined && (!Number.isInteger(quantity) || quantity < 1 || quantity > 10)) throw new Error("Invalid quantity");
@@ -91,6 +118,7 @@ export const submitCheckout = createServerFn({ method: "POST" })
       ...(value.occurrenceId === undefined ? {} : { occurrenceId: uuid(value.occurrenceId, "time") }),
       ...(quantity === undefined ? {} : { quantity }),
       ...(list ? { attendees: list } : {}),
+      answers: answers(value.answers),
     };
   })
   .handler(async ({ data }) => startCheckout(data));

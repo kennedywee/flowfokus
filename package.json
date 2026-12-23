@@ -19,6 +19,8 @@
     "smoke:workflows": "node scripts/smoke-workflows.mjs",
     "workos:webhook": "node scripts/configure-workos-webhook.mjs",
     "smoke:session": "bun run --cwd apps/portal smoke:session",
+    "workos:sync": "node scripts/sync-workos.mjs",
+    "organizations:migrate": "node scripts/migrate-organizations.mjs",
     "contract:types": "node scripts/contract-types.mjs",
     "contract:check": "bash scripts/contract-check",
     "typecheck": "bun run --cwd packages/api typecheck && bun run --cwd apps/portal typecheck && bun run --cwd apps/site typecheck && bun run --cwd apps/backend typecheck",
@@ -47,7 +49,6 @@
     "typescript": "5.9.3"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --deny-warnings --no-error-on-unmatched-pattern",
-    "apps/server/**/*.rb": "scripts/rubocop-staged.sh"
+    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --deny-warnings --no-error-on-unmatched-pattern"
   }
 }

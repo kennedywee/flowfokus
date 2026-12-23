@@ -4,7 +4,7 @@
 set -eu
 umask 077
 {
-  printf 'API_BASE_URL=%s\n' "${API_BASE_URL:-http://server:4000}"
+  printf 'API_BASE_URL=%s\n' "${API_BASE_URL:-http://backend:4000}"
   printf 'FLOWFOKUS_DEMO_MODE=%s\n' "${FLOWFOKUS_DEMO_MODE:-false}"
   printf 'FLOWFOKUS_DEMO_TOKEN=%s\n' "${FLOWFOKUS_DEMO_TOKEN:-}"
   printf 'WORKOS_CLIENT_ID=%s\n' "${WORKOS_CLIENT_ID:-client_flowfokus_local}"

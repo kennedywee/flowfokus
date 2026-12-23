@@ -235,7 +235,7 @@ describe("sortSales", () => {
   test("member sorts without regard to case or accents", () => {
     expect(ids({ column: "member", direction: "asc" })).toEqual(["b", "c", "a"]);
   });
-  test("amount sorts by total, and a tie keeps the order Rails sent", () => {
+  test("amount sorts by total, and a tie keeps the order the API sent", () => {
     expect(ids({ column: "amount", direction: "desc" })).toEqual(["b", "c", "a"]);
     expect(ids({ column: "amount", direction: "asc" })).toEqual(["a", "b", "c"]);
   });
@@ -305,7 +305,7 @@ describe("saleActions", () => {
 });
 
 describe("saleActivity", () => {
-  test("lists what Rails recorded, newest first", () => {
+  test("lists what the API recorded, newest first", () => {
     const { line_items: _fulfilledLines, ...fulfilledFacts } = fulfilled;
     const refunded = sale({
       ...fulfilledFacts,

@@ -35,13 +35,12 @@ fi
 trap 'record_ownership "$mode"' EXIT
 
 docker compose build
-docker compose up -d --wait db workos
+docker compose up -d --wait workos
 # Explicit, as the project requires. A new database also receives the seeds.
-docker compose run --rm server bin/rails db:prepare
-docker compose run --rm server bin/rails db:seed
+docker compose run --rm backend bun run --cwd apps/backend db:prepare:local
 docker compose up -d --wait
 
-# Ready means usable. Rails /up passes before Vite has compiled the portal, so
+# Ready means usable. The API /up passes before Vite has compiled the portal, so
 # wait for real pages. The first request compiles the app and is slow.
 wait_for() {
   local label=$1 url=$2 text=$3
@@ -52,7 +51,7 @@ wait_for() {
   echo "not ready after 3 minutes: $label ($url)" >&2
   return 1
 }
-wait_for "Rails" http://127.0.0.1:4000/ready '"ok"'
+wait_for "The API" http://127.0.0.1:4000/ready '"ok"'
 wait_for "portal" http://localhost:4001/ 'href="/sign-in'
 wait_for "gym site" http://chainsaw.localhost:4002/ 'Chainsaw'
 

@@ -19,6 +19,6 @@ WORKOS_BROWSER_URL=http://localhost:4100
 FLOWFOKUS_DEV_AUTH_HOSTS=localhost,127.0.0.1,::1
 
 # Optional: skip sign-in and act as the seeded demo owner. Needs the same
-# token on the Rails server. Off by default.
+# token on the API server. Off by default.
 FLOWFOKUS_DEMO_MODE=false
 FLOWFOKUS_DEMO_TOKEN=flowfokus-local-demo-token

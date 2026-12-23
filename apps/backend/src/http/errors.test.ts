@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Effect } from 'effect'
 import { createApp } from '../app.ts'
 import { ApiError } from './errors.ts'
-import { effectHandler } from './runtime.ts'
+import { effectHandler } from '../gateway/runtime.ts'
 
 const knownError = new ApiError({
   status: 422,

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Schemas } from "@flowfokus/api";
 import { toPublicAccess, type PublicAccess } from "../server/access";
-import { callStaff, currentOrganizationId, currentStaffAccess, signedInUser, staffMemberships } from "../server/rails";
+import { callStaff, currentOrganizationId, currentStaffAccess, signedInUser, staffMemberships } from "../server/api";
 import type { Result } from "./result";
 import { toOrganizationChoices, type StaffOrganizationChoice } from "./start";
 import {
@@ -29,6 +29,16 @@ import {
   type InvitationIdInput,
   type InviteInput,
   type MemberRoleInput,
+  entryIdInput,
+  entryInput,
+  objectInput,
+  type EntryIdInput,
+  type EntryInput,
+  type ObjectInput,
+  formInput,
+  formRecordInput,
+  type FormInput,
+  type FormRecordInput,
   locationInput,
   updateOrganizationInput,
   featureStateInput,
@@ -133,6 +143,89 @@ export const saveLocation = createServerFn({ method: "POST" })
       : callStaff(slug, (api) => api.POST("/staff/locations", { body }));
   });
 
+export const listForms = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["Form"][]>> => callStaff(data.slug, (api) => api.GET("/staff/forms")));
+
+export const saveForm = createServerFn({ method: "POST" })
+  .validator((input: FormInput) => formInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["Form"]>> => {
+    const { slug, id, ...body } = data;
+    return id
+      ? callStaff(slug, (api) => api.PATCH("/staff/forms/{id}", { params: { path: { id } }, body }))
+      : callStaff(slug, (api) => api.POST("/staff/forms", { body }));
+  });
+
+export const archiveForm = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["Form"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/forms/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
+export const listFormRecords = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["FormRecord"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/members/{id}/form_records", { params: { path: { id: data.id } } })),
+  );
+
+export const saveFormRecord = createServerFn({ method: "POST" })
+  .validator((input: FormRecordInput) => formRecordInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["FormRecord"]>> => {
+    const { slug, id, ...body } = data;
+    return callStaff(slug, (api) =>
+      api.POST("/staff/members/{id}/form_records", { params: { path: { id } }, body }),
+    );
+  });
+
+export const listObjects = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ObjectDefinition"][]>> => callStaff(data.slug, (api) => api.GET("/staff/objects")),
+  );
+
+export const saveObject = createServerFn({ method: "POST" })
+  .validator((input: ObjectInput) => objectInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["ObjectDefinition"]>> => {
+    const { slug, id, ...body } = data;
+    return id
+      ? callStaff(slug, (api) => api.PATCH("/staff/objects/{id}", { params: { path: { id } }, body }))
+      : callStaff(slug, (api) => api.POST("/staff/objects", { body }));
+  });
+
+export const archiveObject = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ObjectDefinition"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/objects/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
+export const listEntries = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ObjectEntry"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/objects/{id}/entries", { params: { path: { id: data.id } } })),
+  );
+
+export const saveEntry = createServerFn({ method: "POST" })
+  .validator((input: EntryInput) => entryInput(input))
+  .handler(async ({ data }): Promise<Result<Schemas["ObjectEntry"]>> => {
+    const { slug, id, entryId, values } = data;
+    return entryId
+      ? callStaff(slug, (api) =>
+          api.PATCH("/staff/objects/{id}/entries/{entryId}", { params: { path: { id, entryId } }, body: { values } }),
+        )
+      : callStaff(slug, (api) => api.POST("/staff/objects/{id}/entries", { params: { path: { id } }, body: { values } }));
+  });
+
+export const archiveEntry = createServerFn({ method: "POST" })
+  .validator((input: EntryIdInput) => entryIdInput(input))
+  .handler(
+    async ({ data: { slug, id, entryId } }): Promise<Result<Schemas["ObjectEntry"]>> =>
+      callStaff(slug, (api) => api.POST("/staff/objects/{id}/entries/{entryId}/archive", { params: { path: { id, entryId } } })),
+  );
+
 export const listMembers = createServerFn({ method: "GET" })
   .validator((input: MemberSearchInput) => memberSearchInput(input))
   .handler(
@@ -145,10 +238,8 @@ export const listMembers = createServerFn({ method: "GET" })
 export const createMember = createServerFn({ method: "POST" })
   .validator((input: CreateMemberInput) => createMemberInput(input))
   .handler(
-    async ({ data }): Promise<Result<Schemas["Member"]>> =>
-      callStaff(data.slug, (api) =>
-        api.POST("/staff/members", { body: { name: data.name, email: data.email } }),
-      ),
+    async ({ data: { slug, ...body } }): Promise<Result<Schemas["Member"]>> =>
+      callStaff(slug, (api) => api.POST("/staff/members", { body })),
   );
 
 export interface MemberRecord {

@@ -450,6 +450,8 @@ a.session-row__name:hover {
   .session-bookings .list-table__row > .session-row__right {
     order: 3;
     flex-basis: 100%;
+    flex-wrap: wrap;
+    row-gap: 2px;
     padding-left: 30px;
     font-size: var(--text-xs);
   }

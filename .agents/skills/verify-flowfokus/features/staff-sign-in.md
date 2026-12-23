@@ -40,8 +40,8 @@ Steps:
   `combobox "Organization: Chainsaw. Change organization"`, and the sidebar has the account
   button `Kennedy Wee · Owner , account menu`.
 - **Choose a gym.** Sign in as `rachel@flowfokus.com`. AuthKit or the portal asks for an organization.
-  Choose `Irongate`. The URL becomes `/irongate/calendar`. Open Members: it lists `Dinesh Kumar`
-  and no Chainsaw member.
+  Choose `Irongate`. The URL becomes `/irongate/calendar`. Open Members: it lists
+  no Chainsaw member.
 - **Switch.** Open the organization combobox in the banner and choose Chainsaw. The URL becomes
   `/chainsaw/calendar`.
 - **Role.** Sign in as `aiman@flowfokus.com`. On `/chainsaw/members` there is no `New member`
@@ -57,8 +57,8 @@ Steps:
   403 plain-text page.
 - The emulator page also offers `Pick an account`. Type the email instead, so the run uses the same
   path as a person.
-- Restarting `flowfokus-workos` ends every session. Restart `flowfokus-server` with it.
-- `scripts/doctor` and `bun run smoke:auth` prove tokens and Rails access only. They do not prove the
+- Restarting `flowfokus-workos` ends every session.
+- `scripts/doctor` and `bun run smoke:auth` prove tokens and the API access only. They do not prove the
   browser sign-in.
 - Only the Kennedy path was driven when this map was written. The manager, receptionist, switch,
   and sign-out steps follow the docs and the code, not a run.

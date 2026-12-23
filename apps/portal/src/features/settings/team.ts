@@ -49,7 +49,7 @@ export function roleChoices(member: TeamMember, roles: TeamRole[]): TeamRole[] {
 
 const REFUSED = new Set(["staff_change_refused", "workos_rejected", "not_found", "forbidden", "validation_failed"]);
 
-// WHY: Map Rails errors into staff prose because raw Rails messages can expose internal permission codes.
+// WHY: Map API errors into staff prose because raw API messages can expose internal permission codes.
 export function staffChangeFailure(
   error: Failure,
   name: string,

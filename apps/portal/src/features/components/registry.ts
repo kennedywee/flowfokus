@@ -104,7 +104,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     slug: "status",
     name: "Status and Pill",
     group: "Core",
-    summary: "A record's state as an icon and a label. Use the Rails response, not the requested outcome.",
+    summary: "A record's state as an icon and a label. Use the API response, not the requested outcome.",
     source: ["components/ui.tsx"],
     paper: { page: "Flowfokus Redesign — Components — Core", board: "Badges, status, tags, small parts" },
     examples: [
@@ -489,7 +489,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     name: "Filter bar",
     group: "Data",
     summary:
-      "A Filter button, then a chip per filter: field, operator, value, remove. A click on the operator flips is and is not (or is any of and is none of). Search sits on the right. With no fields, the Filter button is left out: the Members list does this until Rails has member filters.",
+      "A Filter button, then a chip per filter: field, operator, value, remove. A click on the operator flips is and is not (or is any of and is none of). Search sits on the right. With no fields, the Filter button is left out: the Members list does this until the API has member filters.",
     source: ["components/parts/FilterBar.tsx", "lib/list-parts.ts", "styles/parts.css"],
     paper: { page: "Flowfokus Design — Members", board: "Members — filter operator (is / is not)" },
     examples: [
@@ -515,7 +515,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     name: "Status marks",
     group: "Data",
     summary:
-      "Rings and pies for Paid, Partly paid, Fulfilled, Renews, and Ends. A status always has a label beside it, in the words Rails returns.",
+      "Rings and pies for Paid, Partly paid, Fulfilled, Renews, and Ends. A status always has a label beside it, in the words the API returns.",
     source: ["components/parts/marks.tsx", "components/ui/icon.tsx"],
     paper: { page: "Flowfokus Design — Sale details", board: "Sale details — #1058 partly paid · Light" },
     examples: [{ file: "status-marks-states", title: "Payment, fulfillment and time" }],
@@ -627,7 +627,7 @@ export const GALLERY: readonly GalleryEntry[] = [
       "A main column and a right panel. The panel holds label and value rows under Details, and groups such as Tags and Notes with a + button. Below 1100px the panel sits under the main column. The layout pads its own sides, so the main column drops its page padding and the layout fills the window.",
     source: ["components/parts/DetailLayout.tsx", "styles/parts.css"],
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Light" },
-    examples: [{ file: "detail-layout-member", title: "Member page, with its background", note: "Sample data. A real page shows only what Rails returns." }],
+    examples: [{ file: "detail-layout-member", title: "Member page, with its background", note: "Sample data. A real page shows only what the API returns." }],
     props: [
       { name: "record", type: "RecordKind", note: "member, sale, program, session, product: picks the background pattern." },
       { name: "panel", type: "ReactNode", note: "PanelGroup, PanelAddGroup, PanelRows. Leave a + out when the person cannot add." },
@@ -648,7 +648,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     name: "Activity",
     group: "Blocks",
     summary:
-      "A comment box, an All, Comments, Activity control, event rows with a dot, comment rows with an avatar, and Show N earlier events. Leave the comment box out when Rails cannot save comments.",
+      "A comment box, an All, Comments, Activity control, event rows with a dot, comment rows with an avatar, and Show N earlier events. Leave the comment box out when the API cannot save comments.",
     source: ["components/parts/Activity.tsx", "components/ui/segmented-control.tsx", "lib/list-parts.ts"],
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Light" },
     examples: [{ file: "activity-states", title: "Feed, empty, and loading", note: "Comment with ⌘↵." }],
@@ -676,7 +676,7 @@ export const GALLERY: readonly GalleryEntry[] = [
       "A line of the last week and the next 30 days. Today is a ringed dot, coming bookings are rings, earlier ones are small dots, and a membership or pass that ends is an amber ring. Labels sit above and below; one that would overlap is left out, and \"Show all N events\" lists every mark with its date.",
     source: ["features/members/Horizon.tsx", "features/members/timeline.ts", "styles/members.css"],
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Light" },
-    examples: [{ file: "horizon-basic", title: "Bookings, and passes that end", note: "Sample data. A real page marks only bookings, periods, and rights that Rails returned." }],
+    examples: [{ file: "horizon-basic", title: "Bookings, and passes that end", note: "Sample data. A real page marks only bookings, periods, and rights that the API returned." }],
     props: [
       { name: "horizon", type: "Horizon", note: "From horizonFor(member, productName, now, timezone): the window, one tick per calendar day, and the marks in time order. Show it only when it has a mark besides today." },
       { name: "timezone", type: "string", note: "The organization's time zone, for the day and time labels." },

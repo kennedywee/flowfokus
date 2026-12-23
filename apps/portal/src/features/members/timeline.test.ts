@@ -61,7 +61,7 @@ describe("horizonFor", () => {
     expect(horizon.events[0]).toMatchObject({ title: "Monthly unlimited revoked", tone: "critical" });
   });
 
-  test("a pass end stays, even when it ends with a period: Rails does not link a right to a period", () => {
+  test("a pass end stays, even when it ends with a period: The API does not link a right to a period", () => {
     const horizon = horizonOf({
       periods: [period("a", NOW - 10 * DAY, NOW + 20 * DAY)],
       entitlements: [

@@ -34,6 +34,8 @@ import {
   type HoldRow,
   type SaleMark,
 } from "./facts";
+import { answerText, formatDay } from "../forms/facts";
+import { MemberForms } from "../forms/MemberForms";
 import { Horizon } from "./Horizon";
 import { Empty, Section } from "./Section";
 import { horizonFor } from "./timeline";
@@ -72,14 +74,16 @@ const SALES_LIMIT = 100;
 export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loadedAt: number }) {
   const { member, sales } = record;
   const now = useNow(loadedAt);
+  const router = useRouter();
   return (
-    <DetailLayout record="member" className="member-details" panel={<Contact member={member} />}>
+    <DetailLayout record="member" className="member-details" panel={<><Contact member={member} /><Highlights member={member} /></>}>
       <MemberHero record={record} />
       <MemberActions key={member.id} record={record} />
       <HorizonSection member={member} sales={sales} now={now} />
       <Holds member={member} sales={sales} now={now} />
       <RecentSales sales={sales} memberId={member.id} now={now} />
       <Bookings bookings={member.bookings} now={now} />
+      <MemberForms key={`forms-${member.id}`} memberId={member.id} onRecorded={() => void router.invalidate()} />
       <Activity record={record} now={now} />
     </DetailLayout>
   );
@@ -530,6 +534,21 @@ function Contact({ member }: { member: Schemas["MemberDetail"] }) {
           </a>
         </PanelRow>
         <PanelRow label="Gym site">{linked ? `Linked · ${linked}` : "Not linked"}</PanelRow>
+      </PanelRows>
+    </PanelGroup>
+  );
+}
+
+function Highlights({ member }: { member: Schemas["MemberDetail"] }) {
+  if (!member.highlights?.length) return null;
+  return (
+    <PanelGroup title="From forms">
+      <PanelRows>
+        {member.highlights.map((item) => (
+          <PanelRow key={item.field_id} label={item.label}>
+            {answerText(item.value, formatDay, item.kind)}
+          </PanelRow>
+        ))}
       </PanelRows>
     </PanelGroup>
   );

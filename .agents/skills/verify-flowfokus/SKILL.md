@@ -12,8 +12,8 @@ Flowfokus is a membership platform for gyms. Users touch two web apps:
 - **Gym site** at `http://chainsaw.localhost:4002`. The public catalog, member sign-in, and member
   self-service. The host name picks the gym.
 
-Both call the Rails API at `http://127.0.0.1:4000`. Sign-in uses WorkOS Emulate at
-`http://localhost:4100`. Everything runs in Docker. Do not install or start host PostgreSQL.
+Both call the API at `http://127.0.0.1:4000`. Sign-in uses WorkOS Emulate at
+`http://localhost:4100`. Everything runs in Docker.
 
 Scripts live in `.agents/skills/verify-flowfokus/scripts/`. Run them from the repository root. The
 feature recipes are in [features/README.md](features/README.md).
@@ -33,21 +33,20 @@ FLOWFOKUS_TEST_PAYMENTS=true .agents/skills/verify-flowfokus/scripts/launch   # 
    the containers this run created, `launch` rebuilds and prepares them again. Otherwise it starts
    a new stack. It records the mode and the ID of each container it created in
    `.artifacts/verify-flowfokus/started-by-run`, also when a later step fails.
-2. `docker compose build`, then `docker compose up -d --wait db workos`.
-3. `docker compose run --rm server bin/rails db:prepare`, then `bin/rails db:seed`. The project keeps
+2. `docker compose build`, then `docker compose up -d --wait workos`.
+3. `docker compose run --rm backend bun run --cwd apps/backend db:prepare:local`. The project keeps
    database preparation explicit. Seeds are idempotent.
-4. `docker compose up -d --wait` for all six containers: `flowfokus-db`, `flowfokus-workos`,
-   `flowfokus-server`, `flowfokus-jobs`, `flowfokus-portal`, and `flowfokus-site`.
-5. It waits until the apps serve real pages: Rails `/ready` returns `ok`, the portal start page has
+4. `docker compose up -d --wait` for all four containers: `flowfokus-workos`,
+   `flowfokus-backend`, `flowfokus-portal`, and `flowfokus-site`.
+5. It waits until the apps serve real pages: the API `/ready` returns `ok`, the portal start page has
    the sign-in link, and the gym site shows `Chainsaw`. Then it runs the doctor.
 
 Ready means the doctor prints `READY`. On a machine with built images and an empty database this
 takes about 30 seconds. The first image build takes several minutes.
 
 Source is mounted into the containers. Code edits need no rebuild. Rebuild after a change to
-`bun.lock`, `Gemfile.lock`, a Dockerfile, or web configuration outside `src`: run `launch` again.
-After a new migration, run `launch` again too, then restart Rails with
-`docker compose restart server jobs`, because a running Rails process keeps the old column list.
+`bun.lock`, a Dockerfile, or web configuration outside `src`: run `launch` again.
+After a new directory migration, run `launch` again too. A gym migrates by itself when it next wakes.
 
 ## Doctor
 
@@ -57,13 +56,13 @@ After a new migration, run `launch` again too, then restart Rails with
 
 Read-only. Run it first, and again when anything looks wrong. It checks that:
 
-- all six containers run;
-- `flowfokus-server`, `flowfokus-portal`, and `flowfokus-site` mount this checkout, so they run the
+- all four containers run;
+- `flowfokus-backend`, `flowfokus-portal`, and `flowfokus-site` mount this checkout, so they run the
   commit under test. It prints that commit, the branch, and the count of uncommitted paths;
 - the online test payment setting, and a warning if dependency files changed after the image build;
 - each container publishes its port: 4000, 4001, 4002, 4100;
-- Rails `/ready`, emulator `/health`, the portal sign-in link, and the gym site home page answer;
-- `kennedy@flowfokus.com` signs in at the emulator, and Rails accepts the token for Chainsaw
+- the API `/ready`, emulator `/health`, the portal sign-in link, and the gym site home page answer;
+- `kennedy@flowfokus.com` signs in at the emulator, and the API accepts the token for Chainsaw
   Gym. The doctor revokes that session at once.
 
 It exits non-zero and prints `FAIL` lines when the instance is not worth driving.
@@ -103,14 +102,10 @@ Every password is `123123qwe`. The emulator seed is `workos-emulate.config.yaml`
 | `dana@flowfokus.com` | Chainsaw | Developer. Owner permissions plus `features:manage`: sets feature flags in Settings, Developer, Features. |
 | `patrick@example.com` | Gym site | No staff access. Matches the seeded member Patrick Ng after a link code. |
 
-Seeded Chainsaw products: Monthly Unlimited (RM 120.00), Monthly 8 Visits, 10-Class Pass, Student
-Monthly, Day Pass, PT 5-Session Pack, and the unpublished Staff Trial. Locations: Bangsar and Mont
-Kiara. A fresh database also gets about four months of history from `apps/server/db/seeds/history.rb`:
-about 50 members with renewals, lapsed memberships, passes, class bookings and attendance, a refund,
-a void, and a revoked sale. Sales waiting on staff today: Jason Koh (unpaid), Jessica Ong (part
-paid), and Nadia Rahim (paid, two items to fulfill). Chloe Lim has no purchases, and Patrick Ng has
-no sign-in link. Irongate has the location George Town and about ten members, including Dinesh
-Kumar and Sofia Wong. History runs only when the gym has no sales.
+Chainsaw starts with one location, Main Floor. Its products are All-Access Membership, Single
+drop-in, and the ticket for the program Morning Muay Thai, which has one session tomorrow. Its one
+member is Patrick Ng, who has no sign-in link. Irongate starts almost empty. Create the other
+records that a recipe needs, such as an unpaid sale or a full session, in the portal first.
 
 ### Stable handles
 
@@ -127,16 +122,16 @@ Kumar and Sofia Wong. History runs only when the gym has no sales.
 
 ### Stored state
 
-Read rows with psql in the database container. It is a second, read-only view of what the app
+Read rows with the backend's query script. Pass a gym's slug, or `directory` for gyms, staff, and features. It is a second, read-only view of what the app
 stored:
 
 ```sh
-docker exec flowfokus-db psql -U flowfokus -d flowfokus_development -Atc "select ..."
+docker exec flowfokus-backend node apps/backend/scripts/query.mjs chainsaw "select ..."
 ```
 
 Useful tables: `members`, `sales`, `sale_line_items`, `payments`, `fulfillments`,
-`membership_periods`, `bookings`, `member_link_codes`. Every tenant row has `organization_id`; join
-`organizations` and filter on `slug`.
+`membership_periods`, `bookings`, `member_link_codes`. Each gym has its own
+database, so a query sees one gym only.
 
 ## Evidence
 
@@ -197,9 +192,8 @@ runner removes its own temporary folder on exit. Stop any other process you star
   Check in action. Walk-in gym check-in left the product (issue #81).
 - **Stale WorkOS memberships.** Records from earlier runs can outlive the emulator, so a team change
   fails with `WorkOS no longer has this membership`. Run
-  `docker compose exec server bin/rails workos:reconcile`.
-- **Emulator restarts** clear its in-memory sessions. Restart Rails too
-  (`docker compose restart server`), then sign in again.
+  `bun run workos:sync chainsaw`.
+- **Emulator restarts** clear its in-memory sessions. Sign in again.
 - **Fixed container names.** One Flowfokus stack can run on a machine. If another checkout started
   it, the doctor reports a mount from another path. Do not drive it.
 - **The local `.env`** may bind the emulator on `0.0.0.0` and list extra hosts for remote devices.

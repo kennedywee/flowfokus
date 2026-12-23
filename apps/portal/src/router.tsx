@@ -15,7 +15,7 @@ export function getRouter() {
     // WHY: Scroll restoration targets the inner main column rather than the document body.
     scrollToTopSelectors: ['[data-scroll-restoration-id="main"]'],
     defaultPreload: "intent",
-    // WHY: Always reload on navigation so staff views reflect fresh Rails data.
+    // WHY: Always reload on navigation so staff views reflect fresh API data.
     defaultPreloadStaleTime: 0,
     ...(nonce ? { ssr: { nonce } } : {}),
   });

@@ -14,6 +14,32 @@ export interface ActionState<T> {
   data: T | null;
 }
 
+export function useLoaded<T>(load: () => Promise<Result<T>>) {
+  const [data, setData] = useState<Result<T> | null>(null);
+  const fetchData = useCallback(async (): Promise<Result<T>> => {
+    try {
+      return await load();
+    } catch {
+      return { ok: false, error: { status: 0, code: "invalid_input", message: "Reload the page and try again." } };
+    }
+  }, [load]);
+  const reload = useCallback(async () => setData(await fetchData()), [fetchData]);
+  const loaderRef = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element) return;
+      let active = true;
+      void fetchData().then((next) => {
+        if (active) setData(next);
+      });
+      return () => {
+        active = false;
+      };
+    },
+    [fetchData],
+  );
+  return { data, reload, loaderRef };
+}
+
 export function useAction<TInput, TData>(fn: (input: TInput) => Promise<Result<TData>>) {
   const [state, setState] = useState<ActionState<TData>>({ pending: false, error: null, data: null });
 
