@@ -33,7 +33,7 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 
 - A program is a group class, an event, or an appointment at one location. It has a default capacity, a length, and a published flag.
 - A program has zero or more hosts. A host is an active staff member of the business.
-- An occurrence is one dated time of a program, with its own capacity. Staff enter times in the business's time zone, repeated weekly for up to 26 weeks. Existing times are skipped.
+- An occurrence is one dated time of a program, with its own capacity. Staff enter times in the business's time zone, repeated weekly for up to 26 weeks. The API can also fill each day with times back to back, such as tee times. Existing times are skipped.
 - A host has weekly working hours at a location, and time off. In those hours, each appointment program has open times: back to back from the start of the hours, one program length each.
 - A session the host leads, or time off, closes every open time it touches. The other open times stay where they are.
 - An open time is not stored. Booking it, or selling a ticket for it, creates the occurrence with that one host. Two people cannot take the same time. An undelivered ticket sale keeps its spots, so nobody else can be booked into them.

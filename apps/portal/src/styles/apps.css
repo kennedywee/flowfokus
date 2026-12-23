@@ -20,6 +20,9 @@
   font-size: var(--text-lead);
   font-weight: var(--font-weight-medium);
 }
+.app-block__head .button {
+  margin-inline-start: auto;
+}
 .app-block__more {
   color: var(--ink-secondary);
 }

@@ -1,7 +1,10 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
 
-const CODE = `export default {
+const CODE = `const dayName = (day) =>
+  new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+export default {
   may_play({ member, program, session }) {
     if (!program.values.course) return { allow: true }
     const rights = member.values.playing_rights
@@ -21,17 +24,21 @@ const CODE = `export default {
     const times = entries.filter(({ values }) => courses.has(values.program))
     const days = [...new Set(times.map(({ values }) => values.date))].slice(0, 7)
     if (days.length === 0) return [{ kind: 'text', text: 'No tee times are planned.' }]
-    return days.map((day) => ({
+    const sheets = days.flatMap((date) => [...courses].map((course) => ({
+      name: (date === today ? 'Today' : dayName(date)) + ' · ' + records.programs.find(({ id }) => id === course).name,
+      times: times.filter(({ values }) => values.date === date && values.program === course),
+    })))
+    return sheets.filter((sheet) => sheet.times.length > 0).slice(0, 25).map((sheet) => ({
       kind: 'group',
-      title: day === today ? 'Today' : day,
+      title: sheet.name.slice(0, 100),
       items: [{
         kind: 'grid',
         columns: 4,
-        items: times.filter(({ values }) => values.date === day).slice(0, 80).map(({ id, values }) => {
+        items: sheet.times.slice(0, 80).map(({ id, values }) => {
           const players = records.bookings.filter((booking) => booking.values.session === id).map(({ name }) => name)
           const free = values.free > 0 ? values.free + ' free' : 'Full'
           return {
-            title: values.time + ' ' + values.name.slice(0, 80),
+            title: values.time,
             text: [...players, free].join(', ').slice(0, 200),
             tone: values.free > 0 ? 'good' : 'neutral',
             entry: id,

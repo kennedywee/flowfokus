@@ -24,6 +24,7 @@ flowchart LR
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
 - The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them. After a save, the chat stops offering that draft.
 - A tool needs the permission of its page.
+- For a request such as "turn this into a golf club", it starts from the closest [blueprint](apps.md#where-it-lives) and changes it to fit the business. The result is one app draft.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
 
 ## Records and changes
