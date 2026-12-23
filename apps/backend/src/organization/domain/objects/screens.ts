@@ -25,6 +25,8 @@ const SCREENS: readonly Screen[] = [
   { screen: 'sale', name: 'Sale', table: sales, read: 'purchases:read', write: 'purchases:create' },
 ]
 
+export type StoredScreen = Omit<Schemas['ScreenFields'], 'sections'> & { order: string[] }
+
 interface Target {
   organizationId: string
   permissions: readonly Permission[]
@@ -59,8 +61,13 @@ const versionOf = (row: Pick<ObjectRecordRow, 'createdAt' | 'updatedAt'> | null)
 
 const serializeScreen = (
   screen: ScreenName,
-  definition: Pick<ObjectDefinitionRow, 'fields' | 'createdAt' | 'updatedAt'> | null,
-): Schemas['ScreenFields'] => ({ screen, fields: definition?.fields ?? [], updated_at: versionOf(definition) })
+  definition: Pick<ObjectDefinitionRow, 'fields' | 'sectionOrder' | 'createdAt' | 'updatedAt'> | null,
+): StoredScreen => ({
+  screen,
+  fields: definition?.fields ?? [],
+  order: definition?.sectionOrder ?? [],
+  updated_at: versionOf(definition),
+})
 
 const requireVersion = Effect.fnUntraced(function* (given: unknown, current: string | null) {
   if (given !== null && !Predicate.isString(given)) {
@@ -76,6 +83,11 @@ export const loadScreenFields = Effect.fn('Objects.loadScreenFields')(function* 
   return SCREENS.map(({ screen }) => serializeScreen(screen, definitions.find(({ type }) => type === typeOf(screen)) ?? null))
 })
 
+const MAX_SECTIONS = 200
+
+const isOrder = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= MAX_SECTIONS && value.every((key) => Predicate.isString(key) && key.length <= 300)
+
 export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* (
   organizationId: string,
   name: string,
@@ -88,8 +100,11 @@ export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* 
   const empty = Array.isArray(body.fields) && body.fields.length === 0
   const fields = empty ? ({ ok: true, value: [] } as const) : readFields(body.fields, current?.fields ?? [], { references: true })
   if (!fields.ok) return yield* apiError(422, 'validation_failed', 'The fields are invalid.', { fields: [fields.error] })
+  const old = current?.sectionOrder ?? []
+  const order = body.section_order === undefined ? old : body.section_order
+  if (!isOrder(order)) return yield* apiError(422, 'validation_failed', 'The order is invalid.', { section_order: ['is invalid'] })
   const database = yield* Database
-  const change = { fields: [...fields.value], updatedAt: nowIso }
+  const change = { fields: [...fields.value], sectionOrder: [...new Set([...order, ...old])].slice(0, MAX_SECTIONS), updatedAt: nowIso }
   if (current) {
     const own = and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, current.id))
     yield* database.query((db) => db.update(objectDefinitions).set(change).where(own))
@@ -100,7 +115,7 @@ export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* 
   return serializeScreen(screen, { ...change, createdAt: nowIso })
 }, transact)
 
-const requireTarget = Effect.fnUntraced(function* (
+export const requireRecord = Effect.fnUntraced(function* (
   { organizationId, permissions, screen, id }: Target,
   use: 'read' | 'write',
 ) {
@@ -155,7 +170,7 @@ const serialize = Effect.fnUntraced(function* (
 })
 
 export const loadRecordFields = Effect.fn('Objects.loadRecordFields')(function* (target: Target) {
-  const definition = yield* requireTarget(target, 'read')
+  const definition = yield* requireRecord(target, 'read')
   return yield* serialize(target, definition, definition && (yield* loadRow(target, definition)))
 })
 
@@ -164,7 +179,7 @@ export const saveRecordFields = Effect.fn('Objects.saveRecordFields')(function* 
   body: Record<string, unknown>,
   { nowIso, userId }: { nowIso: string; userId: string },
 ) {
-  const definition = yield* requireTarget(target, 'write')
+  const definition = yield* requireRecord(target, 'write')
   if (!definition || definition.fields.length === 0) return yield* notFound()
   const row = yield* loadRow(target, definition)
   yield* requireVersion(body.updated_at, versionOf(row))

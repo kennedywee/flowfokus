@@ -35,7 +35,7 @@ import {
   type SaleMark,
 } from "./facts";
 import { answerText, formatDay } from "../forms/facts";
-import { MemberPanels } from "../apps/MemberPanels";
+import { RecordPanels } from "../apps/RecordPanels";
 import { RecordFields } from "../objects/RecordFields";
 import { MemberForms } from "../forms/MemberForms";
 import { Horizon } from "./Horizon";
@@ -85,7 +85,7 @@ export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loa
       <Holds member={member} sales={sales} now={now} />
       <RecentSales sales={sales} memberId={member.id} now={now} />
       <Bookings bookings={member.bookings} now={now} />
-      <MemberPanels key={`apps-${member.id}`} member={member} />
+      <RecordPanels screen="member" id={member.id} name={member.name} />
       <MemberForms key={`forms-${member.id}`} memberId={member.id} onRecorded={() => void router.invalidate()} />
       <Activity record={record} now={now} />
     </DetailLayout>

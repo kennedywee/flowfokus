@@ -2,7 +2,7 @@ import type { Schemas } from '@flowfokus/api'
 import { and, eq, inArray } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { Database } from '../../db/client.ts'
-import { members, programs, type StoredField, type StoredValues } from '../../db/schema.ts'
+import { members, programs, sales, type StoredField, type StoredValues } from '../../db/schema.ts'
 import { loadPriceNames } from './prices.ts'
 
 const MAX_IDS_PER_QUERY = 90
@@ -11,13 +11,18 @@ type Target = Schemas['ReferenceTarget']
 type References = Schemas['ObjectEntry']['references']
 type Names = Record<Target, ReadonlyMap<string, string>>
 
-const TABLES = { member: members, program: programs }
+const NAMED = {
+  member: { table: members, name: members.name },
+  program: { table: programs, name: programs.name },
+  sale: { table: sales, name: sales.number },
+}
 
-const loadNamed = Effect.fnUntraced(function* (organizationId: string, table: typeof members | typeof programs, ids: readonly string[]) {
+const loadNamed = Effect.fnUntraced(function* (organizationId: string, target: keyof typeof NAMED, ids: readonly string[]) {
+  const { table, name } = NAMED[target]
   const database = yield* Database
   return yield* database.query((db) =>
     db
-      .select({ id: table.id, name: table.name })
+      .select({ id: table.id, name })
       .from(table)
       .where(and(eq(table.organizationId, organizationId), inArray(table.id, [...ids]))),
   )
@@ -27,7 +32,7 @@ const loadNames = Effect.fnUntraced(function* (organizationId: string, target: T
   const names = new Map<string, string>()
   for (let start = 0; start < ids.length; start += MAX_IDS_PER_QUERY) {
     const some = ids.slice(start, start + MAX_IDS_PER_QUERY)
-    const rows = target === 'price' ? yield* loadPriceNames(organizationId, some) : yield* loadNamed(organizationId, TABLES[target], some)
+    const rows = target === 'price' ? yield* loadPriceNames(organizationId, some) : yield* loadNamed(organizationId, target, some)
     for (const { id, name } of rows) names.set(id, name)
   }
   return names
@@ -47,6 +52,7 @@ export const loadReferenceNames = Effect.fn('Objects.loadReferenceNames')(functi
     member: yield* loadNames(organizationId, 'member', idsOf('member')),
     program: yield* loadNames(organizationId, 'program', idsOf('program')),
     price: yield* loadNames(organizationId, 'price', idsOf('price')),
+    sale: yield* loadNames(organizationId, 'sale', idsOf('sale')),
   } satisfies Names
 })
 

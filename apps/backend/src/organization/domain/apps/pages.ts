@@ -1,9 +1,7 @@
 import type { Permission, Schemas } from '@flowfokus/api'
-import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
-import { Database } from '../../db/client.ts'
-import { members, type StoredManifest } from '../../db/schema.ts'
+import type { StoredManifest } from '../../db/schema.ts'
 import { fitsFilter, loadLiveRows, requireCodeFeature, serializeEntries } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
@@ -25,7 +23,7 @@ const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
 const isLive = (loaded: LoadedApp) => liveOf(loaded) !== undefined
 
-const loadTables = Effect.fnUntraced(function* (
+export const loadTables = Effect.fnUntraced(function* (
   { organizationId, permissions }: Reader,
   appId: string,
   manifest: StoredManifest,
@@ -102,33 +100,6 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
     blocks: yield* Effect.forEach(page.blocks, (block) => buildBlock(reader, manifest, block, tables), { concurrency: 'unbounded' }),
   }
   return view
-})
-
-export const loadAppPanels = Effect.fn('Apps.loadAppPanels')(function* (reader: Reader, memberId: string) {
-  const database = yield* Database
-  const [member] = yield* database.query((db) =>
-    db
-      .select({ id: members.id })
-      .from(members)
-      .where(and(eq(members.organizationId, reader.organizationId), eq(members.id, memberId)))
-      .limit(1),
-  )
-  if (!member) return yield* notFound()
-
-  const panels: Schemas['AppPanel'][] = []
-  for (const loaded of (yield* loadOpenApps(reader.organizationId)).filter(isLive)) {
-    const manifest = liveOf(loaded)?.manifest
-    if (!manifest || manifest.member_panels.length === 0) continue
-    const types = new Set(manifest.member_panels.map(({ object_type }) => object_type))
-    const tables = yield* loadTables(reader, loaded.app.id, manifest, types)
-    for (const { title, object_type, reference_field, columns } of manifest.member_panels) {
-      const table = tables.get(object_type)
-      if (!table) continue
-      const entries = table.entries.filter(({ values }) => values[reference_field] === member.id)
-      panels.push({ app_name: manifest.name, reference_field, table: { ...table, title, columns, entries } })
-    }
-  }
-  return panels
 })
 
 export const loadAppNav = Effect.fn('Apps.loadAppNav')(function* (organizationId: string) {

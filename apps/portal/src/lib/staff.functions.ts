@@ -216,9 +216,9 @@ export const listScreenFields = createServerFn({ method: "GET" })
 export const saveScreenFields = createServerFn({ method: "POST" })
   .validator((input: ScreenFieldsInput) => screenFieldsInput(input))
   .handler(
-    async ({ data: { slug, screen, fields, updatedAt } }): Promise<Result<Schemas["ScreenFields"]>> =>
+    async ({ data: { slug, screen, fields, sectionOrder, updatedAt } }): Promise<Result<Schemas["ScreenFields"]>> =>
       callStaff(slug, (api) =>
-        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen } }, body: { fields, updated_at: updatedAt } }),
+        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen } }, body: { fields, ...(sectionOrder ? { section_order: sectionOrder } : {}), updated_at: updatedAt } }),
       ),
   );
 

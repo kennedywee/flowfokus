@@ -39,16 +39,21 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], code: undefined }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], code: undefined }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
     : compare('app', [identity(before)], [identity(draft)], { key: () => 'app', name: ({ name }) => name })
 
+  // WHY: Only the fields in both versions show whether someone moved a field. Added and removed fields have their own line.
+  const summarize = ({ type, name, fields }: StoredManifest['objects'][number], other: StoredManifest) => {
+    const others = new Set(other.objects.find((object) => object.type === type)?.fields.map(({ id }) => id))
+    return { type, name, order: fields.map(({ id }) => id).filter((id) => others.has(id)) }
+  }
   const objects = compare(
     'object',
-    before.objects.map(({ type, name }) => ({ type, name })),
-    draft.objects.map(({ type, name }) => ({ type, name })),
+    before.objects.map((object) => summarize(object, draft)),
+    draft.objects.map((object) => summarize(object, before)),
     { key: ({ type }) => type, name: ({ name }) => name },
     { entries: ({ type }) => entryCounts.get(type) ?? 0 },
   )
@@ -75,6 +80,10 @@ export function listChanges(
       ...compare<StoredAutomation>('automation', old.automations ?? [], object.automations ?? [], automation, parent),
     ]
   })
+  const panel = {
+    key: ({ object_type, reference_field, title }: Schemas['AppRecordPanel']) => `${object_type}/${reference_field}/${title}`,
+    name: ({ title }: Schemas['AppRecordPanel']) => title,
+  }
   const code = ({ code: source }: StoredManifest) => (source === undefined ? [] : [source])
   return [
     ...app,
@@ -82,9 +91,8 @@ export function listChanges(
     ...parts,
     ...compare('code', code(before), code(draft), { key: () => 'code', name: () => 'code' }),
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
-    ...compare('member_panel', before.member_panels, draft.member_panels, {
-      key: ({ object_type, reference_field, title }) => `${object_type}/${reference_field}/${title}`,
-      name: ({ title }) => title,
-    }),
+    ...compare('member_panel', before.member_panels, draft.member_panels, panel),
+    ...compare('program_panel', before.program_panels ?? [], draft.program_panels ?? [], panel),
+    ...compare('sale_panel', before.sale_panels ?? [], draft.sale_panels ?? [], panel),
   ]
 }

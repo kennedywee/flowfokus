@@ -111,6 +111,7 @@ export const createObject = Effect.fn('Objects.createObject')(function* (
     rules: [],
     actions: [],
     automations: [],
+    sectionOrder: [],
     archivedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso,

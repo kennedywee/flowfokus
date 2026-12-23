@@ -26,6 +26,7 @@ export const objectDefinitions = sqliteTable(
     rules: text('rules', { mode: 'json' }).$type<StoredRule[]>().notNull().default([]),
     actions: text('actions', { mode: 'json' }).$type<StoredAction[]>().notNull().default([]),
     automations: text('automations', { mode: 'json' }).$type<StoredAutomation[]>().notNull().default([]),
+    sectionOrder: text('section_order', { mode: 'json' }).$type<string[]>().notNull().default([]),
     archivedAt: text('archived_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),

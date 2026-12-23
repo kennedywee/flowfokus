@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { MoveUp } from "./MoveUp";
 import { FIELD_KIND_LABEL, type FieldDraft, hasOptions, REFERENCE_LABEL } from "./facts";
 
 export const MAX_FIELDS = 20;
@@ -28,6 +29,7 @@ export function FieldRow({
   problem,
   onChange,
   onRemove,
+  onMoveUp,
 }: {
   id?: string;
   noun: "Question" | "Field";
@@ -36,6 +38,7 @@ export function FieldRow({
   problem: string | undefined;
   onChange: (next: Partial<FieldDraft>) => void;
   onRemove: (() => void) | undefined;
+  onMoveUp?: (() => void) | undefined;
 }) {
   const id = ownId ?? `question-${field.key}`;
   const named = `${noun.toLowerCase()} ${number}`;
@@ -71,6 +74,7 @@ export function FieldRow({
           Show on roster
         </label>
       ) : null}
+      {noun === "Field" ? <MoveUp name={named} onMove={onMoveUp} /> : null}
       <Button
         type="button"
         variant="ghost"

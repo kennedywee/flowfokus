@@ -99,7 +99,7 @@ A gym can define its own kinds of record, such as coach profiles or lockers. The
 - An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
 - An object needs at least one short text field. The first one names each entry.
 - An entry has a handle that is unique in its object. The backend checks every value against the object's fields.
-- A field can point at a member, a program, or a price of the same gym. A form cannot have such a field.
+- A field can point at a member, a program, a price, or a sale of the same gym. A form cannot have such a field.
 - A change to an entry sends the `updated_at` it read. An older one gets `version_conflict`, so two people cannot undo each other's work.
 - Staff with `members:read` see objects and entries. Staff with `members:create` change entries. Staff with `settings:manage` change objects.
 - An [app](apps.md) owns its objects. They change only through the app.
@@ -107,13 +107,14 @@ A gym can define its own kinds of record, such as coach profiles or lockers. The
 - Forms and objects share `object_definitions` and `object_records`. The `purpose` column separates them.
 - An entry never changes a price, a spot, or a right.
 
-### Custom fields on built-in screens
+### Custom fields and app sections on built-in screens
 
 - A gym can add up to 20 fields to the member, program, and sale screens. They use the same field kinds as metaobjects, and the same feature.
 - Staff with `settings:manage` choose the fields. Reading and changing the values needs the permission of the record: `members:create`, `programs:manage`, or `purchases:create` to change them.
 - Each member, program, or sale has one row of values in `object_records`. Its handle is the ID of the record.
 - A change to the fields or the values sends the `updated_at` it read. An older one gets `version_conflict`.
 - A removed field is hidden, and its values are kept.
+- The [sections of apps](apps.md) follow the built-in parts, in the order the gym chooses. Sections without a place come last, in the order their apps went live.
 - The built-in parts of a screen stay in place. A custom field never changes a price, a payment, a spot, or a right.
 
 ## Refund, revoke, and void

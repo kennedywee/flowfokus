@@ -814,7 +814,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The fields that the gym added to the member, program, and sale screens. Needs settings:manage. */
+        /** The fields and app sections that the gym added to the member, program, and sale screens. Needs settings:manage. */
         get: operations["listStaffScreenFields"];
         put?: never;
         post?: never;
@@ -833,7 +833,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace the fields that the gym added to a screen. Needs settings:manage.
+         * Replace the fields that the gym added to a screen, and order its app sections. Needs settings:manage.
          * @description Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
          *     is hidden, and its values are kept. An empty list removes every field.
          *     Send the `updated_at` you read. An older one gets `version_conflict`.
@@ -1217,6 +1217,40 @@ export interface paths {
         };
         /** What the apps of the gym show on a member. Needs members:read. */
         get: operations["listStaffMemberAppPanels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/programs/{id}/app-panels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the apps of the gym show on a program. Needs members:read and programs:read. */
+        get: operations["listStaffProgramAppPanels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/sales/{id}/app-panels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the apps of the gym show on a sale. Needs members:read and purchases:read. */
+        get: operations["listStaffSaleAppPanels"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2885,7 +2919,7 @@ export interface components {
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         /** @description The records a `reference` field points at. The list grows, so clients must accept a target they do not know. */
-        ReferenceTarget: "member" | "program" | "price";
+        ReferenceTarget: "member" | "program" | "price" | "sale";
         FormFieldInput: {
             /** @description Send it for a field the form already has. Leave it out for a new field. */
             id?: string;
@@ -2955,9 +2989,16 @@ export interface components {
         };
         /** @description A built-in screen that a gym can add fields to. The list grows, so clients must accept one they do not know. */
         ScreenName: "member" | "program" | "sale";
+        ScreenSection: {
+            key: string;
+            title: string;
+            app_name: string;
+        };
         ScreenFields: {
             screen: components["schemas"]["ScreenName"];
             fields: components["schemas"]["FormField"][];
+            /** @description What the live apps show on the screen, in the order of the gym. Sections without a place come last, in the order their apps went live. */
+            sections: components["schemas"]["ScreenSection"][];
             /**
              * Format: date-time
              * @description Null when the gym never added a field.
@@ -2966,6 +3007,8 @@ export interface components {
         };
         ScreenFieldsInput: {
             fields: components["schemas"]["FormFieldInput"][];
+            /** @description The keys of the sections, in the order to show them. Leave it out to keep the order. A section you leave out, such as one of an archived app, keeps a place after them. */
+            section_order?: string[];
             /** Format: date-time */
             updated_at: string | null;
         };
@@ -3267,11 +3310,11 @@ export interface components {
             title: string;
             blocks: components["schemas"]["AppBlock"][];
         };
-        /** @description Shows the entries that point at a member on the page of that member. */
-        AppMemberPanel: {
+        /** @description Shows the entries that point at a member, a program, or a sale on the page of that record. */
+        AppRecordPanel: {
             title: string;
             object_type: string;
-            /** @description A `reference` field of the object that points at a member. */
+            /** @description A `reference` field of the object that points at a record of that page. */
             reference_field: string;
             /** @description Field ids, in order. */
             columns: string[];
@@ -3284,7 +3327,9 @@ export interface components {
             icon: components["schemas"]["AppIcon"];
             objects: components["schemas"]["AppObject"][];
             pages: components["schemas"]["AppPage"][];
-            member_panels: components["schemas"]["AppMemberPanel"][];
+            member_panels: components["schemas"]["AppRecordPanel"][];
+            program_panels?: components["schemas"]["AppRecordPanel"][];
+            sale_panels?: components["schemas"]["AppRecordPanel"][];
             /**
              * @description JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default
              *     export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
@@ -3339,7 +3384,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "code";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "code";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -3498,8 +3543,9 @@ export interface components {
             blocks: components["schemas"]["AppPageBlock"][];
         };
         AppPanel: {
+            key: string;
             app_name: string;
-            /** @description The field that points at the member. */
+            /** @description The field that points at the record. */
             reference_field: string;
             table: components["schemas"]["AppTable"];
         };
@@ -5963,6 +6009,60 @@ export interface operations {
         };
     };
     listStaffMemberAppPanels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPanelsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffProgramAppPanels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPanelsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffSaleAppPanels: {
         parameters: {
             query?: never;
             header?: never;

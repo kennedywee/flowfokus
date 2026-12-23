@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { type FieldDraft, newField } from "../forms/facts";
+import { moveUp } from "../forms/MoveUp";
 import { FieldRow, MAX_FIELDS } from "../forms/FieldRow";
 
 export function FieldList({
@@ -32,6 +33,7 @@ export function FieldList({
             onFixed(field.key);
             onChange((current) => current.map((item) => (item.key === field.key ? { ...item, ...next } : item)));
           }}
+          onMoveUp={index > 0 ? () => onChange((current) => moveUp(current, index)) : undefined}
           onRemove={fields.length > least ? () => onChange((current) => current.filter(({ key }) => key !== field.key)) : undefined}
         />
       ))}

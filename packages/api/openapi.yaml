@@ -1673,7 +1673,7 @@ paths:
     get:
       tags: [staff]
       operationId: listStaffScreenFields
-      summary: The fields that the gym added to the member, program, and sale screens. Needs settings:manage.
+      summary: The fields and app sections that the gym added to the member, program, and sale screens. Needs settings:manage.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1697,7 +1697,7 @@ paths:
     put:
       tags: [staff]
       operationId: saveStaffScreenFields
-      summary: Replace the fields that the gym added to a screen. Needs settings:manage.
+      summary: Replace the fields that the gym added to a screen, and order its app sections. Needs settings:manage.
       description: |
         Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
         is hidden, and its values are kept. An empty list removes every field.
@@ -2515,6 +2515,62 @@ paths:
       tags: [staff]
       operationId: listStaffMemberAppPanels
       summary: What the apps of the gym show on a member. Needs members:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppPanelsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/programs/{id}/app-panels:
+    get:
+      tags: [staff]
+      operationId: listStaffProgramAppPanels
+      summary: What the apps of the gym show on a program. Needs members:read and programs:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppPanelsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/sales/{id}/app-panels:
+    get:
+      tags: [staff]
+      operationId: listStaffSaleAppPanels
+      summary: What the apps of the gym show on a sale. Needs members:read and purchases:read.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -6176,6 +6232,7 @@ components:
         - member
         - program
         - price
+        - sale
 
     FormFieldInput:
       type: object
@@ -6339,10 +6396,22 @@ components:
         - program
         - sale
 
+    ScreenSection:
+      type: object
+      additionalProperties: false
+      required: [key, title, app_name]
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        app_name:
+          type: string
+
     ScreenFields:
       type: object
       additionalProperties: false
-      required: [screen, fields, updated_at]
+      required: [screen, fields, sections, updated_at]
       properties:
         screen:
           $ref: "#/components/schemas/ScreenName"
@@ -6350,6 +6419,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FormField"
+        sections:
+          type: array
+          description: What the live apps show on the screen, in the order of the gym. Sections without a place come last, in the order their apps went live.
+          items:
+            $ref: "#/components/schemas/ScreenSection"
         updated_at:
           type: string
           format: date-time
@@ -6366,6 +6440,13 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/FormFieldInput"
+        section_order:
+          type: array
+          description: The keys of the sections, in the order to show them. Leave it out to keep the order. A section you leave out, such as one of an archived app, keeps a place after them.
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 300
         updated_at:
           type: string
           format: date-time
@@ -7008,9 +7089,9 @@ components:
           items:
             $ref: "#/components/schemas/AppBlock"
 
-    AppMemberPanel:
+    AppRecordPanel:
       type: object
-      description: Shows the entries that point at a member on the page of that member.
+      description: Shows the entries that point at a member, a program, or a sale on the page of that record.
       additionalProperties: false
       required: [title, object_type, reference_field, columns]
       properties:
@@ -7022,7 +7103,7 @@ components:
           type: string
         reference_field:
           type: string
-          description: A `reference` field of the object that points at a member.
+          description: A `reference` field of the object that points at a record of that page.
         columns:
           type: array
           description: Field ids, in order.
@@ -7062,7 +7143,17 @@ components:
           type: array
           maxItems: 5
           items:
-            $ref: "#/components/schemas/AppMemberPanel"
+            $ref: "#/components/schemas/AppRecordPanel"
+        program_panels:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppRecordPanel"
+        sale_panels:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppRecordPanel"
         code:
           type: string
           description: |
@@ -7174,7 +7265,7 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, code]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, code]
         name:
           type: string
         parent:
@@ -7559,13 +7650,15 @@ components:
     AppPanel:
       type: object
       additionalProperties: false
-      required: [app_name, reference_field, table]
+      required: [key, app_name, reference_field, table]
       properties:
+        key:
+          type: string
         app_name:
           type: string
         reference_field:
           type: string
-          description: The field that points at the member.
+          description: The field that points at the record.
         table:
           $ref: "#/components/schemas/AppTable"
 

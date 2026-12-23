@@ -25,6 +25,7 @@ export function readableTargets(permissions: readonly Permission[]): ReadonlySet
     ...(permissions.includes('members:read') ? (['member'] as const) : []),
     ...(permissions.includes('programs:read') ? (['program'] as const) : []),
     ...(permissions.includes('products:read') ? (['price'] as const) : []),
+    ...(permissions.includes('purchases:read') ? (['sale'] as const) : []),
   ])
 }
 

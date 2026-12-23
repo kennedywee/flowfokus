@@ -76,6 +76,9 @@
 .app-table__open:focus-visible {
   outline: var(--focus-ring);
 }
+.app-panels {
+  display: contents;
+}
 .app-panels:empty {
   display: none;
 }

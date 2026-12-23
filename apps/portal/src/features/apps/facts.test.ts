@@ -10,7 +10,7 @@ import {
   editApp,
   fitUses,
   openFirst,
-  memberFields,
+  pageFields,
   newPanel,
 } from "./facts";
 import { filterOptions } from "./logic";
@@ -87,7 +87,7 @@ describe("the app editor", () => {
     const problems = appProblems(broken);
     expect(Object.values(problems.objects)).toEqual(["Add a short text field to name each entry"]);
     expect(Object.values(problems.pages)).toEqual(["Choose which entries to show", "Choose which entries to show"]);
-    expect(Object.values(problems.panels)).toEqual(["Choose an object with a Member field"]);
+    expect(Object.values(problems.panels)).toEqual(["Choose an object with a Member, Program, or Sale field"]);
   });
 
   test("keeps the problems of two objects apart when their fields share an ID", () => {
@@ -101,8 +101,26 @@ describe("the app editor", () => {
   test("offers a filter for each choice and each side of a tick box", () => {
     const [locker] = editApp(manifest, manifest).objects;
     expect(filterOptions(locker).map(({ label }) => label)).toEqual(["Every entry", "Status: Free", "Status: Rented", "Paid: Yes", "Paid: No"]);
-    expect(memberFields(locker).map(({ key }) => key)).toEqual(["member"]);
+    expect(pageFields(locker).map(({ key }) => key)).toEqual(["member"]);
     expect(newPanel(locker!)).toMatchObject({ referenceField: "member", columns: ["number", "status", "paid"] });
+  });
+});
+
+describe("sections on built-in pages", () => {
+  test("puts each section on the page of the record that its field points at", () => {
+    const target = (id: string, reference_target: "program" | "sale") => ({ id, label: id, kind: "reference" as const, required: false, options: [], reference_target });
+    const [locker] = manifest.objects;
+    const panel = (reference_field: string) => ({ title: reference_field, object_type: "locker", reference_field, columns: ["number"] });
+    const wide = {
+      ...manifest,
+      objects: [{ ...locker!, fields: [...locker!.fields, target("class", "program"), target("order", "sale")] }],
+      program_panels: [panel("class")],
+      sale_panels: [panel("order")],
+    };
+    const edit = editApp(wide, wide);
+    expect(appManifest(edit)).toMatchObject({ member_panels: manifest.member_panels, program_panels: [panel("class")], sale_panels: [panel("order")] });
+    const six = Array.from({ length: 6 }, (_, index) => ({ ...edit.panels[1]!, key: `p${index}` }));
+    expect(appProblems({ ...edit, panels: six }).panels).toEqual({ p5: "Show at most 5 sections on the program page" });
   });
 });
 
