@@ -10,7 +10,7 @@ import {
   loadFacts,
   loadLiveCode,
   requireCodeFeature,
-  requireOfferedPrices,
+  requireRealRecords,
   usesCode,
 } from './decide.ts'
 import { readEntryValues } from './entries.ts'
@@ -85,7 +85,8 @@ export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
   yield* requireCodeFeature(organizationId)
   if (source === null) return yield* apiError(404, 'not_found', 'The record was not found.')
   const { fields } = before.definition
-  const input = { entry: before.row.values, answers: before.answers, today: options.today, ...facts }
+  const entry = Object.fromEntries(Object.entries(before.row.values).filter(([id]) => fields.some((field) => field.id === id)))
+  const input = { entry, answers: before.answers, today: options.today, ...facts }
   const decision = yield* decide(organizationId, { source, fields, action }, input)
   return yield* transact(
     Effect.gen(function* () {
@@ -93,7 +94,7 @@ export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
       if (!isSameStep(before, now)) {
         return yield* apiError(409, 'version_conflict', 'This entry changed at the same time. Try again.')
       }
-      yield* requireOfferedPrices(organizationId, fields, action, decision)
+      yield* requireRealRecords(organizationId, fields, action, decision)
       return yield* saveStep(now, decision, options)
     }),
   )

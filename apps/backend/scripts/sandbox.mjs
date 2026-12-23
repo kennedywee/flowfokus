@@ -13,7 +13,7 @@ import { DurableObject } from "cloudflare:workers";
 import { runCode } from "./run.js";
 export class Gym extends DurableObject {
   async fetch(request) {
-    return Response.json(await runCode(this.env.APP_CODE, { scope: "gym", action: "go", ...(await request.json()) }));
+    return Response.json(await runCode(this.env.APP_CODE, { scope: "gym", reads: [], action: "go", ...(await request.json()) }));
   }
 }
 export default { fetch: (request, env) => env.GYM.get(env.GYM.idFromName("gym")).fetch(request) };
@@ -78,6 +78,13 @@ test("stops code that waits, never ends, or answers too much", async () => {
   assert.deepEqual(large, { ok: false, reason: "The answer is too large." });
   assert.equal(stuck.ok, false);
   assert.equal(cyclic.ok, false);
+});
+
+test("shares nothing between actions that read different facts", async () => {
+  const source = "let kept = null; export default { go(input) { const old = kept; kept = input.n; return old } }";
+  assert.deepEqual(await run(source, { reads: ["prices"] }), { ok: true, value: null });
+  assert.deepEqual(await run(source, { reads: ["prices"] }), { ok: true, value: 1 });
+  assert.deepEqual(await run(source, { reads: [] }), { ok: true, value: null });
 });
 
 test("cannot answer in place of the sandbox", async () => {

@@ -1,8 +1,6 @@
 import { Context, Effect, Layer } from 'effect'
 import { type ApiError, apiError } from '../http/errors.ts'
-import { type CodeAnswer, type CodeLoader, runCode } from './run.ts'
-
-type CodeRequest = Parameters<typeof runCode>[1]
+import { type CodeAnswer, type CodeLoader, type CodeRequest, runCode } from './run.ts'
 
 export class AppCode extends Context.Service<
   AppCode,

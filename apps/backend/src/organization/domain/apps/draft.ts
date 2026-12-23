@@ -50,15 +50,21 @@ const readStart = Effect.fnUntraced(function* (organizationId: string, body: Rec
   return { manifest: fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId)), fromBlueprint: true }
 })
 
+const readNewApp = Effect.fnUntraced(function* (organizationId: string, body: Record<string, unknown>) {
+  const start = yield* readStart(organizationId, body)
+  const manifest: StoredManifest = yield* checkManifest(organizationId, start.manifest, null)
+  yield* checkRoomForApp(organizationId)
+  return { start, manifest }
+})
+
+// WHY: Code runs outside the transaction, so each write below checks the request again after it.
 const insertApp = Effect.fnUntraced(function* (
   organizationId: string,
   body: Record<string, unknown>,
   actor: AppActor,
   nowIso: string,
 ) {
-  const start = yield* readStart(organizationId, body)
-  const manifest: StoredManifest = yield* checkManifest(organizationId, start.manifest, null)
-  yield* checkRoomForApp(organizationId)
+  const { start, manifest } = yield* readNewApp(organizationId, body)
   const database = yield* Database
   const slugs = yield* database.query((db) =>
     db.select({ slug: apps.slug }).from(apps).where(eq(apps.organizationId, organizationId)),
@@ -78,8 +84,16 @@ const insertApp = Effect.fnUntraced(function* (
 
 export const createApp = Effect.fn('Apps.createApp')(function* (...input: Parameters<typeof insertApp>) {
   const [organizationId, body] = input
-  yield* requireWorkingCode(organizationId, body.manifest)
+  const { manifest } = yield* readNewApp(organizationId, body)
+  yield* requireWorkingCode(organizationId, manifest)
   return yield* insertApp(...input)
+})
+
+const readNewDraft = Effect.fnUntraced(function* (organizationId: string, appId: string, body: Record<string, unknown>) {
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  if (loaded.app.archivedAt) return yield* apiError(422, 'validation_failed', 'This app is archived. Restore it first.')
+  const manifest = yield* checkManifest(organizationId, body.manifest, { appId, versions: loaded.versions })
+  return { loaded, manifest }
 })
 
 const writeDraft = Effect.fnUntraced(function* (
@@ -89,9 +103,7 @@ const writeDraft = Effect.fnUntraced(function* (
   actor: AppActor,
   nowIso: string,
 ) {
-  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
-  if (loaded.app.archivedAt) return yield* apiError(422, 'validation_failed', 'This app is archived. Restore it first.')
-  const manifest = yield* checkManifest(organizationId, body.manifest, { appId, versions: loaded.versions })
+  const { loaded, manifest } = yield* readNewDraft(organizationId, appId, body)
   const draft = draftOf(loaded)
   if (draft) {
     const source = actor.source === 'agent' ? 'agent' : draft.source
@@ -104,8 +116,9 @@ const writeDraft = Effect.fnUntraced(function* (
 }, transact)
 
 export const saveDraft = Effect.fn('Apps.saveDraft')(function* (...input: Parameters<typeof writeDraft>) {
-  const [organizationId, , body] = input
-  yield* requireWorkingCode(organizationId, body.manifest)
+  const [organizationId, appId, body] = input
+  const { manifest } = yield* readNewDraft(organizationId, appId, body)
+  yield* requireWorkingCode(organizationId, manifest)
   yield* writeDraft(...input)
 })
 

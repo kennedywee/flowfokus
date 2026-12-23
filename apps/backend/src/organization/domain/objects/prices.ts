@@ -18,6 +18,28 @@ const selectPrices = {
 const sameProduct = and(eq(products.id, prices.productId), eq(products.organizationId, prices.organizationId))
 const sameVariant = and(eq(productVariants.id, prices.variantId), eq(productVariants.organizationId, prices.organizationId))
 
+const isOffered = (organizationId: string) =>
+  and(
+    eq(prices.organizationId, organizationId),
+    eq(prices.available, true),
+    isNull(prices.archivedAt),
+    isNull(productVariants.archivedAt),
+  )
+
+export const loadOfferedPriceIds = Effect.fnUntraced(function* (organizationId: string, ids: readonly string[]) {
+  if (ids.length === 0) return new Set<string>()
+  const database = yield* Database
+  const rows = yield* database.query((db) =>
+    db
+      .select({ id: prices.id })
+      .from(prices)
+      .innerJoin(products, sameProduct)
+      .innerJoin(productVariants, sameVariant)
+      .where(and(isOffered(organizationId), inArray(prices.id, [...ids]))),
+  )
+  return new Set(rows.map(({ id }) => id))
+})
+
 export const loadOfferedPrices = Effect.fn('Objects.loadOfferedPrices')(function* (organizationId: string) {
   const database = yield* Database
   return yield* database.query((db) =>
@@ -26,14 +48,7 @@ export const loadOfferedPrices = Effect.fn('Objects.loadOfferedPrices')(function
       .from(prices)
       .innerJoin(products, sameProduct)
       .innerJoin(productVariants, sameVariant)
-      .where(
-        and(
-          eq(prices.organizationId, organizationId),
-          eq(prices.available, true),
-          isNull(prices.archivedAt),
-          isNull(productVariants.archivedAt),
-        ),
-      )
+      .where(isOffered(organizationId))
       .orderBy(asc(products.position), asc(products.name), asc(productVariants.position), asc(prices.amountMinor), asc(prices.id))
       .limit(MAX_PRICES),
   )

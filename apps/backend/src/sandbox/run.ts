@@ -37,9 +37,10 @@ export default {
 
 const failed = (reason: string): CodeAnswer => ({ ok: false, reason: reason.slice(0, MAX_REASON) })
 
-async function identify(scope: string, source: string): Promise<string> {
+// WHY: Code can keep values between runs, so actions that read different facts never share a sandbox.
+async function identify(scope: string, reads: readonly string[], source: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(HARNESS + source))
-  return `${scope}:${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
+  return `${scope}:${[...reads].sort().join('+')}:${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }
 
 async function readText(response: Response): Promise<string | null> {
@@ -68,11 +69,20 @@ function readAnswer(text: string | null): CodeAnswer {
   return 'value' in answer ? { ok: true, value: answer.value } : failed('The answer is not valid.')
 }
 
+export interface CodeRequest {
+  scope: string
+  reads: readonly string[]
+  source: string
+  action: string | null
+  input: unknown
+}
+
 export async function runCode(
   loader: CodeLoader,
-  { scope, source, action, input }: { scope: string; source: string; action: string | null; input: unknown },
+  { scope, reads, source, action, input }: CodeRequest,
 ): Promise<CodeAnswer> {
-  const id = await identify(scope, source)
+  const id = await identify(scope, reads, source)
+  const stop = new AbortController()
   const ask = async () => {
     const worker = loader.get(id, () => ({
       compatibilityDate: '2026-10-16',
@@ -82,7 +92,7 @@ export async function runCode(
       globalOutbound: null,
       limits: LIMITS,
     }))
-    const init = { method: 'POST', body: JSON.stringify({ action, input }) }
+    const init = { method: 'POST', body: JSON.stringify({ action, input }), signal: stop.signal }
     return readAnswer(await readText(await worker.getEntrypoint(null, { limits: LIMITS }).fetch('https://app.invalid/', init)))
   }
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -95,5 +105,6 @@ export async function runCode(
     return failed(error instanceof Error ? error.message : 'The code did not run.')
   } finally {
     clearTimeout(timer)
+    stop.abort()
   }
 }

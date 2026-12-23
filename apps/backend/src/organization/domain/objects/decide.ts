@@ -7,7 +7,8 @@ import { AppCode } from '../../../sandbox/service.ts'
 import { Database } from '../../db/client.ts'
 import { appVersions, type StoredAction, type StoredField, type StoredValues } from '../../db/schema.ts'
 import { checkValues } from '../forms/values.ts'
-import { loadOfferedPrices } from './prices.ts'
+import { loadOfferedPrices, loadOfferedPriceIds } from './prices.ts'
+import { findMissingReferences, loadReferenceNames } from './references.ts'
 
 const MAX_REFUSAL = 200
 
@@ -77,22 +78,24 @@ export const decide = Effect.fn('Objects.decide')(function* (
   { source, fields, action }: { source: string; fields: readonly StoredField[]; action: CodeAction },
   input: { entry: StoredValues; answers: StoredValues; today: string; prices?: unknown },
 ) {
-  const answer = yield* (yield* AppCode).run({ scope: organizationId, source, action: action.id, input })
+  const answer = yield* (yield* AppCode).run({ scope: organizationId, reads: action.code.reads, source, action: action.id, input })
   if (!answer.ok) return yield* failed(action, answer.reason)
   const decision = readDecision(fields, action, answer.value)
   return 'values' in decision ? decision : yield* decision
 })
 
-export const requireOfferedPrices = Effect.fnUntraced(function* (
+export const requireRealRecords = Effect.fnUntraced(function* (
   organizationId: string,
   fields: readonly StoredField[],
   action: CodeAction,
   { values }: Decision,
 ) {
-  const chosen = fields.filter(({ id, reference_target }) => reference_target === 'price' && values[id] !== undefined)
-  if (chosen.length === 0) return
-  const offered = new Set((yield* loadOfferedPrices(organizationId)).map(({ id }) => id))
-  if (chosen.some(({ id }) => !offered.has(String(values[id])))) {
-    return yield* failed(action, 'It chose a price that the gym does not offer.')
-  }
+  const missing = findMissingReferences(fields, values, yield* loadReferenceNames(organizationId, fields, [{ values }]))
+  if (Object.keys(missing).length > 0) return yield* failed(action, 'It chose a record that the gym does not have.', missing)
+  const chosen = fields.flatMap(({ id, reference_target }) => {
+    const price = values[id]
+    return reference_target === 'price' && Predicate.isString(price) ? [price] : []
+  })
+  const offered = yield* loadOfferedPriceIds(organizationId, chosen)
+  if (chosen.some((id) => !offered.has(id))) return yield* failed(action, 'It chose a price that the gym does not offer.')
 })

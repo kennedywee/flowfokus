@@ -17,6 +17,7 @@ type Manifest = Schemas['AppManifest']
 
 const RENTAL = { member: MEMBER_ID, rented_until: '2027-03-01' }
 const PRICE: Schemas['AppField'] = { id: 'price', label: 'Price', kind: 'reference', required: false, options: [], reference_target: 'price' }
+const TRAINER: Schemas['AppField'] = { ...PRICE, id: 'trainer', label: 'Trainer', reference_target: 'member' }
 const PICK_PRICE = `export default {
   rent({ entry, answers, today, prices }) {
     if (answers.rented_until <= today) return { refuse: 'Choose a day after today.' }
@@ -28,8 +29,8 @@ const PICK_PRICE = `export default {
 function withCode(manifest: Manifest, code: string, reads: Schemas['AppActionCode']['reads'] = ['prices']): Manifest {
   const objects = manifest.objects.map((object) => ({
     ...object,
-    fields: [...object.fields, PRICE],
-    actions: object.actions!.map((action) => (action.id === 'rent' ? { ...action, code: { reads, sets: ['price', 'notes'] } } : action)),
+    fields: [...object.fields, PRICE, TRAINER],
+    actions: object.actions!.map((action) => (action.id === 'rent' ? { ...action, code: { reads, sets: ['price', 'notes', 'trainer'] } } : action)),
   }))
   return { ...manifest, objects, code }
 }
@@ -84,6 +85,7 @@ describe('app code', () => {
       'return { set: { status: "Free" } }',
       'return { set: { price: 5 } }',
       'return { set: { price: "00000000-0000-4000-9000-000000000999" } }',
+      'return { set: { trainer: "00000000-0000-4000-9000-000000000999" } }',
       'return { set: {}, refuse: "both" }',
       'return { refuse: " " }',
       'return { set: { notes: "x".repeat(100000) } }',
@@ -147,6 +149,27 @@ describe('app code', () => {
       expect(saved).toMatchObject({ status: 422, code: 'validation_failed' })
     }
     expect(path).toContain('/entries/')
+  })
+
+  it('checks the app before it runs the code of a draft', async () => {
+    let runs = 0
+    const { gym, manifest, detail } = await openCode(PICK_PRICE, () => { runs += 1 })
+    const before = runs
+    const body = { revision: 1, manifest: withCode(manifest, 'export default {') }
+    expect(await gym.staff('PUT', `/staff/apps/${detail.app.id}/draft`, body)).toMatchObject({ status: 409, code: 'version_conflict' })
+    expect((await gym.staff('PUT', '/staff/apps/00000000-0000-4000-9000-000000000999/draft', body)).status).toBe(404)
+    expect(runs).toBe(before)
+  })
+
+  it('takes any offered price, however many the gym has', async () => {
+    const { gym, rent, release } = await openCode()
+    gym.gym.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 210)
+      INSERT INTO prices SELECT ${gym.gym.query("SELECT group_concat(CASE name WHEN 'id' THEN '''many-'' || i' WHEN 'amount_minor' THEN 'i' ELSE 'p.' || name END) AS c FROM pragma_table_info('prices')").get<{ c: string }>()!.c}
+      FROM n, prices p WHERE p.id = '${MEMBERSHIP_PRICE_ID}'`)
+    const last = (await gym.staff<Schemas['OfferedPrice'][]>('GET', '/staff/prices')).data
+    expect(last).toHaveLength(200)
+    await release(`export default { rent: () => ({ set: { price: 'many-210' } }) }`)
+    expect((await rent()).status).toBe(200)
   })
 
   it('lists code as a change of the draft', async () => {

@@ -4,7 +4,7 @@ import { apiError } from '../../../http/errors.ts'
 import { AppCode } from '../../../sandbox/service.ts'
 import type { StoredManifest } from '../../db/schema.ts'
 import { checkValues } from '../forms/values.ts'
-import { decide, loadFacts, requireCodeFeature, requireOfferedPrices, usesCode } from '../objects/index.ts'
+import { decide, loadFacts, requireCodeFeature, requireRealRecords, usesCode } from '../objects/index.ts'
 import { toStoredFields } from './fields.ts'
 import { readManifest } from './manifest.ts'
 
@@ -17,7 +17,7 @@ export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function*
   const read = readManifest(raw)
   if (!read.ok || read.manifest.code === undefined) return
   yield* requireCodeFeature(organizationId)
-  const answer = yield* (yield* AppCode).run({ scope: organizationId, source: read.manifest.code, action: null, input: null })
+  const answer = yield* (yield* AppCode).run({ scope: organizationId, reads: [], source: read.manifest.code, action: null, input: null })
   if (!answer.ok) return yield* wrong('code', `does not run: ${answer.reason}`)
   const known = Array.isArray(answer.value) ? answer.value : []
   const missing = codeActions(read.manifest).find(({ id }) => !known.includes(id))
@@ -48,6 +48,6 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
     ),
   )
   if ('refused' in decision) return decision
-  yield* requireOfferedPrices(organizationId, fields, action, decision)
+  yield* requireRealRecords(organizationId, fields, action, decision)
   return { set: decision.values, emptied: decision.emptied }
 })
