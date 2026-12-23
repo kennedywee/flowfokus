@@ -1,16 +1,12 @@
 import type { Schemas } from '@flowfokus/api'
 import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
+import { AppAction, AppRule, checkLogic } from './logic.ts'
+import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
 const MAX_MANIFEST_BYTES = 64 * 1024
 
 type Manifest = Schemas['AppManifest']
-export type Problems = Record<string, string[]>
 type Read = { ok: true; manifest: Manifest } | { ok: false; problems: Problems }
-
-const text = (max: number) => Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(max))
-const key = Schema.String.check(Schema.isMaxLength(60), Schema.isPattern(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/))
-const list = <S extends Schema.Top>(item: S, min: number, max: number) =>
-  Schema.mutable(Schema.Array(item).check(Schema.isMinLength(min), Schema.isMaxLength(max)))
 
 const AppField = Schema.Struct({
   id: key,
@@ -21,9 +17,13 @@ const AppField = Schema.Struct({
   reference_target: Schema.optionalKey(Schema.Literals(['member', 'program'])),
 })
 
-const AppObject = Schema.Struct({ type: key, name: text(100), fields: list(AppField, 1, 20) })
-
-const AppFilter = Schema.Struct({ field: key, value: Schema.Union([Schema.String, Schema.Boolean]) })
+const AppObject = Schema.Struct({
+  type: key,
+  name: text(100),
+  fields: list(AppField, 1, 20),
+  rules: Schema.optionalKey(list(AppRule, 0, 10)),
+  actions: Schema.optionalKey(list(AppAction, 0, 10)),
+})
 
 const AppBlock = Schema.Union([
   Schema.Struct({
@@ -57,10 +57,6 @@ export const ManifestSchema = Schema.Struct({
 const decode = Schema.decodeUnknownExit(ManifestSchema, { errors: 'all', onExcessProperty: 'error' })
 const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1()
 
-function add(problems: Problems, path: string, message: string): void {
-  problems[path] = [...(problems[path] ?? []), message]
-}
-
 export function shapeProblems(cause: Cause.Cause<Schema.SchemaError>, root = 'manifest'): Problems {
   const problems: Problems = {}
   const error = Option.getOrThrow(Cause.findErrorOption(cause))
@@ -70,14 +66,12 @@ export function shapeProblems(cause: Cause.Cause<Schema.SchemaError>, root = 'ma
   return problems
 }
 
-function findRepeats(values: readonly string[]): number[] {
-  return values.flatMap((value, index) => (values.indexOf(value) < index ? [index] : []))
-}
-
 function checkObjects({ objects }: Manifest, problems: Problems): void {
   for (const index of findRepeats(objects.map(({ type }) => type))) add(problems, `objects.${index}.type`, 'is used twice')
-  for (const [o, { fields }] of objects.entries()) {
+  for (const [o, object] of objects.entries()) {
+    const { fields } = object
     const path = `objects.${o}.fields`
+    checkLogic(object, `objects.${o}`, problems)
     if (!fields.some(({ kind }) => kind === 'text')) add(problems, path, 'needs a short text field to name each entry')
     for (const index of findRepeats(fields.map(({ id }) => id))) add(problems, `${path}.${index}.id`, 'is used twice')
     for (const [f, field] of fields.entries()) {
@@ -94,25 +88,11 @@ function checkObjects({ objects }: Manifest, problems: Problems): void {
   }
 }
 
-type Fields = Schemas['AppField'][]
-
 function checkColumns(fields: Fields, columns: readonly string[], path: string, problems: Problems): void {
   for (const [index, column] of columns.entries()) {
     if (!fields.some(({ id }) => id === column)) add(problems, `${path}.${index}`, 'is not a field of the object')
   }
   for (const index of findRepeats(columns)) add(problems, `${path}.${index}`, 'is used twice')
-}
-
-function checkFilter(fields: Fields, filter: Schemas['AppFilter'], path: string, problems: Problems): void {
-  const field = fields.find(({ id }) => id === filter.field)
-  if (field?.kind !== 'choice' && field?.kind !== 'checkbox') {
-    return add(problems, `${path}.field`, 'is not a choice or checkbox field of the object')
-  }
-  const fits =
-    field.kind === 'checkbox'
-      ? typeof filter.value === 'boolean'
-      : typeof filter.value === 'string' && field.options.includes(filter.value)
-  if (!fits) add(problems, `${path}.value`, 'does not fit the field')
 }
 
 function checkUses({ objects, pages, member_panels }: Manifest, problems: Problems): void {

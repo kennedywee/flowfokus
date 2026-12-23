@@ -4,7 +4,8 @@ import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { gymApps, type GymAppVersionRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
 import { MAX_OBJECTS } from '../objects/index.ts'
-import { type Problems, readManifest } from './manifest.ts'
+import { readManifest } from './manifest.ts'
+import type { Problems } from './parts.ts'
 import { isApplied } from './store.ts'
 
 const MAX_APPS = 10

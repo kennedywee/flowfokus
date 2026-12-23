@@ -29,9 +29,9 @@ const writeObjects = Effect.fnUntraced(function* (
 ) {
   const owned = (yield* loadDefinitions(organizationId)).filter((definition) => definition.appId === appId)
   const database = yield* Database
-  for (const { type, name, fields } of objects) {
+  for (const { type, name, fields, rules = [], actions = [] } of objects) {
     const existing = owned.find((definition) => definition.type === type)
-    const shape = { name, fields: toStoredFields(fields), archivedAt: null, updatedAt: nowIso }
+    const shape = { name, fields: toStoredFields(fields), rules, actions, archivedAt: null, updatedAt: nowIso }
     yield* database.query((db) =>
       existing
         ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, existing.id)))

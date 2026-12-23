@@ -8,6 +8,7 @@ import {
   createObject,
   loadEntries,
   loadObjects,
+  runEntryAction,
   serializeObject,
   updateEntry,
   updateObject,
@@ -106,6 +107,21 @@ staffObjectRoutes.patch(
       const { organization, permissions } = yield* getStaff(c)
       const options = { permissions, nowIso: yield* nowIso }
       return c.json({ data: yield* updateEntry(organization.id, id, entryId, body, options) })
+    }),
+  ),
+)
+
+staffObjectRoutes.post(
+  '/objects/:id/entries/:entryId/actions/:actionId',
+  canWrite,
+  requireEntryFeature,
+  jsonTransactionHandler((c, body) =>
+    Effect.gen(function* () {
+      const { organization, permissions } = yield* getStaff(c)
+      const now = yield* DateTime.now
+      const today = DateTime.formatIsoDate(DateTime.setZoneNamedUnsafe(now, organization.timezone))
+      const options = { permissions, nowIso: DateTime.formatIso(now), today }
+      return c.json({ data: yield* runEntryAction(organization.id, c.req.param(), body, options) })
     }),
   ),
 )

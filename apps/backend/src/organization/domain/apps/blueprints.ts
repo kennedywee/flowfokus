@@ -28,6 +28,30 @@ const LOCKERS: StoredManifest = {
         field('rented_until', 'Rented until', 'date'),
         field('notes', 'Notes', 'long_text'),
       ],
+      rules: [
+        { kind: 'unique', field: 'number' },
+        { kind: 'needed_when', field: 'member', when: { field: 'status', value: 'Rented' } },
+      ],
+      actions: [
+        {
+          id: 'rent',
+          label: 'Rent',
+          when: { field: 'status', value: 'Free' },
+          asks: ['member', 'rented_until'],
+          sets: [{ field: 'status', value: 'Rented' }],
+        },
+        {
+          id: 'release',
+          label: 'Release',
+          when: { field: 'status', value: 'Rented' },
+          asks: [],
+          sets: [
+            { field: 'status', value: 'Free' },
+            { field: 'member', value: null },
+            { field: 'rented_until', value: null },
+          ],
+        },
+      ],
     },
   ],
   pages: [
@@ -65,6 +89,14 @@ const EQUIPMENT: StoredManifest = {
         field('last_checked', 'Last checked', 'date'),
         field('program', 'Program', 'reference', { reference_target: 'program' }),
       ],
+      actions: [
+        {
+          id: 'checked',
+          label: 'Mark as checked',
+          asks: ['condition'],
+          sets: [{ field: 'last_checked', value: 'today' }],
+        },
+      ],
     },
     {
       type: 'repair',
@@ -74,6 +106,15 @@ const EQUIPMENT: StoredManifest = {
         field('reported_on', 'Reported on', 'date', { required: true }),
         field('done', 'Done', 'checkbox'),
         field('details', 'Details', 'long_text'),
+      ],
+      actions: [
+        {
+          id: 'finish',
+          label: 'Finish',
+          when: { field: 'done', value: false },
+          asks: [],
+          sets: [{ field: 'done', value: true }],
+        },
       ],
     },
   ],

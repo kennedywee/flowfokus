@@ -7,6 +7,7 @@ import { type ObjectDefinitionRow, type ObjectRecordRow, objectRecords, type Sto
 import { checkValues } from '../forms/values.ts'
 import { requireObject } from './definitions.ts'
 import { freeKey, isKey } from './keys.ts'
+import { findBrokenRules, listAvailable } from './logic.ts'
 import { findMissingReferences, loadReferenceNames, serializeReferences } from './references.ts'
 
 const MAX_ENTRIES = 500
@@ -17,7 +18,7 @@ function nameOf({ fields }: Pick<ObjectDefinitionRow, 'fields'>, values: StoredV
   return Predicate.isString(value) ? value : handle
 }
 
-type Shape = Pick<ObjectDefinitionRow, 'organizationId' | 'fields'>
+type Shape = Pick<ObjectDefinitionRow, 'organizationId' | 'fields' | 'actions'>
 type Entry = Schemas['ObjectEntry']
 
 function readableTargets(permissions: readonly Permission[]): ReadonlySet<Schemas['ReferenceTarget']> {
@@ -42,7 +43,7 @@ export const serializeEntries = Effect.fn('Objects.serializeEntries')(function* 
     .sort((a, b) => a.display_name.localeCompare(b.display_name) || a.id.localeCompare(b.id))
 })
 
-const serializeOne = Effect.fnUntraced(function* (
+export const serializeOne = Effect.fnUntraced(function* (
   definition: Shape,
   row: ObjectRecordRow,
   permissions: readonly Permission[],
@@ -62,6 +63,7 @@ function serializeEntry(definition: Shape, row: ObjectRecordRow): Omit<Entry, 'r
     handle,
     display_name: nameOf(definition, values, handle),
     values,
+    available_actions: row.archivedAt ? [] : listAvailable(definition.actions, values),
     created_at: row.createdAt,
     updated_at: row.updatedAt ?? row.createdAt,
     archived_at: row.archivedAt,
@@ -84,7 +86,7 @@ export const loadLiveRows = Effect.fn('Objects.loadLiveRows')(function* (definit
   )
 })
 
-const requireEntry = Effect.fnUntraced(function* (organizationId: string, objectId: string, entryId: string) {
+export const requireEntry = Effect.fnUntraced(function* (organizationId: string, objectId: string, entryId: string) {
   const { definition } = yield* requireObject(organizationId, objectId)
   const row = (yield* loadLiveRows(definition)).find(({ id }) => id === entryId)
   return row ? { definition, row } : yield* apiError(404, 'not_found', 'The record was not found.')
@@ -106,7 +108,24 @@ const loadHandles = Effect.fnUntraced(function* (definition: ObjectDefinitionRow
   return new Set(rows.flatMap(({ handle }) => handle ?? []))
 })
 
-const checkEntry = Effect.fnUntraced(function* (definition: ObjectDefinitionRow, raw: unknown) {
+export const requireRules = Effect.fnUntraced(function* (
+  definition: ObjectDefinitionRow,
+  values: StoredValues,
+  entryId: string | null,
+) {
+  if (definition.rules.length === 0) return
+  const others = (yield* loadLiveRows(definition)).filter(({ id }) => id !== entryId)
+  const broken = findBrokenRules(definition, values, others)
+  if (Object.keys(broken).length > 0) return yield* invalidValues(broken)
+})
+
+const invalidValues = (problems: Record<string, string[]>) =>
+  apiError(422, 'answers_invalid', 'Some values are missing or not valid.', problems)
+
+export const readEntryValues = Effect.fnUntraced(function* (
+  definition: Pick<ObjectDefinitionRow, 'organizationId' | 'fields'>,
+  raw: unknown,
+) {
   if (raw !== undefined && (!Predicate.isObject(raw) || Array.isArray(raw))) {
     return yield* apiError(422, 'validation_failed', 'Entry is invalid.', { values: ['must be an object'] })
   }
@@ -114,7 +133,7 @@ const checkEntry = Effect.fnUntraced(function* (definition: ObjectDefinitionRow,
   const names = yield* loadReferenceNames(definition.organizationId, definition.fields, [{ values }])
   const problems = { ...findMissingReferences(definition.fields, values, names), ...errors }
   if (Object.keys(problems).length === 0) return values
-  return yield* apiError(422, 'answers_invalid', 'Some values are missing or not valid.', problems)
+  return yield* invalidValues(problems)
 })
 
 const checkHandle = Effect.fnUntraced(function* (raw: unknown, taken: ReadonlySet<string>) {
@@ -143,7 +162,8 @@ export const createEntry = Effect.fn('Objects.createEntry')(function* (
   if (entries >= MAX_ENTRIES) {
     return yield* apiError(422, 'validation_failed', `An object can have at most ${MAX_ENTRIES} entries.`)
   }
-  const values = yield* checkEntry(definition, body.values)
+  const values = yield* readEntryValues(definition, body.values)
+  yield* requireRules(definition, values, null)
   const taken = yield* loadHandles(definition)
   const handle =
     body.handle === undefined
@@ -178,7 +198,9 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
   const known = new Set(definition.fields.map(({ id }) => id))
   const removed = Object.fromEntries(Object.entries(row.values).filter(([id]) => !known.has(id)))
-  const values = body.values === undefined ? row.values : { ...removed, ...(yield* checkEntry(definition, body.values)) }
+  const values =
+    body.values === undefined ? row.values : { ...removed, ...(yield* readEntryValues(definition, body.values)) }
+  if (body.values !== undefined) yield* requireRules(definition, values, row.id)
   const handle =
     body.handle === undefined || body.handle === row.handle
       ? row.handle

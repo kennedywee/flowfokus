@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { members, type StoredManifest } from '../../db/schema.ts'
-import { loadLiveRows, serializeEntries } from '../objects/index.ts'
+import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
 import { toStoredFields } from './apply.ts'
 import { loadDefinitions } from './check.ts'
 import { draftOf, liveOf, loadOpenApps, type LoadedApp } from './store.ts'
@@ -14,15 +14,11 @@ interface Reader {
   permissions: readonly Permission[]
 }
 
-type Entry = Schemas['ObjectEntry']
 type TableData = Omit<Schemas['AppTable'], 'title' | 'columns'>
 
 const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
 const isLive = (loaded: LoadedApp) => liveOf(loaded) !== undefined
-
-const matches = (filter: Schemas['AppFilter'] | undefined) => (entry: Entry) =>
-  !filter || (entry.values[filter.field] ?? (filter.value === false ? false : undefined)) === filter.value
 
 const loadTables = Effect.fnUntraced(function* (
   { organizationId, permissions }: Reader,
@@ -36,9 +32,10 @@ const loadTables = Effect.fnUntraced(function* (
     if (!types.has(object.type)) continue
     const definition = owned.find(({ type }) => type === object.type)
     const fields = toStoredFields(object.fields)
+    const actions = object.actions ?? []
     const rows = definition && permissions.includes('members:read') ? yield* loadLiveRows(definition) : []
-    const entries = yield* serializeEntries({ organizationId, fields }, rows, permissions)
-    tables.set(object.type, { object_id: definition?.id ?? null, object_name: object.name, fields, entries })
+    const entries = yield* serializeEntries({ organizationId, fields, actions }, rows, permissions)
+    tables.set(object.type, { object_id: definition?.id ?? null, object_name: object.name, fields, actions, entries })
   }
   return tables
 })
@@ -46,7 +43,7 @@ const loadTables = Effect.fnUntraced(function* (
 function buildBlock(block: Schemas['AppBlock'], tables: ReadonlyMap<string, TableData>): Schemas['AppPageBlock'] {
   const table = tables.get(block.object_type)
   if (!table) throw new Error('A block shows an object that the app does not have.')
-  const entries = table.entries.filter(matches(block.filter))
+  const entries = table.entries.filter(({ values }) => fitsFilter(block.filter, values))
   return block.kind === 'metric'
     ? { metric: { title: block.title, value: entries.length }, table: null }
     : { metric: null, table: { ...table, title: block.title, columns: block.columns, entries } }

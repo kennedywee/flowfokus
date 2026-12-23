@@ -904,6 +904,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/objects/{id}/entries/{entryId}/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run an action of an app on an entry. Needs members:create.
+         * @description The condition, the rules, and the save are one step. An entry that does not offer the action any
+         *     more returns 409 `action_unavailable`.
+         */
+        post: operations["runStaffObjectEntryAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/app-blueprints": {
         parameters: {
             query?: never;
@@ -1584,7 +1605,7 @@ export interface components {
          *     - `unauthenticated` (401), `invalid_token` (401)
          *     - `forbidden` (403), `organization_mismatch` (403)
          *     - `not_found` (404)
-         *     - `idempotency_key_reused`, `version_conflict` (409)
+         *     - `idempotency_key_reused`, `version_conflict`, `action_unavailable` (409)
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
          *       `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
@@ -1596,7 +1617,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -2861,6 +2882,8 @@ export interface components {
             references: {
                 [key: string]: components["schemas"]["RecordReference"];
             };
+            /** @description The ids of the actions that this entry offers now. */
+            available_actions: string[];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -2877,6 +2900,10 @@ export interface components {
         ObjectEntryInput: {
             /** @description Made from the display name when left out. */
             handle?: components["schemas"]["ObjectKey"];
+            values?: components["schemas"]["FormValues"];
+        };
+        EntryActionInput: {
+            /** @description A value for each field that the action asks for. */
             values?: components["schemas"]["FormValues"];
         };
         ObjectDefinitionsResponse: {
@@ -2910,6 +2937,52 @@ export interface components {
             name: string;
             /** @description The first `text` field gives each entry its display name. */
             fields: components["schemas"]["AppField"][];
+            /** @description What every save of an entry must keep to. */
+            rules?: components["schemas"]["AppRule"][];
+            /** @description The steps staff can take with an entry. */
+            actions?: components["schemas"]["AppAction"][];
+        };
+        AppRule: components["schemas"]["AppUniqueRule"] | components["schemas"]["AppNeededRule"];
+        /** @description No two entries have the same value. Empty values do not count. Upper and lower case are the same. */
+        AppUniqueRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "unique";
+            /** @description A `text`, `number`, `date`, `choice`, or `reference` field of the object. */
+            field: string;
+        };
+        /** @description The field cannot be empty in the entries that `when` keeps. */
+        AppNeededRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "needed_when";
+            /** @description Any field of the object that is not a `checkbox`. */
+            field: string;
+            when: components["schemas"]["AppFilter"];
+        };
+        /** @description A named step, such as Rent. It asks for some values and sets others, all in one save. */
+        AppAction: {
+            /** @description Unique in the object. */
+            id: components["schemas"]["ObjectKey"];
+            label: string;
+            /** @description The entries that offer the action. Every entry when left out. */
+            when?: components["schemas"]["AppFilter"];
+            /** @description The fields staff fill in. Each one is needed. */
+            asks: string[];
+            /** @description The fields the action fills in itself. */
+            sets: components["schemas"]["AppSet"][];
+        };
+        AppSet: {
+            field: string;
+            /**
+             * @description An option for a `choice` field, true or false for a `checkbox` field, or `today` for a `date` field.
+             *     Null empties a field of any kind that is not required.
+             */
+            value: (string | boolean) | null;
         };
         /** @description Keeps the entries whose field has this value. An empty checkbox counts as false. */
         AppFilter: {
@@ -3012,9 +3085,9 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @enum {string} */
-            subject: "app" | "object" | "field" | "page" | "member_panel";
+            subject: "app" | "object" | "field" | "rule" | "action" | "page" | "member_panel";
             name: string;
-            /** @description The object a field belongs to. */
+            /** @description The object a field, rule, or action belongs to. */
             parent: string | null;
             /** @description How many entries a removed object has. They are kept. */
             entry_count: number | null;
@@ -3056,6 +3129,7 @@ export interface components {
             fields: components["schemas"]["FormField"][];
             /** @description Field ids, in order. */
             columns: string[];
+            actions: components["schemas"]["AppAction"][];
             entries: components["schemas"]["ObjectEntry"][];
         };
         AppMetric: {
@@ -5022,6 +5096,42 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    runStaffObjectEntryAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+                entryId: components["parameters"]["EntryIdPath"];
+                /** @description The `id` of the action. */
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryActionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
