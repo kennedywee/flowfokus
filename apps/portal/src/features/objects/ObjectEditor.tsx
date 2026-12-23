@@ -1,9 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
-import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
@@ -11,9 +9,8 @@ import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { saveObject } from "../../lib/staff.functions";
 import { EditorPage } from "../build/EditorPage";
-import { type FieldDraft, newField } from "../forms/facts";
-import { FieldRow, MAX_FIELDS } from "../forms/FieldRow";
 import { editObject, objectBody, objectErrorText, objectProblems } from "./facts";
+import { FieldList } from "./FieldList";
 
 const sendObject = (input: Parameters<typeof saveObject>[0]["data"]) => saveObject({ data: input });
 
@@ -28,8 +25,6 @@ export function ObjectEditor({ object }: { object?: Schemas["ObjectDefinition"] 
   const [edit, setEdit] = useState(start);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const clearProblem = (key: string) => setProblems(({ [key]: _fixed, ...others }) => others);
-  const setFields = (change: (fields: FieldDraft[]) => FieldDraft[]) =>
-    setEdit((current) => ({ ...current, fields: change(current.fields) }));
 
   async function submit() {
     const found = objectProblems(edit);
@@ -71,37 +66,13 @@ export function ObjectEditor({ object }: { object?: Schemas["ObjectDefinition"] 
         />
         <FieldError id="object-name-error">{problems.name}</FieldError>
       </Field>
-      <fieldset className="form-dialog__fields" disabled={save.pending}>
-        <legend>Fields</legend>
-        {edit.fields.map((field, index) => (
-          <FieldRow
-            key={field.key}
-            noun="Field"
-            field={field}
-            number={index + 1}
-            problem={problems[field.key]}
-            onChange={(next) => {
-              clearProblem(field.key);
-              setFields((fields) => fields.map((item) => (item.key === field.key ? { ...item, ...next } : item)));
-            }}
-            onRemove={
-              edit.fields.length > 1 ? () => setFields((fields) => fields.filter(({ key }) => key !== field.key)) : undefined
-            }
-          />
-        ))}
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="compact"
-            disabled={edit.fields.length >= MAX_FIELDS}
-            onClick={() => setFields((fields) => [...fields, newField()])}
-          >
-            <Icon name="plus" aria-hidden="true" focusable="false" />
-            Add field
-          </Button>
-        </div>
-      </fieldset>
+      <FieldList
+        fields={edit.fields}
+        problems={problems}
+        disabled={save.pending}
+        onFixed={clearProblem}
+        onChange={(change) => setEdit((current) => ({ ...current, fields: change(current.fields) }))}
+      />
       {save.error ? (
         <FormNotice
           title="The metaobject was not saved"

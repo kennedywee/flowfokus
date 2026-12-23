@@ -35,6 +35,12 @@ import {
   type EntryIdInput,
   type EntryInput,
   type ObjectInput,
+  recordFieldsIdInput,
+  recordFieldsInput,
+  screenFieldsInput,
+  type RecordFieldsIdInput,
+  type RecordFieldsInput,
+  type ScreenFieldsInput,
   formInput,
   formRecordInput,
   type FormInput,
@@ -199,6 +205,42 @@ export const archiveObject = createServerFn({ method: "POST" })
   .handler(
     async ({ data }): Promise<Result<Schemas["ObjectDefinition"]>> =>
       callStaff(data.slug, (api) => api.POST("/staff/objects/{id}/archive", { params: { path: { id: data.id } } })),
+  );
+
+export const listScreenFields = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["ScreenFields"][]>> => callStaff(data.slug, (api) => api.GET("/staff/screen-fields")),
+  );
+
+export const saveScreenFields = createServerFn({ method: "POST" })
+  .validator((input: ScreenFieldsInput) => screenFieldsInput(input))
+  .handler(
+    async ({ data: { slug, screen, fields } }): Promise<Result<Schemas["ScreenFields"]>> =>
+      callStaff(slug, (api) =>
+        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen: screen as Schemas["ScreenName"] } }, body: { fields } }),
+      ),
+  );
+
+export const getRecordFields = createServerFn({ method: "GET" })
+  .validator((input: RecordFieldsIdInput) => recordFieldsIdInput(input))
+  .handler(
+    async ({ data: { slug, screen, id } }): Promise<Result<Schemas["RecordFields"]>> =>
+      callStaff(slug, (api) =>
+        api.GET("/staff/screen-fields/{screen}/{id}", { params: { path: { screen: screen as Schemas["ScreenName"], id } } }),
+      ),
+  );
+
+export const saveRecordFields = createServerFn({ method: "POST" })
+  .validator((input: RecordFieldsInput) => recordFieldsInput(input))
+  .handler(
+    async ({ data: { slug, screen, id, values, updatedAt } }): Promise<Result<Schemas["RecordFields"]>> =>
+      callStaff(slug, (api) =>
+        api.PUT("/staff/screen-fields/{screen}/{id}", {
+          params: { path: { screen: screen as Schemas["ScreenName"], id } },
+          body: { values, updated_at: updatedAt },
+        }),
+      ),
   );
 
 export const listEntries = createServerFn({ method: "GET" })

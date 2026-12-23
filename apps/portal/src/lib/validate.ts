@@ -691,6 +691,32 @@ export function objectInput(value: unknown): ObjectInput {
   };
 }
 
+export type ScreenFieldsInput = SlugInput & { screen: string } & Schemas["ScreenFieldsInput"];
+
+export function screenFieldsInput(value: unknown): ScreenFieldsInput {
+  const input = record(value);
+  if (!Array.isArray(input.fields) || input.fields.length > 20) throw new InputError("Invalid fields");
+  return { slug: slugField(input), screen: textField(input, "screen", 40), fields: input.fields.map(formField) };
+}
+
+export type RecordFieldsIdInput = IdInput & { screen: string };
+
+export function recordFieldsIdInput(value: unknown): RecordFieldsIdInput {
+  const input = record(value);
+  return { ...idInput(input), screen: textField(input, "screen", 40) };
+}
+
+export type RecordFieldsInput = RecordFieldsIdInput & { updatedAt: string | null; values: Schemas["FormValues"] };
+
+export function recordFieldsInput(value: unknown): RecordFieldsInput {
+  const input = record(value);
+  return {
+    ...recordFieldsIdInput(input),
+    updatedAt: input.updatedAt === null ? null : textField(input, "updatedAt", 40),
+    values: formValues(input.values),
+  };
+}
+
 export type EntryIdInput = IdInput & { entryId: string };
 
 export function entryIdInput(value: unknown): EntryIdInput {

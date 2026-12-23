@@ -36,6 +36,7 @@ import {
 } from "./facts";
 import { answerText, formatDay } from "../forms/facts";
 import { MemberPanels } from "../apps/MemberPanels";
+import { RecordFields } from "../objects/RecordFields";
 import { MemberForms } from "../forms/MemberForms";
 import { Horizon } from "./Horizon";
 import { Empty, Section } from "./Section";
@@ -77,7 +78,7 @@ export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loa
   const now = useNow(loadedAt);
   const router = useRouter();
   return (
-    <DetailLayout record="member" className="member-details" panel={<><Contact member={member} /><Highlights member={member} /></>}>
+    <DetailLayout record="member" className="member-details" panel={<><Contact member={member} /><Highlights member={member} /><RecordFields screen="member" id={member.id} /></>}>
       <MemberHero record={record} />
       <MemberActions key={member.id} record={record} />
       <HorizonSection member={member} sales={sales} now={now} />

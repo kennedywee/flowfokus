@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, entryInput, formInput, formRecordInput, isSlug, recordPaymentInput, slugInput, themeInput } from "./validate";
+import { createProductInput, createSaleInput, updatePriceInput, updateProductInput, deskLocationInput, entryInput, formInput, formRecordInput, isSlug, recordFieldsInput, recordPaymentInput, screenFieldsInput, slugInput, themeInput } from "./validate";
 import { parseAmountToMinor } from "./format";
 
 const id = "0b7c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d";
@@ -216,5 +216,13 @@ describe("metaobjects", () => {
     expect(entryInput({ ...entry, extra: "x" })).toEqual(entry);
     expect(() => entryInput({ ...entry, entryId: "../x" })).toThrow();
     expect(() => entryInput({ ...entry, updatedAt: undefined })).toThrow();
+  });
+
+  test("fields on a built-in screen may be empty, and their values say what was read", () => {
+    expect(screenFieldsInput({ slug: "chainsaw", screen: "member", fields: [], extra: "x" })).toEqual({ slug: "chainsaw", screen: "member", fields: [] });
+    const saved = { slug: "chainsaw", screen: "member", id, updatedAt: null, values: { a: "Blue" } };
+    expect(recordFieldsInput({ ...saved, extra: "x" })).toEqual(saved);
+    expect(() => recordFieldsInput({ ...saved, updatedAt: undefined })).toThrow();
+    expect(() => recordFieldsInput({ ...saved, id: "../x" })).toThrow();
   });
 });

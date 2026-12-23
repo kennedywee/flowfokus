@@ -632,7 +632,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     examples: [{ file: "detail-layout-member", title: "Member page, with its background", note: "Sample data. A real page shows only what the API returns." }],
     props: [
       { name: "record", type: "RecordKind", note: "member, sale, program, session, product: picks the background pattern." },
-      { name: "panel", type: "ReactNode", note: "PanelGroup, PanelAddGroup, PanelRows. Leave a + out when the person cannot add." },
+      { name: "panel", type: "ReactNode", note: "PanelGroup, PanelAddGroup, PanelRows. A PanelGroup can take one action, such as Edit. Leave a + or an action out when the person cannot use it." },
     ],
   },
   {

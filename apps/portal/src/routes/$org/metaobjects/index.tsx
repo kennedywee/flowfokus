@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ListLoading } from "../../../features/build/ListFrame";
 import { OBJECT_COLUMNS, ObjectsList } from "../../../features/objects/ObjectsList";
-import { listObjects } from "../../../lib/staff.functions";
+import { listObjects, listScreenFields } from "../../../lib/staff.functions";
 import { MANAGE_PERMISSIONS } from "../../../lib/topbar-actions";
 
 export const Route = createFileRoute("/$org/metaobjects/")({
-  loader: ({ params }) => listObjects({ data: { slug: params.org } }),
+  loader: async ({ params }) => {
+    const data = { slug: params.org };
+    const [objects, screens] = await Promise.all([listObjects({ data }), listScreenFields({ data })]);
+    return { objects, screens };
+  },
   staticData: {
     topbarLink: { label: "New metaobject", to: "/$org/metaobjects/new", permissions: MANAGE_PERMISSIONS, shortcut: "n" },
   },
@@ -14,5 +18,5 @@ export const Route = createFileRoute("/$org/metaobjects/")({
 });
 
 function MetaobjectsPage() {
-  return <ObjectsList objects={Route.useLoaderData()} />;
+  return <ObjectsList {...Route.useLoaderData()} />;
 }
