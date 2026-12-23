@@ -8,13 +8,28 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 
 | Part | What it holds |
 | --- | --- |
-| Objects | The app's own [custom objects](domain.md#custom-objects) and their fields |
+| Objects | The app's own [custom objects](domain.md#custom-objects): their fields, [rules, and actions](#rules-and-actions) |
 | Pages | Counts and tables of those objects. Staff open them from the sidebar. |
 | Member panels | The entries that point at a member, shown on the page of that member |
 
 - An app shows only its own objects. Its fields can point at members and programs.
 - Money and capacity stay in the core tables. An app cannot change a sale, a booking, or access.
 - An app has no scripts, no network access, and no background work.
+
+## Rules and actions
+
+An object can hold two kinds of logic. Both are part of the manifest.
+
+| Logic | What it says | Example |
+| --- | --- | --- |
+| Rule | `unique`: no two entries have the same value | Two lockers cannot have the number A1 |
+| Rule | `needed_when`: a field cannot be empty when another field has a value | A rented locker needs a member |
+| Action | When it is offered, what it asks for, and what it sets | Rent asks for a member and a date, and sets the status |
+
+- The rules are checked on every save, also when an action saves. Entries that existed before a rule stay as they are until their next save.
+- An action checks its condition, checks the rules, and saves in one transaction. When two staff rent the same locker, the second one gets `action_unavailable`.
+- An action can set a choice, a checkbox, or the date of today in the gym's time zone. It can empty a field that is not required.
+- An action changes one entry. It cannot change another entry, a sale, or a booking.
 
 ## From draft to live
 
@@ -44,13 +59,13 @@ An object that belongs to an app changes only through the app. `/staff/objects` 
 | Action | Needs |
 | --- | --- |
 | Open a page or a member panel | `members:read` |
-| Add, change, or archive an entry | `members:create` |
+| Add, change, or archive an entry, or run an action on it | `members:create` |
 | See the name of a program that an entry points at | `programs:read` |
 | Draft, preview, apply, restore, or archive an app | `settings:manage`. A preview shows entries only with `members:read`. |
 
 ## Limits
 
-A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 member panels. A page has at most 12 blocks. An object has at most 20 fields and 500 entries.
+A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 member panels. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, and 500 entries.
 
 ## Agents
 
@@ -58,7 +73,7 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 
 - An agent acts for a signed-in member of staff and has the permissions of that person.
 - An agent can read the objects, read the apps, check a manifest, and save a draft. It never receives entries.
-- An agent cannot apply, restore, or archive. There is no tool for it, and the rules refuse it.
+- An agent cannot apply, restore, or archive. There is no tool for it, and the rules refuse it. It has no tool to run an action yet.
 
 ## Where it lives
 
