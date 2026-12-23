@@ -27,8 +27,8 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 A page or a decision can read `$members`, `$programs`, `$sessions`, `$bookings`, and `$sales`. `RECORD_KINDS` in `packages/api/src/records.ts` lists their fields and the permission that each one needs.
 
 - They are read-only. A table row opens the record itself.
-- A block that the viewer may not read is left out.
-- A block gets at most 500 records and says how many it left out. Sessions and bookings start from today.
+- A block that the viewer may not read is left out. A page with no block left is not in the sidebar.
+- A block gets at most 500 records and says how many it left out. The other records that a screen reads keep the linked ones first. Sessions and bookings start from today.
 
 ## Rules and actions
 

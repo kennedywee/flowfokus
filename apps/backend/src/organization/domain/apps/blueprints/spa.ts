@@ -18,9 +18,11 @@ const CODE = `export default {
     const appointments = entries.filter(({ values }) => values.date === today)
     if (appointments.length === 0) return [{ kind: 'text', text: 'No appointments today.' }]
     const items = appointments.map(({ id, name, values, names }) => {
+      const title = (values.time + ' ' + name).slice(0, 100)
+      if (values.member && !clients.has(values.member)) return { title, text: 'Notes not loaded', tone: 'warning', entry: id }
       const { pressure, avoid } = clients.get(values.member) ?? {}
       const notes = [names.program, pressure && pressure + ' pressure', avoid && 'Avoid: ' + avoid].filter(Boolean).join(' · ')
-      return { title: (values.time + ' ' + name).slice(0, 100), text: notes.slice(0, 200) || 'No notes', tone: avoid ? 'warning' : 'neutral', entry: id }
+      return { title, text: notes.slice(0, 200) || 'No notes', tone: avoid ? 'warning' : 'neutral', entry: id }
     })
     const here = appointments.filter(({ values }) => values.status === 'Here').length
     return [

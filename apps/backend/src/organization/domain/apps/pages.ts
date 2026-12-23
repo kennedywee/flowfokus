@@ -69,6 +69,20 @@ const cut = <T extends { entries: Schemas['ObjectEntry'][] }>(table: T) => {
   return left > 0 ? { ...table, entries: table.entries.slice(0, MAX_SHOWN), left_out: left } : table
 }
 
+type Entry = Schemas['ObjectEntry']
+
+// WHY: A screen looks up what its entries point at, such as the member of a booking. Those must not fall out of the limit.
+function pickRecords(shown: readonly Entry[], reads: readonly (readonly Entry[])[]): Entry[][] {
+  const linked = new Set([shown, ...reads.map((entries) => entries.slice(0, MAX_SHOWN))].flat().flatMap(({ values }) => Object.values(values)))
+  return reads.map((entries) => {
+    if (entries.length <= MAX_SHOWN) return [...entries]
+    const first = entries.filter(({ id }) => linked.has(id))
+    const others = entries.filter(({ id }) => !linked.has(id))
+    const kept = new Set([...first, ...others].slice(0, MAX_SHOWN).map(({ id }) => id))
+    return entries.filter(({ id }) => kept.has(id))
+  })
+}
+
 const showScreen = Effect.fnUntraced(function* (
   reader: PageReader,
   manifest: StoredManifest,
@@ -76,7 +90,8 @@ const showScreen = Effect.fnUntraced(function* (
   table: Schemas['AppTable'],
   tables: ReadonlyMap<string, TableData>,
 ) {
-  const more = Object.fromEntries(reads.map(({ as, object_type: type }) => [as, (tables.get(type)?.entries ?? []).slice(0, MAX_SHOWN)]))
+  const picked = pickRecords(table.entries, reads.map(({ object_type: type }) => tables.get(type)?.entries ?? []))
+  const more = Object.fromEntries(reads.map(({ as }, index) => [as, picked[index] ?? []]))
   // WHY: Staff keep working with the entries when the code of a screen breaks or cannot run.
   const drawn = yield* drawScreen({ ...reader, scope: reader.organizationId }, { source: manifest.code ?? '', draw }, table.entries, more).pipe(
     Effect.catchTag('ApiError', ({ message }) => Effect.succeed({ ok: false as const, reason: message })),
@@ -141,11 +156,17 @@ export const loadSidebar = Effect.fn('Apps.loadSidebar')(function* (organization
   return app?.manifest.sidebar ? { app: app.slug, groups: app.manifest.sidebar.groups } : null
 })
 
-export const loadAppNav = Effect.fn('Apps.loadAppNav')(function* (organizationId: string) {
+const canShow = (permissions: readonly Permission[]) => (type: string) => {
+  const kind = findRecordKind(type)
+  return !kind || mayRead(kind, permissions)
+}
+
+export const loadAppNav = Effect.fn('Apps.loadAppNav')(function* (organizationId: string, permissions: readonly Permission[]) {
   const nav = (yield* loadOpenApps(organizationId)).filter(isLive).flatMap((loaded): Schemas['AppNav'][] => {
     const manifest = liveOf(loaded)?.manifest
     if (!manifest) return []
-    const pages = manifest.pages.map(({ slug, title }) => ({ slug, title }))
+    const readable = manifest.pages.filter(({ blocks }) => blocks.some((block) => typesOf(block).every(canShow(permissions))))
+    const pages = readable.map(({ slug, title }) => ({ slug, title }))
     return [{ slug: loaded.app.slug, name: manifest.name, icon: manifest.icon, pages }]
   })
   return nav.sort((a, b) => a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug))

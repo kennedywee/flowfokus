@@ -126,6 +126,24 @@ describe('ready-made setups', () => {
     nodesOf(await page('today'))
   })
 
+  it('shows the care notes of a booked client in a business with very many members', async () => {
+    const { gym, page, describeRecord, book } = await setUp('spa')
+    gym.gym.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
+      INSERT INTO members (id, organization_id, name, email, created_at, updated_at)
+      SELECT 'crowd-' || i, organization_id, 'AAA ' || i, 'crowd' || i || '@example.com', created_at, updated_at FROM n, members WHERE id = '${MEMBER_ID}'`)
+    await describeRecord('member', MEMBER_ID, { avoid: 'Left shoulder' })
+    expect((await book()).status).toBe(201)
+    gym.gym.exec(`UPDATE occurrences SET starts_at = '2026-12-14T08:00:00.000Z', ends_at = '2026-12-14T09:00:00.000Z' WHERE id = '${OCCURRENCE_ID}'`)
+    expect(nodesOf(await page('today'))).toContain('Avoid: Left shoulder')
+  })
+
+  it('leaves a page out of the sidebar when the person can read no part of it', async () => {
+    const { gym } = await setUp('golf-club')
+    const pagesFor = async (send: typeof gym.staff) => (await send<Organization>('GET', '/staff/organization')).data.apps![0]!.pages.map(({ slug }) => slug)
+    expect(await pagesFor(gym.staff)).toEqual(['tee_sheet', 'buggies', 'competitions'])
+    expect(await pagesFor(gym.staffWith(['members:read']))).toEqual(['buggies', 'competitions'])
+  })
+
   it('turns the shell into a Pilates studio and a gym', async () => {
     const pilates = await setUp('pilates-studio')
     await pilates.describeRecord('program', PROGRAM_ID, { level: 'Advanced' })

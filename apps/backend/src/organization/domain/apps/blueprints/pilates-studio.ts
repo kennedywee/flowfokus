@@ -20,6 +20,7 @@ export default {
     return classes.map(({ id, values }) => {
       const people = records.bookings.filter((booking) => booking.values.session === id)
       const items = people.slice(0, 25).map(({ name, values: { member } }) => {
+        if (member && !clients.has(member)) return { title: name, text: 'Notes not loaded', tone: 'warning' }
         const { level = 'Beginner', care } = clients.get(member) ?? {}
         return { title: name, text: (care ? level + ' · ' + care : level).slice(0, 200), tone: care ? 'warning' : 'neutral' }
       })

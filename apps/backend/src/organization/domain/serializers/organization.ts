@@ -40,7 +40,7 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     sale_number_suffix: numbering.suffix,
     next_sale_number: numbering.nextNumber,
     locations: orgLocations.map((loc) => ({ id: loc.id, name: loc.name, address: loc.address })),
-    ...(permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id) } : {}),
+    ...(permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id, permissions) } : {}),
     ...(sidebar ? { sidebar } : {}),
     actor: {
       name: formatActorName(user),
