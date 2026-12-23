@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
 import type { Schemas } from '@flowfokus/api'
-import { filterRows, prune } from '../assistant/records.ts'
+import { filterRows, prune, totalRows } from '../assistant/records.ts'
 import { call, type Chat, openAssistant, type ToolInput, use } from '../test/assistant.ts'
 import { addMembers, closeGyms, type Gym, KENNEDY_ID, MEMBER_ID, NOW, recordSale, testId } from '../test/gym.ts'
 import { CHAINSAW_ID } from '../test/platform.ts'
@@ -45,6 +45,36 @@ describe('what the assistant reads', () => {
     const rows = [{ at: '2026-12-13T17:00:00.000Z' }, { at: '2026-12-14T17:00:00.000Z' }]
     const on = (test: 'is' | 'is_not') => filterRows(rows, [{ field: 'at', test, value: '2026-12-14' }], 'Asia/Kuala_Lumpur')
     expect([on('is'), on('is_not')]).toEqual([[rows[0]], [rows[1]]] as never)
+  })
+
+  describe('totals of sales that hold several payments', () => {
+    const paid = (method: string, amount_minor: number) => ({ method, amount_minor })
+    const sales = [
+      { currency: 'MYR', total_minor: 2000, payments: [paid('cash', 500), paid('bank_transfer', 1500)] },
+      { currency: 'MYR', total_minor: 3000, payments: [paid('cash', 3000)] },
+      { currency: 'MYR', total_minor: 900, payments: [] },
+    ]
+    const total = (input: Partial<Parameters<typeof totalRows>[1]>) => totalRows(sales, { where: [], sum: [], period: 'day', timezone: 'UTC', ...input })
+    const cash = { field: 'payments.method', test: 'is' as const, value: 'cash' }
+
+    it('adds each payment to its own method', () => {
+      const answer = total({ sum: ['payments.amount_minor'], groupBy: 'payments.method' })
+      expect(answer).toMatchObject({ ok: true, totals: { count: 3, groups: [{ group: 'cash', count: 2 }, { group: 'bank_transfer', count: 1 }, { group: 'none', count: 1 }] } })
+      const { totals } = answer as unknown as { totals: Record<string, string> & { groups: Record<string, string>[] } }
+      expect([totals, ...totals.groups].map((group) => group['payments.amount_minor']!.replace(/[^\d.]/g, ''))).toEqual(['50.00', '35.00', '15.00', '0.00'])
+    })
+
+    it('adds up only the payments that pass the filter', () => {
+      expect(JSON.stringify(total({ sum: ['payments.amount_minor'], where: [cash] }))).toContain('35.00')
+    })
+
+    it('keeps the full amount of each sale when no payment is added up', () => {
+      expect(JSON.stringify(total({ sum: ['total_minor'], where: [cash] }))).toContain('50.00')
+    })
+
+    it('refuses to split the amount of a sale between its payments', () => {
+      expect(total({ sum: ['total_minor'], groupBy: 'payments.method' })).toMatchObject({ ok: false, problem: expect.stringContaining('Sum a field of payments') })
+    })
   })
 
   it('never sends the link of an invitation or a file', () => {

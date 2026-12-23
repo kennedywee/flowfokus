@@ -155,7 +155,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
   }),
   defineRecordTool({
     name: 'total_records',
-    description: `Counts and adds up records of the gym. Always use it for a total, a count, or a comparison; never add up numbers yourself. ${READ_HELP} sum names number fields to add up. group_by names a field, and gives a total for each of its values. A date is grouped by day, or by month when period is month.`,
+    description: `Counts and adds up records of the gym. Always use it for a total, a count, or a comparison; never add up numbers yourself. ${READ_HELP} count is the number of records. sum names number fields to add up. For money by payment method or by the day it came in, sum payments.amount_minor. group_by names a field, and gives a total for each of its values. A date is grouped by day, or by month when period is month.`,
     input: Schema.Struct({
       ...readInput,
       sum: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -168,8 +168,9 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
       if (!found.rows) return refuse('This is one record, not a list. Use list to name one of its lists.')
       const unknown = unknownFields(found.all, [...sum, ...(groupBy ? [groupBy] : [])])
       if (unknown.length > 0) return refuseFields(unknown, found.all)
-      const totals = totalRows(found.rows, { sum, groupBy, period, timezone: setting.timezone })
-      return { ok: true, read: found.path, data: { ...totals, ...(!found.complete && INCOMPLETE) } }
+      const answer = totalRows(found.all, { where: input.where ?? [], sum, groupBy, period, timezone: setting.timezone })
+      if (!answer.ok) return refuse(answer.problem)
+      return { ok: true, read: found.path, data: { ...answer.totals, ...(!found.complete && INCOMPLETE) } }
     },
   }),
   defineRecordTool({
