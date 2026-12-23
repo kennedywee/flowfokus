@@ -16,6 +16,7 @@ import { Roles } from "./Roles";
 import { Staff } from "./Staff";
 import {
   SETTINGS_GROUPS,
+  SETTINGS_PAGES,
   matchSettingsPages,
   type SettingsSlug,
 } from "./sections";
@@ -58,12 +59,19 @@ export function SettingsDialog() {
   const { settings } = orgRoute.useSearch();
   const { open, close } = useSettings();
   const organization = useOrganization();
-  const team = useTeam(organization.slug, settings === "staff" || settings === "roles");
+  const shown: SettingsSlug | undefined =
+    settings === undefined ? undefined : SETTINGS_PAGES.some((page) => page.slug === settings) ? settings : "general";
+  const team = useTeam(organization.slug, shown === "staff" || shown === "roles");
   const mainRef = useCallback(
     (el: HTMLDivElement | null) => {
-      if (settings) el?.scrollTo({ top: 0 });
+      if (!el) return;
+      if (settings && shown !== settings) {
+        open("general", { replace: true });
+        return;
+      }
+      el.scrollTo({ top: 0 });
     },
-    [settings],
+    [settings, shown, open],
   );
 
   return (
@@ -71,11 +79,11 @@ export function SettingsDialog() {
       <DialogContent className="settings-dialog" aria-describedby={undefined} initialFocus="content">
         <aside className="settings-dialog__side">
           <DialogTitle className="settings-dialog__title">Settings</DialogTitle>
-          {settings ? <SettingsNav current={settings} onOpen={(slug) => open(slug, { replace: true })} /> : null}
+          {shown ? <SettingsNav current={shown} onOpen={(slug) => open(slug, { replace: true })} /> : null}
         </aside>
         <div className="settings-dialog__main" ref={mainRef}>
           <div className="settings-dialog__column" ref={team.loaderRef}>
-            {settings ? <SettingsContent slug={settings} team={team} /> : null}
+            {shown ? <SettingsContent slug={shown} team={team} /> : null}
           </div>
         </div>
         <button type="button" className="settings-dialog__close" onClick={close}>
