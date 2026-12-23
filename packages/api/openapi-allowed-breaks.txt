@@ -29,3 +29,11 @@ GET /staff/organization removed the required property `data/features` from the r
 GET /staff/organization removed the required property `data/labs` from the response with the `200` status
 PATCH /staff/organization removed the required property `data/features` from the response with the `200` status
 PATCH /staff/organization removed the required property `data/labs` from the response with the `200` status
+#
+# Issue #227: An app can shape the whole business, so it can have no objects or no pages, and its code can read prices and members. Only the portal calls these.
+GET /staff/app-blueprints the `data/items/manifest/objects/items/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
+GET /staff/app-blueprints the `data/items/manifest/objects` response property's minItems was unset from `1` for the response status `200`
+GET /staff/app-blueprints the `data/items/manifest/pages` response property's minItems was unset from `1` for the response status `200`
+GET /staff/members/{id}/app-panels the `data/items/table/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
+GET /staff/programs/{id}/app-panels the `data/items/table/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
+GET /staff/sales/{id}/app-panels the `data/items/table/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
