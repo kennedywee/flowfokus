@@ -222,3 +222,100 @@ describe('what a member can do on an app page', () => {
     expect((await save([offering('a')], 3, withActions(app, { ...base, id: 'a', label: 'A', asks: ['notes'] }))).status).toBe(200)
   })
 })
+
+describe('a request from a member', () => {
+  const PATH = `/member/pages/${PAGE}`
+  const request = { label: 'Request a locker', asks: ['number', 'rented_until'], sets: [{ field: 'status', value: 'Rented' }] }
+  const taking = (change: Partial<NonNullable<NonNullable<SitePage['own_entries']>['request']>> = {}): SitePage => ({
+    ...lockers,
+    columns: ['status'],
+    own_entries: { ...lockers.own_entries!, request: { ...request, ...change } },
+  })
+  async function openRequests(page = taking(), change: Partial<Manifest> = {}) {
+    const site = await openSite()
+    expect((await site.save([page], 3, change)).status).toBe(200)
+    await site.apply(4)
+    const send = (index: number, values: Schemas['FormValues']) => site.gym.member(index)<Schemas['MemberPage']>('POST', `${PATH}/entries`, { values })
+    return { ...site, send }
+  }
+
+  it('is offered only when the business asks for it', async () => {
+    const { gym, apply } = await openSite()
+    await apply(3)
+    expect((await gym.member(0)<Schemas['MemberPage']>('GET', PATH)).data.request).toBeNull()
+    expect((await gym.member(0)('POST', `${PATH}/entries`, { values: {} })).status).toBe(404)
+  })
+
+  it('adds an entry that points at the member, with the values the business set', async () => {
+    const { gym, send, app } = await openRequests()
+    expect((await gym.member(0)<Schemas['MemberPage']>('GET', PATH)).data.request).toMatchObject({
+      label: 'Request a locker',
+      asks: [{ id: 'number', required: true }, { id: 'rented_until', required: false }],
+    })
+    expect(await send(0, { number: 'B1' })).toMatchObject({ status: 201, data: { rows: [{ number: 'A2' }, { number: 'B1' }] } })
+    expect((await gym.member(1)<Schemas['MemberPage']>('GET', PATH)).data.rows).toHaveLength(1)
+    const { entries } = (await app.page()).blocks.find(({ table }) => table)!.table!
+    const mine = (await gym.member(0)<Schemas['MemberPage']>('GET', PATH)).data.entries[1]!.id
+    expect(entries.find(({ id }) => id === mine)!.values).toMatchObject({ number: 'B1', status: 'Rented' })
+  })
+
+  it('takes no other field, no missing answer, and no value that breaks a rule', async () => {
+    const { send, gym } = await openRequests()
+    const [, other] = gym.gym.query('SELECT id FROM members').all() as { id: string }[]
+    const refused: Schemas['FormValues'][] = [{ number: 'B1', member: other!.id }, { number: 'B1', status: 'Free' }, {}, { number: 'A10' }]
+    for (const values of refused) {
+      expect(await send(0, values)).toMatchObject({ status: 422, code: 'answers_invalid' })
+    }
+    gym.gym.exec('UPDATE members SET user_id = NULL')
+    expect((await send(0, { number: 'B1' })).status).toBe(403)
+  })
+
+  it('starts the automations of the app, and still counts an entry that they take from the member', async () => {
+    const { app } = await openSite()
+    const [object] = app.manifest.objects
+    const objects = [{ ...object!, automations: [{ id: 'free', start: { kind: 'added' as const }, action: 'release' }] }]
+    const { send } = await openRequests(taking(), { objects })
+    for (const number of ['B1', 'B2', 'B3', 'B4', 'B5']) {
+      expect(await send(0, { number })).toMatchObject({ status: 201, data: { rows: [{ number: 'A2' }] } })
+    }
+    expect(await send(0, { number: 'B6' })).toMatchObject({ status: 429, code: 'rate_limited' })
+  })
+
+  it('stops after five in a day, for that member only', async () => {
+    const { send, gym } = await openRequests()
+    for (const number of ['B1', 'B2', 'B3', 'B4', 'B5']) expect((await send(0, { number })).status).toBe(201)
+    expect(await send(0, { number: 'B6' })).toMatchObject({ status: 429, code: 'rate_limited' })
+    expect((await send(1, { number: 'B6' })).status).toBe(201)
+    gym.gym.exec("UPDATE object_records SET created_at = '2020-01-01T00:00:00.000Z'")
+    expect((await send(0, { number: 'B7' })).status).toBe(201)
+  })
+
+  it('can be the whole page, so visitors see no entries', async () => {
+    const { gym } = await openRequests({ ...taking(), columns: [] })
+    expect((await visit<Schemas['PublicPage']>(gym, `pages/${PAGE}`)).data).toEqual({
+      title: 'Lockers', has_own_entries: true, table: { columns: [], rows: [] },
+    })
+  })
+
+  it('is refused when it could not work, or lets a member choose a record or write public text', async () => {
+    const { app } = await openSite()
+    const problemsOf = (page: SitePage) => {
+      const read = readManifest({ ...app.manifest, site_pages: [page] })
+      return read.ok ? {} : read.problems
+    }
+    const at = 'site_pages.0.own_entries.request'
+    expect(problemsOf(taking())).toEqual({})
+    expect(problemsOf(taking({ asks: [] }))).toEqual({ [at]: ['needs a value for Number'] })
+    expect(problemsOf(taking({ sets: [] }))).toEqual({ [at]: ['needs a value for Status'] })
+    expect(problemsOf(taking({ asks: ['number', 'member'] }))).toEqual({
+      [`${at}.asks.1`]: ['uses a field twice'],
+      [`${at}.asks`]: ['asks for a record, which a member cannot choose'],
+    })
+    expect(problemsOf(taking({ asks: ['number', 'status'] }))).toEqual({ [`${at}.sets.0`]: ['uses a field twice'] })
+    expect(problemsOf(taking({ sets: [{ field: 'status', value: 'Gone' }] }))).toEqual({ [`${at}.sets.0`]: ['does not fit the field'] })
+    expect(problemsOf(taking({ asks: ['number', 'missing'] }))).toEqual({ [`${at}.asks.1`]: ['is not a field of the object'] })
+    expect(problemsOf({ ...taking(), columns: ['number'] })).toEqual({ [`${at}.asks`]: ['asks for text that everyone can see on a public page'] })
+    const { own_entries: _own, ...open } = lockers
+    expect(problemsOf({ ...open, columns: [] })).toEqual({ 'site_pages.0.columns': ['needs at least one column, or a part for members'] })
+  })
+})

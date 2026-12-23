@@ -59,6 +59,8 @@ const FACTS = {
 const BOOKING_FACTS: readonly Fact[] = ['member', 'program', 'member_name', 'program_name', 'session_date']
 const SALE_FACTS: readonly Fact[] = ['member', 'sale', 'member_name']
 
+export const AppRequest = Schema.Struct({ label: text(40), asks: list(key, 0, 20), sets: list(AppSet, 0, 20) })
+
 const AppFill = Schema.Union([
   Schema.Struct({ field: key, value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]) }),
   Schema.Struct({ field: key, from: Schema.Literals(Object.keys(FACTS) as Fact[]) }),
@@ -196,12 +198,44 @@ function checkAdds(
     const problem = field ? fillProblem(field, fill, facts) : 'is not a field of the object'
     if (problem) add(problems, `${path}.${index}`, problem)
   }
-  const filled = new Set(adds.map(({ field }) => field))
-  const fixed = Object.fromEntries(adds.flatMap((fill) => ('value' in fill ? [[fill.field, fill.value]] : [])))
-  const needed = rules.flatMap((rule) => (rule.kind === 'needed_when' && fitsFilter(rule.when, fixed) ? [rule.field] : []))
+  const filled = adds.map(({ field }) => field)
+  checkFilled({ fields, rules }, filled, adds.flatMap((fill) => ('value' in fill ? [[fill.field, fill.value]] : [])), path, problems)
+}
+
+function checkFilled(
+  { fields, rules = [] }: Pick<Schemas['AppObject'], 'fields' | 'rules'>,
+  filled: readonly string[],
+  fixed: readonly [string, string | number | boolean][],
+  path: string,
+  problems: Problems,
+): void {
+  const values = Object.fromEntries(fixed)
+  const needed = rules.flatMap((rule) => (rule.kind === 'needed_when' && fitsFilter(rule.when, values) ? [rule.field] : []))
   for (const { id, label, required } of fields) {
-    if (!filled.has(id) && (required || needed.includes(id))) add(problems, path, `needs a value for ${label}`)
+    if (!filled.includes(id) && (required || needed.includes(id))) add(problems, path, `needs a value for ${label}`)
   }
+}
+
+export function checkRequest(
+  object: Schemas['AppObject'],
+  { member_field, asks, sets }: Schemas['AppRequest'] & { member_field: string },
+  path: string,
+  problems: Problems,
+): void {
+  for (const [index, id] of asks.entries()) {
+    if (!object.fields.some((field) => field.id === id)) add(problems, `${path}.asks.${index}`, 'is not a field of the object')
+  }
+  for (const [index, { field: id, value }] of sets.entries()) {
+    const problem = setProblem(object.fields.find((field) => field.id === id), value)
+    if (problem) add(problems, `${path}.sets.${index}`, problem)
+  }
+  const used = [member_field, ...asks, ...sets.map(({ field }) => field)]
+  for (const index of findRepeats(used)) {
+    const place = index <= asks.length ? `asks.${index - 1}` : `sets.${index - 1 - asks.length}`
+    add(problems, `${path}.${place}`, 'uses a field twice')
+  }
+  const fixed = sets.flatMap(({ field, value }): [string, string | boolean][] => (value === null ? [] : [[field, value]]))
+  checkFilled(object, [member_field, ...asks, ...fixed.map(([field]) => field)], fixed, path, problems)
 }
 
 function checkEventAutomation(object: Schemas['AppObject'], automation: Automation, at: string, problems: Problems): void {

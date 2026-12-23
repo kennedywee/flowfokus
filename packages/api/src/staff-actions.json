@@ -3635,8 +3635,7 @@
     },
     "columns": {
      "type": "array",
-     "description": "Field ids, in order. Everyone sees these.",
-     "minItems": 1,
+     "description": "Field ids, in order. Everyone sees these. Only a page with `own_entries` can leave this empty, so visitors see no entries.",
      "maxItems": 6,
      "items": {
       "type": "string"
@@ -3678,6 +3677,43 @@
      "maxItems": 10,
      "items": {
       "$ref": "ObjectKey"
+     }
+    },
+    "request": {
+     "$ref": "AppRequest"
+    }
+   }
+  },
+  "AppRequest": {
+   "type": "object",
+   "description": "Lets a signed-in member add an entry that points at them. Every required field of the object needs to be the\nmember field, asked for, or set.\n",
+   "additionalProperties": false,
+   "required": [
+    "label",
+    "asks",
+    "sets"
+   ],
+   "properties": {
+    "label": {
+     "type": "string",
+     "description": "The name of the button, such as Request a locker.",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "asks": {
+     "type": "array",
+     "description": "Field ids, in order. The member fills these in. Not a field that points at another record, and not text that\nis a public column.\n",
+     "maxItems": 20,
+     "items": {
+      "type": "string"
+     }
+    },
+    "sets": {
+     "type": "array",
+     "description": "What the server fills in, such as the first status.",
+     "maxItems": 20,
+     "items": {
+      "$ref": "AppSet"
      }
     }
    }

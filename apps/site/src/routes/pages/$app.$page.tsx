@@ -5,7 +5,7 @@ import { LogIn } from "lucide-react";
 import { EntryAction } from "../../components/EntryAction";
 import { formatValue } from "../../lib/format";
 import { useDates, useSession } from "../../lib/site";
-import { getAppPage, submitPageAction } from "../../lib/site.functions";
+import { getAppPage, submitPageAction, submitPageRequest } from "../../lib/site.functions";
 import type { OwnEntries } from "../../server/site";
 
 export const Route = createFileRoute("/pages/$app/$page")({
@@ -35,7 +35,7 @@ function AppPage() {
       <div className="wrap">
         <h1 id="page-heading">{page.title}</h1>
         <Own own={own} />
-        {page.table.rows.length ? (
+        {page.table.columns.length === 0 ? null : page.table.rows.length ? (
           <Entries table={page.table} labelledBy="page-heading" />
         ) : (
           <div className="empty">
@@ -79,12 +79,38 @@ function Own({ own }: { own: OwnEntries }) {
           <p className="notice__title">Yours did not load</p>
           <p className="notice__body">Reload the page to try again.</p>
         </div>
-      ) : own.table.rows.length ? (
-        <OwnTable table={own.table} />
       ) : (
-        <p className="empty">You have none right now.</p>
+        <>
+          {own.table.request ? <Request request={own.table.request} /> : null}
+          {own.table.rows.length ? <OwnTable table={own.table} /> : <p className="empty">You have none right now.</p>}
+        </>
       )}
     </section>
+  );
+}
+
+function Request({ request }: { request: NonNullable<Schemas["MemberPage"]["request"]> }) {
+  const page = Route.useParams();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="actions">
+      <button type="button" className="button" onClick={() => setOpen(true)}>
+        {request.label}
+      </button>
+      {open ? (
+        <EntryAction
+          title={request.label}
+          action={{ label: "Send", asks: request.asks }}
+          onClose={() => setOpen(false)}
+          onRun={async (values) => {
+            const result = await submitPageRequest({ data: { ...page, values } });
+            if (result.ok) await router.invalidate({ sync: true });
+            return result;
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
 

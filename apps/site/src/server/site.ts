@@ -195,6 +195,13 @@ export async function runPageAction({
   return memberCall((api) => api.POST("/member/pages/{app}/{page}/entries/{entryId}/actions/{actionId}", { params: { path }, body: { values } }));
 }
 
+export async function sendPageRequest({
+  values,
+  ...path
+}: PageName & { values: Schemas["FormValues"] }): Promise<ActionResult<Schemas["MemberPage"]>> {
+  return memberCall((api) => api.POST("/member/pages/{app}/{page}/entries", { params: { path }, body: { values } }));
+}
+
 const PAGE_NAME = /^(?=.{1,60}$)[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 
 export async function loadAppPage(path: PageName): Promise<AppPage> {

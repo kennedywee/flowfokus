@@ -1,14 +1,18 @@
+import { Input } from "@/components/ui/input";
 import { MultiSelect, Select } from "@/components/ui/select";
 import {
   type AppEdit,
   memberActions,
+  memberAsks,
   memberFields,
   newSitePage,
   NO_MEMBER_FIELD,
+  type RequestEdit,
   siteFields,
   type SitePageEdit,
 } from "./facts";
-import { filterOptions } from "./logic";
+import { chooseSets, filterOptions, shownSets } from "./logic";
+import { Part } from "./LogicEditor";
 import { AddButton, EditorCard } from "./ObjectsEditor";
 import { Columns, fieldOptions, objectOptions } from "./PagesEditor";
 
@@ -107,6 +111,9 @@ export function SitePagesEditor({
                 )}
               </div>
             ) : null}
+            {page.memberField === NO_MEMBER_FIELD ? null : (
+              <RequestFields edit={edit} page={page} name={name} onChange={(next) => put(page.key, { request: { ...page.request, ...next } })} />
+            )}
           </EditorCard>
         );
       })}
@@ -114,5 +121,62 @@ export function SitePagesEditor({
         Add public page
       </AddButton>
     </>
+  );
+}
+
+function RequestFields({
+  edit,
+  page: { objectType, memberField, request },
+  name,
+  onChange,
+}: {
+  edit: AppEdit;
+  page: SitePageEdit;
+  name: string;
+  onChange: (next: Partial<RequestEdit>) => void;
+}) {
+  const object = edit.objects.find(({ type }) => type === objectType);
+  const fields = object?.fields ?? [];
+  const open = new Set(memberAsks(edit, objectType).map(({ key }) => key));
+  const asked = fields.filter(({ key }) => open.has(key) || request.asks.includes(key));
+  const set = fields.filter(({ key }) => key !== memberField);
+  return (
+    <div className="app-use" role="group" aria-label="Members can send">
+      <p className="app-use__title app-card__title">Members can send</p>
+      <Part label="Button">
+        <Input
+          className="settings-input"
+          aria-label={`Request button on ${name}`}
+          value={request.label}
+          maxLength={40}
+          placeholder="No button"
+          onChange={(event) => onChange({ label: event.target.value })}
+        />
+      </Part>
+      {request.label.trim() ? (
+        <>
+          <Part label="Asks for">
+            <MultiSelect
+              className="settings-select"
+              aria-label={`Fields the request on ${name} asks for`}
+              values={request.asks}
+              options={fieldOptions({ fields: asked })}
+              placeholder="Nothing"
+              onValuesChange={(asks) => onChange({ asks })}
+            />
+          </Part>
+          <Part label="Sets">
+            <MultiSelect
+              className="settings-select"
+              aria-label={`Values the request on ${name} sets`}
+              values={request.sets}
+              options={shownSets({ fields: set }, request.sets)}
+              placeholder="Nothing"
+              onValuesChange={(sets) => onChange({ sets: chooseSets(request.sets, sets) })}
+            />
+          </Part>
+        </>
+      ) : null}
+    </div>
   );
 }

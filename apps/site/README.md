@@ -55,7 +55,7 @@ Without the WorkOS settings, `/sign-in` says that sign-in is turned off and the 
 - `/sign-in` explains the account and starts sign-in at `/auth/start`. That route checks the business host, sets the PKCE cookie, and sends the browser to AuthKit with this host's `/callback`.
 - `/callback` completes sign-in on the same host. The cookie is host-only, so each public site has its own session.
 - `/account` shows the member's membership, rights, visits, and purchases from `GET /member/account`. A signed-in person whose verified email the business knows goes straight there. Anyone else gives a name to join.
-- `/pages/<app>/<page>` shows a [public page of an app](../../docs/apps.md#public-pages). It adds the member's own entries from `GET /member/pages/…`. Opening it never links or creates an account.
+- `/pages/<app>/<page>` shows a [public page of an app](../../docs/public-pages.md). It adds the member's own entries from `GET /member/pages/…`. Opening it never links or creates an account.
 - `/sign-out` (POST) clears the cookie and ends the WorkOS session, then returns to this business's home page.
 
 See [Member sign-in](../../docs/development.md#member-sign-in) for the local walkthrough.

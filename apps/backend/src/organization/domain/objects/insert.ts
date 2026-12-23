@@ -8,7 +8,7 @@ import { freeKey, isKey } from './keys.ts'
 import { findMissingReferences, loadReferenceNames } from './references.ts'
 import { invalidValues, nameOf, requireRules } from './rows.ts'
 
-const MAX_ENTRIES = 500
+export const MAX_ENTRIES = 500
 
 export const loadHandles = Effect.fnUntraced(function* (definition: ObjectDefinitionRow) {
   const database = yield* Database

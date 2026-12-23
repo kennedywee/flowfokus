@@ -41,3 +41,6 @@ GET /staff/sales/{id}/app-panels the `data/items/table/actions/items/code/reads`
 # Issue #232: A booking or a sale can start an automation, and an automation can add an entry instead of running an action. Only the portal calls this, and no blueprint does it.
 GET /staff/app-blueprints the response property `data/items/manifest/objects/items/automations/items/action` became optional for the status `200`
 GET /staff/app-blueprints added `#/components/schemas/AppBookedStart, #/components/schemas/AppCancelledStart, #/components/schemas/AppPaidStart` to the `data/items/manifest/objects/items/automations/items/start` response property `oneOf` list for the response status `200`
+#
+# Issue #237: A public page can show entries only to the members they belong to, so it can have no public columns. Only the portal calls this, and no blueprint does it.
+GET /staff/app-blueprints the `data/items/manifest/site_pages/items/columns` response property's minItems was unset from `1` for the response status `200`

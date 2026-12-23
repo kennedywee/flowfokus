@@ -15,10 +15,13 @@ export interface Moment {
   today: string
 }
 
+export const pickFields = (fields: readonly StoredField[], ids: readonly string[]): StoredField[] =>
+  ids.flatMap((id) => fields.find((field) => field.id === id) ?? [])
+
 export function applySets(
   values: StoredValues,
   fields: readonly StoredField[],
-  { sets }: StoredAction,
+  { sets }: Pick<StoredAction, 'sets'>,
   today: string,
 ): StoredValues {
   const next = { ...values }

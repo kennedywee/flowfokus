@@ -47,8 +47,8 @@ export interface ActionEdit {
 }
 
 type SetValue = Schemas["AppSet"];
-const setKey = ({ field, value }: SetValue) => JSON.stringify([field, value]);
-function readSet(key: string): SetValue {
+export const setKey = ({ field, value }: SetValue) => JSON.stringify([field, value]);
+export function readSet(key: string): SetValue {
   const [field, value] = JSON.parse(key) as [string, SetValue["value"]];
   return { field, value };
 }
