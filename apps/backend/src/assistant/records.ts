@@ -122,22 +122,59 @@ function sumOf(rows: readonly unknown[], fields: readonly string[]) {
   )
 }
 
-export function totalRows(
-  rows: readonly unknown[],
-  { sum, groupBy, period, timezone }: { sum: readonly string[]; groupBy?: string; period: 'day' | 'month'; timezone: string },
-) {
-  const all = { count: rows.length, ...sumOf(rows, sum) }
-  if (!groupBy) return all
-  const groups = new Map<string, unknown[]>()
-  for (const row of rows) {
-    const found = at(row, groupBy)
-    const names = new Set(
-      (found.length > 0 ? found : ['none']).map((value) =>
-        isMoment(value) ? dayOf(value, timezone).slice(0, period === 'month' ? 7 : 10) : String(value),
-      ),
-    )
-    for (const name of names) groups.set(name, [...(groups.get(name) ?? []), row])
+function listOf(value: unknown, path: readonly string[], prefix: readonly string[] = []): readonly string[] {
+  if (Array.isArray(value)) return value.reduce<readonly string[]>((found, item) => deeper(found, listOf(item, path, prefix)), prefix)
+  const [key, ...rest] = path
+  if (key === undefined || !Predicate.isObject(value)) return []
+  return listOf((value as Record<string, unknown>)[key], rest, [...prefix, key])
+}
+const deeper = (left: readonly string[], right: readonly string[]) => (right.length > left.length ? right : left)
+const listHolding = (rows: readonly unknown[], field: string) =>
+  rows.reduce<readonly string[]>((found, row) => deeper(found, listOf(row, field.split('.'))), []).join('.')
+
+function unfold(value: unknown, path: readonly string[]): unknown[] {
+  if (Array.isArray(value)) return value.length > 0 ? value.flatMap((item) => unfold(item, path)) : [undefined]
+  const [key, ...rest] = path
+  if (key === undefined || !Predicate.isObject(value)) return [value]
+  const record = value as Record<string, unknown>
+  return unfold(record[key], rest).map((inner) => ({ ...record, [key]: inner }))
+}
+
+interface Totals {
+  where: readonly Filter[]
+  sum: readonly string[]
+  groupBy?: string
+  period: 'day' | 'month'
+  timezone: string
+}
+
+// WHY: A sale can hold two payments. So a total over a list counts its items, or one sale adds its full amount to cash and to bank transfer.
+export function totalRows(rows: readonly unknown[], { where, sum, groupBy, period, timezone }: Totals) {
+  const holding = new Map([...sum, ...(groupBy ? [groupBy] : [])].map((field) => [field, listHolding(rows, field)]))
+  const lists = [...new Set(holding.values())].filter(Boolean)
+  if (lists.length > 1) return { ok: false as const, problem: `${lists.join(' and ')} are separate lists. Add them up in separate calls.` }
+  const list = lists[0] ?? ''
+  const whole = sum.filter((field) => list && !holding.get(field))
+  if (whole.length > 0) {
+    return { ok: false as const, problem: `${whole.join(', ')} belongs to the whole record, and one record can hold several ${list}. Sum a field of ${list}, or leave out ${list}.` }
   }
-  const counted = [...groups].map(([group, members]) => ({ group, count: members.length, ...sumOf(members, sum) }))
-  return { ...all, group_count: counted.length, groups: counted.slice(0, MAX_GROUPS) }
+  const inList = ({ field }: Filter) => Boolean(list) && listHolding(rows, field) === list
+  const kept = filterRows(rows, where.filter((filter) => !inList(filter)), timezone)
+  const units = kept.flatMap((row) => {
+    const items = list ? unfold(row, list.split('.')) : [row]
+    return filterRows(items, where.filter(inList), timezone).map((item) => ({ row, item }))
+  })
+  const total = (members: typeof units) => ({
+    count: new Set(members.map(({ row }) => row)).size,
+    ...sumOf(members.map(({ item }) => item), sum),
+  })
+  if (!groupBy) return { ok: true as const, totals: total(units) }
+  const groups = new Map<string, typeof units>()
+  for (const unit of units) {
+    const [value = 'none'] = at(unit.item, groupBy)
+    const name = isMoment(value) ? dayOf(value, timezone).slice(0, period === 'month' ? 7 : 10) : String(value)
+    groups.set(name, [...(groups.get(name) ?? []), unit])
+  }
+  const counted = [...groups].map(([group, members]) => ({ group, ...total(members) }))
+  return { ok: true as const, totals: { ...total(units), group_count: counted.length, groups: counted.slice(0, MAX_GROUPS) } }
 }

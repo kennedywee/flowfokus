@@ -135,6 +135,10 @@ function readBody(body: unknown): Record<string, unknown> | null | undefined {
   return Predicate.isObject(value) && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined
 }
 
+// WHY: The answer stays in the chat below the card, also after the person confirmed or dismissed it.
+const CARD_NOTE =
+  'The person already sees a card with these facts and its Confirm and Dismiss buttons. Do not mention the card, confirming, or being ready. In one sentence, start with "Here is", such as "Here is the cash payment for sale #1007." Then name only what the card does not show, such as the next step.'
+
 export const RECORD_TOOLS: readonly RecordTool[] = [
   defineRecordTool({
     name: 'read_records',
@@ -151,7 +155,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
   }),
   defineRecordTool({
     name: 'total_records',
-    description: `Counts and adds up records of the gym. Always use it for a total, a count, or a comparison; never add up numbers yourself. ${READ_HELP} sum names number fields to add up. group_by names a field, and gives a total for each of its values. A date is grouped by day, or by month when period is month.`,
+    description: `Counts and adds up records of the gym. Always use it for a total, a count, or a comparison; never add up numbers yourself. ${READ_HELP} count is the number of records. sum names number fields to add up. For money by payment method or by the day it came in, sum payments.amount_minor. group_by names a field, and gives a total for each of its values. A date is grouped by day, or by month when period is month.`,
     input: Schema.Struct({
       ...readInput,
       sum: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -164,8 +168,9 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
       if (!found.rows) return refuse('This is one record, not a list. Use list to name one of its lists.')
       const unknown = unknownFields(found.all, [...sum, ...(groupBy ? [groupBy] : [])])
       if (unknown.length > 0) return refuseFields(unknown, found.all)
-      const totals = totalRows(found.rows, { sum, groupBy, period, timezone: setting.timezone })
-      return { ok: true, read: found.path, data: { ...totals, ...(!found.complete && INCOMPLETE) } }
+      const answer = totalRows(found.all, { where: input.where ?? [], sum, groupBy, period, timezone: setting.timezone })
+      if (!answer.ok) return refuse(answer.problem)
+      return { ok: true, read: found.path, data: { ...answer.totals, ...(!found.complete && INCOMPLETE) } }
     },
   }),
   defineRecordTool({
@@ -205,7 +210,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
       const prepared = await prepareChange({ action, params, body: fields, reads, timezone, read })
       if (!prepared.ok) return refuse('The change would not work like this.', prepared.problems)
       const { title, facts } = prepared.change
-      return { ok: true, change: prepared.change, data: { state: 'waiting for the person to confirm', title, facts } }
+      return { ok: true, change: prepared.change, data: { state: 'not made yet', title, facts, note: CARD_NOTE } }
     },
   }),
 ]

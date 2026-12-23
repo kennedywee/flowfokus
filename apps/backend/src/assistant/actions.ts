@@ -42,6 +42,21 @@ export const describeAction = ({ id, summary, description, params, body, body_re
   schemas: reachable(body),
 })
 
+function choicesIn(value: unknown, key = ''): string[] {
+  if (Array.isArray(value)) return value.flatMap((item) => choicesIn(item, key))
+  if (!Predicate.isObject(value)) return []
+  const { $ref: name, enum: own, properties, ...rest } = value as JsonSchema
+  const choices = own ?? catalog.schemas[name ?? '']?.enum ?? []
+  return [
+    ...choices.map((choice) => `${key}:${String(choice)}`),
+    ...Object.entries(properties ?? {}).flatMap(([name, schema]) => choicesIn(schema, name)),
+    ...Object.values(rest).flatMap((inner) => choicesIn(inner, key)),
+  ]
+}
+const CHOICES = new Set(choicesIn(Object.values(catalog.schemas)))
+
+export const isChoice = (key: string, value: string) => CHOICES.has(`${key}:${value}`)
+
 const TYPE: Record<string, (value: unknown) => boolean> = {
   string: Predicate.isString,
   number: Predicate.isNumber,
