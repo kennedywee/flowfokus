@@ -36,8 +36,13 @@ export interface AssistantServerOptions {
   provider?: Provider
 }
 
-const contentOf = ({ text, appId }: ChatInput): UserInput =>
-  appId ? [{ type: 'text', text: `This chat is about the app ${appId}.` }, { type: 'text', text }] : text
+const DAY = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' } as const
+
+const contentOf = ({ text, appId }: ChatInput, now: Date, timeZone: string): UserInput => [
+  { type: 'text', text: `Today is ${now.toLocaleDateString('en-GB', { ...DAY, timeZone })}.` },
+  ...(appId ? [{ type: 'text' as const, text: `This chat is about the app ${appId}.` }] : []),
+  { type: 'text', text },
+]
 
 export class AssistantServer implements AssistantStub {
   readonly #storage: DurableObjectStorage
@@ -140,7 +145,7 @@ export class AssistantServer implements AssistantStub {
         await recordTurn(tx, conversation.id, caller, this.#now().getTime())
         await conversation.admit(tx, {
           type: 'input',
-          content: contentOf(input),
+          content: contentOf(input, this.#now(), caller.timezone),
           requestId: input.requestId,
           whenBusy: 'reject',
         })
@@ -186,6 +191,7 @@ export class AssistantServer implements AssistantStub {
         state: live?.run ? 'working' : 'idle',
         problem: readProblem(live),
         app: chat?.app ? { ...chat.app } : null,
+        destination: chat?.destination ? structuredClone(chat.destination) : null,
         messages: readMessages([...page.items].reverse(), live),
       },
     }

@@ -12,6 +12,7 @@ import {
   UserEntry,
 } from '@earendil-works/pi-durable'
 import type { AgentCaller } from '../organization/caller.ts'
+import type { OpenedPage } from '../organization/domain/apps/page-tools.ts'
 import { BUDGET_SPENT } from './model.ts'
 
 const MAX_LISTED = 20
@@ -24,6 +25,7 @@ type Chat = {
   title: string
   caller: (AgentCaller & { at: number }) | null
   app: { id: string; revision: number } | null
+  destination?: Schemas['AssistantDestination']
 }
 
 export const ChatDoc = defineDoc<Chat>({
@@ -53,6 +55,11 @@ export const ChatRequest = defineDocFamily<{ chatId: ConversationId | null }, nu
   initial: () => ({ chatId: null }),
   checkpointWhen: () => true,
 })
+
+export async function openPage(tx: Tx, id: ConversationId, page: OpenedPage) {
+  const chat = await tx.doc(ChatDoc, id)
+  chat.destination = { ...page, id: (chat.destination?.id ?? 0) + 1 }
+}
 
 export function titleOf(text: string): string {
   const line = text.trim().split('\n')[0] ?? ''

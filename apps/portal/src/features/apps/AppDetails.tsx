@@ -17,6 +17,7 @@ import { useAction } from "../../lib/hooks";
 import { siteLive, siteUrl, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { useShortcut } from "../../lib/shortcuts";
+import { useAssistantPanel } from "../assistant/panel";
 import { Empty, Section } from "../members/Section";
 import { AppCode } from "./AppCode";
 import { AppOutline } from "./AppOutline";
@@ -33,7 +34,8 @@ const VERSION_STATE: Record<Schemas["AppVersionStatus"], string> = { draft: "Dra
 
 export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Schemas["AppRun"][]> | null }) {
   const { app, draft, live, versions } = detail;
-  const { slug, features } = useOrganization();
+  const { slug } = useOrganization();
+  const assistant = useAssistantPanel();
   const navigate = useNavigate();
   const router = useRouter();
   const toast = useToast();
@@ -74,16 +76,6 @@ export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Sche
             Apply draft
           </Button>
         ) : null}
-        {canEdit && features.includes("assistant") ? (
-          <Link
-            to="/$org/assistant"
-            params={{ org: slug }}
-            search={{ app: app.id }}
-            className={buttonVariants({ variant: "secondary", size: "compact" })}
-          >
-            Ask the assistant
-          </Link>
-        ) : null}
         {canEdit ? (
           <Link
             to="/$org/apps/$appId/draft/edit"
@@ -101,6 +93,12 @@ export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Sche
               <Icon name="more" {...icon} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="sale-menu">
+              {canEdit && assistant.allowed ? (
+                <DropdownMenuItem onClick={() => assistant.show({ open: true, chatId: null, app: { id: app.id, name: app.name } })}>
+                  <Icon name="send" {...icon} />
+                  Ask the assistant
+                </DropdownMenuItem>
+              ) : null}
               {draft ? (
                 <DropdownMenuItem className="menu__item--critical" onClick={() => setAsking("discard")}>
                   <Icon name="close" {...icon} />

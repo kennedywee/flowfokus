@@ -140,6 +140,54 @@ describe('the assistant', () => {
     expect(answers(await settle(data.id))).toMatchObject([{ text: 'one two three four five six seven eight', state: 'done' }])
   })
 
+  it.each([
+    ['draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Size', kind: 'choice', options: ['S', 'M'] }] }, 'forms',
+      { page: 'new_form', form: { name: 'Waiver', asked: 'once', fields: [{ label: 'Size', kind: 'choice', required: false, highlight: false, options: ['S', 'M'] }] } }],
+    ['draft_metaobject', { name: 'Coach', fields: [{ label: 'Name', kind: 'text' }, { label: 'Class', kind: 'reference', reference_target: 'program' }] }, 'objects',
+      { page: 'new_metaobject', metaobject: { name: 'Coach', fields: [{ label: 'Name' }, { label: 'Class', reference_target: 'program' }] } }],
+    ['draft_product', { name: 'Ten classes', kind: 'pass', variants: [{ duration_days: 90, benefits: [{ kind: 'program_access', name: 'Classes', usage_limit: 10, program_kind: 'group_class' }] }] }, 'products',
+      { page: 'new_product', product: { kind: 'pass', variants: [{ name: null, amount: null, duration_days: 90, benefits: [{ usage_limit: 10, program_kind: 'group_class' }] }] } }],
+    ['draft_program', { name: 'Yoga', kind: 'group_class', capacity: 12, duration_minutes: 60, schedule: { time: '18:30', weekdays: ['sunday', 'monday'] }, tickets: [{ name: 'Drop-in', amount: '25.50' }] }, 'programs',
+      { page: 'new_program', program: { capacity: 12, schedule: { time: '18:30', weeks: 1, weekdays: [0, 1] }, tickets: [{ name: 'Drop-in', amount: '25.50' }] } }],
+    ['open_page', { page: 'members' }, 'members', { page: 'members' }],
+  ] as const)('%s opens a page and saves nothing', async (tool, input, table, page) => {
+    const { gym, ask } = await openAssistant([use(call(tool, structuredClone(input) as unknown as ToolInput)), fauxAssistantMessage('Ready to check.')])
+    gym.directory.exec("UPDATE features SET state = 'on'")
+    const stored = table === 'forms' || table === 'objects' ? 'object_definitions' : table
+    const before = gym.count(stored)
+    const chat = await ask('Help me')
+    expect(chat).toMatchObject({ app: null, destination: { id: 1, ...page } })
+    expect(gym.count(stored)).toBe(before)
+  })
+
+  it('counts the pages it opens, and opens the draft of an app', async () => {
+    const { ask } = await openAssistant([use(call('open_page', { page: 'apps' })), use(call('create_app_draft', { manifest: LOCKERS })), fauxAssistantMessage('Ready')])
+    const { app, destination } = await ask('Lockers')
+    expect(destination).toEqual({ id: 2, page: 'app', app_id: app!.id })
+  })
+
+  it.each([
+    ['draft_program', { name: 'Yoga', kind: 'event', capacity: 12, duration_minutes: 60, schedule: { time: '18:30', start_date: '2020-01-31' } }, 'is in the past. Today is'],
+    ['draft_program', { name: 'Yoga', kind: 'event', capacity: 12, duration_minutes: 60, schedule: { time: '18:30', start_date: '2027-02-30' } }, 'must be a date'],
+    ['draft_product', { name: 'Gym', kind: 'membership', variants: [1, 2].map(() => ({ duration_days: 30, benefits: [{ kind: 'gym_access', name: 'Gym' }] })) }, 'need different names'],
+    ['draft_product', { name: 'Gym', kind: 'membership', variants: [{ amount: 'RM 120', duration_days: 30, benefits: [{ kind: 'gym_access', name: 'Gym' }] }] }, 'variants.0.amount'],
+    ['draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Size', kind: 'choice' }] }, 'needs options'],
+    ['draft_metaobject', { name: 'Coach', fields: [{ label: 'Age', kind: 'number' }] }, 'needs a text field'],
+  ])('tells the model what is wrong with a draft: %s %#', async (tool, input, problem) => {
+    const { gym, seen, ask } = await openAssistant([use(call(tool, input as unknown as ToolInput)), fauxAssistantMessage('Sorry')])
+    gym.directory.exec("UPDATE features SET state = 'on'")
+    expect((await ask('Help me')).destination).toBeNull()
+    expect(seen[1]).toContain(problem)
+  })
+
+  it('does not draft a page that the gym or the person cannot use', async () => {
+    const form = call('draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Name', kind: 'text' }] })
+    const { gym, seen, ask } = await openAssistant([use(form), fauxAssistantMessage('Sorry')])
+    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'forms'")
+    expect((await ask('A waiver')).destination).toBeNull()
+    expect(seen[1]).toContain('The gym does not use forms.')
+  })
+
   it('says why a step failed, and lets the model correct it', async () => {
     const { seen, ask } = await openAssistant([
       use(call('create_app_draft', { manifest: { ...LOCKERS, name: ' ' } })),

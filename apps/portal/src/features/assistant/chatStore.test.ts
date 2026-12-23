@@ -5,17 +5,18 @@ import { createChatStore } from "./chatStore";
 
 type Chat = Schemas["AssistantChat"];
 
-const chat = (change: Partial<Chat> = {}): Chat => ({ id: "1", title: "Lockers", state: "working", problem: null, app: null, messages: [], ...change });
+const chat = (change: Partial<Chat> = {}): Chat => ({ id: "1", title: "Lockers", state: "working", problem: null, app: null, destination: null, messages: [], ...change });
 const ok = (data: Chat): Result<Chat> => ({ ok: true, data });
 const offline: Result<Chat> = { ok: false, error: { status: 502, code: "api_unreachable", message: "No answer" } };
 const wait = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function storeWith(answers: Result<Chat>[], start = chat()) {
-  const seen = { reads: 0, drafts: 0 };
+function storeWith(answers: Result<Chat>[], start = chat(), opened: number | null = 0) {
+  const seen = { reads: 0, opened: [] as number[] };
   const store = createChatStore({
     chat: start,
     every: 1,
-    onDraft: () => (seen.drafts += 1),
+    opened,
+    onOpen: ({ id }) => seen.opened.push(id),
     read: async () => answers[Math.min(seen.reads++, answers.length - 1)]!,
   });
   return { store, seen };
@@ -39,12 +40,22 @@ describe("an open chat", () => {
     expect([idle.seen.reads, left.seen.reads]).toEqual([0, 0]);
   });
 
-  test("asks for the preview once for each saved draft", async () => {
-    const saved = ok(chat({ app: { id: "a", revision: 1 } }));
-    const { store, seen } = storeWith([saved, saved, ok(chat({ app: { id: "a", revision: 2 }, state: "idle" }))]);
+  test("opens each new page once", async () => {
+    const first = ok(chat({ destination: { id: 1, page: "new_form" } }));
+    const { store, seen } = storeWith([first, first, ok(chat({ destination: { id: 2, page: "new_form" }, state: "idle" }))]);
     store.subscribe(() => undefined);
     await wait();
-    expect(seen.drafts).toBe(2);
+    expect(seen.opened).toEqual([1, 2]);
+  });
+
+  test("opens a page that came while nobody looked, and never one again", () => {
+    const start = chat({ state: "idle", destination: { id: 3, page: "members" } });
+    const [away, back, past] = [2, 3, null].map((opened) => storeWith([], start, opened));
+    for (const { store } of [away!, back!, past!]) {
+      store.subscribe(() => undefined)();
+      store.subscribe(() => undefined);
+    }
+    expect([away, back, past].map((open) => open!.seen.opened)).toEqual([[3], [], []]);
   });
 
   test("keeps the messages and reads again after a failed read", async () => {
@@ -61,7 +72,8 @@ describe("an open chat", () => {
     const store = createChatStore({
       chat: chat(),
       every: 1,
-      onDraft: () => undefined,
+      opened: 0,
+      onOpen: () => undefined,
       read: () => new Promise((resolve) => (answer = resolve)),
     });
     store.subscribe(() => undefined);

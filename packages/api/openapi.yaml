@@ -7744,6 +7744,147 @@ components:
           items:
             $ref: "#/components/schemas/AssistantChatSummary"
 
+    AssistantDestination:
+      type: object
+      description: |
+        The page that the assistant opened last in this chat. A `new_` page comes with a draft in the
+        field of its name. The draft is not saved: a person checks it and saves it.
+      additionalProperties: false
+      required: [id, page]
+      properties:
+        id:
+          type: integer
+          description: Goes up each time the assistant opens a page in this chat.
+        page:
+          type: string
+          x-extensible-enum:
+            - app
+            - new_form
+            - new_metaobject
+            - new_product
+            - new_program
+            - calendar
+            - members
+            - sales
+            - programs
+            - products
+            - forms
+            - metaobjects
+            - apps
+            - automations
+        app_id:
+          type: string
+          format: uuid
+          description: The app of an `app` page.
+        form:
+          $ref: "#/components/schemas/FormInput"
+        metaobject:
+          $ref: "#/components/schemas/ObjectDefinitionInput"
+        product:
+          $ref: "#/components/schemas/AssistantProductDraft"
+        program:
+          $ref: "#/components/schemas/AssistantProgramDraft"
+
+    AssistantAmount:
+      type: string
+      description: An amount in the currency of the gym, such as `120.50`. Null when nobody named a price.
+      nullable: true
+
+    AssistantProductDraft:
+      type: object
+      additionalProperties: false
+      required: [name, kind, description, variants]
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [membership, pass]
+        description:
+          type: string
+          nullable: true
+        variants:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, amount, duration_days, benefits]
+            properties:
+              name:
+                type: string
+                nullable: true
+              amount:
+                $ref: "#/components/schemas/AssistantAmount"
+              duration_days:
+                type: integer
+              benefits:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [kind, name, usage_limit, program_kind]
+                  properties:
+                    kind:
+                      $ref: "#/components/schemas/BenefitKind"
+                    name:
+                      type: string
+                    usage_limit:
+                      type: integer
+                      nullable: true
+                    program_kind:
+                      nullable: true
+                      allOf:
+                        - $ref: "#/components/schemas/ProgramKind"
+
+    AssistantProgramDraft:
+      type: object
+      additionalProperties: false
+      required: [name, kind, description, capacity, duration_minutes, schedule, tickets]
+      properties:
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/ProgramKind"
+        description:
+          type: string
+          nullable: true
+        capacity:
+          type: integer
+        duration_minutes:
+          type: integer
+        schedule:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [start_date, time, weeks, weekdays]
+          properties:
+            start_date:
+              type: string
+              format: date
+            time:
+              type: string
+              description: The local time of the gym, such as `18:30`.
+            weeks:
+              type: integer
+            weekdays:
+              type: array
+              description: 0 is Sunday and 6 is Saturday.
+              items:
+                type: integer
+                minimum: 0
+                maximum: 6
+        tickets:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, amount]
+            properties:
+              name:
+                type: string
+              amount:
+                $ref: "#/components/schemas/AssistantAmount"
+
     AssistantMessage:
       type: object
       additionalProperties: false
@@ -7761,7 +7902,7 @@ components:
         tool:
           type: string
           nullable: true
-          description: The name of the tool of a step, such as `create_app_draft`. The list can grow.
+          description: The name of the tool of a step, such as `draft_form`. The list can grow.
         state:
           type: string
           x-extensible-enum: [running, done, failed]
@@ -7772,7 +7913,7 @@ components:
     AssistantChat:
       type: object
       additionalProperties: false
-      required: [id, title, state, problem, app, messages]
+      required: [id, title, state, problem, app, destination, messages]
       properties:
         id:
           type: string
@@ -7798,6 +7939,10 @@ components:
               format: uuid
             revision:
               type: integer
+        destination:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AssistantDestination"
         messages:
           type: array
           description: The latest messages, oldest first.

@@ -3622,13 +3622,70 @@ export interface components {
             /** @description The latest chats that the caller started, newest first. */
             chats: components["schemas"]["AssistantChatSummary"][];
         };
+        /**
+         * @description The page that the assistant opened last in this chat. A `new_` page comes with a draft in the
+         *     field of its name. The draft is not saved: a person checks it and saves it.
+         */
+        AssistantDestination: {
+            /** @description Goes up each time the assistant opens a page in this chat. */
+            id: number;
+            page: "app" | "new_form" | "new_metaobject" | "new_product" | "new_program" | "calendar" | "members" | "sales" | "programs" | "products" | "forms" | "metaobjects" | "apps" | "automations";
+            /**
+             * Format: uuid
+             * @description The app of an `app` page.
+             */
+            app_id?: string;
+            form?: components["schemas"]["FormInput"];
+            metaobject?: components["schemas"]["ObjectDefinitionInput"];
+            product?: components["schemas"]["AssistantProductDraft"];
+            program?: components["schemas"]["AssistantProgramDraft"];
+        };
+        /** @description An amount in the currency of the gym, such as `120.50`. Null when nobody named a price. */
+        AssistantAmount: string | null;
+        AssistantProductDraft: {
+            name: string;
+            /** @enum {string} */
+            kind: "membership" | "pass";
+            description: string | null;
+            variants: {
+                name: string | null;
+                amount: components["schemas"]["AssistantAmount"];
+                duration_days: number;
+                benefits: {
+                    kind: components["schemas"]["BenefitKind"];
+                    name: string;
+                    usage_limit: number | null;
+                    program_kind: components["schemas"]["ProgramKind"] | null;
+                }[];
+            }[];
+        };
+        AssistantProgramDraft: {
+            name: string;
+            kind: components["schemas"]["ProgramKind"];
+            description: string | null;
+            capacity: number;
+            duration_minutes: number;
+            schedule: {
+                /** Format: date */
+                start_date: string;
+                /** @description The local time of the gym, such as `18:30`. */
+                time: string;
+                weeks: number;
+                /** @description 0 is Sunday and 6 is Saturday. */
+                weekdays: number[];
+            } | null;
+            tickets: {
+                name: string;
+                amount: components["schemas"]["AssistantAmount"];
+            }[];
+        };
         AssistantMessage: {
             id: string;
             /** @description A `person` or the `assistant` wrote it. A `step` is a tool that the assistant used. */
             kind: "person" | "assistant" | "step";
             /** @description Plain text. Empty for a step. */
             text: string;
-            /** @description The name of the tool of a step, such as `create_app_draft`. The list can grow. */
+            /** @description The name of the tool of a step, such as `draft_form`. The list can grow. */
             tool: string | null;
             state: "running" | "done" | "failed";
             /** Format: date-time */
@@ -3646,6 +3703,7 @@ export interface components {
                 id: string;
                 revision: number;
             } | null;
+            destination: components["schemas"]["AssistantDestination"] | null;
             /** @description The latest messages, oldest first. */
             messages: components["schemas"]["AssistantMessage"][];
         };

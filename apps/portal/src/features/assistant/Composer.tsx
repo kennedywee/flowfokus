@@ -8,13 +8,11 @@ import type { Result } from "../../lib/result";
 const MAX_TEXT = 4000;
 
 export function Composer({
-  label,
   placeholder,
   disabled = false,
   onSend,
   onStop,
 }: {
-  label: string;
   placeholder: string;
   disabled?: boolean;
   onSend: (text: string, idempotencyKey: string) => Promise<Result<unknown>>;
@@ -40,12 +38,13 @@ export function Composer({
       }}
     >
       <label htmlFor={id} className="visually-hidden">
-        {label}
+        Message to the assistant
       </label>
       <Textarea
         id={id}
         className="composer__text"
         rows={2}
+        autoFocus
         maxLength={MAX_TEXT}
         placeholder={placeholder}
         value={text}

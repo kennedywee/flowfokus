@@ -1,5 +1,5 @@
 import type { FormDraft, Schemas } from "@flowfokus/api";
-import { answerText, editFields, type FieldDraft, fieldProblems, fieldsBody, formatDay, newField, toDraft } from "../forms/facts";
+import { answerText, draftFields, editFields, type FieldDraft, fieldProblems, fieldsBody, formatDay, newField, toDraft } from "../forms/facts";
 
 export interface ObjectEdit {
   name: string;
@@ -10,6 +10,8 @@ export function editObject(object: Schemas["ObjectDefinition"] | undefined): Obj
   if (object) return { name: object.name, fields: editFields(object.fields) };
   return { name: "", fields: [{ ...newField(), label: "Name", required: true }] };
 }
+
+export const draftObject = ({ name = "", fields }: Schemas["ObjectDefinitionInput"]): ObjectEdit => ({ name, fields: draftFields(fields) });
 
 export const objectBody = ({ name, fields }: ObjectEdit) => ({ name: name.trim(), fields: fieldsBody(fields) });
 

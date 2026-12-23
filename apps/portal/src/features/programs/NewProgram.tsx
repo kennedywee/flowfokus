@@ -10,7 +10,6 @@ import { FormNotice } from "../../components/FormNotice";
 import { useToast } from "../../components/Toast";
 import { Kbd, PageHead } from "../../components/ui";
 import { PROGRAM_KIND_LABEL, currencyDigits, parseAmountToMinor } from "../../lib/format";
-import { createIdempotencyKey } from "../../lib/idempotency";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useAction, useIdempotencyKey } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
@@ -29,7 +28,9 @@ import {
   WIZARD_STEPS,
   WIZARD_STEP_LABEL,
   createdFacts,
+  fillWizard,
   hasErrors,
+  newTicketRow,
   reachableStep,
   scheduleSummary,
   stepErrors,
@@ -108,9 +109,7 @@ function focusFirstError(errors: WizardErrors) {
   if (first) focusField(FIELD_ID[first]);
 }
 
-function newTicketRow(): TicketRow {
-  return { key: createIdempotencyKey(), label: "", amount: "" };
-}
+const draftOf = (search: object) => ("draft" in search ? search.draft : undefined);
 
 function focusOnMount(node: HTMLElement | null) {
   node?.focus();
@@ -142,8 +141,10 @@ export function NewProgram({
   step,
   onStep,
   staff,
+  draft,
 }: {
   step?: WizardStep;
+  draft?: Schemas["AssistantProgramDraft"];
   onStep: (step: WizardStep) => void;
   staff: readonly Schemas["ProgramHost"][];
 }) {
@@ -158,15 +159,17 @@ export function NewProgram({
       </div>
     );
   }
-  return <Wizard requested={step} onStep={onStep} staff={staff} />;
+  return <Wizard requested={step} onStep={onStep} staff={staff} drafted={draft} />;
 }
 
 function Wizard({
   requested,
   onStep,
   staff,
+  drafted,
 }: {
   requested?: WizardStep;
+  drafted?: Schemas["AssistantProgramDraft"];
   onStep: (step: WizardStep) => void;
   staff: readonly Schemas["ProgramHost"][];
 }) {
@@ -185,25 +188,28 @@ function Wizard({
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
 
-  const [draft, setDraft] = useState<WizardDraft>(() => ({
-    program: {
-      name: "",
-      kind: "group_class",
-      locationId: desk?.id ?? organization.locations[0]?.id ?? "",
-      hostIds: [],
-      duration: "60",
-      capacity: "12",
-      description: "",
-      published: false,
-    },
-    schedule: (() => {
-      const date = todayIn(organization.timezone);
-      return { on: true, date, time: "18:30", weeks: WEEKS_FOR_KIND.group_class, weekdays: [weekdayOf(date)] };
-    })(),
-    ticket: { on: true, rows: [newTicketRow()] },
-  }));
+  const [draft, setDraft] = useState<WizardDraft>(() => {
+    const blank: WizardDraft = {
+      program: {
+        name: "",
+        kind: "group_class",
+        locationId: desk?.id ?? organization.locations[0]?.id ?? "",
+        hostIds: [],
+        duration: "60",
+        capacity: "12",
+        description: "",
+        published: false,
+      },
+      schedule: (() => {
+        const date = todayIn(organization.timezone);
+        return { on: true, date, time: "18:30", weeks: WEEKS_FOR_KIND.group_class, weekdays: [weekdayOf(date)] };
+      })(),
+      ticket: { on: true, rows: [newTicketRow()] },
+    };
+    return drafted ? fillWizard(blank, drafted) : blank;
+  });
   const [touched, setTouched] = useState(false);
-  const [scheduleTouched, setScheduleTouched] = useState(false);
+  const [scheduleTouched, setScheduleTouched] = useState(Boolean(drafted?.schedule));
   const [checked, setChecked] = useState<Partial<Record<WizardStep, boolean>>>({});
   const [furthest, setFurthest] = useState(0);
   const [pending, setPending] = useState(false);
@@ -225,7 +231,7 @@ function Wizard({
 
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) =>
-      touched && !locked && !saved.current && current.pathname !== next.pathname && !onlySettingsChanged(current, next),
+      touched && !locked && !saved.current && (current.pathname !== next.pathname || draftOf(current.search) !== draftOf(next.search)) && !onlySettingsChanged(current, next),
     enableBeforeUnload: () => touched && !locked && !saved.current,
     withResolver: true,
   });

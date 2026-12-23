@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/icon";
+import { useAssistantPanel } from "../features/assistant/panel";
 import { useCan } from "../lib/organization";
 import type { Permission } from "@flowfokus/api";
 import { useModKeyLabel } from "../lib/shortcuts";
@@ -9,7 +10,7 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 type Shortcut = { keys: string[]; label: string };
 export type ShortcutGroup = { title: string; items: Shortcut[] };
 
-export function shortcutGroups(mod: string, can: (permission: Permission) => boolean): ShortcutGroup[] {
+export function shortcutGroups(mod: string, can: (permission: Permission) => boolean, assistant = false): ShortcutGroup[] {
   const lists = [
     can("members:read") ? "Members" : null,
     can("purchases:read") ? "Sales" : null,
@@ -23,6 +24,7 @@ export function shortcutGroups(mod: string, can: (permission: Permission) => boo
         { keys: [`${mod}K`], label: "Search members and pages" },
         { keys: [`${mod},`], label: "Settings" },
         { keys: [`${mod}B`], label: "Show or hide the sidebar" },
+        ...(assistant ? [{ keys: [`${mod}I`], label: "Show or hide the assistant" }] : []),
         { keys: ["?"], label: "Keyboard shortcuts" },
       ],
     },
@@ -91,6 +93,7 @@ export function shortcutGroups(mod: string, can: (permission: Permission) => boo
 export function KeyboardShortcuts({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const mod = useModKeyLabel();
   const can = useCan();
+  const { allowed } = useAssistantPanel();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sale-dialog shortcuts-dialog">
@@ -102,7 +105,7 @@ export function KeyboardShortcuts({ open, onOpenChange }: { open: boolean; onOpe
           </button>
         </div>
         <div className="sale-dialog__body shortcuts-dialog__body">
-          {shortcutGroups(mod, can).map((group) => (
+          {shortcutGroups(mod, can, allowed).map((group) => (
             <section key={group.title} className="shortcuts-dialog__group">
               <h3>{group.title}</h3>
               <dl>

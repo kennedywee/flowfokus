@@ -31,6 +31,7 @@ import {
   changedVariants,
   checkDraft,
   draftChanged,
+  draftProduct,
   hasErrors,
   priceLabel,
   priceSpec,
@@ -84,7 +85,13 @@ function variantTitle(variant: VariantDraft, index: number): string {
   return variant.name.trim() || `Variant ${index + 1}`;
 }
 
-export function ProductForm({ product, programs }: { product?: Product; programs: Schemas["ProgramListItem"][] }) {
+interface ProductFormProps {
+  product?: Product;
+  draft?: Schemas["AssistantProductDraft"];
+  programs: Schemas["ProgramListItem"][];
+}
+
+export function ProductForm({ product, draft: drafted, programs }: ProductFormProps) {
   const can = useCan();
   const allowed = product ? can("products:update") : can("products:create");
   if (!allowed) {
@@ -97,7 +104,7 @@ export function ProductForm({ product, programs }: { product?: Product; programs
       </DetailLayout>
     );
   }
-  return <Form product={product} programs={programs} />;
+  return <Form product={product} draft={drafted} programs={programs} />;
 }
 
 function FormHead({ title, children }: { title: string; children?: ReactNode }) {
@@ -109,7 +116,7 @@ function FormHead({ title, children }: { title: string; children?: ReactNode }) 
   );
 }
 
-function Form({ product, programs }: { product?: Product; programs: Schemas["ProgramListItem"][] }) {
+function Form({ product, draft: drafted, programs }: ProductFormProps) {
   const organization = useOrganization();
   const currency = organization.currency;
   const navigate = useNavigate();
@@ -121,7 +128,7 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
 
-  const [start] = useState<ProductDraft>(() => startDraft(product));
+  const [start] = useState<ProductDraft>(() => (drafted ? draftProduct(drafted) : startDraft(product)));
   const [draft, setDraft] = useState<ProductDraft>(start);
   const [shown, setShown] = useState<number | null>(start.variants[0]!.key);
   const [local, setLocal] = useState<DraftErrors>({});

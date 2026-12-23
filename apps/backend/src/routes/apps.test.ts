@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
-import { listAppTools, runAppTool, type ToolCaller } from '../organization/domain/apps/tools.ts'
+import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
+import { listAppTools, runAppTool } from '../organization/domain/apps/tools.ts'
 import { archiveApp, applyDraft, BLUEPRINTS, restoreVersion } from '../organization/domain/apps/index.ts'
 import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
@@ -291,6 +292,11 @@ describe('app tools for an agent', () => {
 
   it('offers no tool that changes what is live, and none without permission', async () => {
     expect(listAppTools(['settings:manage']).map(({ name }) => name)).toEqual([
+      'open_page',
+      'draft_form',
+      'draft_metaobject',
+      'draft_product',
+      'draft_program',
       'inspect_workspace',
       'list_blueprints',
       'list_apps',
