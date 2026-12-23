@@ -1,0 +1,70 @@
+import type { Schemas } from '@flowfokus/api'
+import type { StoredManifest } from '../../db/schema.ts'
+
+type Change = Schemas['AppChange']
+type Subject = Change['subject']
+type Field = Schemas['AppField']
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+function compare<T>(
+  subject: Subject,
+  before: readonly T[],
+  after: readonly T[],
+  read: { key: (item: T) => string; name: (item: T) => string },
+  extra: Partial<Pick<Change, 'parent'>> & { entries?: (item: T) => number } = {},
+): Change[] {
+  const row = (action: Change['action'], item: T): Change => ({
+    action,
+    subject,
+    name: read.name(item),
+    parent: extra.parent ?? null,
+    entry_count: action === 'removed' && extra.entries ? extra.entries(item) : null,
+  })
+  const beforeByKey = new Map(before.map((item) => [read.key(item), item]))
+  const afterKeys = new Set(after.map(read.key))
+  return [
+    ...after.flatMap((item) => {
+      const old = beforeByKey.get(read.key(item))
+      if (old === undefined) return [row('added', item)]
+      return same(old, item) ? [] : [row('changed', item)]
+    }),
+    ...before.filter((item) => !afterKeys.has(read.key(item))).map((item) => row('removed', item)),
+  ]
+}
+
+export function listChanges(
+  live: StoredManifest | undefined,
+  draft: StoredManifest,
+  entryCounts: ReadonlyMap<string, number>,
+): Change[] {
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [] }
+  const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
+  const app = same(identity(before), identity(draft))
+    ? []
+    : compare('app', [identity(before)], [identity(draft)], { key: () => 'app', name: ({ name }) => name })
+
+  const objects = compare(
+    'object',
+    before.objects.map(({ type, name }) => ({ type, name })),
+    draft.objects.map(({ type, name }) => ({ type, name })),
+    { key: ({ type }) => type, name: ({ name }) => name },
+    { entries: ({ type }) => entryCounts.get(type) ?? 0 },
+  )
+  const fields = draft.objects.flatMap((object) => {
+    const old = before.objects.find(({ type }) => type === object.type)
+    if (!old) return []
+    const read = { key: ({ id }: Field) => id, name: ({ label }: Field) => label }
+    return compare<Field>('field', old.fields, object.fields, read, { parent: object.name })
+  })
+  return [
+    ...app,
+    ...objects,
+    ...fields,
+    ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
+    ...compare('member_panel', before.member_panels, draft.member_panels, {
+      key: ({ object_type, reference_field, title }) => `${object_type}/${reference_field}/${title}`,
+      name: ({ title }) => title,
+    }),
+  ]
+}

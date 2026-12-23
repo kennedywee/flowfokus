@@ -65,7 +65,7 @@ Every staff request passes three separate checks:
 
 | Permission | Allows |
 | --- | --- |
-| `members:read`, `members:create` | List, view, and add members |
+| `members:read`, `members:create` | List, view, and add members. View and change the entries of custom objects. |
 | `members:link` | Create a link code, unlink a sign-in |
 | `products:read`, `products:create`, `products:update` | Read, add, and change offers, variants, benefits, and prices |
 | `purchases:read`, `purchases:create` | List, view, and record sales |
@@ -74,7 +74,7 @@ Every staff request passes three separate checks:
 | `memberships:revoke` | Revoke the access from one sale |
 | `programs:read`, `programs:manage` | See programs and rosters; add and change programs, times, and ticket prices |
 | `bookings:create`, `bookings:manage` | Book a member; cancel bookings and mark attendance |
-| `settings:manage` | Change gym settings and locations, turn Labs features on or off |
+| `settings:manage` | Change gym settings, locations, custom objects, and apps, turn Labs features on or off |
 | `staff:manage` | Invite staff, change roles, remove access |
 | `features:manage` | Set feature states |
 
@@ -99,6 +99,7 @@ Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays 
 - Feature keys are an `x-extensible-enum`, so clients must accept unknown keys.
 - `forms` decides whether the organization can define [forms](domain.md#forms).
 - `objects` decides whether the organization can define [custom objects](domain.md#custom-objects).
+- `apps` decides whether the organization can build and use [apps](apps.md).
 - `gym_site` decides whether the organization has a gym site. When it is off, the backend does not serve the organization on `/public` and `/member`.
 
 ## WorkOS sync

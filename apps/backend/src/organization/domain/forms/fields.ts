@@ -1,7 +1,8 @@
 import { Predicate } from 'effect'
 import type { StoredField } from '../../db/schema.ts'
 
-const FIELD_KINDS = ['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox'] as const
+const FIELD_KINDS = ['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox', 'reference'] as const
+const REFERENCE_TARGETS = ['member', 'program'] as const
 const MAX_FIELDS = 20
 const MAX_LABEL = 200
 const MAX_OPTIONS = 30
@@ -25,17 +26,27 @@ function readOptions(kind: StoredField['kind'], raw: unknown): Checked<string[]>
   return { ok: true, value: options }
 }
 
-function readField(raw: unknown, current: ReadonlyMap<string, StoredField>): Checked<StoredField> {
+const isReferenceTarget = (value: unknown): value is NonNullable<StoredField['reference_target']> =>
+  (REFERENCE_TARGETS as readonly unknown[]).includes(value)
+
+function readField(
+  raw: unknown,
+  current: ReadonlyMap<string, StoredField>,
+  { references }: { references: boolean },
+): Checked<StoredField> {
   if (!Predicate.isObject(raw)) return fail('is not a field')
   const input = raw as Record<string, unknown>
   const label = Predicate.isString(input.label) ? input.label.trim() : ''
   if (!label) return fail('needs a label')
   if (label.length > MAX_LABEL) return fail('has a label that is too long')
-  if (!isFieldKind(input.kind)) return fail('has an unknown kind')
+  if (!isFieldKind(input.kind) || (input.kind === 'reference' && !references)) return fail('has an unknown kind')
+  const target = input.kind === 'reference' ? input.reference_target : undefined
+  if (input.kind === 'reference' && !isReferenceTarget(target)) return fail('needs a target')
   if (input.id !== undefined) {
     const kept = Predicate.isString(input.id) ? current.get(input.id) : undefined
     if (!kept) return fail('is not a known field')
     if (kept.kind !== input.kind) return fail('cannot change its kind')
+    if (kept.reference_target !== target) return fail('cannot change its target')
   }
   const options = readOptions(input.kind, input.options)
   if (!options.ok) return options
@@ -48,17 +59,22 @@ function readField(raw: unknown, current: ReadonlyMap<string, StoredField>): Che
       required: input.required === true,
       highlight: input.highlight === true,
       options: options.value,
+      ...(isReferenceTarget(target) ? { reference_target: target } : {}),
     },
   }
 }
 
-export function readFields(raw: unknown, current: readonly StoredField[]): Checked<StoredField[]> {
+export function readFields(
+  raw: unknown,
+  current: readonly StoredField[],
+  allow: { references: boolean } = { references: false },
+): Checked<StoredField[]> {
   if (!Array.isArray(raw) || raw.length === 0) return fail('needs at least one field')
   if (raw.length > MAX_FIELDS) return fail(`can have at most ${MAX_FIELDS}`)
   const byId = new Map(current.map((field) => [field.id, field]))
   const fields: StoredField[] = []
   for (const [index, item] of raw.entries()) {
-    const field = readField(item, byId)
+    const field = readField(item, byId, allow)
     if (!field.ok) return fail(`${index + 1} ${field.error}`)
     fields.push(field.value)
   }

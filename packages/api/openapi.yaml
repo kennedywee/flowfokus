@@ -1793,7 +1793,7 @@ paths:
     post:
       tags: [staff]
       operationId: createStaffObjectEntry
-      summary: Add an entry. Needs settings:manage.
+      summary: Add an entry. Needs members:create.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1829,7 +1829,7 @@ paths:
     patch:
       tags: [staff]
       operationId: updateStaffObjectEntry
-      summary: Change an entry. Needs settings:manage.
+      summary: Change an entry. Needs members:create.
       description: |
         `values` replaces every value of the entry.
       security:
@@ -1868,7 +1868,7 @@ paths:
     post:
       tags: [staff]
       operationId: archiveStaffObjectEntry
-      summary: Remove an entry from the list. Needs settings:manage.
+      summary: Remove an entry from the list. Needs members:create.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1882,6 +1882,402 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ObjectEntryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/app-blueprints:
+    get:
+      tags: [staff]
+      operationId: listStaffAppBlueprints
+      summary: Ready-made apps to start from. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppBlueprintsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps:
+    get:
+      tags: [staff]
+      operationId: listStaffApps
+      summary: The apps of the gym. Needs settings:manage.
+      description: |
+        An archived app is listed when it was live once, because it can be restored.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [staff]
+      operationId: createStaffApp
+      summary: Start an app as a draft. Needs settings:manage.
+      description: |
+        Send a `blueprint` or a `manifest`. A blueprint gets free names when its own are taken.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps/{id}:
+    get:
+      tags: [staff]
+      operationId: getStaffApp
+      summary: An app with its draft and its versions. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps/{id}/draft:
+    put:
+      tags: [staff]
+      operationId: saveStaffAppDraft
+      summary: Save the draft of an app. Needs settings:manage.
+      description: |
+        Staff keep the live version until the draft is applied. A draft that would not work is refused.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppDraftInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps/{id}/draft/discard:
+    post:
+      tags: [staff]
+      operationId: discardStaffAppDraft
+      summary: Throw away the draft of an app. Needs settings:manage.
+      description: |
+        An app that was never live is archived with it.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRevisionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps/{id}/apply:
+    post:
+      tags: [staff]
+      operationId: applyStaffApp
+      summary: Make the draft live. Needs settings:manage.
+      description: |
+        Entries stay when an object or a field leaves the app. They return with it.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRevisionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps/{id}/restore:
+    post:
+      tags: [staff]
+      operationId: restoreStaffApp
+      summary: Make an earlier version live again. Needs settings:manage.
+      description: |
+        The old manifest becomes a new version. This also brings back an archived app.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRestoreInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/apps/{id}/archive:
+    post:
+      tags: [staff]
+      operationId: archiveStaffApp
+      summary: Take an app away from staff. Needs settings:manage.
+      description: |
+        Its entries are kept.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRevisionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/app-pages/{app}/{page}:
+    get:
+      tags: [staff]
+      operationId: getStaffAppPage
+      summary: A page of an app with its records. Needs members:read, or settings:manage for a draft.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - name: app
+          in: path
+          required: true
+          description: The `slug` of the app.
+          schema:
+            type: string
+        - name: page
+          in: path
+          required: true
+          description: The `slug` of the page.
+          schema:
+            type: string
+        - name: draft
+          in: query
+          required: false
+          description: Shows the page as the draft would. Needs settings:manage.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/members/{id}/app-panels:
+    get:
+      tags: [staff]
+      operationId: listStaffMemberAppPanels
+      summary: What the apps of the gym show on a member. Needs members:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppPanelsResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2967,7 +3363,7 @@ components:
         - `unauthenticated` (401), `invalid_token` (401)
         - `forbidden` (403), `organization_mismatch` (403)
         - `not_found` (404)
-        - `idempotency_key_reused` (409)
+        - `idempotency_key_reused`, `version_conflict` (409)
         - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
           `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
           `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
@@ -2988,6 +3384,7 @@ components:
         - organization_mismatch
         - not_found
         - idempotency_key_reused
+        - version_conflict
         - validation_failed
         - price_unavailable
         - renewal_unavailable
@@ -3220,6 +3617,11 @@ components:
           description: The features in effect for this organization. The API decides; clients only read it.
           items:
             $ref: "#/components/schemas/FeatureKey"
+        apps:
+          type: array
+          description: The live apps and their pages. Left out when the `apps` feature is off.
+          items:
+            $ref: "#/components/schemas/AppNav"
         labs:
           type: array
           description: The features in Labs, which staff with settings:manage can turn on or off.
@@ -3235,10 +3637,12 @@ components:
         - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
         - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
         - `objects`: custom objects the gym defines, such as coach profiles, and their entries.
+        - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
       x-extensible-enum:
         - gym_site
         - forms
         - objects
+        - apps
 
     FeatureState:
       type: string
@@ -5471,6 +5875,7 @@ components:
         - choice
         - choices
         - checkbox
+        - reference
 
     FormField:
       type: object
@@ -5495,6 +5900,17 @@ components:
           description: What a `choice` or `choices` field offers. Empty for other kinds.
           items:
             type: string
+        reference_target:
+          allOf:
+            - $ref: "#/components/schemas/ReferenceTarget"
+          description: What a `reference` field points at. Its value is the id of that record. Forms never have one.
+
+    ReferenceTarget:
+      type: string
+      description: The records a `reference` field points at. The list grows, so clients must accept a target they do not know.
+      x-extensible-enum:
+        - member
+        - program
 
     FormFieldInput:
       type: object
@@ -5523,6 +5939,10 @@ components:
             type: string
             minLength: 1
             maxLength: 100
+        reference_target:
+          allOf:
+            - $ref: "#/components/schemas/ReferenceTarget"
+          description: Needed for a `reference` field, and only on custom objects. It never changes.
 
     FormAsked:
       type: string
@@ -5701,7 +6121,7 @@ components:
     ObjectEntry:
       type: object
       additionalProperties: false
-      required: [id, object_id, handle, display_name, values, created_at, updated_at, archived_at]
+      required: [id, object_id, handle, display_name, values, references, created_at, updated_at, archived_at]
       properties:
         id:
           type: string
@@ -5717,6 +6137,11 @@ components:
           description: The value of the first `text` field, or the handle when it is empty.
         values:
           $ref: "#/components/schemas/FormValues"
+        references:
+          type: object
+          description: The records that the `reference` fields point at, by field id. A record the caller may not read is left out.
+          additionalProperties:
+            $ref: "#/components/schemas/RecordReference"
         created_at:
           type: string
           format: date-time
@@ -5727,6 +6152,19 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    RecordReference:
+      type: object
+      additionalProperties: false
+      required: [target, id, name]
+      properties:
+        target:
+          $ref: "#/components/schemas/ReferenceTarget"
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
 
     ObjectEntryInput:
       type: object
@@ -5774,6 +6212,541 @@ components:
       properties:
         data:
           $ref: "#/components/schemas/ObjectEntry"
+
+    AppIcon:
+      type: string
+      description: The list grows, so clients must accept an icon they do not know.
+      x-extensible-enum:
+        - item
+        - activity
+        - schedule
+        - location
+        - people
+        - products
+        - time
+
+    AppField:
+      type: object
+      additionalProperties: false
+      required: [id, label, kind, required, options]
+      properties:
+        id:
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+          description: Names the value in each entry. Its kind and target never change, also after the field was removed.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          $ref: "#/components/schemas/FormFieldKind"
+        required:
+          type: boolean
+        options:
+          type: array
+          description: What a `choice` or `choices` field offers. Empty for other kinds.
+          maxItems: 30
+          items:
+            type: string
+        reference_target:
+          allOf:
+            - $ref: "#/components/schemas/ReferenceTarget"
+          description: Needed for a `reference` field.
+
+    AppObject:
+      type: object
+      additionalProperties: false
+      required: [type, name, fields]
+      properties:
+        type:
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+          description: Unique in the gym, also among forms, custom objects, and other apps.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        fields:
+          type: array
+          description: The first `text` field gives each entry its display name.
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AppField"
+
+    AppFilter:
+      type: object
+      description: Keeps the entries whose field has this value. An empty checkbox counts as false.
+      additionalProperties: false
+      required: [field, value]
+      properties:
+        field:
+          type: string
+          description: A `choice` or `checkbox` field of the object.
+        value:
+          oneOf:
+            - type: string
+            - type: boolean
+
+    AppMetricBlock:
+      type: object
+      description: The number of entries.
+      additionalProperties: false
+      required: [kind, title, object_type]
+      properties:
+        kind:
+          type: string
+          enum: [metric]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        object_type:
+          type: string
+        filter:
+          $ref: "#/components/schemas/AppFilter"
+
+    AppTableBlock:
+      type: object
+      description: A list of entries.
+      additionalProperties: false
+      required: [kind, title, object_type, columns]
+      properties:
+        kind:
+          type: string
+          enum: [table]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        object_type:
+          type: string
+        columns:
+          type: array
+          description: Field ids, in order.
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+        filter:
+          $ref: "#/components/schemas/AppFilter"
+
+    AppBlock:
+      oneOf:
+        - $ref: "#/components/schemas/AppMetricBlock"
+        - $ref: "#/components/schemas/AppTableBlock"
+      discriminator:
+        propertyName: kind
+        mapping:
+          metric: "#/components/schemas/AppMetricBlock"
+          table: "#/components/schemas/AppTableBlock"
+
+    AppPage:
+      type: object
+      additionalProperties: false
+      required: [slug, title, blocks]
+      properties:
+        slug:
+          $ref: "#/components/schemas/ObjectKey"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        blocks:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/AppBlock"
+
+    AppMemberPanel:
+      type: object
+      description: Shows the entries that point at a member on the page of that member.
+      additionalProperties: false
+      required: [title, object_type, reference_field, columns]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        object_type:
+          type: string
+        reference_field:
+          type: string
+          description: A `reference` field of the object that points at a member.
+        columns:
+          type: array
+          description: Field ids, in order.
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+
+    AppManifest:
+      type: object
+      description: Everything an app is made of. Pages and panels use the objects of the same app.
+      additionalProperties: false
+      required: [schema_version, name, icon, objects, pages, member_panels]
+      properties:
+        schema_version:
+          type: integer
+          enum: [1]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        icon:
+          $ref: "#/components/schemas/AppIcon"
+        objects:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppObject"
+        pages:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppPage"
+        member_panels:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppMemberPanel"
+
+    AppBlueprint:
+      type: object
+      additionalProperties: false
+      required: [key, description, manifest]
+      properties:
+        key:
+          type: string
+        description:
+          type: string
+        manifest:
+          $ref: "#/components/schemas/AppManifest"
+
+    AppSummary:
+      type: object
+      additionalProperties: false
+      required: [id, slug, name, icon, revision, live_version, has_draft, archived_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          description: Names the app in addresses. It never changes.
+        name:
+          type: string
+        icon:
+          $ref: "#/components/schemas/AppIcon"
+        revision:
+          type: integer
+          description: Grows with every change to the app.
+        live_version:
+          type: integer
+          nullable: true
+          description: The number of the version that staff use.
+        has_draft:
+          type: boolean
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+
+    AppVersionStatus:
+      type: string
+      description: A `past` version was live before.
+      enum:
+        - draft
+        - live
+        - past
+        - discarded
+
+    AppVersionSource:
+      type: string
+      description: Who wrote the version. An `agent` can only write drafts.
+      x-extensible-enum:
+        - staff
+        - blueprint
+        - agent
+
+    AppVersion:
+      type: object
+      additionalProperties: false
+      required: [number, status, source, restored_from, created_by_name, applied_by_name, applied_at, created_at]
+      properties:
+        number:
+          type: integer
+        status:
+          $ref: "#/components/schemas/AppVersionStatus"
+        source:
+          $ref: "#/components/schemas/AppVersionSource"
+        restored_from:
+          type: integer
+          nullable: true
+          description: The earlier version this one copies.
+        created_by_name:
+          type: string
+          nullable: true
+        applied_by_name:
+          type: string
+          nullable: true
+        applied_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    AppChange:
+      type: object
+      additionalProperties: false
+      required: [action, subject, name, parent, entry_count]
+      properties:
+        action:
+          type: string
+          enum: [added, changed, removed]
+        subject:
+          type: string
+          enum: [app, object, field, page, member_panel]
+        name:
+          type: string
+        parent:
+          type: string
+          nullable: true
+          description: The object a field belongs to.
+        entry_count:
+          type: integer
+          nullable: true
+          description: How many entries a removed object has. They are kept.
+
+    AppDetail:
+      type: object
+      additionalProperties: false
+      required: [app, live, draft, changes, versions]
+      properties:
+        app:
+          $ref: "#/components/schemas/AppSummary"
+        live:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AppManifest"
+        draft:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AppManifest"
+        changes:
+          type: array
+          description: What applying the draft changes.
+          items:
+            $ref: "#/components/schemas/AppChange"
+        versions:
+          type: array
+          description: Newest first, without discarded drafts.
+          items:
+            $ref: "#/components/schemas/AppVersion"
+
+    AppCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        blueprint:
+          type: string
+          description: The `key` of a blueprint.
+        manifest:
+          $ref: "#/components/schemas/AppManifest"
+
+    AppDraftInput:
+      type: object
+      additionalProperties: false
+      required: [revision, manifest]
+      properties:
+        revision:
+          type: integer
+        manifest:
+          $ref: "#/components/schemas/AppManifest"
+
+    AppRevisionInput:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision:
+          type: integer
+
+    AppRestoreInput:
+      type: object
+      additionalProperties: false
+      required: [revision, version]
+      properties:
+        revision:
+          type: integer
+        version:
+          type: integer
+          description: The number of a version that was live.
+
+    AppTable:
+      type: object
+      additionalProperties: false
+      required: [title, object_id, object_name, fields, columns, entries]
+      properties:
+        title:
+          type: string
+        object_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null in a preview of an object that does not exist yet.
+        object_name:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormField"
+        columns:
+          type: array
+          description: Field ids, in order.
+          items:
+            type: string
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ObjectEntry"
+
+    AppMetric:
+      type: object
+      additionalProperties: false
+      required: [title, value]
+      properties:
+        title:
+          type: string
+        value:
+          type: integer
+
+    AppPageBlock:
+      type: object
+      description: One of the two is set.
+      additionalProperties: false
+      required: [metric, table]
+      properties:
+        metric:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AppMetric"
+        table:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AppTable"
+
+    AppPageView:
+      type: object
+      additionalProperties: false
+      required: [app_id, app_name, app_revision, draft, title, blocks]
+      properties:
+        app_id:
+          type: string
+          format: uuid
+        app_name:
+          type: string
+        app_revision:
+          type: integer
+        draft:
+          type: boolean
+        title:
+          type: string
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppPageBlock"
+
+    AppPanel:
+      type: object
+      additionalProperties: false
+      required: [app_name, reference_field, table]
+      properties:
+        app_name:
+          type: string
+        reference_field:
+          type: string
+          description: The field that points at the member.
+        table:
+          $ref: "#/components/schemas/AppTable"
+
+    AppNav:
+      type: object
+      additionalProperties: false
+      required: [slug, name, icon, pages]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        icon:
+          $ref: "#/components/schemas/AppIcon"
+        pages:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, title]
+            properties:
+              slug:
+                type: string
+              title:
+                type: string
+
+    AppBlueprintsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppBlueprint"
+
+    AppsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppSummary"
+
+    AppDetailResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AppDetail"
+
+    AppPageResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AppPageView"
+
+    AppPanelsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppPanel"
 
     FormRecord:
       type: object

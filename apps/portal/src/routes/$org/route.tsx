@@ -18,6 +18,7 @@ import { CommandMenu, type CommandPage } from "../../components/CommandMenu";
 import { ContextSwitcher } from "../../components/ContextSwitcher";
 import { KeyboardShortcuts } from "../../components/KeyboardShortcuts";
 import { SettingsDialog, useSettings } from "../../features/settings/SettingsDialog";
+import { APP_ICON } from "../../features/apps/facts";
 import { readSettingsSearch } from "../../features/settings/sections";
 import { PageActionsSlot } from "../../components/PageActions";
 import { SignOutForm, roleLabel, signInHref } from "../../components/Session";
@@ -129,6 +130,11 @@ function OrgTile({ name, current }: { name: string; current: boolean }) {
 
 type OrganizationData = Extract<Awaited<ReturnType<typeof getStaffOrganization>>, { ok: true }>["data"];
 
+function appPages({ apps, actor }: OrganizationData) {
+  if (!actor.permissions.includes("members:read")) return [];
+  return (apps ?? []).flatMap((app) => app.pages.map((page) => ({ app, page })));
+}
+
 function openOrganization(slug: string) {
   window.location.assign(`/${encodeURIComponent(slug)}`);
 }
@@ -232,6 +238,8 @@ function Shell({
     ? { label: owner.label, to: owner.to }
     : routed
     ? atSectionRoot ? { label: routed.label } : { label: routed.label, to: routed.to }
+    : pageCrumb
+    ? { label: pageCrumb }
     : null;
 
   const pages: CommandPage[] = [
@@ -239,6 +247,11 @@ function Shell({
       label: item.label,
       icon: item.icon,
       open: () => void navigate({ to: item.to, params: { org: data.slug } }),
+    })),
+    ...appPages(data).map(({ app, page }) => ({
+      label: page.title,
+      icon: APP_ICON[app.icon],
+      open: () => void navigate({ to: "/$org/apps/$appSlug/$pageSlug", params: { org: data.slug, appSlug: app.slug, pageSlug: page.slug } }),
     })),
     { label: "Settings", icon: "general", open: () => settings.open("general") },
   ];
@@ -423,6 +436,7 @@ function AppSidebar({
 }) {
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
+  const built = appPages(data);
 
   return (
     <Sidebar id="app-sidebar">
@@ -473,6 +487,27 @@ function AppSidebar({
             </SidebarMenuItem>
           ))}
           </SidebarMenu>
+          {built.length ? (
+            <SidebarMenu className="sidebar__apps" aria-label="Apps">
+              {built.map(({ app, page }) => (
+                <SidebarMenuItem key={`${app.slug}/${page.slug}`}>
+                  <SidebarMenuButton
+                    tooltip={page.title}
+                    render={
+                      <Link
+                        to="/$org/apps/$appSlug/$pageSlug"
+                        params={{ org: data.slug, appSlug: app.slug, pageSlug: page.slug }}
+                        onClick={closeDrawer}
+                      />
+                    }
+                  >
+                    <Icon name={APP_ICON[app.icon]} aria-hidden="true" focusable="false" />
+                    <span className="nav-item__label">{page.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          ) : null}
       </SidebarContent>
       <SidebarFooter>
         <AccountMenu

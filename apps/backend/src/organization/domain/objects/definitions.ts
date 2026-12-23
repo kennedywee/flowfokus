@@ -9,7 +9,7 @@ import { freeKey, isKey } from './keys.ts'
 import { loadTypes } from './types.ts'
 
 const MAX_NAME = 100
-const MAX_OBJECTS = 50
+export const MAX_OBJECTS = 50
 
 const liveObjects = (organizationId: string) =>
   and(
@@ -36,6 +36,11 @@ export const loadObjects = Effect.fn('Objects.loadObjects')(function* (organizat
       .groupBy(objectDefinitions.id)
       .orderBy(asc(sql`lower(${objectDefinitions.name})`), asc(objectDefinitions.id)),
   )
+})
+
+const requireStandalone = Effect.fnUntraced(function* (organizationId: string, id: string) {
+  const found = yield* requireObject(organizationId, id)
+  return found.definition.appId === null ? found : yield* apiError(404, 'not_found', 'The record was not found.')
 })
 
 export const requireObject = Effect.fn('Objects.requireObject')(function* (organizationId: string, id: string) {
@@ -66,7 +71,7 @@ const readObjectInput = Effect.fnUntraced(function* (
   const fields =
     body.fields === undefined && current
       ? ({ ok: true, value: current.fields } as const)
-      : readFields(body.fields, current?.fields ?? [])
+      : readFields(body.fields, current?.fields ?? [], { references: true })
   if (!fields.ok) errors.fields = [fields.error]
   else if (!fields.value.some(({ kind }) => kind === 'text')) errors.fields = ['needs a short text field to name each entry']
 
@@ -95,6 +100,7 @@ export const createObject = Effect.fn('Objects.createObject')(function* (
   const row: ObjectDefinitionRow = {
     id: crypto.randomUUID(),
     organizationId,
+    appId: null,
     purpose: 'object',
     type,
     ...input,
@@ -117,7 +123,7 @@ export const updateObject = Effect.fn('Objects.updateObject')(function* (
   body: Record<string, unknown>,
   nowIso: string,
 ) {
-  const { definition, entries } = yield* requireObject(organizationId, id)
+  const { definition, entries } = yield* requireStandalone(organizationId, id)
   if (body.type !== undefined && body.type !== definition.type) {
     return yield* apiError(422, 'validation_failed', 'Object is invalid.', { type: ['cannot change'] })
   }
@@ -132,7 +138,7 @@ export const archiveObject = Effect.fn('Objects.archiveObject')(function* (
   id: string,
   nowIso: string,
 ) {
-  const { definition, entries } = yield* requireObject(organizationId, id)
+  const { definition, entries } = yield* requireStandalone(organizationId, id)
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
   yield* database.query((db) =>

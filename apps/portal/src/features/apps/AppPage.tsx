@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { useNavigate, useRouter } from "@tanstack/react-router";
+import type { Schemas } from "@flowfokus/api";
+import { HeroStats } from "@/components/parts/DetailLayout";
+import { TagChip } from "@/components/parts/marks";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { FormNotice } from "../../components/FormNotice";
+import { PageActions } from "../../components/PageActions";
+import { useToast } from "../../components/Toast";
+import { applyApp } from "../../lib/app.functions";
+import { useAction } from "../../lib/hooks";
+import { useCan, useOrganization } from "../../lib/organization";
+import { EntryDialog } from "../objects/EntryDialog";
+import { AppTable } from "./AppTable";
+import { appErrorText } from "./facts";
+
+type Table = Schemas["AppTable"];
+const sendApply = (input: Parameters<typeof applyApp>[0]["data"]) => applyApp({ data: input });
+
+export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
+  const stats = view.blocks.flatMap(({ metric }) => (metric ? [{ value: metric.value, label: metric.title }] : []));
+  const tables = view.blocks.flatMap(({ table }) => table ?? []);
+  return (
+    <div className="page app-page">
+      <header className="app-page__head">
+        <h1>{view.title}</h1>
+        {view.draft ? <TagChip tone="warning">Draft</TagChip> : null}
+        {stats.length ? <HeroStats stats={stats} /> : null}
+      </header>
+      {view.draft ? <ApplyDraft view={view} /> : null}
+      {tables.map((table, index) => (
+        <TableBlock key={index} table={table} draft={view.draft} />
+      ))}
+    </div>
+  );
+}
+
+function ApplyDraft({ view }: { view: Schemas["AppPageView"] }) {
+  const { slug } = useOrganization();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const toast = useToast();
+  const apply = useAction(sendApply);
+  const canRead = useCan()("members:read");
+  async function submit() {
+    const result = await apply.run({ slug, id: view.app_id, revision: view.app_revision });
+    if (!result.ok) return;
+    toast.show({ tone: "success", title: `App is live · ${view.app_name}` });
+    await navigate(
+      canRead
+        ? { to: ".", search: {}, replace: true }
+        : { to: "/$org", params: { org: slug }, search: { settings: "apps" }, replace: true },
+    );
+    await router.invalidate();
+  }
+  return (
+    <>
+      <PageActions>
+        <Button type="button" size="compact" disabled={apply.pending} aria-busy={apply.pending || undefined} onClick={() => void submit()}>
+          Apply draft
+        </Button>
+      </PageActions>
+      {apply.error ? <FormNotice title="The draft was not applied" error={apply.error} text={appErrorText(apply.error.details)} /> : null}
+    </>
+  );
+}
+
+function TableBlock({ table, draft }: { table: Table; draft: boolean }) {
+  const router = useRouter();
+  const canWrite = useCan()("members:create");
+  const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
+  const object = table.object_id && !draft ? { id: table.object_id, name: table.object_name, fields: table.fields } : null;
+  return (
+    <section className="app-block" aria-label={table.title}>
+      <div className="app-block__head">
+        <h2>{table.title}</h2>
+        {object && canWrite ? (
+          <Button type="button" variant="secondary" size="compact" aria-label={`Add ${table.object_name}`} onClick={() => setEditing("new")}>
+            <Icon name="plus" aria-hidden="true" focusable="false" />
+            Add
+          </Button>
+        ) : null}
+      </div>
+      <AppTable table={table} onOpen={object ? setEditing : undefined} />
+      {object && editing ? (
+        <EntryDialog
+          object={object}
+          entry={editing === "new" ? undefined : editing}
+          editable={canWrite}
+          onClose={() => setEditing(null)}
+          onSaved={() => void router.invalidate()}
+        />
+      ) : null}
+    </section>
+  );
+}

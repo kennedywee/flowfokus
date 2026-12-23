@@ -28,7 +28,7 @@ describe("settings pages", () => {
   });
 
   test("search finds pages by name and by other words", () => {
-    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "gym-site", "locations", "forms", "objects", "labs", "staff", "roles", "features"]);
+    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "gym-site", "locations", "forms", "objects", "apps", "labs", "staff", "roles", "features"]);
     expect(matchSettingsPages("theme").map((page) => page.slug)).toEqual(["appearance"]);
     expect(matchSettingsPages(" Staff ").map((page) => page.slug)).toEqual(["staff"]);
     expect(matchSettingsPages("permissions").map((page) => page.slug)).toEqual(["roles"]);
@@ -42,6 +42,7 @@ describe("settings pages", () => {
     expect(slugs({ features: ["gym_site"], labs: [], permissions: owner })).toContain("gym-site");
     expect(slugs({ features: ["forms"], labs: [], permissions: owner })).toContain("forms");
     expect(slugs({ features: ["forms"], labs: [], permissions: owner })).not.toContain("objects");
+    expect(slugs({ features: ["apps"], labs: [], permissions: owner })).toContain("apps");
     expect(slugs({ features: ["objects"], labs: [], permissions: owner })).toContain("objects");
     expect(slugs({ features: [], labs: [{ key: "gym_site" }], permissions: owner })).toEqual(
       ["appearance", "general", "sales", "locations", "labs", "staff", "roles"],

@@ -6,7 +6,7 @@ import { failureMessage } from "../../lib/format";
 import { useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
 import { listEntries, listObjects } from "../../lib/staff.functions";
-import { answerText, formatDay } from "../forms/facts";
+import { entryText } from "../objects/facts";
 import { EntryDialog } from "../objects/EntryDialog";
 import { ObjectDialog } from "../objects/ObjectDialog";
 import { LockLine, SettingsPage, SettingsPageAction } from "./SettingsPage";
@@ -93,6 +93,7 @@ function Entries({
   onChanged: () => void;
 }) {
   const { slug } = useOrganization();
+  const canWrite = useCan()("members:create");
   const load = useCallback(() => listEntries({ data: { slug, id: object.id } }), [slug, object.id]);
   const { data, reload, loaderRef } = useLoaded(load);
   const [editing, setEditing] = useState<Entry | "new" | null>(null);
@@ -105,14 +106,14 @@ function Entries({
       containerRef={loaderRef}
       back={{ label: "Custom objects", onClick: onBack }}
       action={
-        editable ? (
-          <div className="settings-page__actions">
+        <div className="settings-page__actions">
+          {editable ? (
             <Button type="button" variant="ghost" size="compact" onClick={() => setChanging(true)}>
               Edit object
             </Button>
-            <SettingsPageAction onClick={() => setEditing("new")}>Add entry</SettingsPageAction>
-          </div>
-        ) : null
+          ) : null}
+          {canWrite ? <SettingsPageAction onClick={() => setEditing("new")}>Add entry</SettingsPageAction> : null}
+        </div>
       }
     >
       {data === null ? <p className="settings-empty" role="status">Loading entries…</p> : null}
@@ -138,12 +139,12 @@ function Entries({
           </ul>
         </section>
       ) : null}
-      {editable ? null : <LockLine>View only.</LockLine>}
+      {canWrite ? null : <LockLine>View only.</LockLine>}
       {editing ? (
         <EntryDialog
           object={object}
           entry={editing === "new" ? undefined : editing}
-          editable={editable}
+          editable={canWrite}
           onClose={() => setEditing(null)}
           onSaved={() => {
             void reload();
@@ -175,7 +176,7 @@ function entrySummary(object: Definition, entry: Entry): string {
   return object.fields
     .filter(({ id, kind }) => id !== naming && kind !== "long_text" && entry.values[id] !== undefined)
     .slice(0, 3)
-    .map(({ id, kind, label }) => (kind === "checkbox" ? `${label}: ` : "") + answerText(entry.values[id], formatDay, kind))
+    .map(({ id, kind, label }) => (kind === "checkbox" ? `${label}: ` : "") + entryText(entry, { id, kind }))
     .join(" · ");
 }
 

@@ -6,6 +6,7 @@ import { formatActorName } from '../../../directory/staff.ts'
 import type { StaffCaller } from '../../caller.ts'
 import { Database } from '../../db/client.ts'
 import { locations } from '../../db/schema.ts'
+import { loadAppNav } from '../apps/index.ts'
 import { loadSaleNumbering } from '../sales/numbering.ts'
 
 export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffOrganization')(function* ({
@@ -29,6 +30,8 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     ],
   )
 
+  const inEffect = featureList.filter((f) => f.in_effect).map((f) => f.key)
+
   const result: Schemas['StaffOrganization'] = {
     id: organization.id,
     slug: organization.slug,
@@ -40,7 +43,8 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     sale_number_suffix: numbering.suffix,
     next_sale_number: numbering.nextNumber,
     locations: orgLocations.map((loc) => ({ id: loc.id, name: loc.name, address: loc.address })),
-    features: featureList.filter((f) => f.in_effect).map((f) => f.key),
+    features: inEffect,
+    ...(inEffect.includes('apps') && permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id) } : {}),
     labs: featureList
       .filter((f) => f.state === 'labs')
       .map((f) => ({ key: f.key, name: f.name, description: f.description, enabled: f.enabled })),

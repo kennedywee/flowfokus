@@ -49,7 +49,7 @@ flowchart LR
 - Enforce the rules of sensitive writes inside one database transaction.
 - Every query on gym records names the current organization, although each gym has its own database.
 - Sales, payments, and program writes take an `Idempotency-Key`, so a retry never makes a duplicate.
-- Money and capacity stay in the core tables. [Forms](domain.md#forms) and [custom objects](domain.md#custom-objects) can only add facts to them.
+- Money and capacity stay in the core tables. [Forms](domain.md#forms), [custom objects](domain.md#custom-objects), and [apps](apps.md) can only add facts to them.
 
 [apps/backend/README.md](../apps/backend/README.md) covers its code, migrations, and scheduled jobs.
 

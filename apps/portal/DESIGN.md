@@ -274,6 +274,9 @@ pages in `lib/pages.ts`.
 - Pages, in order: Calendar, Members, Sales, Programs, Products. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
+- The pages of the gym's live [apps](../../docs/apps.md) follow in a second list, under a
+  thin line. A page of an app is `features/apps/AppPage.tsx`: a title, its
+  counts, and one table per block. A draft shows a Draft tag and Apply draft.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.
 - Top bar: 52px. Breadcrumb (organization, location, section, page), then

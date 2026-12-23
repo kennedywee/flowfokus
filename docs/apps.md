@@ -1,0 +1,70 @@
+# Apps
+
+A gym builds its own apps on Flowfokus, such as locker rentals. An app is data, not code. It is behind the `apps` feature.
+
+## What an app is
+
+An app is one manifest: a JSON document with these parts. The full shape is `AppManifest` in the [API contract](../packages/api/openapi.yaml).
+
+| Part | What it holds |
+| --- | --- |
+| Objects | The app's own [custom objects](domain.md#custom-objects) and their fields |
+| Pages | Counts and tables of those objects. Staff open them from the sidebar. |
+| Member panels | The entries that point at a member, shown on the page of that member |
+
+- An app shows only its own objects. Its fields can point at members and programs.
+- Money and capacity stay in the core tables. An app cannot change a sale, a booking, or access.
+- An app has no scripts, no network access, and no background work.
+
+## From draft to live
+
+```mermaid
+flowchart LR
+  start["Blueprint, blank app, or agent"] --> draft["Draft"]
+  draft --> check{"Would it work?"}
+  check -- "no" --> draft
+  check -- "yes" --> preview["Preview"]
+  preview -- "a person applies it" --> live["Live version"]
+  live -- "edit" --> draft
+  live -- "restore an earlier version" --> live
+```
+
+- Every save checks the whole manifest. A manifest that would not work is refused, with the path of each problem.
+- Staff keep the live version until someone applies the draft. An app has at most one draft and one live version.
+- Applying a draft changes the objects, the pages, and the panels in one transaction.
+- Restoring a version copies its manifest into a new version. History never changes.
+- No step deletes an entry. An object or a field that leaves the app is hidden, and returns with its values.
+- A field ID keeps its kind and its target forever, also after the field was removed.
+- Every write sends the `revision` it read. An older one gets `version_conflict`.
+
+An object that belongs to an app changes only through the app. `/staff/objects` does not list it. Its entries use the same entry routes as every custom object.
+
+## Who can do what
+
+| Action | Needs |
+| --- | --- |
+| Open a page or a member panel | `members:read` |
+| Add, change, or archive an entry | `members:create` |
+| See the name of a program that an entry points at | `programs:read` |
+| Draft, preview, apply, restore, or archive an app | `settings:manage`. A preview shows entries only with `members:read`. |
+
+## Limits
+
+A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 member panels. A page has at most 12 blocks. An object has at most 20 fields and 500 entries.
+
+## Agents
+
+`domain/apps/tools.ts` holds the tools for an agent. Each has a name, a description, and a JSON Schema for its input. No agent, model, or AI provider is connected.
+
+- An agent acts for a signed-in member of staff and has the permissions of that person.
+- An agent can read the objects, read the apps, check a manifest, and save a draft. It never receives entries.
+- An agent cannot apply, restore, or archive. There is no tool for it, and the rules refuse it.
+
+## Where it lives
+
+| Part | Place |
+| --- | --- |
+| Rules | `apps/backend/src/organization/domain/apps/` |
+| Tables | `gym_apps`, `gym_app_versions`, and `object_definitions.app_id` |
+| Blueprints | `domain/apps/blueprints.ts` |
+| Screens | `apps/portal/src/features/apps/` |

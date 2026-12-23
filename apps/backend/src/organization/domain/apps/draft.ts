@@ -1,0 +1,111 @@
+import { Effect } from 'effect'
+import { apiError } from '../../../http/errors.ts'
+import { Database, transact } from '../../db/client.ts'
+import { type GymAppRow, gymApps, type GymAppVersionRow, gymAppVersions, type StoredManifest } from '../../db/schema.ts'
+import { freeKey } from '../objects/keys.ts'
+import { BLUEPRINTS, fitBlueprint } from './blueprints.ts'
+import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
+import { type AppActor, changeVersion, draftOf, isApplied, loadOpenApps, requireAppAt, touchApp } from './store.ts'
+import { eq } from 'drizzle-orm'
+
+type NewVersion = Pick<GymAppVersionRow, 'number' | 'status' | 'source' | 'manifest'> &
+  Partial<Pick<GymAppVersionRow, 'restoredFrom' | 'appliedByUserId' | 'appliedAt'>>
+
+export const nextNumber = (versions: readonly GymAppVersionRow[]) =>
+  Math.max(0, ...versions.map(({ number }) => number)) + 1
+
+export const insertVersion = Effect.fnUntraced(function* (
+  app: Pick<GymAppRow, 'id' | 'organizationId'>,
+  version: NewVersion,
+  options: { userId: string; nowIso: string },
+) {
+  const database = yield* Database
+  yield* database.query((db) =>
+    db.insert(gymAppVersions).values({
+      id: crypto.randomUUID(),
+      organizationId: app.organizationId,
+      appId: app.id,
+      createdByUserId: options.userId,
+      createdAt: options.nowIso,
+      updatedAt: options.nowIso,
+      ...version,
+    }),
+  )
+})
+
+const loadTakenTypes = Effect.fnUntraced(function* (organizationId: string) {
+  const definitions = yield* loadDefinitions(organizationId)
+  const open = yield* loadOpenApps(organizationId)
+  const planned = open.flatMap(({ versions }) => versions.flatMap(({ manifest }) => manifest.objects))
+  return new Set([...definitions, ...planned].map(({ type }) => type))
+})
+
+const readStart = Effect.fnUntraced(function* (organizationId: string, body: Record<string, unknown>) {
+  if (body.blueprint === undefined) return { manifest: body.manifest, fromBlueprint: false }
+  const blueprint = BLUEPRINTS.find(({ key }) => key === body.blueprint)
+  if (!blueprint || body.manifest !== undefined) {
+    return yield* apiError(422, 'validation_failed', 'App is invalid.', { blueprint: ['is not included in the list'] })
+  }
+  return { manifest: fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId)), fromBlueprint: true }
+})
+
+export const createApp = Effect.fn('Apps.createApp')(function* (
+  organizationId: string,
+  body: Record<string, unknown>,
+  actor: AppActor,
+  nowIso: string,
+) {
+  const start = yield* readStart(organizationId, body)
+  const manifest: StoredManifest = yield* checkManifest(organizationId, start.manifest, null)
+  yield* checkRoomForApp(organizationId)
+  const database = yield* Database
+  const slugs = yield* database.query((db) =>
+    db.select({ slug: gymApps.slug }).from(gymApps).where(eq(gymApps.organizationId, organizationId)),
+  )
+  const app = {
+    id: crypto.randomUUID(),
+    organizationId,
+    slug: freeKey(manifest.name, 'app', new Set(slugs.map(({ slug }) => slug))),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  }
+  yield* database.query((db) => db.insert(gymApps).values(app))
+  const source = actor.source === 'staff' && start.fromBlueprint ? 'blueprint' : actor.source
+  yield* insertVersion(app, { number: 1, status: 'draft', source, manifest }, { userId: actor.userId, nowIso })
+  return app.id
+}, transact)
+
+export const saveDraft = Effect.fn('Apps.saveDraft')(function* (
+  organizationId: string,
+  appId: string,
+  body: Record<string, unknown>,
+  actor: AppActor,
+  nowIso: string,
+) {
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  if (loaded.app.archivedAt) return yield* apiError(422, 'validation_failed', 'This app is archived. Restore it first.')
+  const manifest = yield* checkManifest(organizationId, body.manifest, { appId, versions: loaded.versions })
+  const draft = draftOf(loaded)
+  if (draft) {
+    const source = actor.source === 'agent' ? 'agent' : draft.source
+    yield* changeVersion(draft, { manifest, source, createdByUserId: actor.userId, updatedAt: nowIso })
+  } else {
+    const version = { number: nextNumber(loaded.versions), status: 'draft', source: actor.source, manifest } as const
+    yield* insertVersion(loaded.app, version, { userId: actor.userId, nowIso })
+  }
+  yield* touchApp(loaded.app, nowIso)
+}, transact)
+
+export const discardDraft = Effect.fn('Apps.discardDraft')(function* (
+  organizationId: string,
+  appId: string,
+  body: Record<string, unknown>,
+  nowIso: string,
+) {
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  const draft = draftOf(loaded)
+  if (!draft) return yield* apiError(422, 'validation_failed', 'This app has no draft.')
+  yield* changeVersion(draft, { status: 'discarded', updatedAt: nowIso })
+  const wasLive = loaded.versions.some(isApplied)
+  yield* touchApp(loaded.app, nowIso, wasLive ? {} : { archivedAt: nowIso })
+}, transact)

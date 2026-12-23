@@ -1,0 +1,128 @@
+import { describe, expect, test } from "bun:test";
+import type { Schemas } from "@flowfokus/api";
+import { newField } from "../forms/facts";
+import {
+  appErrorText,
+  appManifest,
+  appProblems,
+  appState,
+  changeText,
+  editApp,
+  filterOptions,
+  fitUses,
+  memberFields,
+  newPanel,
+} from "./facts";
+
+const field = { required: false, options: [] };
+const manifest: Schemas["AppManifest"] = {
+  schema_version: 1,
+  name: "Lockers",
+  icon: "item",
+  objects: [
+    {
+      type: "locker",
+      name: "Locker",
+      fields: [
+        { ...field, id: "number", label: "Number", kind: "text", required: true },
+        { ...field, id: "status", label: "Status", kind: "choice", options: ["Free", "Rented"] },
+        { ...field, id: "paid", label: "Paid", kind: "checkbox" },
+        { ...field, id: "member", label: "Member", kind: "reference", reference_target: "member" },
+      ],
+    },
+  ],
+  pages: [
+    {
+      slug: "lockers",
+      title: "Lockers",
+      blocks: [
+        { kind: "metric", title: "Free", object_type: "locker", filter: { field: "status", value: "Free" } },
+        { kind: "table", title: "Unpaid", object_type: "locker", columns: ["number", "status"], filter: { field: "paid", value: false } },
+      ],
+    },
+  ],
+  member_panels: [{ title: "Lockers", object_type: "locker", reference_field: "member", columns: ["number"] }],
+};
+
+describe("the app editor", () => {
+  test("saves an unchanged app as it was", () => {
+    expect(appManifest(editApp(manifest, manifest))).toEqual(manifest);
+  });
+
+  test("locks the type of a field once it was live", () => {
+    const lockedIn = (live: typeof manifest | null) => editApp(manifest, live).objects[0]!.fields.filter(({ id }) => id !== undefined);
+    expect(lockedIn(manifest)).toHaveLength(4);
+    expect(lockedIn(null)).toEqual([]);
+  });
+
+  test("lets pages forget a field that was removed", () => {
+    const edit = editApp(manifest, manifest);
+    const [locker] = edit.objects;
+    const fields = locker!.fields.filter(({ key }) => key !== "status");
+    const next = fitUses({ ...edit, objects: [{ ...locker!, fields }] });
+    expect(next.pages[0]!.blocks.map(({ columns }) => columns)).toEqual([[], ["number"]]);
+    expect(appProblems(next).pages).toEqual({ [next.pages[0]!.blocks[0]!.key]: "Choose which entries to show" });
+  });
+
+  test("starts a blank app that only needs names", () => {
+    const edit = editApp(null, null);
+    expect(appProblems(edit).app).toEqual({ name: "Enter a name, for example Locker rentals" });
+    const [object] = edit.objects;
+    const named = { ...edit, name: "Kit", objects: [{ ...object!, name: "Gloves" }] };
+    const [page] = named.pages;
+    named.pages = [
+      { ...page!, title: "Écran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
+      { ...page!, key: "second", title: "Ecran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
+    ];
+    expect(appProblems(named)).toEqual({ app: {}, objects: {}, pages: {}, panels: {} });
+    expect(appManifest(named).pages.map(({ slug }) => slug)).toEqual(["ecran", "ecran-2"]);
+  });
+
+  test("names what is not finished in each part", () => {
+    const edit = editApp(manifest, manifest);
+    const [locker] = edit.objects;
+    const age = { ...newField(), label: "Age", kind: "number" as const };
+    const broken = fitUses({ ...edit, objects: [{ ...locker!, fields: [age] }] });
+    const problems = appProblems(broken);
+    expect(Object.values(problems.objects)).toEqual(["Add a short text field to name each entry"]);
+    expect(Object.values(problems.pages)).toEqual(["Choose which entries to show", "Choose which entries to show"]);
+    expect(Object.values(problems.panels)).toEqual(["Choose an object with a Member field"]);
+  });
+
+  test("keeps the problems of two objects apart when their fields share an ID", () => {
+    const edit = editApp(manifest, manifest);
+    const [locker] = edit.objects;
+    const fields = locker!.fields.map((item) => (item.key === "number" ? { ...item, label: "" } : item));
+    const objects = [{ ...locker!, fields }, { ...locker!, type: "number" }];
+    expect(appProblems({ ...edit, objects }).objects).toEqual({ "locker/number": "Enter a field name" });
+  });
+
+  test("offers a filter for each choice and each side of a tick box", () => {
+    const [locker] = editApp(manifest, manifest).objects;
+    expect(filterOptions(locker).map(({ label }) => label)).toEqual(["Every entry", "Status: Free", "Status: Rented", "Paid: Yes", "Paid: No"]);
+    expect(memberFields(locker).map(({ key }) => key)).toEqual(["member"]);
+    expect(newPanel(locker!)).toMatchObject({ referenceField: "member", columns: ["number", "status", "paid"] });
+  });
+});
+
+describe("app facts", () => {
+  test("says what a draft changes and what stays", () => {
+    const change = { action: "removed", subject: "object", name: "Locker", parent: null, entry_count: 12 } as const;
+    expect(changeText(change)).toBe("Removed object Locker · 12 entries kept");
+    expect(changeText({ ...change, subject: "field", name: "Status", parent: "Locker", entry_count: null })).toBe("Removed field Status in Locker");
+    expect(changeText({ ...change, action: "changed", subject: "app", entry_count: null })).toBe("Changed app name or icon");
+  });
+
+  test("points at the part that the API refused", () => {
+    expect(appErrorText({ "objects.0.fields.2.kind": ["was text before"] })).toBe("Object 1, field 3: was text before.");
+    expect(appErrorText({ objects: ["would give the gym more than 50 objects"] })).toBe("Would give the gym more than 50 objects.");
+    expect(appErrorText(undefined)).toBeUndefined();
+  });
+
+  test("names the state of an app from the API", () => {
+    const app = { archived_at: null, live_version: 1, has_draft: true } as Schemas["AppSummary"];
+    expect(appState(app)).toBe("Live · Draft changes");
+    expect(appState({ ...app, live_version: null })).toBe("Draft");
+    expect(appState({ ...app, archived_at: "2026-12-23T00:00:00Z" })).toBe("Archived");
+  });
+});

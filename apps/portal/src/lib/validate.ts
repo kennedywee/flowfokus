@@ -436,6 +436,9 @@ function formField(value: unknown): Schemas["FormFieldInput"] {
     required: input.required === true,
     highlight: input.highlight === true,
     options: options.map((option) => textField({ option }, "option", 100)),
+    ...(input.reference_target === undefined
+      ? {}
+      : { reference_target: textField(input, "reference_target", 40) as Schemas["ReferenceTarget"] }),
   };
 }
 
@@ -703,5 +706,56 @@ export function entryInput(value: unknown): EntryInput {
     ...idInput(input),
     ...(input.entryId === undefined ? {} : { entryId: uuidField(input, "entryId") }),
     values: formValues(input.values),
+  };
+}
+
+export type AppStartInput = SlugInput & Schemas["AppCreate"];
+
+function manifestField(input: Record<string, unknown>): Schemas["AppManifest"] {
+  const manifest = record(input.manifest);
+  if (JSON.stringify(manifest).length > 100_000) throw new InputError("Invalid manifest");
+  return manifest as Schemas["AppManifest"];
+}
+
+export function appStartInput(value: unknown): AppStartInput {
+  const input = record(value);
+  return {
+    slug: slugField(input),
+    ...(input.blueprint === undefined
+      ? { manifest: manifestField(input) }
+      : { blueprint: textField(input, "blueprint", 100) }),
+  };
+}
+
+export type AppDraftInput = IdInput & Schemas["AppDraftInput"];
+
+export function appDraftInput(value: unknown): AppDraftInput {
+  const input = record(value);
+  return { ...appRevisionInput(input), manifest: manifestField(input) };
+}
+
+export type AppRevisionInput = IdInput & Schemas["AppRevisionInput"];
+
+export function appRevisionInput(value: unknown): AppRevisionInput {
+  const input = record(value);
+  return { ...idInput(input), revision: wholeNumber(input, "revision", 1, Number.MAX_SAFE_INTEGER) };
+}
+
+export type AppRestoreInput = IdInput & Schemas["AppRestoreInput"];
+
+export function appRestoreInput(value: unknown): AppRestoreInput {
+  const input = record(value);
+  return { ...appRevisionInput(input), version: wholeNumber(input, "version", 1, Number.MAX_SAFE_INTEGER) };
+}
+
+export type AppPageInput = SlugInput & { app: string; page: string; draft: boolean };
+
+export function appPageInput(value: unknown): AppPageInput {
+  const input = record(value);
+  return {
+    slug: slugField(input),
+    app: textField(input, "app", 60),
+    page: textField(input, "page", 60),
+    draft: input.draft === true,
   };
 }

@@ -1,4 +1,4 @@
-import type { Schemas } from '@flowfokus/api'
+import type { Permission, Schemas } from '@flowfokus/api'
 import { and, eq, isNull } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
@@ -7,16 +7,51 @@ import { type ObjectDefinitionRow, type ObjectRecordRow, objectRecords, type Sto
 import { checkValues } from '../forms/values.ts'
 import { requireObject } from './definitions.ts'
 import { freeKey, isKey } from './keys.ts'
+import { findMissingReferences, loadReferenceNames, serializeReferences } from './references.ts'
 
 const MAX_ENTRIES = 500
 
-function nameOf({ fields }: ObjectDefinitionRow, values: StoredValues, handle: string): string {
+function nameOf({ fields }: Pick<ObjectDefinitionRow, 'fields'>, values: StoredValues, handle: string): string {
   const naming = fields.find(({ kind }) => kind === 'text')
   const value = naming && values[naming.id]
   return Predicate.isString(value) ? value : handle
 }
 
-function serializeEntry(definition: ObjectDefinitionRow, row: ObjectRecordRow): Schemas['ObjectEntry'] {
+type Shape = Pick<ObjectDefinitionRow, 'organizationId' | 'fields'>
+type Entry = Schemas['ObjectEntry']
+
+function readableTargets(permissions: readonly Permission[]): ReadonlySet<Schemas['ReferenceTarget']> {
+  return new Set([
+    ...(permissions.includes('members:read') ? (['member'] as const) : []),
+    ...(permissions.includes('programs:read') ? (['program'] as const) : []),
+  ])
+}
+
+export const serializeEntries = Effect.fn('Objects.serializeEntries')(function* (
+  definition: Shape,
+  rows: readonly ObjectRecordRow[],
+  permissions: readonly Permission[],
+) {
+  const names = yield* loadReferenceNames(definition.organizationId, definition.fields, rows)
+  const readable = readableTargets(permissions)
+  return rows
+    .map((row): Entry => {
+      const entry = serializeEntry(definition, row)
+      return { ...entry, references: serializeReferences(definition.fields, entry.values, names, readable) }
+    })
+    .sort((a, b) => a.display_name.localeCompare(b.display_name) || a.id.localeCompare(b.id))
+})
+
+const serializeOne = Effect.fnUntraced(function* (
+  definition: Shape,
+  row: ObjectRecordRow,
+  permissions: readonly Permission[],
+) {
+  const [entry] = yield* serializeEntries(definition, [row], permissions)
+  return entry ?? (yield* apiError(404, 'not_found', 'The record was not found.'))
+})
+
+function serializeEntry(definition: Shape, row: ObjectRecordRow): Omit<Entry, 'references'> {
   const handle = row.handle ?? row.id
   const values = Object.fromEntries(
     definition.fields.flatMap(({ id }) => (row.values[id] === undefined ? [] : [[id, row.values[id]]])),
@@ -33,7 +68,7 @@ function serializeEntry(definition: ObjectDefinitionRow, row: ObjectRecordRow): 
   }
 }
 
-const loadLiveRows = Effect.fn('Objects.loadLiveRows')(function* (definition: ObjectDefinitionRow) {
+export const loadLiveRows = Effect.fn('Objects.loadLiveRows')(function* (definition: ObjectDefinitionRow) {
   const database = yield* Database
   return yield* database.query((db) =>
     db
@@ -76,8 +111,10 @@ const checkEntry = Effect.fnUntraced(function* (definition: ObjectDefinitionRow,
     return yield* apiError(422, 'validation_failed', 'Entry is invalid.', { values: ['must be an object'] })
   }
   const { values, errors } = checkValues(definition.fields, raw)
-  if (Object.keys(errors).length === 0) return values
-  return yield* apiError(422, 'answers_invalid', 'Some values are missing or not valid.', errors)
+  const names = yield* loadReferenceNames(definition.organizationId, definition.fields, [{ values }])
+  const problems = { ...findMissingReferences(definition.fields, values, names), ...errors }
+  if (Object.keys(problems).length === 0) return values
+  return yield* apiError(422, 'answers_invalid', 'Some values are missing or not valid.', problems)
 })
 
 const checkHandle = Effect.fnUntraced(function* (raw: unknown, taken: ReadonlySet<string>) {
@@ -87,18 +124,20 @@ const checkHandle = Effect.fnUntraced(function* (raw: unknown, taken: ReadonlySe
   })
 })
 
-export const loadEntries = Effect.fn('Objects.loadEntries')(function* (organizationId: string, objectId: string) {
+export const loadEntries = Effect.fn('Objects.loadEntries')(function* (
+  organizationId: string,
+  objectId: string,
+  permissions: readonly Permission[],
+) {
   const { definition } = yield* requireObject(organizationId, objectId)
-  return (yield* loadLiveRows(definition))
-    .map((row) => serializeEntry(definition, row))
-    .sort((a, b) => a.display_name.localeCompare(b.display_name) || a.id.localeCompare(b.id))
+  return yield* serializeEntries(definition, yield* loadLiveRows(definition), permissions)
 })
 
 export const createEntry = Effect.fn('Objects.createEntry')(function* (
   organizationId: string,
   objectId: string,
   body: Record<string, unknown>,
-  options: { recordedByUserId: string; nowIso: string },
+  options: { recordedByUserId: string; permissions: readonly Permission[]; nowIso: string },
 ) {
   const { definition, entries } = yield* requireObject(organizationId, objectId)
   if (entries >= MAX_ENTRIES) {
@@ -126,7 +165,7 @@ export const createEntry = Effect.fn('Objects.createEntry')(function* (
   }
   const database = yield* Database
   yield* database.query((db) => db.insert(objectRecords).values(row))
-  return serializeEntry(definition, row)
+  return yield* serializeOne(definition, row, options.permissions)
 }, transact)
 
 export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
@@ -134,10 +173,12 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   objectId: string,
   entryId: string,
   body: Record<string, unknown>,
-  nowIso: string,
+  { permissions, nowIso }: { permissions: readonly Permission[]; nowIso: string },
 ) {
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
-  const values = body.values === undefined ? row.values : yield* checkEntry(definition, body.values)
+  const known = new Set(definition.fields.map(({ id }) => id))
+  const removed = Object.fromEntries(Object.entries(row.values).filter(([id]) => !known.has(id)))
+  const values = body.values === undefined ? row.values : { ...removed, ...(yield* checkEntry(definition, body.values)) }
   const handle =
     body.handle === undefined || body.handle === row.handle
       ? row.handle
@@ -145,18 +186,18 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   const change = { values, handle, name: definition.name, fields: definition.fields, updatedAt: nowIso }
   const database = yield* Database
   yield* database.query((db) => db.update(objectRecords).set(change).where(eq(objectRecords.id, row.id)))
-  return serializeEntry(definition, { ...row, ...change })
+  return yield* serializeOne(definition, { ...row, ...change }, permissions)
 }, transact)
 
 export const archiveEntry = Effect.fn('Objects.archiveEntry')(function* (
   organizationId: string,
   objectId: string,
   entryId: string,
-  nowIso: string,
+  { permissions, nowIso }: { permissions: readonly Permission[]; nowIso: string },
 ) {
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
   yield* database.query((db) => db.update(objectRecords).set(archived).where(eq(objectRecords.id, row.id)))
-  return serializeEntry(definition, { ...row, ...archived })
+  return yield* serializeOne(definition, { ...row, ...archived }, permissions)
 }, transact)
