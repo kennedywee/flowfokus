@@ -1864,7 +1864,8 @@ paths:
       operationId: updateStaffObjectEntry
       summary: Change an entry. Needs members:create.
       description: |
-        `values` replaces every value of the entry.
+        `values` replaces every value of the entry. Send the `updated_at` you read. When the
+        entry changed since then, this returns 409 `version_conflict` and changes nothing.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1876,7 +1877,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ObjectEntryInput"
+              $ref: "#/components/schemas/ObjectEntryUpdate"
       responses:
         "200":
           description: OK.
@@ -1892,6 +1893,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
         "503":
@@ -6302,6 +6305,19 @@ components:
           description: Made from the display name when left out.
         values:
           $ref: "#/components/schemas/FormValues"
+
+    ObjectEntryUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        handle:
+          $ref: "#/components/schemas/ObjectKey"
+        values:
+          $ref: "#/components/schemas/FormValues"
+        updated_at:
+          type: string
+          format: date-time
+          description: The `updated_at` of the entry you changed. When left out, the change replaces any newer one.
 
     EntryActionInput:
       type: object

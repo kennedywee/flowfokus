@@ -899,7 +899,8 @@ export interface paths {
         head?: never;
         /**
          * Change an entry. Needs members:create.
-         * @description `values` replaces every value of the entry.
+         * @description `values` replaces every value of the entry. Send the `updated_at` you read. When the
+         *     entry changed since then, this returns 409 `version_conflict` and changes nothing.
          */
         patch: operations["updateStaffObjectEntry"];
         trace?: never;
@@ -2943,6 +2944,15 @@ export interface components {
             /** @description Made from the display name when left out. */
             handle?: components["schemas"]["ObjectKey"];
             values?: components["schemas"]["FormValues"];
+        };
+        ObjectEntryUpdate: {
+            handle?: components["schemas"]["ObjectKey"];
+            values?: components["schemas"]["FormValues"];
+            /**
+             * Format: date-time
+             * @description The `updated_at` of the entry you changed. When left out, the change replaces any newer one.
+             */
+            updated_at?: string;
         };
         EntryActionInput: {
             /** @description A value for each field that the action asks for. */
@@ -5211,7 +5221,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ObjectEntryInput"];
+                "application/json": components["schemas"]["ObjectEntryUpdate"];
             };
         };
         responses: {
@@ -5228,6 +5238,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };

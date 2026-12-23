@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Schemas } from '@flowfokus/api'
 import { applyMigrations } from '../organization/db/migrator.ts'
-import { closeGyms, createGym, type Gym, NOW_ISO, testId } from '../test/gym.ts'
+import { closeGyms, createGym, type Gym, NOW, NOW_ISO, testId } from '../test/gym.ts'
 import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
 import { createTestStorage } from '../test/storage.ts'
 
@@ -70,6 +70,21 @@ describe('metaobjects', () => {
     expect(await names()).toEqual(['Zul'])
     expect((await gym.staff<Definition[]>('GET', '/staff/objects')).data).toMatchObject([{ id: object.id, entry_count: 1 }])
     expect((await gym.staff('PATCH', `${path}/${aina.data.id}`, { values: values('Back') })).status).toBe(404)
+  })
+
+  it('refuses a change to an older copy of an entry', async () => {
+    const clock = { now: NOW }
+    const gym = await createGym(clock)
+    const { path, values } = await define(gym)
+    const { data: old } = await gym.staff<Entry>('POST', path, { values: values('Aina') })
+    const save = (name: string, updated_at?: unknown) => gym.staff<Entry>('PATCH', `${path}/${old.id}`, { values: values(name), updated_at })
+    clock.now = new Date(NOW.getTime() + 60_000)
+    const first = await save('Aina Razak', old.updated_at)
+    expect(first.status).toBe(200)
+    expect(await save('Aina R.', old.updated_at)).toMatchObject({ status: 409, code: 'version_conflict' })
+    expect((await gym.staff<Entry[]>('GET', path)).data[0]!.display_name).toBe('Aina Razak')
+    expect((await save('Aina R.', first.data.updated_at)).status).toBe(200)
+    expect((await save('Aina')).status).toBe(200)
   })
 
   it('checks values, and keeps entries readable after the fields change', async () => {

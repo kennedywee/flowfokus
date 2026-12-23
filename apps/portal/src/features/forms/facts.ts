@@ -136,6 +136,6 @@ export function answerText(value: Schemas["FormValues"][string] | undefined, for
 export const priceOptions = (prices: readonly Schemas["OfferedPrice"][]) =>
   prices.map(({ id, product, variant, label, amount_minor, currency }) => ({
     value: id,
-    label: [product, variant, label].filter(Boolean).join(" · "),
+    label: [product, variant === label ? null : variant, label].filter(Boolean).join(" · "),
     detail: formatMoney(amount_minor, currency),
   }));

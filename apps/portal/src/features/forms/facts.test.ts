@@ -110,4 +110,5 @@ test("a price is named by its product, variant, and label", () => {
   const price = { id: "p", product: "Open Day", variant: null, label: "Visitor", amount_minor: 1500, currency: "MYR", duration_days: null };
   expect(priceOptions([price])[0]).toMatchObject({ value: "p", label: "Open Day · Visitor" });
   expect(priceOptions([{ ...price, variant: "Adult" }])[0]?.label).toBe("Open Day · Adult · Visitor");
+  expect(priceOptions([{ ...price, variant: "Visitor" }])[0]?.label).toBe("Open Day · Visitor");
 });

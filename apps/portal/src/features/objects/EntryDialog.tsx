@@ -34,7 +34,7 @@ export function EntryDialog({
   // WHY: The dialog stays open until the list is fresh, so no one can open the entry with its old values.
   async function thenRefresh<T>(sent: Promise<Result<T>>) {
     const result = await sent;
-    if (result.ok) await onSaved();
+    if (result.ok || result.error.code === "version_conflict") await onSaved();
     return result;
   }
   const save = useAction((input: EntryInput) => thenRefresh(saveEntry({ data: input })));
@@ -45,7 +45,7 @@ export function EntryDialog({
     const read = toFormValues(object.fields, draft);
     setProblems(read.problems);
     if (Object.keys(read.problems).length > 0) return;
-    const result = await save.run({ slug, id: object.id, ...(entry ? { entryId: entry.id } : {}), values: read.values });
+    const result = await save.run({ slug, id: object.id, ...(entry ? { entryId: entry.id, updatedAt: entry.updated_at } : {}), values: read.values });
     if (!result.ok) {
       setProblems(formProblems(result.error.details));
       return;

@@ -64,5 +64,5 @@ export const loadPriceNames = Effect.fnUntraced(function* (organizationId: strin
       .innerJoin(productVariants, sameVariant)
       .where(and(eq(prices.organizationId, organizationId), inArray(prices.id, [...ids]))),
   )
-  return rows.map(({ id, product, variant, label }) => ({ id, name: [product, variant, label].filter(Boolean).join(' · ') }))
+  return rows.map(({ id, product, variant, label }) => ({ id, name: [product, variant === label ? null : variant, label].filter(Boolean).join(' · ') }))
 })
