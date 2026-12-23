@@ -53,7 +53,7 @@ Use the Workers Paid plan in production. Custom gym domains are deferred. They n
 
 ## Staging
 
-The `staging` environment in each app's `wrangler.jsonc` runs the backend, the portal, and one gym site. It uses a real WorkOS environment. It never takes test payments.
+The `staging` environment in each app's `wrangler.jsonc` runs the backend, the portal, and one gym site. It uses a real WorkOS environment. It never takes test payments. It cannot run [code in apps](app-code.md#where-it-runs) until the Cloudflare account has the Workers Paid plan.
 
 | App | Address |
 | --- | --- |

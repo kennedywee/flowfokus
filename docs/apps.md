@@ -1,6 +1,6 @@
 # Apps
 
-A gym builds its own apps on Flowfokus, such as locker rentals. An app is data, not code. It is behind the `apps` feature.
+A gym builds its own apps on Flowfokus, such as locker rentals. An app is data. An action can also run [code](app-code.md). It is behind the `apps` feature.
 
 ## What an app is
 
@@ -12,9 +12,9 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Pages | Counts and tables of those objects. Staff open them from the sidebar. |
 | Member panels | The entries that point at a member, shown on the page of that member |
 
-- An app shows only its own objects. Its fields can point at members and programs.
+- An app shows only its own objects. Its fields can point at members, programs, and prices.
 - Money and capacity stay in the core tables. An app cannot change a sale, a booking, or access.
-- An app has no scripts and no network access.
+- An app has no network access. Its only code runs in a [sandbox](app-code.md).
 
 ## Rules and actions
 
@@ -41,7 +41,7 @@ An automation runs an action of the app without a person. It is part of the mani
 | `added` | A person adds an entry, in the same save |
 | `changed` | A person changes the values of an entry, in the same save |
 
-- It only runs on an entry that offers the action, and it keeps to the rules. It cannot run an action that asks for an answer.
+- It only runs on an entry that offers the action, and it keeps to the rules. It cannot run an action that asks for an answer or runs code.
 - A `date` automation runs once for each entry and date. A date that has passed when the automation goes live counts too.
 - A change by an automation does not start an `added` or `changed` automation, so they cannot loop.
 - When a run fails, the entry stays as it is, and the save of the person is kept. A failed `date` run is tried again after the entry or the app changes.
@@ -79,7 +79,7 @@ Staff build apps on the Apps page of the sidebar. The list, an app, and its edit
 | --- | --- |
 | Open a page or a member panel | `members:read` |
 | Add, change, or archive an entry, or run an action on it | `members:create` |
-| See the name of a program that an entry points at | `programs:read` |
+| See the name of a program or a price that an entry points at | `programs:read` or `products:read` |
 | See what the automations did | `settings:manage` and `members:read` |
 | Draft, preview, apply, restore, or archive an app | `settings:manage`. A preview shows entries only with `members:read`. |
 
@@ -92,7 +92,7 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 `domain/apps/tools.ts` holds the tools for an agent. Each has a name, a description, and a JSON Schema for its input. No agent, model, or AI provider is connected.
 
 - An agent acts for a signed-in member of staff and has the permissions of that person.
-- An agent can read the objects, read the apps, check a manifest, and save a draft. It never receives entries.
+- An agent can read the objects, read the apps, check a manifest, try the code of an action, and save a draft. It never receives entries.
 - An agent cannot apply, restore, or archive. There is no tool for it, and the rules refuse it. It has no tool to run an action yet.
 
 ## Where it lives
