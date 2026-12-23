@@ -6447,9 +6447,9 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description The `slug` of the app. */
+                /** @description The `slug` of the app, from the list of apps. Not its id. */
                 app: string;
-                /** @description The `slug` of the page. */
+                /** @description The `slug` of the page, from the manifest of the app. */
                 page: string;
             };
             cookie?: never;

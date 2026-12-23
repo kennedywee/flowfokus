@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
+import type { Schemas } from '@flowfokus/api'
 import { prune } from '../assistant/records.ts'
 import { call, type Chat, openAssistant, type ToolInput, use } from '../test/assistant.ts'
 import { addMembers, closeGyms, type Gym, KENNEDY_ID, MEMBER_ID, NOW, recordSale, testId } from '../test/gym.ts'
@@ -128,6 +129,32 @@ describe('a change that the assistant prepares', () => {
     expect(gym.count('payments')).toBe(before + 1)
   })
 
+  it('runs an action of an app, and names the app records in it', async () => {
+    let params = {}
+    const { gym, ask } = await openAssistant([
+      use(call('read_records', { action: 'getStaffAppPage', params: { app: 'locker-rentals', page: 'lockers' } })),
+      () => use(
+        call('read_records', { action: 'getStaffMember', params: { id: MEMBER_ID } }),
+        call('propose_change', { action: 'runStaffObjectEntryAction', params: { ...params, id: MEMBER_ID }, body: { values: { member: MEMBER_ID } } }),
+        call('propose_change', { action: 'runStaffObjectEntryAction', params, body: { values: { member: MEMBER_ID, rented_until: '2027-03-31' } } }),
+      ),
+      say(),
+      say(),
+    ])
+    const { data: app } = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { blueprint: 'locker-rentals' })
+    await gym.staff('POST', `/staff/apps/${app.app.id}/apply`, { revision: 1 })
+    const page = async () => (await gym.staff<Schemas['AppPageView']>('GET', '/staff/app-pages/locker-rentals/lockers')).data.blocks.find(({ table }) => table)!.table!
+    const { object_id: id, actions } = await page()
+    await gym.staff('POST', `/staff/objects/${id}/entries`, { values: { number: 'A1', status: 'Free' } })
+    const entry = (await page()).entries[0]!
+    params = { id: id!, entryId: entry.id, actionId: entry.available_actions[0]! }
+    const chat = await ask('Rent A1 to this member until March')
+    expect(changesOf(chat)).toHaveLength(1)
+    expect(changesOf(chat)[0]!.facts.map(({ value }) => value)).toEqual(expect.arrayContaining(['A1', nameOf(gym, MEMBER_ID), actions.find(({ id: key }) => key === entry.available_actions[0])!.label]))
+    await gym.staff('POST', answerTo(chat, 'confirm'))
+    expect((await page()).entries[0]!.values.status).toBe('Rented')
+  })
+
   it('is checked again with the permissions of the person who confirms', async () => {
     const { gym, ask, read } = await openAssistant([rename('Someone else'), say(), say('You may not do that.')])
     const old = nameOf(gym, MEMBER_ID)
@@ -187,7 +214,8 @@ describe('a change that the assistant prepares', () => {
   })
 
   it.each([
-    [{ action: 'updateStaffMember', params: { id: testId(9) }, body: { name: 'X' } }, 'Read the record with the id'],
+    [{ action: 'updateStaffMember', params: { id: testId(9) }, body: { name: 'X' } }, 'Check that each id is of the right kind'],
+    [{ action: 'createStaffBooking', body: { member_id: MEMBER_ID, occurrence_id: testId(9), entitlement_id: testId(8) } }, 'Read the record with the id'],
     [{ action: 'updateStaffMember', params: { id: MEMBER_ID }, body: { nickname: 'X' } }, 'is not a field of this action'],
     [{ action: 'updateStaffMember', params: { id: `${MEMBER_ID}/link` }, body: { name: 'X' } }, 'must be an id that a read returned'],
     [{ action: 'createStaffSale', body: { member_id: MEMBER_ID } }, 'is needed'],

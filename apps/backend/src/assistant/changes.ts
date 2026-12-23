@@ -49,6 +49,10 @@ function collect(value: unknown, gym: Gym, known: Map<string, Known>, holder: st
   if (!record) return
   const name = nameRecord(record, PARTS.has(key) ? holder : null, gym) ?? holder
   if (Predicate.isString(record.id) && name && !known.has(record.id)) known.set(record.id, { name, record })
+  for (const [inner, child] of Object.entries(record)) {
+    const heldName = inner.endsWith('_id') ? textAt(record, inner.replace(/_id$/, '_name')) : null
+    if (Predicate.isString(child) && heldName && !known.has(child)) known.set(child, { name: heldName, record: {} })
+  }
   for (const [inner, child] of Object.entries(record)) collect(child, gym, known, name, inner)
 }
 
@@ -135,10 +139,15 @@ export async function prepareChange({
   const target = [...idsIn(params, 'params').keys()].at(-1)
   const changes = action.method === 'PATCH' || action.method === 'PUT'
   let current: Record<string, unknown> | null = null
-  for (const source of new Set([...readsAbove(path), ...reads])) {
+  const above = readsAbove(path)
+  for (const source of new Set([...above, ...reads])) {
     const holdsCurrent = changes && source === path
     if (!holdsCurrent && [...wanted.keys()].every((id) => known.has(id))) break
     const answer = await read(source)
+    // WHY: An id can be real and still not fit here, such as an app's id in place of its object's id.
+    if (!answer.ok && above.includes(source) && target && source.split('/').some(isUuid)) {
+      return { ok: false, problems: { params: [`${source}: ${answer.message} Check that each id is of the right kind.`] } }
+    }
     if (!answer.ok) continue
     if (holdsCurrent) current = recordOf(answer.data)
     collect(answer.data, gym, known)

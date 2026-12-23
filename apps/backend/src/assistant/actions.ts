@@ -13,8 +13,9 @@ export const isUuid = (value: unknown): value is string => Predicate.isString(va
 export const READS = catalog.actions.filter(({ method }) => method === 'GET')
 export const CHANGES = catalog.actions.filter(({ method, id }) => method !== 'GET' && !DRAFTED.has(id))
 
-const lines = (actions: readonly StaffAction[]) => actions.map(({ id, summary }) => `- ${id}: ${summary}`).join('\n')
-export const ACTION_LIST = `Records you can read with read_records and total_records:\n${lines(READS)}\n\nChanges you can prepare with propose_change:\n${lines(CHANGES)}`
+const lines = (actions: readonly StaffAction[]) =>
+  actions.map(({ id, summary, params }) => `- ${id}(${params.map(({ name, required }) => (required ? name : `${name}?`)).join(', ')}): ${summary}`).join('\n')
+export const ACTION_LIST = `Each action has its params in brackets. A ? marks one you can leave out.\n\nRecords you can read with read_records and total_records:\n${lines(READS)}\n\nChanges you can prepare with propose_change:\n${lines(CHANGES)}`
 
 function reachable(schema: JsonSchema | null, found: Record<string, JsonSchema> = {}): Record<string, JsonSchema> {
   const visit = (value: unknown): void => {
