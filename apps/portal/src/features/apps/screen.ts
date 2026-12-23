@@ -1,5 +1,5 @@
 import type { Schemas } from "@flowfokus/api";
-import { assignLanes, MIN_MINUTES } from "../calendar/facts";
+import { assignLanes } from "../calendar/facts";
 
 export const tileActions = ({ actions }: Pick<Schemas["AppTable"], "actions">, { available_actions }: Pick<Schemas["ObjectEntry"], "available_actions">) =>
   actions.filter(({ id }) => available_actions.includes(id));
@@ -8,6 +8,9 @@ export function barShares(items: readonly { value: number }[]): number[] {
   const largest = Math.max(0, ...items.map(({ value }) => value));
   return items.map(({ value }) => (largest > 0 ? (value / largest) * 100 : 0));
 }
+
+// WHY: A shorter item would be too small to click. A longer minimum would make back-to-back items look double-booked.
+const MIN_MINUTES = 15;
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 

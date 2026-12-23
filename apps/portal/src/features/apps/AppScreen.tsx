@@ -103,7 +103,7 @@ function Timeline({ timeline, uses }: { timeline: Schemas["AppScreenTimeline"]; 
               {items.map(({ item: { start: from, end: to, ...tile }, ...place }, position) => (
                 <li
                   key={position}
-                  data-short={place.end - place.start < 45 || undefined}
+                  data-size={place.end - place.start < 30 ? "line" : place.end - place.start < 45 ? "short" : undefined}
                   style={
                     {
                       "--from": (place.start - start * 60) / 60,

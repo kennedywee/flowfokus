@@ -198,7 +198,7 @@ function byStart(a: Entry, b: Entry): number {
 
 const AXIS_START = 6;
 const AXIS_END = 22;
-export const MIN_MINUTES = 30;
+const MIN_MINUTES = 30;
 
 export function minutesOfDay(iso: string, timeZone: string): number {
   const [hours = 0, minutes = 0] = clockTime(iso, timeZone).split(":").map(Number);

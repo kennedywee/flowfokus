@@ -442,16 +442,21 @@ button.app-tile:focus-visible {
   min-height: 0;
   padding: var(--space-1) var(--space-2);
 }
-.app-timeline [data-short] .app-tile {
+.app-timeline [data-size] .app-tile {
   align-content: center;
   gap: 0;
   padding-block: 0;
   line-height: 1.25;
 }
-.app-timeline [data-short] .app-tile > span {
+.app-timeline [data-size] .app-tile > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.app-timeline [data-size="line"] .app-tile {
+  grid-template-columns: minmax(0, auto) minmax(50%, 1fr);
+  align-items: center;
+  gap: var(--space-2);
 }
 .app-bars {
   display: grid;
