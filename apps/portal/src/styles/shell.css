@@ -471,12 +471,6 @@
     padding-inline: var(--space-2);
   }
 }
-@container page (max-width: 520px) {
-  .topbar__slash--page,
-  .topbar__context .breadcrumb {
-    display: none;
-  }
-}
 /* A section root is the page itself, so it reads like the last crumb. */
 
 /* Top bar context: organization / location / section / page. */

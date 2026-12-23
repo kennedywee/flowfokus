@@ -350,7 +350,8 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   A form has no other page, so its editor returns to the list.
 - **Assistant** (`features/assistant/`): a panel at the right of every page, from the Assistant
   button in the top bar or ⌘I. It has its own column, 300px to 360px wide, and the page gets
-  narrower beside it. On a phone it fills the screen, so it closes when the assistant opens a page.
+  narrower beside it. A window under 900px has no room for that: there it is a sheet over the page,
+  full screen on a phone, and it closes when the assistant opens a page.
   It stays open between pages and after a reload. A draft opens in the usual New page, filled in and
   not saved. An app draft opens as its preview, with Apply draft. A step of the assistant is a small
   line with a spinner, then a check.
