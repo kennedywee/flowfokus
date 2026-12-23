@@ -115,5 +115,12 @@ function Value({ entry, field }: { entry: Entry; field: Schemas["FormField"] }) 
       </Link>
     );
   }
+  if (reference?.target === "sale" && can("purchases:read")) {
+    return (
+      <Link to="/$org/sales/$saleId" params={{ org: slug, saleId: reference.id }} className="app-table__link">
+        {reference.name}
+      </Link>
+    );
+  }
   return text;
 }

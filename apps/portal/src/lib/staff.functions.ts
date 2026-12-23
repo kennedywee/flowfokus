@@ -218,7 +218,7 @@ export const saveScreenFields = createServerFn({ method: "POST" })
   .handler(
     async ({ data: { slug, screen, fields, sectionOrder, updatedAt } }): Promise<Result<Schemas["ScreenFields"]>> =>
       callStaff(slug, (api) =>
-        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen } }, body: { fields, section_order: sectionOrder, updated_at: updatedAt } }),
+        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen } }, body: { fields, ...(sectionOrder ? { section_order: sectionOrder } : {}), updated_at: updatedAt } }),
       ),
   );
 

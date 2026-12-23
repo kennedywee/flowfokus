@@ -1,5 +1,6 @@
 import { DateTime, Effect } from 'effect'
 import { type Context, Hono } from 'hono'
+import { readJsonObject } from '../../http/idempotency.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import { describeScreens } from '../domain/apps/index.ts'
 import { loadRecordFields, loadScreenFields, saveRecordFields, saveScreenFields } from '../domain/objects/index.ts'
@@ -33,10 +34,10 @@ staffScreenFieldRoutes.put(
   '/screen-fields/:screen',
   canManage,
   objectsOn,
-  jsonTransactionHandler((c, body) =>
+  effectHandler((c) =>
     Effect.gen(function* () {
       const { id } = c.env.caller.organization
-      const saved = yield* saveScreenFields(id, c.req.param('screen'), body, yield* nowIso)
+      const saved = yield* saveScreenFields(id, c.req.param('screen'), yield* readJsonObject(c), yield* nowIso)
       const [data] = yield* describeScreens(id, [saved])
       return c.json({ data })
     }),

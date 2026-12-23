@@ -31,7 +31,7 @@ function Panels(record: AppRecord) {
       {data && !data.ok ? <Empty>The app sections did not load. {failureMessage(data.error)}</Empty> : null}
       {data?.ok
         ? data.data.map((panel, index) => (
-            <Panel key={index} id={`app-panel-${index}`} panel={panel} record={record} onChanged={reload} />
+            <Panel key={panel.key} id={`app-panel-${index}`} panel={panel} record={record} onChanged={reload} />
           ))
         : null}
     </div>

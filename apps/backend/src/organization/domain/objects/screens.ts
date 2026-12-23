@@ -83,8 +83,10 @@ export const loadScreenFields = Effect.fn('Objects.loadScreenFields')(function* 
   return SCREENS.map(({ screen }) => serializeScreen(screen, definitions.find(({ type }) => type === typeOf(screen)) ?? null))
 })
 
+const MAX_SECTIONS = 200
+
 const isOrder = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.length <= 200 && value.every((key) => Predicate.isString(key) && key.length <= 300)
+  Array.isArray(value) && value.length <= MAX_SECTIONS && value.every((key) => Predicate.isString(key) && key.length <= 300)
 
 export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* (
   organizationId: string,
@@ -98,10 +100,11 @@ export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* 
   const empty = Array.isArray(body.fields) && body.fields.length === 0
   const fields = empty ? ({ ok: true, value: [] } as const) : readFields(body.fields, current?.fields ?? [], { references: true })
   if (!fields.ok) return yield* apiError(422, 'validation_failed', 'The fields are invalid.', { fields: [fields.error] })
-  const order = body.section_order ?? current?.sectionOrder ?? []
+  const old = current?.sectionOrder ?? []
+  const order = body.section_order === undefined ? old : body.section_order
   if (!isOrder(order)) return yield* apiError(422, 'validation_failed', 'The order is invalid.', { section_order: ['is invalid'] })
   const database = yield* Database
-  const change = { fields: [...fields.value], sectionOrder: order, updatedAt: nowIso }
+  const change = { fields: [...fields.value], sectionOrder: [...new Set([...order, ...old])].slice(0, MAX_SECTIONS), updatedAt: nowIso }
   if (current) {
     const own = and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, current.id))
     yield* database.query((db) => db.update(objectDefinitions).set(change).where(own))

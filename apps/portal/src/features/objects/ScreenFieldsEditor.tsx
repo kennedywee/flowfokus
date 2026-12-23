@@ -16,16 +16,16 @@ import { SCREENS } from "./screens";
 
 const send = (input: Parameters<typeof saveScreenFields>[0]["data"]) => saveScreenFields({ data: input });
 
-export function ScreenFieldsEditor({ screen, fields: saved, sections: savedSections, updated_at }: Schemas["ScreenFields"]) {
+export function ScreenFieldsEditor({ screen, ...loaded }: Schemas["ScreenFields"]) {
   const { slug, features } = useOrganization();
   const toast = useToast();
   const save = useAction(send);
   const navigate = useNavigate();
   const router = useRouter();
   const leaving = useRef(false);
-  const [start] = useState(() => editFields(saved));
-  const [fields, setFields] = useState(start);
-  const [sections, setSections] = useState(savedSections);
+  const [start] = useState(() => ({ fields: editFields(loaded.fields), sections: loaded.sections, updatedAt: loaded.updated_at }));
+  const [fields, setFields] = useState(start.fields);
+  const [sections, setSections] = useState(start.sections);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const { name, icon } = SCREENS[screen];
 
@@ -33,7 +33,8 @@ export function ScreenFieldsEditor({ screen, fields: saved, sections: savedSecti
     const found = fieldProblems(fields, "Enter a field name");
     setProblems(found);
     if (Object.keys(found).length > 0) return;
-    const result = await save.run({ slug, screen, updatedAt: updated_at, fields: fieldsBody(fields), sectionOrder: sections.map(({ key }) => key) });
+    const order = sections === start.sections ? {} : { sectionOrder: sections.map(({ key }) => key) };
+    const result = await save.run({ slug, screen, updatedAt: start.updatedAt, fields: fieldsBody(fields), ...order });
     if (!result.ok) return;
     toast.show({ tone: "success", title: `${name} page saved` });
     leaving.current = true;
@@ -46,7 +47,7 @@ export function ScreenFieldsEditor({ screen, fields: saved, sections: savedSecti
       title={`${name} page`}
       icon={icon}
       submit="Save page"
-      dirty={JSON.stringify([fields, sections]) !== JSON.stringify([start, savedSections])}
+      dirty={JSON.stringify([fields, sections]) !== JSON.stringify([start.fields, start.sections])}
       leaving={leaving}
       pending={save.pending}
       onSubmit={submit}
@@ -65,7 +66,7 @@ export function ScreenFieldsEditor({ screen, fields: saved, sections: savedSecti
           {sections.map(({ key, title, app_name }, index) => (
             <div key={key} className="section-order">
               <CellStack title={title} sub={app_name} />
-              <MoveUp name={title} onMove={index > 0 ? () => setSections((current) => moveUp(current, index)) : undefined} />
+              <MoveUp name={`${title}, ${index + 1} of ${sections.length},`} onMove={index > 0 ? () => setSections((current) => moveUp(current, index)) : undefined} />
             </div>
           ))}
         </fieldset>

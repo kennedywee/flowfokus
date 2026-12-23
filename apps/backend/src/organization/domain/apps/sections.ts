@@ -1,6 +1,7 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { eq, min } from 'drizzle-orm'
 import { Effect } from 'effect'
+import { isFeatureInEffect } from '../../../directory/features.ts'
 import { Database } from '../../db/client.ts'
 import { appVersions } from '../../db/schema.ts'
 import { requireRecord, type StoredScreen } from '../objects/index.ts'
@@ -31,7 +32,7 @@ export const describeScreens = Effect.fn('Apps.describeScreens')(function* (
   organizationId: string,
   screens: readonly StoredScreen[],
 ) {
-  const sections = yield* loadSections(organizationId)
+  const sections = (yield* isFeatureInEffect(organizationId, 'apps')) ? yield* loadSections(organizationId) : []
   return screens.map(({ order, ...screen }): Schemas['ScreenFields'] => {
     const own = sections.filter(({ target }) => target === screen.screen)
     return {
@@ -55,11 +56,11 @@ export const loadAppPanels = Effect.fn('Apps.loadAppPanels')(function* (target: 
     const types = new Set(sections.filter((section) => section.appId === appId).map(({ panel }) => panel.object_type))
     tables.set(appId, yield* loadTables(target, appId, manifest, types))
   }
-  return inOrder(sections, screen?.sectionOrder ?? []).flatMap(({ appId, manifest, panel }): Schemas['AppPanel'][] => {
+  return inOrder(sections, screen?.sectionOrder ?? []).flatMap(({ key, appId, manifest, panel }): Schemas['AppPanel'][] => {
     const { title, object_type, reference_field, columns } = panel
     const table = tables.get(appId)?.get(object_type)
     if (!table) return []
     const entries = table.entries.filter(({ values }) => values[reference_field] === target.id)
-    return [{ app_name: manifest.name, reference_field, table: { ...table, title, columns, entries } }]
+    return [{ key, app_name: manifest.name, reference_field, table: { ...table, title, columns, entries } }]
   })
 })

@@ -3007,7 +3007,7 @@ export interface components {
         };
         ScreenFieldsInput: {
             fields: components["schemas"]["FormFieldInput"][];
-            /** @description The keys of the sections, in the order to show them. Leave it out to keep the order. */
+            /** @description The keys of the sections, in the order to show them. Leave it out to keep the order. A section you leave out, such as one of an archived app, keeps a place after them. */
             section_order?: string[];
             /** Format: date-time */
             updated_at: string | null;
@@ -3543,6 +3543,7 @@ export interface components {
             blocks: components["schemas"]["AppPageBlock"][];
         };
         AppPanel: {
+            key: string;
             app_name: string;
             /** @description The field that points at the record. */
             reference_field: string;

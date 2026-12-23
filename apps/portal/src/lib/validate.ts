@@ -691,7 +691,7 @@ export function objectInput(value: unknown): ObjectInput {
   };
 }
 
-export type ScreenFieldsInput = SlugInput & { screen: Schemas["ScreenName"]; updatedAt: string | null; fields: Schemas["FormFieldInput"][]; sectionOrder: string[] };
+export type ScreenFieldsInput = SlugInput & { screen: Schemas["ScreenName"]; updatedAt: string | null; fields: Schemas["FormFieldInput"][]; sectionOrder?: string[] };
 
 const SCREEN_NAMES = ["member", "program", "sale"] as const;
 
@@ -705,14 +705,15 @@ const versionField = (input: Record<string, unknown>) => (input.updatedAt === nu
 
 export function screenFieldsInput(value: unknown): ScreenFieldsInput {
   const input = record(value);
-  if (!Array.isArray(input.sectionOrder) || input.sectionOrder.length > 200) throw new InputError("Invalid sectionOrder");
+  const order = input.sectionOrder;
+  if (order !== undefined && (!Array.isArray(order) || order.length > 200)) throw new InputError("Invalid sectionOrder");
   if (!Array.isArray(input.fields) || input.fields.length > 20) throw new InputError("Invalid fields");
   return {
     slug: slugField(input),
     screen: screenField(input),
     updatedAt: versionField(input),
     fields: input.fields.map(formField),
-    sectionOrder: input.sectionOrder.map((key) => textField({ key }, "key", 300)),
+    ...(order ? { sectionOrder: order.map((key) => textField({ key }, "key", 300)) } : {}),
   };
 }
 
