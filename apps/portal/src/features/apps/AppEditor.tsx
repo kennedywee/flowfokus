@@ -32,7 +32,7 @@ const sendApp = ({ slug, manifest, app }: Save) =>
     : startApp({ data: { slug, manifest } });
 
 export function AppEditor({ detail, first = "objects" }: { detail?: Detail; first?: EditorPart }) {
-  const { slug, features } = useOrganization();
+  const { slug } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
   const toast = useToast();
@@ -43,10 +43,8 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
   const [edit, setEdit] = useState(start);
   const [part, setPart] = useState(first);
   const [checked, setChecked] = useState(false);
-  const hasCode = features.includes("app_code") || Boolean(start.code);
-  const hasSite = features.includes("site") || start.sitePages.length > 0;
   const problems = checked ? appProblems(edit) : NO_PROBLEMS;
-  const parts = (Object.keys(PARTS) as EditorPart[]).filter((name) => (name !== "code" || hasCode) && (name !== "site" || hasSite));
+  const parts = Object.keys(PARTS) as EditorPart[];
   const change = (next: Partial<AppEdit>) => setEdit((current) => fitUses({ ...current, ...next }));
   async function submit() {
     const found = appProblems(edit);
@@ -115,10 +113,10 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
       <fieldset className="app-editor__part" disabled={save.pending} aria-label={PARTS[part]}>
         {part === "objects" ? <ObjectsEditor objects={edit.objects} problems={problems.objects} onChange={(objects) => change({ objects })} /> : null}
         {part === "rules" ? <RulesEditor objects={edit.objects} problems={problems.rules} onChange={(objects) => change({ objects })} /> : null}
-        {part === "actions" ? <ActionsEditor hasCode={hasCode} objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
+        {part === "actions" ? <ActionsEditor objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
         {part === "automations" ? <AutomationsEditor objects={edit.objects} problems={problems.automations} onChange={(objects) => change({ objects })} /> : null}
         {part === "code" ? <CodeEditor edit={edit} problem={problems.code.code} onChange={change} /> : null}
-        {part === "pages" ? <PagesEditor hasCode={hasCode} edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
+        {part === "pages" ? <PagesEditor edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
         {part === "site" ? <SitePagesEditor edit={edit} problems={problems.site} onChange={(sitePages) => change({ sitePages })} /> : null}
       </fieldset>

@@ -99,7 +99,6 @@ Every password is `123123qwe`. The emulator seed is `workos-emulate.config.yaml`
 | `kennedy@flowfokus.com` | Chainsaw | Owner. Can do the full sale, payment, fulfillment, and booking flow. |
 | `rachel@flowfokus.com` | Both | Owner at Irongate, Manager at Chainsaw. Must pick an organization. |
 | `aiman@flowfokus.com` | Chainsaw | Receptionist. Reads, books members, and marks them as here. Cannot create members or sales. |
-| `dana@flowfokus.com` | Chainsaw | Developer. Owner permissions plus `features:manage`: sets feature flags in Settings, Developer, Features. |
 | `patrick@example.com` | Public site | No staff access. Matches the seeded member Patrick Ng by its verified email. |
 
 Chainsaw starts with one location, Main Floor. Its products are All-Access Membership, Single
@@ -122,7 +121,7 @@ records that a recipe needs, such as an unpaid sale or a full session, in the po
 
 ### Stored state
 
-Read rows with the backend's query script. Pass a gym's slug, or `directory` for gyms, staff, and features. It is a second, read-only view of what the app
+Read rows with the backend's query script. Pass a gym's slug, or `directory` for gyms and staff. It is a second, read-only view of what the app
 stored:
 
 ```sh

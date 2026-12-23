@@ -121,7 +121,7 @@ function RuleRow({
   );
 }
 
-export function ActionsEditor({ objects, problems, hasCode, onChange }: EditorProps & { hasCode: boolean }) {
+export function ActionsEditor({ objects, problems, onChange }: EditorProps) {
   const put = (type: string, actions: ActionEdit[]) =>
     onChange(objects.map((object) => (object.type === type ? { ...object, actions } : object)));
   return (
@@ -131,7 +131,6 @@ export function ActionsEditor({ objects, problems, hasCode, onChange }: EditorPr
           {object.actions.map((action, index) => (
             <ActionRow
               key={action.key}
-              hasCode={hasCode}
               object={object}
               action={action}
               name={`action ${index + 1}`}
@@ -154,11 +153,9 @@ function ActionRow({
   action,
   name,
   problem,
-  hasCode,
   onChange,
   onRemove,
 }: {
-  hasCode: boolean;
   object: ObjectEdit;
   action: ActionEdit;
   name: string;
@@ -208,18 +205,16 @@ function ActionRow({
           onValuesChange={(sets) => onChange({ sets: chooseSets(action.sets, sets) })}
         />
       </Part>
-      {hasCode ? (
-        <Part label="Code sets">
-          <MultiSelect
-            className="settings-select"
-            aria-label={`Fields the code of ${name} sets`}
-            values={action.codeSets}
-            options={fieldOptions(object)}
-            placeholder="Nothing"
-            onValuesChange={(codeSets) => onChange({ codeSets })}
-          />
-        </Part>
-      ) : null}
+      <Part label="Code sets">
+        <MultiSelect
+          className="settings-select"
+          aria-label={`Fields the code of ${name} sets`}
+          values={action.codeSets}
+          options={fieldOptions(object)}
+          placeholder="Nothing"
+          onValuesChange={(codeSets) => onChange({ codeSets })}
+        />
+      </Part>
       {action.codeSets.length > 0 ? (
         <Part label="Code reads">
           <MultiSelect

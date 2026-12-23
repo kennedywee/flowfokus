@@ -19,7 +19,7 @@ docker compose up -d
 
 - Compose mounts the source, so Wrangler and Vite reload on edits. Rebuild with `docker compose up -d --build` after changing dependencies, Dockerfiles, or web configuration outside `src`.
 - `db:prepare:local` loads a small set of demo businesses and staff. Each demo business loads its own records when it first wakes. Seeds never delete records. To start clean, run `docker compose down`, then `docker volume rm flowfokus_backend_data`, then prepare again.
-- Read stored rows with `docker compose exec backend node apps/backend/scripts/query.mjs chainsaw "select name from members"`. Use `directory` instead of a slug for businesses, staff, and features.
+- Read stored rows with `docker compose exec backend node apps/backend/scripts/query.mjs chainsaw "select name from members"`. Use `directory` instead of a slug for businesses and staff.
 - `*.localhost` names reach your machine without `/etc/hosts` entries.
 
 ## Run apps on the host
@@ -41,7 +41,6 @@ Every fake user has the password `123123qwe`.
 | `kennedy@flowfokus.com` | Chainsaw Owner |
 | `rachel@flowfokus.com` | Irongate Owner, Chainsaw Manager. Use her to test switching. |
 | `aiman@flowfokus.com` | Chainsaw Receptionist |
-| `dana@flowfokus.com` | Chainsaw Developer. Use her to set feature flags. |
 | `aina@`, `farid@`, `ravi@`, `sharmila@flowfokus.com` | Chainsaw Receptionists. Hosts of the demo programs. |
 | `patrick@example.com` | No staff access. Use him for member sign-in. |
 

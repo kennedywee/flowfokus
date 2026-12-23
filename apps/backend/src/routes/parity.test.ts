@@ -192,7 +192,7 @@ describe('sales guards, scheduling, and tenant isolation', () => {
     expect(detail.occurrences).toHaveLength(130)
   })
 
-  it('enforces catalog variant archiving, feature/labs toggles, and tenant isolation', async () => {
+  it('enforces catalog variant archiving and tenant isolation', async () => {
     const { app, env, directory, organization } = setup()
 
     const productsRes = await app.request('/staff/products', { headers: staffHeaders() }, env)
@@ -206,13 +206,6 @@ describe('sales guards, scheduling, and tenant isolation', () => {
     )
     expect(archiveLast.status).toBe(422)
     expect(((await archiveLast.json()) as { error: { code: string } }).error.code).toBe('last_variant')
-
-    const toggleLabs = await app.request(
-      '/staff/labs/site',
-      { method: 'PATCH', headers: staffHeaders(), body: JSON.stringify({ enabled: false }) },
-      env,
-    )
-    expect(toggleLabs.status).toBe(404)
 
     directory.exec(`
       INSERT INTO organizations (id, workos_id, name, slug, timezone, currency, published, created_at, updated_at)

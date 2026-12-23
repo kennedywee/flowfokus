@@ -34,7 +34,7 @@ async function setup(memberships: Staff[]) {
   const answers: Record<string, unknown> = {
     '/authorization/roles': {
       data: [
-        { slug: 'developer', permissions: [...OWNER, 'features:manage'] },
+        { slug: 'support', permissions: [...OWNER, 'support:manage'] },
         { slug: 'owner', permissions: OWNER },
         { slug: 'coach', permissions: ['members:read'] },
       ],
@@ -109,7 +109,7 @@ async function setup(memberships: Staff[]) {
 
 describe('team changes', () => {
   it('checks the role in WorkOS, not the older stored one', async () => {
-    const { demote, remove, changes } = await setup([staff('kennedy', 'owner'), staff('mei', 'developer')])
+    const { demote, remove, changes } = await setup([staff('kennedy', 'owner'), staff('mei', 'support')])
     for (const { status, message } of [await demote(), await remove()]) {
       expect(status).toBe(422)
       expect(message).toContain('permissions you do not hold')

@@ -1,6 +1,6 @@
 # Code in apps
 
-Code in an [app](apps.md) does two things. It decides what an action does when the manifest cannot say it, such as which price to use. It also describes [screens](#screens), such as a floor plan. It is behind the `app_code` feature. The assistant or a developer writes the code, and a person applies it.
+Code in an [app](apps.md) does two things. It decides what an action does when the manifest cannot say it, such as which price to use. It also describes [screens](#screens), such as a floor plan. The assistant or a developer writes the code, and a person applies it.
 
 ## How an action runs
 

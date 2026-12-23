@@ -58,11 +58,10 @@ async function checkApi(path, token, organization, status, body) {
   return response.json()
 }
 
-// Kennedy, Aiman, and Dana work at Chainsaw only. Rachel owns Irongate and manages Chainsaw.
+// Kennedy and Aiman work at Chainsaw only. Rachel owns Irongate and manages Chainsaw.
 const owner = await authenticate('kennedy@flowfokus.com', 'org_chainsaw')
 const receptionist = await authenticate('aiman@flowfokus.com', 'org_chainsaw')
 const rachel = await authenticate('rachel@flowfokus.com', 'org_irongate', true)
-const developer = await authenticate('dana@flowfokus.com', 'org_chainsaw')
 const ownerMemberships = await checkApi('/staff/memberships', owner.access_token, undefined, 200)
 assert.deepEqual(ownerMemberships.data.map(item => item.slug), ['chainsaw'])
 const rachelMemberships = await checkApi('/staff/memberships', rachel.access_token, undefined, 200)
@@ -76,10 +75,6 @@ await checkApi('/staff/organization', rachel.access_token, 'irongate', 200)
 await checkApi('/staff/organization', rachel.access_token, 'chainsaw', 403)
 await checkApi('/staff/members', receptionist.access_token, 'chainsaw', 200)
 await checkApi('/staff/members', receptionist.access_token, 'chainsaw', 403, { name: 'Must not be created' })
-// Only the Developer role holds features:manage. An Owner cannot see or set feature states.
-const features = await checkApi('/staff/features', developer.access_token, 'chainsaw', 200)
-assert.equal(features.data.workos_organization_id, 'org_chainsaw')
-await checkApi('/staff/features', owner.access_token, 'chainsaw', 403)
 
 const renewed = await refresh(owner.refresh_token)
 assert.notEqual(renewed.refresh_token, owner.refresh_token, 'Refresh must rotate the token')
@@ -98,7 +93,7 @@ process.env.FLOWFOKUS_ACCESS_TOKEN = renewed.access_token
 await import('./smoke.mjs')
 delete process.env.FLOWFOKUS_ACCESS_TOKEN
 
-for (const session of [renewed, receptionist, switched, developer]) {
+for (const session of [renewed, receptionist, switched]) {
   // Reading sid is only for cleanup. The API performs the cryptographic verification.
   const { sid } = JSON.parse(Buffer.from(session.access_token.split('.')[1], 'base64url').toString())
   await workosCall('/user_management/sessions/revoke', { session_id: sid })

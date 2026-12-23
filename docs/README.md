@@ -13,7 +13,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 | [Apps](apps.md) | Apps that a business builds: drafts, preview, apply, undo, and the tools for an agent |
 | [Code in apps](app-code.md) | Code that decides an action: how it runs, its limits, and how to write it |
 | [Architecture](architecture.md) | System diagram, stack, layout, API contract, testing |
-| [Identity and access](access.md) | Identity, sign-in, API areas, permissions, feature flags, WorkOS sync |
+| [Identity and access](access.md) | Identity, sign-in, API areas, permissions, WorkOS sync |
 | [Development](development.md) | Local setup, fake users, commands, checks, lint |
 | [Release](release.md) | Tags, workflows, previews, hosting, deploy steps |
 | [Backend](../apps/backend/README.md) | The backend: storage per business, migrations, scheduled jobs |
@@ -21,9 +21,9 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 
 ## Scope
 
-Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, online checkout with a test provider, and feature flags. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them.
+Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, and online checkout with a test provider. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them.
 
-The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The last four show only while their feature is on. The pages of a business's own apps follow them. Settings opens as a dialog.
+The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. Settings opens as a dialog.
 
 Deferred: waitlists, courses, recurring billing, walk-in check-in, a real payment provider, custom domains, and the native mobile app. So are the Home, Inbox, Agents, Check-ins, and Reports pages. Do not build placeholders for them.
 

@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useToast } from "../../components/Toast";
 import { failureMessage } from "../../lib/format";
-import { siteLive, siteUrl, useOrganization } from "../../lib/organization";
+import { siteUrl, useOrganization } from "../../lib/organization";
 import { updateProgram } from "../../lib/staff.functions";
 
 export function usePublishProgram() {
@@ -28,11 +28,10 @@ export function usePublishProgram() {
     void router.invalidate();
     if (result.data.published) {
       const url = siteUrl(organization.slug, "/schedule", window.location.hostname);
-      const live = siteLive(organization);
       toast.show({
         tone: "success",
         title: "Program published",
-        ...(live ? { body: "Members can book it online.", action: { label: "View on site", onClick: () => void window.open(url, "_blank", "noopener") } } : {}),
+        ...(organization.published ? { body: "Members can book it online.", action: { label: "View on site", onClick: () => void window.open(url, "_blank", "noopener") } } : {}),
       });
     } else {
       toast.show({ tone: "success", title: "Program is staff only", body: "Members can't see it online." });

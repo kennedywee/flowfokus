@@ -108,15 +108,11 @@ describe('automations on a date', () => {
     expect(await runs()).toMatchObject([{ error: null }])
   })
 
-  it('waits while apps are off, and stops when the app is archived', async () => {
+  it('stops when the app is archived', async () => {
     const { add, wake, gym, path, entries, currentRevision } = await openGym(() => ({ automations: [RELEASE] }))
     const { id } = await add(RENTED)
     const status = () =>
       (gym.gym.query('SELECT json_extract("values", \'$.status\') AS status FROM object_records WHERE id = ?').get(id) as { status: string }).status
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    await wake('2026-12-16T16:00:00.000Z')
-    expect(status()).toBe('Rented')
-    gym.directory.exec("UPDATE features SET state = 'on' WHERE key = 'apps'")
     await wake('2026-12-17T16:00:00.000Z')
     expect(status()).toBe('Free')
     await gym.staff('PATCH', `${entries}/${id}`, { values: RENTED })

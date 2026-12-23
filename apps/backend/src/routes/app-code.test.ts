@@ -180,18 +180,13 @@ describe('app code', () => {
     expect(data.changes).toEqual([{ action: 'changed', subject: 'code', name: 'code', parent: null, entry_count: null }])
   })
 
-  it('does not run while the feature is off or the sandbox is missing', async () => {
-    const { gym, rent, draft, values } = await openCode()
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'app_code'")
-    expect(await rent()).toMatchObject({ status: 503, code: 'code_unavailable' })
-    expect(await draft(PICK_PRICE)).toMatchObject({ status: 503, code: 'code_unavailable' })
-    expect(await values()).toEqual({ number: 'A1', status: 'Free' })
+  it('does not run while the sandbox is missing', async () => {
     const bare = await createGym()
     const { sqlite, storage } = createTestStorage()
     applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions: ['settings:manage'], nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     const runtime = createOrganizationRuntime(bare.env, storage, () => NOW)
-    const { data } = await gym.staff<Schemas['AppBlueprint'][]>('GET', '/staff/app-blueprints')
+    const { data } = await bare.staff<Schemas['AppBlueprint'][]>('GET', '/staff/app-blueprints')
     const check = runtime.runPromise(runAppTool(caller, 'check_manifest', { manifest: withCode(data[0]!.manifest, PICK_PRICE) }))
     expect(await check.catch((error: unknown) => error)).toMatchObject({ status: 503, code: 'code_unavailable' })
     sqlite.close()

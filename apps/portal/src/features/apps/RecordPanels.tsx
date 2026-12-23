@@ -16,9 +16,8 @@ interface AppRecord {
 }
 
 export function RecordPanels(record: AppRecord) {
-  const { features } = useOrganization();
   const canRead = useCan()("members:read");
-  return features.includes("apps") && canRead ? <Panels key={record.id} {...record} /> : null;
+  return canRead ? <Panels key={record.id} {...record} /> : null;
 }
 
 function Panels(record: AppRecord) {

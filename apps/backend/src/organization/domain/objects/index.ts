@@ -3,12 +3,11 @@ export {
   createObject,
   loadObjects,
   MAX_OBJECTS,
-  requireObject,
   serializeObject,
   updateObject,
 } from './definitions.ts'
 export { runEntryAction } from './actions.ts'
-export { decide, requireCodeFeature, requireRealRecords, usesCode } from './decide.ts'
+export { decide, requireRealRecords, usesCode } from './decide.ts'
 export { loadRuns, runDateAutomations, scheduleAutomations } from './automations.ts'
 export { describeAutomation, describeRule, fitsFilter, listAvailable } from './logic.ts'
 export { archiveEntry, createEntry, loadEntries, updateEntry } from './entries.ts'

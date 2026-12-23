@@ -92,16 +92,6 @@ describe('forms a business defines', () => {
     const fields = [{ ...form.fields[1], kind: 'number' }]
     expect((await gym.staff('PATCH', `/staff/forms/${form.id}`, { fields })).status).toBe(422)
   })
-
-  it('hides forms while the feature is off', async () => {
-    const gym = await createGym()
-    addMembers(gym, 1)
-    await addForm(gym)
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'forms'")
-    expect((await gym.staff('GET', '/staff/forms')).status).toBe(404)
-    expect((await options(gym, 0)).forms).toEqual([])
-    expect((await checkOut(gym, 0)).status).toBe(201)
-  })
 })
 
 describe('forms at booking', () => {

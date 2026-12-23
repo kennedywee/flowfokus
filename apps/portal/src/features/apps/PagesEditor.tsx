@@ -32,12 +32,10 @@ export const fieldOptions = (object: Pick<ObjectEdit, "fields"> | undefined) =>
   (object?.fields ?? []).map(({ key, label }, index) => ({ value: key, label: label.trim() || `Field ${index + 1}` }));
 
 export function PagesEditor({
-  hasCode,
   edit: { objects, pages },
   problems,
   onChange,
 }: {
-  hasCode: boolean;
   edit: AppEdit;
   problems: Record<string, string>;
   onChange: (pages: PageEdit[]) => void;
@@ -59,7 +57,6 @@ export function PagesEditor({
           {page.blocks.map((block, position) => (
             <BlockRow
               key={block.key}
-              hasCode={hasCode}
               block={block}
               name={`block ${position + 1}`}
               objects={objects}
@@ -81,7 +78,6 @@ export function PagesEditor({
 }
 
 function BlockRow({
-  hasCode,
   block,
   name,
   objects,
@@ -89,7 +85,6 @@ function BlockRow({
   onChange,
   onRemove,
 }: {
-  hasCode: boolean;
   block: BlockEdit;
   name: string;
   objects: ObjectEdit[];
@@ -105,7 +100,7 @@ function BlockRow({
         className="settings-select"
         aria-label={`Kind of ${name}`}
         value={block.kind}
-        options={choices(BLOCK_LABEL).filter(({ value }) => hasCode || value !== "screen")}
+        options={choices(BLOCK_LABEL)}
         searchable={false}
         onValueChange={(value) => {
           const kind = keyOf(BLOCK_LABEL, value) ?? block.kind;

@@ -2,7 +2,7 @@ import type { Permission, Schemas } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import type { StoredManifest } from '../../db/schema.ts'
-import { fitsFilter, loadLiveRows, requireCodeFeature, serializeEntries } from '../objects/index.ts'
+import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
 import { drawScreen, listEntries } from './screens.ts'
@@ -49,9 +49,8 @@ const showScreen = Effect.fnUntraced(function* (
   { draw }: Extract<Schemas['AppBlock'], { kind: 'screen' }>,
   table: Schemas['AppTable'],
 ) {
-  // WHY: Staff keep working with the entries when the code of a screen breaks or is turned off.
-  const drawn = yield* requireCodeFeature(reader.organizationId).pipe(
-    Effect.andThen(drawScreen({ ...reader, scope: reader.organizationId }, { source: manifest.code ?? '', draw }, table.entries)),
+  // WHY: Staff keep working with the entries when the code of a screen breaks or cannot run.
+  const drawn = yield* drawScreen({ ...reader, scope: reader.organizationId }, { source: manifest.code ?? '', draw }, table.entries).pipe(
     Effect.catchTag('ApiError', ({ message }) => Effect.succeed({ ok: false as const, reason: message })),
   )
   if (drawn.ok) return { table, nodes: drawn.nodes, problem: null }

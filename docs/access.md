@@ -39,7 +39,7 @@ The path names the area. The `Flowfokus-Organization` header names the business 
 | --- | --- | --- |
 | `/staff/*` | Portal Worker | The token's organization claim must match the slug. Otherwise `403`. |
 | `/member/*` | Site Worker, mobile | Ignore staff permissions. Require a `Member` linked to the user in that organization. Otherwise `403 member_not_linked`. |
-| `/public/*` | Site Worker | No token. Public data only. 300 requests per minute per client IP. |
+| `/public/*` | Site Worker | No token. Public data of a published business only. 300 requests per minute per client IP. |
 | `/webhooks/*` | WorkOS | Signature check. |
 
 - The Site Worker takes the slug from its host and forwards only `/member/*` and `/public/*`. The Portal Worker takes it from the URL and forwards only `/staff/*`.
@@ -76,35 +76,19 @@ Every staff request passes three separate checks:
 | `memberships:revoke` | Revoke the access from one sale |
 | `programs:read`, `programs:manage` | See programs and rosters; add and change programs, times, and ticket prices |
 | `bookings:create`, `bookings:manage` | Book a member; cancel bookings and mark attendance |
-| `settings:manage` | Change business settings, locations, metaobjects, and apps, turn Labs features on or off |
+| `settings:manage` | Change business settings, locations, metaobjects, and apps |
 | `staff:manage` | Invite staff, change roles, remove access |
-| `features:manage` | Set feature states |
 
-Default roles: **Developer** (Owner plus `features:manage`, for Flowfokus staff only, and never a billing permission), **Owner**, **Manager**, and **Receptionist**. `workos-emulate.config.yaml` holds the exact local grants.
+Default roles: **Owner**, **Manager**, and **Receptionist**. `workos-emulate.config.yaml` holds the exact local grants.
 
 ### Staff management
 
 Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays the authority. Before it calls WorkOS, the backend enforces:
 
-- Nobody grants a role with a permission they do not hold. So an Owner cannot grant Developer.
+- Nobody grants a role with a permission they do not hold.
 - Nobody changes or removes a member whose role holds a permission they lack.
 - Nobody changes their own role or removes themselves.
 - At least one active member keeps `staff:manage`.
-
-## Feature flags
-
-- A feature has one state per organization: **Off**, **Labs**, or **On**. No row means Off.
-- A feature is in effect when it is On, or in Labs and turned on by the organization.
-- The list of features is in `apps/backend/src/directory/features.ts`. The backend decides what is in effect. The apps only read the answer.
-- Developer sets states in Settings, Developer, Features. Staff with `settings:manage` turn Labs features on or off.
-- Moving a feature out of Labs clears the organization's choice.
-- Feature keys are an `x-extensible-enum`, so clients must accept unknown keys.
-- `forms` decides whether the organization can define [forms](domain.md#forms).
-- `objects` decides whether the organization can define [metaobjects](domain.md#metaobjects).
-- `apps` decides whether the organization can build and use [apps](apps.md).
-- `assistant` decides whether staff can use the [assistant](assistant.md). It also needs `apps`.
-- `app_code` decides whether those apps can run [code](app-code.md).
-- `site` decides whether the organization has a public site. When it is off, the backend does not serve the organization on `/public` and `/member`.
 
 ## WorkOS sync
 

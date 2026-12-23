@@ -3,7 +3,7 @@ import { authenticateMember, authenticatePublic, authenticateStaff, verifyMember
 import { forwardToOrganization } from './gateway/forward.ts'
 import { clientIp, rateLimit } from './gateway/rate-limit.ts'
 import { assistantRoutes } from './gateway/routes/assistant.ts'
-import { featureRoutes } from './gateway/routes/features.ts'
+import { hostRoutes } from './gateway/routes/hosts.ts'
 import { healthRoutes } from './gateway/routes/health.ts'
 import { membershipRoutes } from './gateway/routes/memberships.ts'
 import { operationsRoutes } from './gateway/routes/operations.ts'
@@ -49,7 +49,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<GatewayContext> 
 
   app.route('/staff', membershipRoutes)
   app.use('/staff/*', authenticateStaff)
-  app.route('/staff', featureRoutes)
+  app.route('/staff', hostRoutes)
   app.route('/staff', teamRoutes)
   app.route('/staff', assistantRoutes)
   app.all('/staff/*', forwardToOrganization)

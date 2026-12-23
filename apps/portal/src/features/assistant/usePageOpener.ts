@@ -6,7 +6,7 @@ import { readablePages } from "../../lib/pages";
 import { draftKey } from "./draft";
 
 export function usePageOpener() {
-  const { slug, actor, features } = useOrganization();
+  const { slug, actor } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
   const params = { org: slug };
@@ -73,7 +73,7 @@ export function usePageOpener() {
       case "metaobjects":
       case "apps":
       case "automations": {
-        const page = readablePages(actor.permissions, features).find(({ path }) => path === `/${destination.page}`);
+        const page = readablePages(actor.permissions).find(({ path }) => path === `/${destination.page}`);
         return page ? navigate({ to: page.to, params }) : undefined;
       }
     }

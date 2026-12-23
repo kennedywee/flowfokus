@@ -14,7 +14,6 @@ import {
   updateForm,
 } from '../domain/forms/index.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler, transactionHandler } from '../runtime.ts'
-import { requireFormsFeature } from './forms-feature.ts'
 
 export const staffFormRoutes = new Hono<AppContext>()
 
@@ -23,7 +22,6 @@ const nowIso = Effect.map(DateTime.now, DateTime.formatIso)
 staffFormRoutes.get(
   '/forms',
   requirePermission('members:read'),
-  requireFormsFeature,
   effectHandler((c) =>
     Effect.gen(function* () {
       const forms = yield* loadLiveForms(c.env.caller.organization.id)
@@ -35,7 +33,6 @@ staffFormRoutes.get(
 staffFormRoutes.post(
   '/forms',
   requirePermission('settings:manage'),
-  requireFormsFeature,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const form = yield* createForm(c.env.caller.organization.id, body, yield* nowIso)
@@ -47,7 +44,6 @@ staffFormRoutes.post(
 staffFormRoutes.patch(
   '/forms/:id',
   requirePermission('settings:manage'),
-  requireFormsFeature,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const form = yield* updateForm(c.env.caller.organization.id, c.req.param('id'), body, yield* nowIso)
@@ -59,7 +55,6 @@ staffFormRoutes.patch(
 staffFormRoutes.post(
   '/forms/:id/archive',
   requirePermission('settings:manage'),
-  requireFormsFeature,
   transactionHandler((c) =>
     Effect.gen(function* () {
       const form = yield* archiveForm(c.env.caller.organization.id, c.req.param('id'), yield* nowIso)
@@ -71,7 +66,6 @@ staffFormRoutes.post(
 staffFormRoutes.get(
   '/members/:id/form_records',
   requirePermission('members:read'),
-  requireFormsFeature,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { organization } = c.env.caller
@@ -84,7 +78,6 @@ staffFormRoutes.get(
 staffFormRoutes.post(
   '/members/:id/form_records',
   requirePermission('members:create'),
-  requireFormsFeature,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { organization } = c.env.caller

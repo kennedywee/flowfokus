@@ -24,11 +24,6 @@ import { FormFields } from "./FormFields";
 const sendRecord = (input: Parameters<typeof saveFormRecord>[0]["data"]) => saveFormRecord({ data: input });
 
 export function MemberForms({ memberId, onRecorded }: { memberId: string; onRecorded: () => void }) {
-  const { features } = useOrganization();
-  return features.includes("forms") ? <FormRecords memberId={memberId} onRecorded={onRecorded} /> : null;
-}
-
-function FormRecords({ memberId, onRecorded }: { memberId: string; onRecorded: () => void }) {
   const { slug } = useOrganization();
   const canRecord = useCan()("members:create");
   const load = useCallback(async () => {

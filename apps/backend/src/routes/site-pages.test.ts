@@ -126,14 +126,9 @@ describe('app pages on the public site', () => {
     expect(await first()).toEqual({ number: 'A0' })
   })
 
-  it('close with the app, the apps feature, or the public site', async () => {
+  it('close with the app or the public site', async () => {
     const { gym, app, apply } = await openSite()
     await apply(3)
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    expect(await linksOf(gym)).toEqual([])
-    expect((await visit(gym, `pages/${PAGE}`)).status).toBe(404)
-    expect((await gym.member(0)('GET', `/member/pages/${PAGE}`)).status).toBe(404)
-    gym.directory.exec("UPDATE features SET state = 'on' WHERE key = 'apps'")
     expect((await visit(gym, `pages/${PAGE}`)).status).toBe(200)
     gym.directory.exec('UPDATE organizations SET published = 0')
     expect((await visit(gym, `pages/${PAGE}`)).status).toBe(404)

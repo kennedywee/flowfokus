@@ -13,7 +13,7 @@ import { getActor, requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
 import { readJsonObject } from '../../../http/idempotency.ts'
 import { type AppContext, effectHandler } from '../../runtime.ts'
-import { detectForms } from '../forms-feature.ts'
+import { detectForms } from '../detect-forms.ts'
 import { loadStaffRoster } from '../staff-roster.ts'
 
 export const staffBookingRoutes = new Hono<AppContext>()

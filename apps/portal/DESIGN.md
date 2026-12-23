@@ -275,8 +275,8 @@ pages in `lib/pages.ts`.
   list of pages, and the account control at the foot. Items are 30px; the
   selected item has `--color-selected`.
 - Pages, in order: Calendar, Members, Sales, Programs, Products, Forms,
-  Metaobjects, Apps, Automations. The last four need their feature. Apps and
-  Automations also need `settings:manage`. A role sees
+  Metaobjects, Apps, Automations. Apps and
+  Automations need `settings:manage`. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
 - The pages of the business's live [apps](../../docs/apps.md) follow in a second list, under a
@@ -290,8 +290,7 @@ pages in `lib/pages.ts`.
 - An app opens at `/<org>/apps/<id>`, with its draft, what each object has,
   versions, and automation history. Each line of an object opens its part of the editor. Its editor is a page at `/<org>/apps/<id>/draft/edit`. Three parts
   keep that address clear of an app page, which has two.
-- The Code tab of the editor shows with the `app_code` feature, or when the app
-  has code. The app page lists what each action and screen reads and sets, and
+- The app page lists what each action and screen reads and sets, and
   shows the source on demand.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.

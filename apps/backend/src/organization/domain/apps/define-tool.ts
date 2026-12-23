@@ -1,7 +1,6 @@
-import type { Permission, Schemas } from '@flowfokus/api'
+import type { Permission } from '@flowfokus/api'
 import { DateTime, Effect, Exit, Schema } from 'effect'
 import type { Directory, DirectoryError } from '../../../directory/client.ts'
-import { isFeatureInEffect } from '../../../directory/features.ts'
 import { type ApiError, apiError } from '../../../http/errors.ts'
 import { dayInTimeZone } from '../../../http/time.ts'
 import type { AppCode } from '../../../sandbox/service.ts'
@@ -20,7 +19,6 @@ type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryErr
 
 export interface ToolNeeds {
   permission?: Permission
-  feature?: Schemas['FeatureKey']
 }
 
 export interface AppTool {
@@ -61,12 +59,9 @@ export function defineTool<S extends Schema.Decoder<object>>(tool: {
   }
 }
 
-export const requireNeeds = Effect.fnUntraced(function* (caller: ToolCaller, { permission, feature }: ToolNeeds = {}) {
+export const requireNeeds = Effect.fnUntraced(function* (caller: ToolCaller, { permission }: ToolNeeds = {}) {
   if (permission && !caller.permissions.includes(permission)) {
     return yield* apiError(403, 'forbidden', `This action needs the ${permission} permission.`)
-  }
-  if (feature && !(yield* isFeatureInEffect(caller.organizationId, feature))) {
-    return yield* apiError(404, 'not_found', `The business does not use ${feature}.`)
   }
 })
 

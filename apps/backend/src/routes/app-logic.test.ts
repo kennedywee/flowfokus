@@ -81,13 +81,11 @@ describe('app actions', () => {
     expect((await check(true)).data.values).toEqual(values)
   })
 
-  it('needs the permission and the feature of an entry write', async () => {
+  it('needs the permission of an entry write', async () => {
     const gym = await createGym()
-    const { entry, entries, act } = await openLocker(gym)
+    const { entry, entries } = await openLocker(gym)
     const path = `${entries}/${entry.id}/actions/rent`
     expect((await gym.staffWith(['members:read'])('POST', path, { values: RENTAL })).status).toBe(403)
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    expect((await act('rent', RENTAL)).status).toBe(404)
   })
 
   it('fills in the date of today in the time zone of the business', async () => {

@@ -1,6 +1,5 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { Effect, Schema } from 'effect'
-import { isFeatureInEffect } from '../../../directory/features.ts'
 import { apiError } from '../../../http/errors.ts'
 import { loadObjects } from '../objects/index.ts'
 import { BLUEPRINTS } from './blueprints.ts'
@@ -170,8 +169,7 @@ export const runAppTool = Effect.fn('Apps.runAppTool')(function* (caller: ToolCa
     return yield* apiError(403, 'forbidden', `This action needs the ${REQUIRED} permission.`)
   }
   const tool = TOOLS.find((candidate) => candidate.name === name)
-  const inEffect = (yield* isFeatureInEffect(caller.organizationId, 'apps')) && (yield* isFeatureInEffect(caller.organizationId, 'assistant'))
-  if (!tool || !inEffect) return yield* apiError(404, 'not_found', 'The record was not found.')
+  if (!tool) return yield* apiError(404, 'not_found', 'The record was not found.')
   yield* requireNeeds(caller, tool.needs)
   return yield* tool.run(caller, input)
 })

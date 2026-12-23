@@ -13,7 +13,7 @@ import { allowSignIn, createMember, unlinkMember, updateMember } from '../domain
 import { loadMemberDetail, loadSales } from '../domain/serializers/index.ts'
 import { recordRenewalSale } from '../domain/sales/index.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler } from '../runtime.ts'
-import { detectForms } from './forms-feature.ts'
+import { detectForms } from './detect-forms.ts'
 
 export const staffMemberRoutes = new Hono<AppContext>()
 

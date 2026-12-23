@@ -7,14 +7,14 @@ The Flowfokus API, on Cloudflare Workers. It uses Hono, Effect, and Drizzle. It 
 ```mermaid
 flowchart LR
   request["API request"] --> gateway["Gateway Worker<br/>token, slug, rate limit"]
-  gateway --> directory[("Directory, D1<br/>businesses, users, staff, features")]
+  gateway --> directory[("Directory, D1<br/>businesses, users, staff")]
   gateway -- "caller and request" --> a["Durable Object<br/>Chainsaw + SQLite"]
   gateway -- "caller and message" --> chats["Assistant object<br/>Chainsaw + SQLite"]
   chats -- "app tools, as the caller" --> a
   gateway --> b["Durable Object<br/>Irongate + SQLite"]
 ```
 
-- **Directory:** one D1 database for what every business shares: organizations, users, staff memberships, feature states, and WorkOS events.
+- **Directory:** one D1 database for what every business shares: organizations, users, staff memberships, and WorkOS events.
 - **Organization object:** one Durable Object per business, named by the organization's ID. Its SQLite database holds members, catalog, programs, sales, bookings, forms, and metaobjects.
 - The gateway checks who is calling. The object runs the business rules. One business never opens another business's database.
 - A write runs in one `transactionSync`, so checking a spot and taking it cannot be split by another request. Never `await` outside I/O inside a transaction.
@@ -22,7 +22,7 @@ flowchart LR
 
 | Folder | Contents |
 | --- | --- |
-| `src/gateway/` | Authentication, rate limits, WorkOS webhooks and sync, staff, features |
+| `src/gateway/` | Authentication, rate limits, WorkOS webhooks and sync, staff |
 | `src/directory/` | The D1 schema and queries |
 | `src/assistant/` | A second Durable Object per business: its [assistant](../../docs/assistant.md) chats and budget |
 | `src/organization/` | The Durable Object: schema, rules in `domain/`, routes, jobs |

@@ -55,60 +55,6 @@
    "body_required": true
   },
   {
-   "id": "listStaffFeatures",
-   "method": "GET",
-   "path": "/staff/features",
-   "summary": "Every feature with its state for this organization. Needs features:manage.",
-   "description": "Only the Developer role holds features:manage. A feature with no saved state is `off`.",
-   "params": [],
-   "body": null,
-   "body_required": false
-  },
-  {
-   "id": "updateStaffFeature",
-   "method": "PATCH",
-   "path": "/staff/features/{key}",
-   "summary": "Set a feature to off, labs, or on for this organization. Needs features:manage.",
-   "description": "Moving a feature out of `labs` clears the organization's Labs choice. An unknown key is not found.",
-   "params": [
-    {
-     "name": "key",
-     "in": "path",
-     "required": true,
-     "description": "A feature key, such as `site`.",
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "body": {
-    "$ref": "FeatureStateInput"
-   },
-   "body_required": true
-  },
-  {
-   "id": "updateStaffLabsFeature",
-   "method": "PATCH",
-   "path": "/staff/labs/{key}",
-   "summary": "Turn a feature in Labs on or off for this organization. Needs settings:manage.",
-   "description": "A feature that is not in Labs is not found.",
-   "params": [
-    {
-     "name": "key",
-     "in": "path",
-     "required": true,
-     "description": "A feature key, such as `site`.",
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "body": {
-    "$ref": "LabsFeatureInput"
-   },
-   "body_required": true
-  },
-  {
    "id": "getStaffTeam",
    "method": "GET",
    "path": "/staff/team",
@@ -696,7 +642,6 @@
    "method": "GET",
    "path": "/staff/forms",
    "summary": "The business's live forms, by name. Needs members:read.",
-   "description": "Returns 404 `not_found` while the `forms` feature is off.",
    "params": [],
    "body": null,
    "body_required": false
@@ -847,7 +792,6 @@
    "method": "GET",
    "path": "/staff/objects",
    "summary": "The business's live metaobjects, by name. Needs members:read.",
-   "description": "Returns 404 `not_found` while the `objects` feature is off.",
    "params": [],
    "body": null,
    "body_required": false
@@ -1844,39 +1788,6 @@
      "type": "string",
      "nullable": true,
      "maxLength": 300
-    }
-   }
-  },
-  "FeatureStateInput": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "state"
-   ],
-   "properties": {
-    "state": {
-     "$ref": "FeatureState"
-    }
-   }
-  },
-  "FeatureState": {
-   "type": "string",
-   "description": "- `off`: the organization does not have the feature.\n- `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.\n- `on`: the organization has the feature.\n",
-   "enum": [
-    "off",
-    "labs",
-    "on"
-   ]
-  },
-  "LabsFeatureInput": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "enabled"
-   ],
-   "properties": {
-    "enabled": {
-     "type": "boolean"
     }
    }
   },

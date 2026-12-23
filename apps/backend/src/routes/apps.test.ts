@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
 import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
 import { listAppTools, runAppTool } from '../organization/domain/apps/tools.ts'
-import { archiveApp, applyDraft, BLUEPRINTS, restoreVersion } from '../organization/domain/apps/index.ts'
+import { archiveApp, applyDraft, restoreVersion } from '../organization/domain/apps/index.ts'
 import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { openLockers, startLockers } from '../test/apps.ts'
@@ -211,11 +211,6 @@ describe('gym apps', () => {
     expect((await gym.staff('GET', '/staff/objects')).data).toEqual([])
     expect((await gym.staff('PATCH', object, { name: 'Else' })).status).toBe(404)
     expect((await gym.staff('POST', `${object}/archive`)).status).toBe(404)
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    for (const path of [entries, `/staff/members/${MEMBER_ID}/app-panels`, '/staff/apps', '/staff/app-pages/locker-rentals/lockers']) {
-      expect((await gym.staff('GET', path)).status).toBe(404)
-    }
-    expect((await gym.staff<Schemas['StaffOrganization']>('GET', '/staff/organization')).data).not.toHaveProperty('apps')
   })
 
   it('never lets a field change its kind, also after it was removed', async () => {
@@ -314,16 +309,6 @@ describe('app tools for an agent', () => {
 
   it('describes the input of every tool as an object', () => {
     for (const { input_schema } of listAppTools(['settings:manage'])) expect(input_schema).toMatchObject({ type: 'object' })
-  })
-
-  it.each(['apps', 'assistant'])('does nothing while %s is off', async (key) => {
-    const { gym, call, sqlite } = await createAgent()
-    gym.directory.query("UPDATE features SET state = 'off' WHERE key = ?").run(key)
-    const [blueprint] = BLUEPRINTS
-    for (const [name, input] of [['list_apps', {}], ['create_app_draft', { manifest: blueprint!.manifest }]] as const) {
-      expect(await failureOf(call(name, input))).toMatchObject({ status: 404 })
-    }
-    expect(sqlite.query('SELECT count(*) AS n FROM apps').get()).toEqual({ n: 0 })
   })
 
   it('says what is wrong with a manifest', async () => {

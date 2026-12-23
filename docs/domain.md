@@ -85,7 +85,7 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 
 ## Forms
 
-A business can define its own forms, such as a waiver or an intake form. They are behind the `forms` feature.
+A business can define its own forms, such as a waiver or an intake form.
 
 - A form has a name, optional text to read, and 1 to 20 questions. An answer's kind never changes after the question is saved.
 - A form is filled in by staff only, once per member, or at every online booking. It can cover every program or selected ones.
@@ -99,7 +99,7 @@ A business can define its own forms, such as a waiver or an intake form. They ar
 
 ## Metaobjects
 
-A business can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature. The API and the code call them objects.
+A business can define its own kinds of record, such as coach profiles or lockers. The API and the code call them objects.
 
 - An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
 - An object needs at least one short text field. The first one names each entry.
@@ -114,7 +114,7 @@ A business can define its own kinds of record, such as coach profiles or lockers
 
 ### Custom fields and app sections on built-in screens
 
-- A business can add up to 20 fields to the member, program, and sale screens. They use the same field kinds as metaobjects, and the same feature.
+- A business can add up to 20 fields to the member, program, and sale screens. They use the same field kinds as metaobjects.
 - Staff with `settings:manage` choose the fields. Reading and changing the values needs the permission of the record: `members:create`, `programs:manage`, or `purchases:create` to change them.
 - Each member, program, or sale has one row of values in `object_records`. Its handle is the ID of the record.
 - A change to the fields or the values sends the `updated_at` it read. An older one gets `version_conflict`.
