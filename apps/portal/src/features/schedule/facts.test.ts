@@ -10,6 +10,7 @@ import {
   filterPrograms,
   holderNote,
   lengthLabel,
+  missingFormsText,
   missingSpot,
   programCounts,
   readPrograms,
@@ -211,5 +212,13 @@ describe("ticket sale", () => {
     const first = saleAttempt({ price: "p1", quantity: 2 }, null, newKey);
     expect(saleAttempt({ price: "p1", quantity: 2 }, first, newKey)).toBe(first);
     expect(saleAttempt({ price: "p1", quantity: 3 }, first, newKey).key).toBe("key-2");
+  });
+});
+
+describe("missingFormsText", () => {
+  test("names up to two forms, then counts them", () => {
+    expect(missingFormsText(["Waiver"])).toBe("Waiver missing");
+    expect(missingFormsText(["Terms", "Waiver"])).toBe("Terms, Waiver missing");
+    expect(missingFormsText(["Terms", "Waiver", "Health"])).toBe("3 forms missing");
   });
 });

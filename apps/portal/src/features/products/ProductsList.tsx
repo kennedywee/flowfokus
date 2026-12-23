@@ -3,8 +3,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
-import { HeroStats } from "@/components/parts/DetailLayout";
+import { ListHead } from "@/components/parts/ListHead";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
 import {
   CellStack,
@@ -67,8 +66,7 @@ export function ProductsList({ products, search }: { products: Result<Product[]>
   const count = products.ok ? offers(products.data).length : null;
   return (
     <div className="page products-list">
-      <RecordBackdrop record="product" />
-      <ListHead count={count && !search.type && !search.status && !search.q ? String(count) : null} />
+      <ListHead title="Products" count={count && !search.type && !search.status && !search.q ? String(count) : null} noun="products" action={<NewProductLink />} />
       {!can("products:read") ? (
         <ListTable label="Products" columns={productColumns(DEFAULT_PRODUCT_COLUMNS)}>
           <ListTableEmpty title="Your role cannot see products." />
@@ -84,18 +82,6 @@ export function ProductsList({ products, search }: { products: Result<Product[]>
         </>
       )}
     </div>
-  );
-}
-
-function ListHead({ count }: { count: string | null }) {
-  return (
-    <header className="products-head">
-      <h1>Products</h1>
-      {count !== null ? <HeroStats stats={[{ value: count, label: "products" }]} /> : null}
-      <div className="page-actions page-actions--phone">
-        <NewProductLink />
-      </div>
-    </header>
   );
 }
 
@@ -291,8 +277,7 @@ function DidNotLoad({ error }: { error: Parameters<typeof FailureNotice>[0]["err
 export function ProductsLoading() {
   return (
     <div className="page products-list">
-      <RecordBackdrop record="product" />
-      <ListHead count={null} />
+      <ListHead title="Products" action={<NewProductLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="skeleton-block products-list__skeleton-button" />
         <span className="filter-bar__space" />

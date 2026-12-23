@@ -106,6 +106,7 @@ function HeadCell({ column, sort, onSort }: { column: ListColumn; sort: SortStat
   return (
     <div
       role="columnheader"
+      aria-label={column.label}
       className="list-table__heading"
       data-align={column.align}
       data-sorted={sort?.column === column.id || undefined}

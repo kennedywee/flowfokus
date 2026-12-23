@@ -190,7 +190,7 @@
   --rail-width: 56px;
   --topbar-height: 52px;
   /* The phone tab bar, without the safe area under it. */
-  --tab-bar-height: 50px;
+  --tab-bar-height: 58px;
 
   /* The soft drop under a compact secondary button and the current page of a pager (Paper: 0 1px 2px, black 4%). */
   --shadow-control: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.4));

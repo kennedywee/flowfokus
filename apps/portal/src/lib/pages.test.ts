@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Permission } from "@flowfokus/api";
-import { PAGES, readablePages, startPage } from "./pages";
+import { PAGES, pageGroups, readablePages, startPage } from "./pages";
 
 describe("sidebar pages", () => {
   test("are Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, Automations, in that order", () => {
@@ -32,6 +32,15 @@ describe("readablePages", () => {
 
   test("ignores permissions that do not read a page", () => {
     expect(readablePages(["members:create", "staff:manage"])).toEqual([]);
+  });
+});
+
+describe("pageGroups", () => {
+  test("keeps the page order and leaves out a group with no readable page", () => {
+    const all = new Set(PAGES.map((page) => page.permission));
+    expect(pageGroups([...all]).flatMap(({ pages }) => pages)).toEqual([...PAGES]);
+    expect(pageGroups(["purchases:read"]).map(({ label }) => label)).toEqual(["Desk"]);
+    expect(pageGroups(["settings:manage"]).map(({ label }) => label)).toEqual(["Customize"]);
   });
 });
 

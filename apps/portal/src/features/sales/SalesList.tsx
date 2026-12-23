@@ -4,8 +4,7 @@ import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
-import { HeroStats } from "@/components/parts/DetailLayout";
+import { ListHead } from "@/components/parts/ListHead";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
 import {
   CellStack,
@@ -56,11 +55,11 @@ function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
     { id: "number", label: "Number", width: "96px" },
     { id: "member", label: "Member", sortable: true },
     { id: "product", label: "Product" },
-    ...(columns.date ? [{ id: "date", label: "Date", width: "112px", sortable: true }] : []),
-    { id: "payment", label: "Payment", width: "112px" },
-    ...(columns.fulfillment ? [{ id: "fulfillment", label: "Fulfillment", width: "128px" }] : []),
+    ...(columns.date ? [{ id: "date", label: "Date", width: "108px", sortable: true }] : []),
+    { id: "payment", label: "Payment", width: "88px" },
+    ...(columns.fulfillment ? [{ id: "fulfillment", label: "Fulfillment", width: "120px" }] : []),
     ...(columns.method ? [{ id: "method", label: "Method", width: "148px" }] : []),
-    { id: "amount", label: "Amount", width: "128px", align: "end" as const, sortable: true },
+    { id: "amount", label: "Amount", width: "112px", align: "end" as const, sortable: true },
   ];
 }
 
@@ -73,8 +72,7 @@ export function SalesList({ sales, search, loadedAt = 0 }: { sales: Result<Schem
   const scoped = sales.ok ? (branchScope ? sales.data.filter((sale) => sale.location_id === branchScope.id) : sales.data) : [];
   return (
     <div className="page sales-list">
-      <RecordBackdrop record="sale" />
-      <ListHead count={sales.ok && !filtered ? countLabel(scoped.length, sales.data.length) : null} />
+      <ListHead title="Sales" count={sales.ok && !filtered ? countLabel(scoped.length, sales.data.length) : null} noun="sales" action={<NewSaleLink />} />
       {sales.ok ? (
         <Loaded sales={scoped} allCount={sales.data.length} scope={branchScope} search={search} loadedAt={loadedAt} />
       ) : (
@@ -86,18 +84,6 @@ export function SalesList({ sales, search, loadedAt = 0 }: { sales: Result<Schem
         </>
       )}
     </div>
-  );
-}
-
-function ListHead({ count }: { count: string | null }) {
-  return (
-    <header className="sales-head">
-      <h1>Sales</h1>
-      {count !== null ? <HeroStats stats={[{ value: count, label: "sales" }]} /> : null}
-      <div className="page-actions page-actions--phone">
-        <NewSaleLink />
-      </div>
-    </header>
   );
 }
 
@@ -313,8 +299,7 @@ function countLabel(count: number, total: number): string {
 export function SalesListLoading() {
   return (
     <div className="page sales-list">
-      <RecordBackdrop record="sale" />
-      <ListHead count={null} />
+      <ListHead title="Sales" action={<NewSaleLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="skeleton-block sales-list__skeleton-button" />
         <span className="filter-bar__space" />

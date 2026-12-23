@@ -10,6 +10,7 @@
 
 .calendar {
   max-width: none;
+  gap: var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
@@ -20,16 +21,6 @@
   background: var(--color-well);
 }
 
-.calendar-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-.calendar-head h1 {
-  flex: 1;
-  min-width: 0;
-}
 
 /* ---------- Toolbar and kinds ---------- */
 
@@ -68,9 +59,16 @@
   font-weight: var(--font-weight-normal);
 }
 
-.calendar .calendar-kinds {
+.calendar .calendar-kinds,
+.cal-skeleton__kinds {
   gap: var(--space-1);
-  margin-top: calc(var(--space-2) * -1);
+  align-self: center;
+}
+@media (min-width: 768px) {
+  .calendar .calendar-kinds,
+  .cal-skeleton__kinds {
+    margin-left: auto;
+  }
 }
 .calendar-kind {
   display: inline-flex;
@@ -596,12 +594,10 @@
   height: var(--control-height-compact);
   border-radius: var(--radius-compact);
 }
-/* The kinds row sits under the toolbar at the loaded row's own gap and height. */
 .cal-skeleton__kinds {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: calc(var(--space-2) * -1);
 }
 .calendar .cal-skeleton__kind {
   width: 104px;
@@ -628,9 +624,6 @@
   }
   .calendar-toolbar__controls {
     width: 100%;
-  }
-  .calendar .calendar-kinds {
-    margin-top: 0;
   }
 }
 

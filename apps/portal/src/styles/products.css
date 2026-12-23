@@ -20,33 +20,9 @@
 
 .products-list {
   max-width: var(--page-max-width);
-  /* Paper: 32px from the title to the toolbar, 20px to the table, 24px to the pager. */
-  gap: var(--space-5);
+  gap: var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
-}
-/* Paper "Members": the title sits 40px under the top bar, and the count on the title's last line. */
-.products-head {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
-  padding: 20px 0 4px;
-}
-.products-head h1 {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--text-display);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-display);
-  line-height: var(--leading-display);
-}
-.products-head .hero__stats {
-  flex-basis: auto;
-  padding-bottom: 3px;
-}
-.products-list .list-table__link {
-  min-width: 0;
 }
 .products-list__skeleton-button {
   display: block;
@@ -86,24 +62,6 @@
   color: var(--color-ink-3);
 }
 
-@media (max-width: 767.98px) {
-  /* The title keeps its word; the count and New product wrap to the next line. */
-  .products-head {
-    flex-wrap: wrap;
-  }
-  .products-head h1 {
-    flex: 1 0 auto;
-    overflow-wrap: normal;
-  }
-  .products-list .filter-bar .list-search {
-    flex: 1 1 0;
-    width: auto;
-  }
-  .products-list .filter-bar__space {
-    display: none;
-  }
-}
-
 /* Compact: the product and its price share the first line; the facts wrap under. The header is gone; Display sorts. */
 @container products-table (max-width: 640px) {
   .products-table .list-table__head {
@@ -115,6 +73,14 @@
     align-items: center;
     gap: 2px var(--space-3);
     padding-block: var(--space-2);
+  }
+  .products-table.list-table .list-table__body .list-table__row:not(.list-table__row--loading) {
+    padding-left: 52px;
+  }
+  .products-table .list-table__row .tile {
+    position: absolute;
+    top: 12px;
+    left: 8px;
   }
   .products-table .list-table__row > .products-table__product {
     flex: 1 1 0;

@@ -3,8 +3,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
-import { HeroStats } from "@/components/parts/DetailLayout";
+import { ListHead } from "@/components/parts/ListHead";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
 import {
   CellStack,
@@ -59,8 +58,7 @@ export function ProgramsList({ programs, search }: { programs: Result<Program[]>
   const scoped = programs.ok ? (scope ? programs.data.filter((program) => program.location_id === scope.id) : programs.data) : [];
   return (
     <div className="page programs-list">
-      <RecordBackdrop record="program" />
-      <ListHead count={programs.ok ? String(scoped.length) : null} />
+      <ListHead title="Programs" count={programs.ok && !search.kind && !search.visibility && !search.q ? String(scoped.length) : null} noun={scoped.length === 1 ? "program" : "programs"} action={<NewProgramLink />} />
       {programs.ok ? (
         <Loaded programs={scoped} allCount={programs.data.length} scope={scope} search={search} />
       ) : (
@@ -72,18 +70,6 @@ export function ProgramsList({ programs, search }: { programs: Result<Program[]>
         </>
       )}
     </div>
-  );
-}
-
-function ListHead({ count }: { count: string | null }) {
-  return (
-    <header className="programs-head">
-      <h1>Programs</h1>
-      {count !== null ? <HeroStats stats={[{ value: count, label: Number(count) === 1 ? "program" : "programs" }]} /> : null}
-      <div className="page-actions page-actions--phone">
-        <NewProgramLink />
-      </div>
-    </header>
   );
 }
 
@@ -205,7 +191,7 @@ function Loaded({
                   </Link>
                 </ListTableCell>
                 {columns.host ? (
-                  <ListTableCell>
+                  <ListTableCell className="programs-table__host">
                     {program.host_name ? (
                       <>
                         <Tile size="small">{initials(program.host_name).slice(0, 1)}</Tile>
@@ -302,8 +288,7 @@ function DidNotLoad({ error }: { error: Failure }) {
 export function ProgramsLoading() {
   return (
     <div className="page programs-list">
-      <RecordBackdrop record="program" />
-      <ListHead count={null} />
+      <ListHead title="Programs" action={<NewProgramLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="skeleton-block programs-list__skeleton-button" />
         <span className="filter-bar__space" />

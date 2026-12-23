@@ -45,7 +45,7 @@ const render = (sales: Parameters<typeof SalesList>[0]["sales"], search: Paramet
 describe("SalesList", () => {
   test("shows the count, a row with its facts, the range, Filter, and Display", () => {
     const html = render({ ok: true, data: rows(3) });
-    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">3</dd>');
+    expect(html).toContain('<p class="list-head__count">3<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("Buyer 01");
     expect(html).toContain("Monthly unlimited");
     expect(html).toContain("Paid");
@@ -89,12 +89,12 @@ describe("SalesList", () => {
     expect(html).toContain("Payment");
     expect(html).toContain("Buyer 02");
     expect(html).not.toContain("Buyer 01");
-    expect(html).not.toContain("hero__stat");
+    expect(html).not.toContain("list-head__count");
   });
 
   test("pages the rows 50 at a time, and at the API's 100 limit says more may exist", () => {
     const html = render({ ok: true, data: rows(100) });
-    expect(html).toContain('<dd class="hero__value">100+</dd>');
+    expect(html).toContain('<p class="list-head__count">100+<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("1–50 of 100 sales shown");
     expect(html).toContain("Buyer 50");
     expect(html).not.toContain("Buyer 51");
@@ -137,7 +137,7 @@ describe("SalesList location scope", () => {
     state.locations = [bangsar, montKiara];
     state.locationScope = null;
     const html = render({ ok: true, data: mixed() });
-    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">3</dd>');
+    expect(html).toContain('<p class="list-head__count">3<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("Buyer 01");
     expect(html).toContain("Buyer 02");
     expect(html).toContain("Buyer 03");
@@ -148,7 +148,7 @@ describe("SalesList location scope", () => {
     state.locationScope = bangsar;
     const data = [sale(1, { location_id: "loc-1" }), sale(2, { location_id: null, channel: "online" })];
     const html = render({ ok: true, data });
-    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">2</dd>');
+    expect(html).toContain('<p class="list-head__count">2<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("Buyer 01");
     expect(html).toContain("Buyer 02");
   });
@@ -157,7 +157,7 @@ describe("SalesList location scope", () => {
     state.locations = [bangsar, montKiara];
     state.locationScope = montKiara;
     const html = render({ ok: true, data: mixed() });
-    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">1</dd>');
+    expect(html).toContain('<p class="list-head__count">1<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("Buyer 02");
     expect(html).not.toContain("Buyer 01");
     expect(html).not.toContain("Buyer 03");
@@ -177,7 +177,7 @@ describe("SalesList location scope", () => {
     state.locationScope = montKiara;
     const data = Array.from({ length: 100 }, (_, index) => sale(index + 1, { location_id: index < 12 ? "loc-2" : "loc-1" }));
     const html = render({ ok: true, data });
-    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">12+</dd>');
+    expect(html).toContain('<p class="list-head__count">12+<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("1–12 of 12 sales shown");
   });
 
@@ -186,7 +186,7 @@ describe("SalesList location scope", () => {
     state.locationScope = subang;
     const data = Array.from({ length: 100 }, (_, index) => sale(index + 1, { location_id: "loc-1" }));
     const html = render({ ok: true, data });
-    expect(html).toContain('<dt class="hero__label">sales</dt><dd class="hero__value">0+</dd>');
+    expect(html).toContain('<p class="list-head__count">0+<span class="visually-hidden"> sales</span></p>');
     expect(html).toContain("No recent sales at Subang");
     expect(html).not.toContain("No sales at Subang");
   });

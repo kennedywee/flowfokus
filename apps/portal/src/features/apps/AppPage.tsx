@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { HeroStats } from "@/components/parts/DetailLayout";
+import { ListHead } from "@/components/parts/ListHead";
 import { TagChip } from "@/components/parts/marks";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -23,11 +24,10 @@ export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
   const stats = view.blocks.flatMap(({ metric }) => (metric ? [{ value: metric.value, label: metric.title }] : []));
   return (
     <div className="page app-page">
-      <header className="app-page__head">
-        <h1>{view.title}</h1>
+      <ListHead title={view.title}>
         {view.draft ? <TagChip tone="warning">Draft</TagChip> : null}
         {stats.length ? <HeroStats stats={stats} /> : null}
-      </header>
+      </ListHead>
       {view.draft ? <ApplyDraft view={view} /> : null}
       {view.blocks.map(({ table, screen }, index) => {
         const shown = screen?.table ?? table;

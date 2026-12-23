@@ -3,6 +3,8 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -13,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui";
-import { PAGES } from "../../../lib/pages";
+import { PAGES, pageGroups } from "../../../lib/pages";
 
 export default function Example() {
   return (
@@ -31,16 +33,21 @@ export default function Example() {
               </SidebarTrigger>
             </SidebarHeader>
             <SidebarContent aria-label="Pages">
-              <SidebarMenu>
-                {PAGES.map((page, index) => (
-                  <SidebarMenuItem key={page.label}>
-                    <SidebarMenuButton render={<a href="#shell" aria-current={index === 1 ? "page" : undefined} />}>
-                      <Icon name={page.icon} aria-hidden="true" focusable="false" />
-                      <span className="nav-item__label">{page.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
+              {pageGroups(PAGES.map((page) => page.permission)).map(({ label, pages }) => (
+                <SidebarGroup key={label}>
+                  {label === "Desk" ? null : <SidebarGroupLabel aria-hidden="true">{label}</SidebarGroupLabel>}
+                  <SidebarMenu aria-label={label}>
+                    {pages.map((page) => (
+                      <SidebarMenuItem key={page.label}>
+                        <SidebarMenuButton render={<a href="#shell" aria-current={page.label === "Members" ? "page" : undefined} />}>
+                          <Icon name={page.icon} aria-hidden="true" focusable="false" />
+                          <span className="nav-item__label">{page.label}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroup>
+              ))}
             </SidebarContent>
             <SidebarFooter>
               <button type="button" className="account__button">
@@ -63,7 +70,7 @@ export default function Example() {
               <div className="topbar__end">
                 <Button size="compact" variant="secondary">
                   <Icon name="search" aria-hidden="true" focusable="false" />
-                  <span className="visually-hidden">Search</span>
+                  Search
                   <Kbd>⌘K</Kbd>
                 </Button>
                 <Button size="compact">

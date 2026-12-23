@@ -381,7 +381,12 @@ a.session-row__name:hover {
   gap: 6px;
   min-width: 0;
 }
+/* The missing form matters more than the right used, so the right gives way first. */
 .session-row__chip {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.session-row__chip span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -390,8 +395,11 @@ a.session-row__name:hover {
   color: var(--color-ink-3);
 }
 .session-row__waiting {
-  flex: none;
   color: var(--color-warning);
+}
+.session-row__waiting span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .session-row__when {
   color: var(--color-ink-3);
@@ -454,6 +462,9 @@ a.session-row__name:hover {
     row-gap: 2px;
     padding-left: 30px;
     font-size: var(--text-xs);
+  }
+  .session-row__chip {
+    flex: 0 1 auto;
   }
   .session-bookings .list-table__row > .session-row__when {
     order: 2;

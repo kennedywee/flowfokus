@@ -47,6 +47,7 @@ import {
   clockRange,
   groupBookings,
   holderNote,
+  missingFormsText,
   rightLabel,
   sessionName,
   sessionState,
@@ -66,8 +67,8 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 const TICK = 30_000;
 
 const COLUMNS: ListColumn[] = [
-  { id: "who", label: "Member" },
-  { id: "right", label: "Booked with", width: "minmax(0, 280px)" },
+  { id: "who", label: "Member", width: "minmax(200px, 1fr)" },
+  { id: "right", label: "Booked with", width: "minmax(0, 340px)" },
   { id: "when", label: "Time", width: "112px", align: "end" },
   { id: "menu", label: "Actions", width: "28px", hideLabel: true },
 ];
@@ -370,18 +371,18 @@ function BookingRow({
         {!gone && booking.missing_forms?.length ? (
           <span className="session-row__waiting">
             <Dot tone="warning" />
-            {booking.missing_forms.join(", ")} missing
+            <span title={booking.missing_forms.join(", ")}>{missingFormsText(booking.missing_forms)}</span>
           </span>
         ) : null}
         {held ? (
           <span className="session-row__waiting">
             <Dot tone="warning" />
-            Awaiting payment
+            <span>Awaiting payment</span>
           </span>
         ) : null}
         <span className="session-row__chip">
           <Icon name={booking.source === "ticket" ? "pass" : "payments"} size={14} {...icon} />
-          {rightLabel(booking)}
+          <span>{rightLabel(booking)}</span>
         </span>
       </ListTableCell>
       <ListTableCell align="end" className="session-row__when" data-kind={booking.status === "attended" ? "here" : undefined}>

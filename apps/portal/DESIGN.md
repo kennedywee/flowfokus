@@ -271,16 +271,17 @@ pages in `lib/pages.ts`.
 
 - From 768px the app fills the viewport with no frame. The main column
   scrolls inside it; phones scroll the page.
-- Sidebar: 232px in `--color-sidebar`, with the logo, the collapse button, one
-  list of pages, and the account control at the foot. Items are 30px; the
+- Sidebar: 232px in `--color-sidebar`, with the logo, the collapse button, the
+  pages in groups, and the account control at the foot. Items are 30px; the
   selected item has `--color-selected`.
-- Pages, in order: Calendar, Members, Sales, Programs, Products, Forms,
-  Metaobjects, Apps, Automations. Apps and
-  Automations need `settings:manage`. A role sees
+- Groups (`pageGroups`), in order: Calendar, Members, and Sales with no visible
+  label; Catalog (Programs, Products); Customize (Forms, Metaobjects, Apps,
+  Automations). A group with no readable page is left out. The rail shows a
+  hairline between groups instead of the label. Apps and Automations need `settings:manage`. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
-- The pages of the business's live [apps](../../docs/apps.md) follow in a second list, under a
-  thin line. A page of an app is `features/apps/AppPage.tsx`: a title, its
+- The pages of the business's live [apps](../../docs/apps.md) sit above Customize, under
+  Your apps, because staff open them every day. A page of an app is `features/apps/AppPage.tsx`: a title, its
   counts, and one table per block. Each row ends with the actions it offers now.
   A draft shows a Draft tag and Apply draft.
 - A block can also be a screen that code describes (`features/apps/AppScreen.tsx`).
@@ -295,7 +296,7 @@ pages in `lib/pages.ts`.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.
 - Top bar: 52px. Breadcrumb (organization, location, section, page), then
-  Search with its ⌘K hint, the page's actions, and the page's ⋯ menu. The
+  Search with its ⌘K hint (its label shows from a 1000px page), the page's actions, and the page's ⋯ menu. The
   organization and location crumbs open their switchers and keep a small
   chevron. The location crumb shows on every page. A page with no extra
   actions has no ⋯.
@@ -315,32 +316,35 @@ part is in the gallery with its states.
 
 | Part | Rule |
 | --- | --- |
-| `ListTable` | Table roles on a grid. 30px label row, then 56px two-line rows on list pages or 44px one-line rows on detail pages. No row dividers. The row box reaches 8px past the content edge so hover and focus never touch the content. A sortable header is a button with `aria-sort`. Loading is skeleton rows in the same columns. |
+| `ListTable` | Table roles on a grid. 30px label row, then 56px two-line rows on list pages or 44px one-line rows on detail pages. A hairline divides the rows and gives way to the hover, focus, and selection fill. An empty table is one message on a `--color-well` box, with an action where there is one. The row box reaches 8px past the content edge so hover and focus never touch the content. A sortable header is a button with `aria-sort`. Loading is skeleton rows in the same columns. |
 | Row selection | A checkbox column. Shift-click picks a range. Adjacent chosen rows merge into one band. `SelectionBar` floats at the bottom, announces the count, and clears on Escape. A row no bulk action covers is `unselectable`. |
 | `ListGroup` | A collapsible 36px heading with a mark, a label, and a count, such as "Here 2". |
 | `FilterBar` | Filter, a chip per filter, search with a "/" hint, and Display. A click on a chip's operator flips "is" and "is not". With no filter fields, the Filter button is left out. |
 | `DisplayPopover` | Sort, column chips, and Reset to default. Focus stays inside; Escape returns it. |
-| `DetailLayout` | A main column and a 296px right panel, as wide as a list page (`--page-max-width`). On a page under 880px the panel sits under the main column. |
+| `DetailLayout` | A main column and a 304px right panel behind a hairline that runs to the foot of the page, as wide as a list page (`--page-max-width`). On a page under 880px the panel sits under the main column. |
+| `ListHead` | A 24px title with the record count beside it, for list pages, Calendar, and app pages. |
 | `DetailHero` | A 44px tile, the title, one muted line, and up to two stats. Programs and sessions use the 36px display title. |
 | `ActivityFeed` | Event rows and comments in one feed. The API has no comments yet, so screens show events only. |
-| `RecordBackdrop` | One faint pattern per record: dots (member), rings (sale), orbit dots (program), clock ticks (session), plus marks (product), small blocks (app, form, metaobject). Decoration only: `aria-hidden`, and hidden under `prefers-contrast: more`. |
+| `RecordBackdrop` | One faint pattern per record page, not on lists: dots (member), rings (sale), orbit dots (program), clock ticks (session), plus marks (product), small blocks (app, form, metaobject). Decoration only: `aria-hidden`, and hidden under `prefers-contrast: more`. |
 | Marks | `StatusMark` and `TimeMark` show a state with its API word. `CreditRing`, `SpotColumn`, `MixBar`, and `AllowanceBar` draw amounts; always put the number beside them as text. |
 | `TagChip` | A 20px pill with a dot. The dot never carries the meaning alone. |
 
-Where the portal differs from Paper, it is for contrast: muted labels, the
+The portal differs from Paper in the list head, the row hairlines, the section
+titles, and the sidebar groups ([decision](https://github.com/kennedywee/flowfokus/issues/223)).
+Other differences are for contrast: muted labels, the
 pager range, and key hints use `--color-ink-3`, and the switch's off track uses
 `--color-field-line` to reach 3:1.
 
 ## Screen conventions
 
-- **List pages** (Members, Sales, Programs, Products): 36px sides, a 36px title
-  with the record count on its last line, then the filter bar, the list table,
-  and `ListPager`. The New action and its N key sit in the top bar. Filters,
+- **List pages** (Members, Sales, Programs, Products): 36px sides, `ListHead`, then the filter bar, the list table,
+  and `ListPager`. On a phone, Filter, search, and Display share one row, and every line of a
+  row starts at the title, beside the tile. The New action and its N key sit in the top bar. Filters,
   search, and their "is not" flags live in the URL. Forms, Metaobjects, Apps, and Automations
   have a title and a table only (`features/build/ListFrame.tsx`), since a business has few. Archived
   apps come last.
 - **Detail pages**: `DetailLayout` with the record's pattern and hero. Sections
-  use `Section`: a 32px header with a 12px title and View all, then flush rows.
+  use `Section`: a 32px header with a 14px semibold ink title and View all, then flush rows.
   Primary actions go in the top bar or the section header they act on; rarer
   and destructive actions go in the ⋯ menu.
 - **New and edit pages** are pages, not dialogs, on the record frame. They save
