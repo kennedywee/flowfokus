@@ -626,7 +626,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     name: "Detail layout",
     group: "Blocks",
     summary:
-      "A main column and a right panel. The panel holds label and value rows under Details, and groups such as Tags and Notes with a + button. Below 1100px the panel sits under the main column. The layout pads its own sides, so the main column drops its page padding and the layout fills the window.",
+      "A main column and a right panel. The panel holds label and value rows under Details, and groups such as Tags and Notes with a + button. On a page under 880px the panel sits under the main column. The layout pads its own sides, so the main column drops its page padding and the layout fills the window.",
     source: ["components/parts/DetailLayout.tsx", "styles/parts.css"],
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Light" },
     examples: [{ file: "detail-layout-member", title: "Member page, with its background", note: "Sample data. A real page shows only what the API returns." }],

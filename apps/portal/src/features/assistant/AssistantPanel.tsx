@@ -9,7 +9,7 @@ import { NewChat } from "./NewChat";
 import { useAssistantPanel } from "./panel";
 import { usePageOpener } from "./usePageOpener";
 
-const COVERS_PAGE = "(max-width: 1279.98px)";
+const COVERS_PAGE = "(max-width: 899.98px)";
 const TOGGLE_ID = "assistant-toggle";
 const icon = { "aria-hidden": true, focusable: false } as const;
 

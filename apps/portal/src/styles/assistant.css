@@ -1,4 +1,4 @@
-/* The assistant: a panel beside every page. It takes a column of the window, or covers the page when there is no room. */
+/* The assistant: a panel beside every page. It takes a column of the window, and the page gets narrower. A window under 900px has no room for that, so it is a sheet over the page. On a phone it fills the screen. Keep 900px in step with AssistantPanel.tsx. */
 
 .assistant {
   display: flex;
@@ -10,19 +10,19 @@
   border-inline-start: 1px solid var(--color-line);
   background: var(--color-page);
 }
-@media (min-width: 768px) {
+@media (min-width: 900px) {
   .window {
-    grid-auto-columns: 360px;
+    grid-auto-columns: clamp(300px, 32vw, 360px);
     grid-auto-flow: column;
   }
 }
-@media (max-width: 1279.98px) {
+@media (max-width: 899.98px) {
   .assistant {
     position: fixed;
     inset-block: 0;
     inset-inline-end: 0;
     z-index: 30;
-    width: min(360px, 100%);
+    width: clamp(300px, 32vw, 360px);
     box-shadow: var(--shadow-popover);
   }
 }
@@ -70,7 +70,7 @@
 }
 @media (min-width: 768px) {
   body:has(.assistant) .toaster[data-side="bottom"] {
-    right: 384px;
+    right: calc(clamp(300px, 32vw, 360px) + 24px);
   }
 }
 .topbar__assistant svg {

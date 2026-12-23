@@ -429,8 +429,11 @@
   height: 14px;
 }
 
-/* Phones: each row keeps its title and its main figure on the first line; marks wrap under. */
-@media (max-width: 767.98px) {
+/* A narrow column: each row keeps its title and its main figure on the first line; marks wrap under. */
+.member-details .detail__main {
+  container: member-main / inline-size;
+}
+@container member-main (max-width: 640px) {
   .member-details .list-table__row {
     display: flex;
     flex-wrap: wrap;
