@@ -165,6 +165,29 @@ export function groupEntries(entries: readonly Entry[], group: CalendarGroup): C
   });
 }
 
+type FreeTime = Schemas["FreeTime"];
+
+export function withFreeHosts(groups: readonly CalendarGroupData[], free: readonly FreeTime[]): CalendarGroupData[] {
+  const known = new Set(groups.map(({ key }) => key));
+  const added = new Map(free.filter(({ host }) => !known.has(host.id)).map(({ host }) => [host.id, host.name]));
+  return [...groups, ...[...added].map(([key, label]) => ({ key, label, entries: [] }))].sort(
+    (a, b) => Number(a.key === NO_HOST_KEY) - Number(b.key === NO_HOST_KEY) || a.label.localeCompare(b.label) || a.key.localeCompare(b.key),
+  );
+}
+
+export function freeOnDay(free: readonly FreeTime[], hostId: string, day: string, timeZone: string) {
+  return free
+    .filter((time) => time.host.id === hostId && dayKey(time.starts_at, timeZone) === day)
+    .map((time) => ({
+      id: `free ${time.host.id} ${time.starts_at}`,
+      time,
+      start: minutesOfDay(time.starts_at, timeZone),
+      end: minutesOfDay(time.ends_at, timeZone),
+      lane: 0,
+      lanes: 1,
+    }));
+}
+
 export function onDay(entries: readonly Entry[], day: string, timeZone: string): Entry[] {
   return entries.filter((entry) => dayKey(entry.starts_at, timeZone) === day).sort(byStart);
 }
@@ -217,7 +240,7 @@ export function placeColumn(entries: readonly Entry[], timeZone: string): Placed
   return placed;
 }
 
-export function axisFor(placed: readonly Placed[]): { start: number; end: number } {
+export function axisFor(placed: readonly Pick<Placed, "start" | "end">[]): { start: number; end: number } {
   let start = AXIS_START;
   let end = AXIS_END;
   for (const item of placed) {

@@ -8,13 +8,14 @@ import { SubmitButton, initials } from "../../components/ui";
 import { failureMessage } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
 import { useCan, useDeskLocation, useOrganization } from "../../lib/organization";
-import type { Failure } from "../../lib/result";
-import { createBooking, createSale, getBookingOptions, listMembers } from "../../lib/staff.functions";
+import type { Failure, Result } from "../../lib/result";
+import { createBooking, createSale, getBookingOptions, getOpenTimeOptions, listMembers } from "../../lib/staff.functions";
 import { Command, CommandInputPrimitive, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useMemberSearch } from "./useMemberSearch";
 import { KIND_ICON } from "../programs/kinds";
+import { AppointmentPicker, type AppointmentStart, type PickedTime } from "./AppointmentPicker";
 import { SaleDialog } from "../sales/SaleDialogs";
 import {
   clockRange,
@@ -34,10 +35,16 @@ import {
 
 const sendBooking = (input: Parameters<typeof createBooking>[0]["data"]) => createBooking({ data: input });
 const sendSale = (input: Parameters<typeof createSale>[0]["data"]) => createSale({ data: input });
-const loadOptions = (input: Parameters<typeof getBookingOptions>[0]["data"]) => getBookingOptions({ data: input });
+async function loadOptions({ slug, memberId, session }: { slug: string; memberId: string; session: SessionRef }): Promise<Result<MemberOptions>> {
+  if ("occurrence_id" in session) return getBookingOptions({ data: { slug, memberId, id: session.occurrence_id } });
+  const result = await getOpenTimeOptions({ data: { slug, memberId, open_time: session.open_time } });
+  return result.ok ? { ok: true, data: { ...result.data, booking: null } } : result;
+}
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
+type SessionRef = { occurrence_id: string } | { open_time: Schemas["OpenTimeInput"] };
+type MemberOptions = Pick<Schemas["StaffBookingOptions"], "member" | "rights" | "ticket_prices" | "booking">;
 type Choice = { kind: "right"; id: string } | { kind: "price"; id: string };
 
 export type BookingSession = Pick<Schemas["Occurrence"], "id" | "starts_at" | "ends_at" | "capacity" | "spots_taken" | "spots_left">;
@@ -47,12 +54,14 @@ export function BookMemberDialog({
   program,
   roster: fixed,
   sessions = [],
+  appointment,
   mode = "book",
   onClose,
 }: {
-  program: BookingProgram;
+  program?: BookingProgram;
   roster?: BookingSession;
   sessions?: BookingSession[];
+  appointment?: AppointmentStart;
   mode?: "book" | "sell";
   onClose: () => void;
 }) {
@@ -68,7 +77,11 @@ export function BookMemberDialog({
   const canBook = can("bookings:create") && mode === "book";
   const canSell = can("purchases:create");
   const [sessionId, setSessionId] = useState(() => fixed?.id ?? sessions[0]?.id ?? "");
-  const roster = fixed ?? sessions.find((session) => session.id === sessionId) ?? sessions[0]!;
+  const roster = fixed ?? sessions.find((session) => session.id === sessionId) ?? sessions[0];
+  const [time, setTime] = useState<PickedTime | null>(null);
+  const [timesVersion, setTimesVersion] = useState(0);
+  const session: SessionRef | null = roster ? { occurrence_id: roster.id } : time && { open_time: time.openTime };
+  const spotsLeft = roster?.spots_left ?? time?.capacity ?? 1;
 
   const [member, setMember] = useState<Schemas["Member"] | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -81,7 +94,7 @@ export function BookMemberDialog({
   const choicesRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const full = roster.spots_left === 0;
+  const full = spotsLeft === 0;
   const loaded = options.data;
   const rights = canBook && loaded ? loaded.rights : [];
   const prices = canSell && loaded ? loaded.ticket_prices : [];
@@ -89,9 +102,9 @@ export function BookMemberDialog({
   const pending = booking.pending || sale.pending;
   const chosenRight = choice?.kind === "right" ? rights.find((right) => right.id === choice.id) : undefined;
   const chosenPrice = choice?.kind === "price" ? prices.find((price) => price.id === choice.id) : undefined;
-  const blocked = full || !!loaded?.booking;
+  const blocked = !session || full || !!loaded?.booking;
 
-  async function choose(next: Schemas["Member"] | null, occurrenceId: string = roster.id) {
+  async function choose(next: Schemas["Member"] | null, at: SessionRef | null = session, moveFocus = true) {
     setMember(next);
     setChoice(null);
     setSpots([]);
@@ -101,16 +114,26 @@ export function BookMemberDialog({
     sale.reset();
     options.reset();
     if (!next) {
-      requestAnimationFrame(() => searchRef.current?.focus());
+      if (moveFocus) requestAnimationFrame(() => searchRef.current?.focus());
       return;
     }
-    requestAnimationFrame(() => changeRef.current?.focus());
-    const result = await options.run({ slug: organization.slug, id: occurrenceId, memberId: next.id });
+    if (moveFocus) requestAnimationFrame(() => changeRef.current?.focus());
+    if (!at) return;
+    const result = await options.run({ slug: organization.slug, session: at, memberId: next.id });
     if (!result.ok) return;
     const firstRight = canBook ? result.data.rights[0] : undefined;
     const firstPrice = canSell ? result.data.ticket_prices[0] : undefined;
     setChoice(firstRight ? { kind: "right", id: firstRight.id } : firstPrice ? { kind: "price", id: firstPrice.id } : null);
-    requestAnimationFrame(() => choicesRef.current?.querySelector<HTMLInputElement>("input[name='book-choice']:checked")?.focus());
+    if (moveFocus) requestAnimationFrame(() => choicesRef.current?.querySelector<HTMLInputElement>("input[name='book-choice']:checked")?.focus());
+  }
+
+  function pickTime(next: PickedTime | null) {
+    setTime(next);
+    void choose(member, next && { open_time: next.openTime }, false);
+  }
+
+  function lost(error: Failure) {
+    if (error.code === "occurrence_unavailable") setTimesVersion((version) => version + 1);
   }
 
   function edited() {
@@ -119,10 +142,10 @@ export function BookMemberDialog({
   }
 
   async function submit() {
-    if (!member || pending || blocked) return;
+    if (!member || !session || pending || blocked) return;
     if (chosenRight) {
-      const result = await booking.run({ slug: organization.slug, occurrence_id: roster.id, member_id: member.id, entitlement_id: chosenRight.id });
-      if (!result.ok) return;
+      const result = await booking.run({ slug: organization.slug, ...session, member_id: member.id, entitlement_id: chosenRight.id });
+      if (!result.ok) return lost(result.error);
       onClose();
       toast.show({ tone: "success", title: `${member.name} booked with ${chosenRight.name}` });
       void router.invalidate();
@@ -140,12 +163,12 @@ export function BookMemberDialog({
       member_id: member.id,
       price_id: chosenPrice.id,
       location_id: desk.id,
-      occurrence_id: roster.id,
+      ...session,
       ...(attendees ? { quantity: attendees.length, attendees } : {}),
     };
     attempt.current = saleAttempt(request, attempt.current);
     const result = await sale.run({ slug: organization.slug, idempotencyKey: attempt.current.key, ...request });
-    if (!result.ok) return;
+    if (!result.ok) return lost(result.error);
     attempt.current = null;
     onClose();
     const saleId = result.data.id;
@@ -160,7 +183,7 @@ export function BookMemberDialog({
   const label = chosenRight ? `Book with ${chosenRight.name}` : chosenPrice ? sellLabel(chosenPrice, count) : "Book";
   return (
     <SaleDialog
-      title={mode === "sell" ? "Sell ticket" : "Book member"}
+      title={appointment ? "Book appointment" : mode === "sell" ? "Sell ticket" : "Book member"}
       wide
       className="book-dialog"
       initialFocus={searchRef}
@@ -180,6 +203,10 @@ export function BookMemberDialog({
         </SubmitButton>
       )}
     >
+      {appointment ? (
+        <AppointmentPicker key={timesVersion} start={time ? { ...appointment, ...time.at } : appointment} time={time} disabled={pending} onPick={pickTime} />
+      ) : null}
+      {roster && program ? (
       <div className="book-dialog__group">
         {fixed ? (
           <span className="book-dialog__label">Session</span>
@@ -203,12 +230,13 @@ export function BookMemberDialog({
               searchLabel="Search sessions"
               onValueChange={(id) => {
                 setSessionId(id);
-                if (member) void choose(member, id);
+                if (member) void choose(member, { occurrence_id: id });
               }}
             />
           )}
         </SessionCard>
       </div>
+      ) : null}
       <div className="book-dialog__group">
         <span className="book-dialog__label" id="book-member-label">
           Member
@@ -284,7 +312,7 @@ export function BookMemberDialog({
                   className="sale-input book-dialog__count"
                   value={String(count)}
                   disabled={full || pending}
-                  options={Array.from({ length: spotChoices(roster.spots_left) }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))}
+                  options={Array.from({ length: spotChoices(spotsLeft) }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))}
                   onValueChange={(next) => {
                     const nextCount = Number(next);
                     setSpots((list) => resizeSpots(list, nextCount, member.id));

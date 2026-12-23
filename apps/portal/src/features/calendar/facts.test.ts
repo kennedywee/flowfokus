@@ -6,6 +6,7 @@ import {
   blockLabel,
   blockStatus,
   firstItem,
+  freeOnDay,
   groupEntries,
   groupOf,
   hiddenParam,
@@ -23,6 +24,7 @@ import {
   weekDays,
   weekLabel,
   weekStart,
+  withFreeHosts,
   type NavItem,
 } from "./facts";
 
@@ -328,5 +330,29 @@ describe("keyboard", () => {
     expect(firstItem(day)).toBe("a");
     expect(firstItem([])).toBeNull();
     expect(firstItem([{ id: "z", x: 1, y: 0, start: 1 }, { id: "y", x: 0, y: 1, start: 1 }])).toBe("z");
+  });
+});
+
+describe("free time", () => {
+  const free = (id: string, name: string, from: string, to: string) => ({
+    host: { id, name },
+    location_id: A,
+    starts_at: at(from),
+    ends_at: at(to),
+  });
+
+  test("adds a column for a free host with no sessions, in name order", () => {
+    const groups = [
+      { key: A, label: "Aina", entries: [] },
+      { key: "no-host", label: "No host", entries: [] },
+    ];
+    const times = [free(B, "Zul", "09:00", "10:00"), free(B, "Zul", "11:00", "12:00"), free(A, "Aina", "09:00", "10:00")];
+    expect(withFreeHosts(groups, times).map(({ label }) => label)).toEqual(["Aina", "Zul", "No host"]);
+  });
+
+  test("places the free time of one host on its day", () => {
+    const times = [free(A, "Aina", "09:00", "10:30"), free(B, "Zul", "11:00", "12:00")];
+    expect(freeOnDay(times, A, "2026-11-21", TZ)).toMatchObject([{ start: 540, end: 630 }]);
+    expect(freeOnDay(times, A, "2026-11-22", TZ)).toEqual([]);
   });
 });

@@ -25,6 +25,7 @@ import { Route as OrgAppsNewRouteImport } from './routes/$org/apps/new'
 import { Route as OrgAutomationsIndexRouteImport } from './routes/$org/automations/index'
 import { Route as OrgCalendarIndexRouteImport } from './routes/$org/calendar/index'
 import { Route as OrgCalendarOccurrenceIdRouteImport } from './routes/$org/calendar/$occurrenceId'
+import { Route as OrgCalendarHoursRouteImport } from './routes/$org/calendar/hours'
 import { Route as OrgFormsIndexRouteImport } from './routes/$org/forms/index'
 import { Route as OrgFormsFormIdRouteImport } from './routes/$org/forms/$formId'
 import { Route as OrgFormsNewRouteImport } from './routes/$org/forms/new'
@@ -132,6 +133,11 @@ const OrgCalendarIndexRoute = OrgCalendarIndexRouteImport.update({
 const OrgCalendarOccurrenceIdRoute = OrgCalendarOccurrenceIdRouteImport.update({
   id: '/calendar/$occurrenceId',
   path: '/calendar/$occurrenceId',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
+const OrgCalendarHoursRoute = OrgCalendarHoursRouteImport.update({
+  id: '/calendar/hours',
+  path: '/calendar/hours',
   getParentRoute: () => OrgRouteRoute,
 } as any)
 const OrgFormsIndexRoute = OrgFormsIndexRouteImport.update({
@@ -293,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/$org/apps/$appId': typeof OrgAppsAppIdRoute
   '/$org/apps/new': typeof OrgAppsNewRoute
   '/$org/calendar/$occurrenceId': typeof OrgCalendarOccurrenceIdRoute
+  '/$org/calendar/hours': typeof OrgCalendarHoursRoute
   '/$org/forms/$formId': typeof OrgFormsFormIdRoute
   '/$org/forms/new': typeof OrgFormsNewRoute
   '/$org/members/$memberId': typeof OrgMembersMemberIdRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/$org/apps/$appId': typeof OrgAppsAppIdRoute
   '/$org/apps/new': typeof OrgAppsNewRoute
   '/$org/calendar/$occurrenceId': typeof OrgCalendarOccurrenceIdRoute
+  '/$org/calendar/hours': typeof OrgCalendarHoursRoute
   '/$org/forms/$formId': typeof OrgFormsFormIdRoute
   '/$org/forms/new': typeof OrgFormsNewRoute
   '/$org/members/$memberId': typeof OrgMembersMemberIdRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/$org/apps/$appId': typeof OrgAppsAppIdRoute
   '/$org/apps/new': typeof OrgAppsNewRoute
   '/$org/calendar/$occurrenceId': typeof OrgCalendarOccurrenceIdRoute
+  '/$org/calendar/hours': typeof OrgCalendarHoursRoute
   '/$org/forms/$formId': typeof OrgFormsFormIdRoute
   '/$org/forms/new': typeof OrgFormsNewRoute
   '/$org/members/$memberId': typeof OrgMembersMemberIdRoute
@@ -432,6 +441,7 @@ export interface FileRouteTypes {
     | '/$org/apps/$appId'
     | '/$org/apps/new'
     | '/$org/calendar/$occurrenceId'
+    | '/$org/calendar/hours'
     | '/$org/forms/$formId'
     | '/$org/forms/new'
     | '/$org/members/$memberId'
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/$org/apps/$appId'
     | '/$org/apps/new'
     | '/$org/calendar/$occurrenceId'
+    | '/$org/calendar/hours'
     | '/$org/forms/$formId'
     | '/$org/forms/new'
     | '/$org/members/$memberId'
@@ -522,6 +533,7 @@ export interface FileRouteTypes {
     | '/$org/apps/$appId'
     | '/$org/apps/new'
     | '/$org/calendar/$occurrenceId'
+    | '/$org/calendar/hours'
     | '/$org/forms/$formId'
     | '/$org/forms/new'
     | '/$org/members/$memberId'
@@ -676,6 +688,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar/$occurrenceId'
       fullPath: '/$org/calendar/$occurrenceId'
       preLoaderRoute: typeof OrgCalendarOccurrenceIdRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
+    '/$org/calendar/hours': {
+      id: '/$org/calendar/hours'
+      path: '/calendar/hours'
+      fullPath: '/$org/calendar/hours'
+      preLoaderRoute: typeof OrgCalendarHoursRouteImport
       parentRoute: typeof OrgRouteRoute
     }
     '/$org/forms/': {
@@ -883,6 +902,7 @@ interface OrgRouteRouteChildren {
   OrgAppsAppIdRoute: typeof OrgAppsAppIdRoute
   OrgAppsNewRoute: typeof OrgAppsNewRoute
   OrgCalendarOccurrenceIdRoute: typeof OrgCalendarOccurrenceIdRoute
+  OrgCalendarHoursRoute: typeof OrgCalendarHoursRoute
   OrgFormsFormIdRoute: typeof OrgFormsFormIdRoute
   OrgFormsNewRoute: typeof OrgFormsNewRoute
   OrgMembersMemberIdRoute: typeof OrgMembersMemberIdRoute
@@ -922,6 +942,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgAppsAppIdRoute: OrgAppsAppIdRoute,
   OrgAppsNewRoute: OrgAppsNewRoute,
   OrgCalendarOccurrenceIdRoute: OrgCalendarOccurrenceIdRoute,
+  OrgCalendarHoursRoute: OrgCalendarHoursRoute,
   OrgFormsFormIdRoute: OrgFormsFormIdRoute,
   OrgFormsNewRoute: OrgFormsNewRoute,
   OrgMembersMemberIdRoute: OrgMembersMemberIdRoute,

@@ -1,4 +1,4 @@
-import { CalendarBlock } from "@/features/calendar/Block";
+import { CalendarBlock, FreeBlock } from "@/features/calendar/Block";
 
 const BLOCKS = [
   { caption: "Class", kind: "group_class", state: "open", time: "19:00 – 20:00", name: "Yoga Flow", status: "11 of 12", spots: { capacity: 12, booked: 11 } },
@@ -23,6 +23,12 @@ export default function Example() {
             <figcaption className="gallery-caption">{block.caption}</figcaption>
           </figure>
         ))}
+        <figure style={{ margin: 0, display: "grid", gap: 6, width: 168 }}>
+          <div style={{ height: 64 }}>
+            <FreeBlock time="13:00 – 17:00" label="Book Aina, open 13:00 – 17:00" />
+          </div>
+          <figcaption className="gallery-caption">Free host</figcaption>
+        </figure>
       </div>
       <p className="gallery-caption">Week size and a short block</p>
       <div className="gallery-row" style={{ alignItems: "flex-start", gap: 16 }}>

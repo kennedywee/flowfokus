@@ -217,3 +217,15 @@ export function saleAttempt(request: unknown, previous: SaleAttempt | null, newK
   const signature = JSON.stringify(request);
   return previous && previous.signature === signature ? previous : { signature, key: newKey() };
 }
+
+export function timesByHost(times: readonly Schemas["OpenTime"][], firstHostId?: string) {
+  const hosts = new Map<string, { host: Schemas["ProgramHost"]; times: Schemas["OpenTime"][] }>();
+  for (const time of times) {
+    const found = hosts.get(time.host.id);
+    if (found) found.times.push(time);
+    else hosts.set(time.host.id, { host: time.host, times: [time] });
+  }
+  return [...hosts.values()].sort(
+    (a, b) => Number(b.host.id === firstHostId) - Number(a.host.id === firstHostId) || a.host.name.localeCompare(b.host.name),
+  );
+}
