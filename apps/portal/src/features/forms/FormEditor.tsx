@@ -13,6 +13,7 @@ import { useToast } from "../../components/Toast";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { archiveForm, saveForm } from "../../lib/staff.functions";
+import { useDraftSaved } from "../assistant/useDraftSaved";
 import { ArchiveMenu } from "../build/ArchiveMenu";
 import { EditorPage } from "../build/EditorPage";
 import {
@@ -42,6 +43,7 @@ export function FormEditor({
   const save = useAction(sendForm);
   const navigate = useNavigate();
   const router = useRouter();
+  const draftSaved = useDraftSaved();
   const leaving = useRef(false);
   const [start] = useState(() => (draft ? draftForm(draft) : editForm(form)));
   const [edit, setEdit] = useState(start);
@@ -68,6 +70,7 @@ export function FormEditor({
     if (Object.keys(found).length > 0) return;
     const result = await save.run({ slug, ...(form ? { id: form.id } : {}), ...formBody(edit) });
     if (!result.ok) return;
+    draftSaved();
     toast.show({ tone: "success", title: `${form ? "Form saved" : "Form added"} · ${result.data.name}` });
     await leave();
   }

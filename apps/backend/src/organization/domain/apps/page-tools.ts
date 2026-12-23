@@ -84,7 +84,7 @@ function planSchedule({ start_date, time, weeks = 1, weekdays }: typeof Schedule
 export const PAGE_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'open_page',
-    description: 'Shows a page of the portal to the person. You do not see what is on it.',
+    description: 'Shows a built-in page of the portal to the person. A page of an app needs open_app_page. You do not see what is on it.',
     input: Schema.Struct({ page: Schema.Literals(LIST_PAGES) }),
     run: (caller, { page }) => Effect.andThen(requireNeeds(caller, PAGE_NEEDS[page]), opened({ page })),
   }),

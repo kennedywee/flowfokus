@@ -97,6 +97,18 @@ describe('the assistant', () => {
     expect(gym.count(stored)).toBe(before)
   })
 
+  it('stops offering a draft that a person saved, until the assistant fills in a new one', async () => {
+    const draft = (name: string) => use(call('draft_product', { name, kind: 'pass', variants: [{ duration_days: 90, benefits: [{ kind: 'gym_access', name: 'Gym' }] }] }))
+    const { gym, ask, settle } = await openAssistant([draft('Ten visits'), fauxAssistantMessage('Ready'), draft('Five visits'), fauxAssistantMessage('Ready')])
+    const { id } = await ask('A pass')
+    const save = async (draftId: number) => (await gym.staff<Chat>('POST', `/staff/assistant/chats/${id}/drafts/${draftId}/saved`)).data.destination
+    expect((await save(7))!.saved).toBeUndefined()
+    expect(await save(1)).toMatchObject({ id: 1, saved: true })
+    await gym.staff('POST', `/staff/assistant/chats/${id}/messages`, { text: 'Another one' })
+    expect((await settle(id)).destination).toMatchObject({ id: 2, product: { name: 'Five visits' } })
+    expect((await save(1))!.saved).toBeUndefined()
+  })
+
   it('counts the pages it opens, and opens the draft of an app', async () => {
     const { ask } = await openAssistant([use(call('open_page', { page: 'apps' })), use(call('create_app_draft', { manifest: LOCKERS })), fauxAssistantMessage('Ready')])
     const { app, destination } = await ask('Lockers')

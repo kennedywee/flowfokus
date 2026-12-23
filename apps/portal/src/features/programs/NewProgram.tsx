@@ -17,6 +17,7 @@ import type { Failure } from "../../lib/result";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { addTicket, createProgram, scheduleProgram, updateProgram } from "../../lib/staff.functions";
 import { PROGRAM_KINDS } from "../../lib/validate";
+import { useDraftSaved } from "../assistant/useDraftSaved";
 import { onlySettingsChanged } from "../settings/sections";
 import { useSettings } from "../settings/SettingsDialog";
 import { checkPlan, datesByMonth, draftFields, followDate, hostNames, weekdayOf, kindCapacity, planDates, lengthChoices, lengthText, serverField, todayIn, type ProgramDraft, type TicketErrors } from "./facts";
@@ -179,6 +180,7 @@ function Wizard({
   const navigate = useNavigate();
   const toast = useToast();
   const modKey = useModKeyLabel();
+  const draftSaved = useDraftSaved();
   const creating = useAction(sendNew);
   const scheduling = useAction(sendSchedule);
   const ticketing = useAction(sendTicket);
@@ -326,6 +328,7 @@ function Wizard({
         }
         return stop("program", result.error);
       }
+      draftSaved();
       done.id = result.data.id;
       setCreated({ ...done });
     }

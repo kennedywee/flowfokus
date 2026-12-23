@@ -46,6 +46,10 @@ export function usePageOpener() {
     switch (destination.page) {
       case "app":
         return destination.app_id ? openApp(destination.app_id) : undefined;
+      case "app_page":
+        return destination.app_slug && destination.page_slug
+          ? navigate({ to: "/$org/apps/$appSlug/$pageSlug", params: { ...params, appSlug: destination.app_slug, pageSlug: destination.page_slug } })
+          : undefined;
       case "new_form":
         return navigate({ to: "/$org/forms/new", params, search });
       case "new_metaobject":

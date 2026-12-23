@@ -76,13 +76,17 @@ const inWords = (code: string) => {
 const labelOf = (key: string, known: ReadonlyMap<string, Known>) => {
   const name = isUuid(key) ? known.get(key)?.name : null
   if (name) return name
-  return inWords(key.replace(/_(id|ids|minor)$/, ''))
+  return inWords(key.replace(/_(id|ids|minor|days|minutes)$/, ''))
 }
 
 function show(key: string, value: unknown, gym: Gym, known: ReadonlyMap<string, Known>): string {
   if (value === null || value === undefined || value === '') return 'None'
   if (Predicate.isBoolean(value)) return value ? 'Yes' : 'No'
-  if (Predicate.isNumber(value)) return isMoney(key) ? formatMoney(value, gym.currency) : String(value)
+  if (Predicate.isNumber(value)) {
+    const unit = /_(day|minute)s$/.exec(key)?.[1]
+    if (unit) return `${value} ${unit}${value === 1 ? '' : 's'}`
+    return isMoney(key) ? formatMoney(value, gym.currency) : String(value)
+  }
   if (Predicate.isString(value)) return (isUuid(value) && known.get(value)?.name) || (isMoment(value) ? showMoment(value, gym.timezone) : isChoice(key, value) ? inWords(value) : value)
   if (Array.isArray(value)) {
     if (value.length === 0) return 'None'
@@ -90,8 +94,31 @@ function show(key: string, value: unknown, gym: Gym, known: ReadonlyMap<string, 
   }
   return Object.entries(value)
     .filter(([inner, item]) => inner !== 'id' || isUuid(item))
-    .map(([inner, item]) => `${labelOf(inner, known)}: ${show(inner, item, gym, known)}`)
+    .map(([inner, item]) => {
+      const text = show(inner, item, gym, known)
+      return inner === 'id' || recordOf(item) ? text : `${labelOf(inner, known)}: ${text}`
+    })
     .join(', ')
+}
+
+// WHY: A change sends one price, and the record lists all of them, with the old ones archived.
+function currentAt(record: Record<string, unknown> | null | undefined, key: string): unknown {
+  const listed = record?.[`${key}s`]
+  if (!record || key in record || !Array.isArray(listed)) return record?.[key]
+  const live = listed.filter((item) => !textAt(recordOf(item), 'archived_at'))
+  return live.length === 1 ? live[0] : undefined
+}
+
+// WHY: A variant that is left out stays as it is, so the card shows only what changes in the ones that are sent.
+function variantFacts(variants: readonly unknown[], current: unknown, gym: Gym, known: ReadonlyMap<string, Known>): Fact[] {
+  const held = Array.isArray(current) ? current.map(recordOf) : []
+  return variants.flatMap((item): Fact[] => {
+    const { id, ...change } = recordOf(item) ?? {}
+    const before = held.find((variant) => variant?.id === id)
+    if (!before) return [{ label: id ? 'Variant' : 'New variant', value: show('variants', item, gym, known), before: null }]
+    const name = held.length > 1 ? textAt(before, 'name') : null
+    return factsOf(change, before, gym, known).map((fact) => (name ? { ...fact, label: `${name} · ${fact.label}` } : fact))
+  })
 }
 
 function factsOf(
@@ -103,7 +130,8 @@ function factsOf(
   return Object.entries(body).flatMap(([key, value]): Fact[] => {
     if (PLUMBING.has(key)) return []
     const inner = recordOf(value)
-    if (inner) return factsOf(inner, recordOf(current?.[key]), gym, known)
+    if (inner) return factsOf(inner, recordOf(currentAt(current, key)), gym, known)
+    if (key === 'variants' && Array.isArray(value)) return variantFacts(value, current?.[key], gym, known)
     const text = show(key, value, gym, known)
     const before = current && key in current && !Array.isArray(value) ? show(key, current[key], gym, known) : null
     return before === text ? [] : [{ label: labelOf(key, known), value: text, before }]

@@ -1375,6 +1375,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/assistant/chats/{chatId}/drafts/{draftId}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that a person saved the draft of a page. Needs settings:manage.
+         * @description The destination of the chat then has `saved`. A draft that a newer one replaced changes nothing.
+         */
+        post: operations["saveStaffAssistantDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/members/{id}/app-panels": {
         parameters: {
             query?: never;
@@ -3671,7 +3691,9 @@ export interface components {
         AssistantDestination: {
             /** @description Goes up each time the assistant opens a page in this chat. */
             id: number;
-            page: "app" | "new_form" | "new_metaobject" | "new_product" | "new_program" | "calendar" | "members" | "sales" | "programs" | "products" | "forms" | "metaobjects" | "apps" | "automations" | "member" | "sale" | "program" | "product" | "session";
+            page: "app" | "new_form" | "new_metaobject" | "new_product" | "new_program" | "calendar" | "members" | "sales" | "programs" | "products" | "forms" | "metaobjects" | "apps" | "automations" | "member" | "sale" | "program" | "product" | "session" | "app_page";
+            /** @description True once a person saved the draft of a `new_` page. */
+            saved?: boolean;
             /**
              * Format: uuid
              * @description The record of a `member`, `sale`, `program`, `product`, or `session` page.
@@ -3682,6 +3704,10 @@ export interface components {
              * @description The app of an `app` page.
              */
             app_id?: string;
+            /** @description The app of an `app_page`, by the `slug` in its address. */
+            app_slug?: string;
+            /** @description The page of an `app_page`, by the `slug` in its address. */
+            page_slug?: string;
             form?: components["schemas"]["FormInput"];
             metaobject?: components["schemas"]["ObjectDefinitionInput"];
             product?: components["schemas"]["AssistantProductDraft"];
@@ -4248,6 +4274,8 @@ export interface components {
         Offset: number;
         /** @description The `id` of a change that a chat holds. */
         AssistantChangePath: string;
+        /** @description The `id` of the destination that holds the draft. */
+        AssistantDraftPath: string;
         AssistantChatPath: string;
         EntryIdPath: string;
         /** @description A feature key, such as `site`. */
@@ -6677,6 +6705,35 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveStaffAssistantDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+                /** @description The `id` of the destination that holds the draft. */
+                draftId: components["parameters"]["AssistantDraftPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

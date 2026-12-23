@@ -25,6 +25,7 @@ import {
   destinationOf,
   isCutOff,
   isWaiting,
+  markSaved,
   readMessages,
   readProblem,
   recordTurn,
@@ -239,6 +240,13 @@ export class AssistantServer implements AssistantStub {
       return null
     }, BACKGROUND_CONTEXT)
     return reason ? { ok: false, reason } : this.#describe(conversation)
+  }
+
+  async saveDraft(userId: string, chatId: string, draftId: string): Promise<ChatAnswer> {
+    const conversation = await this.#find(userId, chatId)
+    if (!conversation) return { ok: false, reason: 'not_found' }
+    await this.#pi.commit((tx) => markSaved(tx, conversation.id, draftId), BACKGROUND_CONTEXT)
+    return this.#describe(conversation)
   }
 
   get #pi(): Harness {

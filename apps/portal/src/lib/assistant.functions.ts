@@ -7,6 +7,8 @@ import {
   type AssistantChangeInput,
   assistantChatInput,
   type AssistantChatInput,
+  assistantDraftInput,
+  type AssistantDraftInput,
   assistantSendInput,
   type AssistantSendInput,
   assistantStartInput,
@@ -71,5 +73,14 @@ export const dismissAssistantChange = createServerFn({ method: "POST" })
     async ({ data: { slug, chatId, changeId } }): Promise<Chat> =>
       callStaff(slug, (api) =>
         api.POST("/staff/assistant/chats/{chatId}/changes/{changeId}/dismiss", { params: { path: { chatId, changeId } } }),
+      ),
+  );
+
+export const saveAssistantDraft = createServerFn({ method: "POST" })
+  .validator((input: AssistantDraftInput) => assistantDraftInput(input))
+  .handler(
+    async ({ data: { slug, chatId, draftId } }): Promise<Chat> =>
+      callStaff(slug, (api) =>
+        api.POST("/staff/assistant/chats/{chatId}/drafts/{draftId}/saved", { params: { path: { chatId, draftId } } }),
       ),
   );

@@ -842,6 +842,14 @@ export function assistantChangeInput(value: unknown): AssistantChangeInput {
   return { ...assistantChatInput(input), changeId };
 }
 
+export type AssistantDraftInput = AssistantChatInput & { draftId: string };
+
+export function assistantDraftInput(value: unknown): AssistantDraftInput {
+  const input = record(value);
+  if (!isChatId(input.draftId)) throw new InputError("Invalid draftId");
+  return { ...assistantChatInput(input), draftId: input.draftId };
+}
+
 function assistantText(input: Record<string, unknown>): string {
   const text = textField(input, "text", 4000).trim();
   if (!text) throw new InputError("Invalid text");
