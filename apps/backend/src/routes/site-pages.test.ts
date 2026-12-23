@@ -191,6 +191,20 @@ describe('what a member can do on an app page', () => {
     expect((await run(1, theirs!.id, 'release')).status).toBe(403)
   })
 
+  it('keeps to the rules, and starts the automations of the app', async () => {
+    const { app, save, apply, gym } = await openSite()
+    const leave = { id: 'leave', label: 'Leave', asks: [], sets: [{ field: 'member', value: null }] }
+    const [object] = withActions(app, extend, leave).objects
+    const objects = [{ ...object!, automations: [{ id: 'free', start: { kind: 'changed' as const }, action: 'release' }] }]
+    expect((await save([offering('extend', 'leave')], 3, { objects })).status).toBe(200)
+    await apply(4)
+    const member = gym.member(0)
+    const [mine] = (await member<Schemas['MemberPage']>('GET', PATH)).data.entries
+    expect(await member('POST', `${PATH}/entries/${mine!.id}/actions/leave`, {})).toMatchObject({ status: 422, code: 'answers_invalid' })
+    const extended = await member<Schemas['MemberPage']>('POST', `${PATH}/entries/${mine!.id}/actions/extend`, { values: { rented_until: '2027-06-30' } })
+    expect(extended).toMatchObject({ status: 200, data: { entries: [] } })
+  })
+
   it('cannot be an action that sells, runs code, picks a record, or writes text that everyone sees', async () => {
     const { app, save } = await openSite()
     const base = { asks: [], sets: [{ field: 'status', value: 'Free' }] }
