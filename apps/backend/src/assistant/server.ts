@@ -174,8 +174,9 @@ export class AssistantServer implements AssistantStub {
 
   async #describe(conversation: Conversation): Promise<ChatAnswer> {
     const { id } = conversation
-    const page = await conversation.entries({ order: 'descending' }, MAX_ENTRIES, undefined, BACKGROUND_CONTEXT)
+    // WHY: The portal stops reading an idle chat, so the state is read before the messages and never newer than them.
     const live = await this.#pi.snapshot(LiveDoc, id, BACKGROUND_CONTEXT)
+    const page = await conversation.entries({ order: 'descending' }, MAX_ENTRIES, undefined, BACKGROUND_CONTEXT)
     const chat = await this.#pi.snapshot(ChatDoc, id, BACKGROUND_CONTEXT)
     return {
       ok: true,

@@ -106,7 +106,9 @@ export function readMessages(entries: readonly EntryRecord[], live: Readonly<Liv
     return AssistantEntry.is(entry) && message?.role === 'assistant' ? readAnswer(String(entry.id), message, failures, running) : []
   })
   const partial = live?.generation?.message
-  return partial ? [...messages, ...readAnswer(LIVE, partial as AssistantMessage, failures, true)] : messages
+  // WHY: The state is read before the messages, so an answer can be stored by now and still be in the state.
+  const stored = entries.some((entry) => AssistantEntry.is(entry) && entry.model?.[0]?.timestamp === partial?.timestamp)
+  return partial && !stored ? [...messages, ...readAnswer(LIVE, partial as AssistantMessage, failures, true)] : messages
 }
 
 export function readProblem(live: Readonly<LiveState> | undefined): Schemas['AssistantChat']['problem'] {
