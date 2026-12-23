@@ -70,14 +70,14 @@ An automation runs an action of the app without a person, or adds an entry. It i
 | `date` | Up to 365 days before or after a date field, at the start of that day in the business's time zone |
 | `added` | A person adds an entry, in the same save |
 | `changed` | A person changes the values of an entry, in the same save |
-| `booked` | A member has a confirmed booking. It can count only the first booking of a member, or only some programs. |
-| `cancelled` | The confirmed booking of a member is cancelled. A cancelled session starts it once for each booking. |
-| `paid` | A sale is paid in full. It can count only some products. A void or a refund starts nothing. |
+| `booking.confirmed` | A member has a confirmed booking. It can count only the first booking of a member, or only some programs. |
+| `booking.cancelled` | The confirmed booking of a member is cancelled. A cancelled session starts it once for each booking. |
+| `sale.paid` | A sale is paid in full. It can count only some products. A void or a refund starts nothing. |
 
 - It only runs on an entry that offers the action, and it keeps to the rules. It cannot run an action that asks for an answer or runs code.
 - A `date` automation runs once for each entry and date. A date that has passed when the automation goes live counts too.
 - A change by an automation does not start another automation, so they cannot loop.
-- `booked`, `cancelled`, and `paid` run in the same save as the booking or the payment, and never change it. When one fails, the booking or the payment stays. A held spot and a guest without a member start nothing.
+- `booking.confirmed`, `booking.cancelled`, and `sale.paid` run in the same save as the booking or the payment, and never change it. When one fails, the booking or the payment stays. A held spot and a guest without a member start nothing.
 - Only these three can add an entry. The manifest names a fixed value or a fact, such as the member, for each field. A draft that leaves a required field empty is refused.
 - To run an action, these three need `match`: a field that points at the same member, program, or sale. They skip an entry that was added for another booking, and change at most 50 entries at once.
 - When a run fails, the entry stays as it is, and the save of the person is kept. A failed `date` run is tried again after the entry or the app changes.

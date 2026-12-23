@@ -156,7 +156,7 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
 
   yield* removeJob('release_checkout_hold', checkout.id)
   yield* fulfillSaleItems(organization, saleId, fulfillOptions(nowIso))
-  yield* runEventAutomations(organization, { kind: 'paid', saleId }, nowIso)
+  yield* runEventAutomations(organization, { kind: 'sale.paid', saleId }, nowIso)
 }, transact)
 
 function fulfillOptions(nowIso: string) {

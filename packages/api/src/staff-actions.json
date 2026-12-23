@@ -3133,7 +3133,7 @@
   },
   "AppAutomation": {
    "type": "object",
-   "description": "Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.\nIt has either `action` or `adds`. Only `booked`, `cancelled`, and `paid` starts can use `adds`.\nA change made by an automation does not start another automation.\n",
+   "description": "Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.\nIt has either `action` or `adds`. Only `booking.confirmed`, `booking.cancelled`, and `sale.paid` starts can use `adds`.\nA change made by an automation does not start another automation.\n",
    "additionalProperties": false,
    "required": [
     "id",
@@ -3157,7 +3157,7 @@
     },
     "match": {
      "type": "string",
-     "description": "Needed with `action` for a `booked`, `cancelled`, or `paid` start. A `reference` field of the object.\nThe action runs on the entries whose field points at the member or program of the booking, or at the member or sale that was paid.\nAn entry that was added for another booking is left alone.\n"
+     "description": "Needed with `action` for a `booking.confirmed`, `booking.cancelled`, or `sale.paid` start. A `reference` field of the object.\nThe action runs on the entries whose field points at the member or program of the booking, or at the member or sale that was paid.\nAn entry that was added for another booking is left alone.\n"
     },
     "adds": {
      "type": "array",
@@ -3263,7 +3263,7 @@
     "kind": {
      "type": "string",
      "enum": [
-      "booked"
+      "booking.confirmed"
      ]
     },
     "programs": {
@@ -3296,7 +3296,7 @@
     "kind": {
      "type": "string",
      "enum": [
-      "cancelled"
+      "booking.cancelled"
      ]
     },
     "programs": {
@@ -3322,7 +3322,7 @@
     "kind": {
      "type": "string",
      "enum": [
-      "paid"
+      "sale.paid"
      ]
     },
     "products": {
@@ -3397,7 +3397,7 @@
       "program_name",
       "session_date"
      ],
-     "description": "`member`, `program`, and `sale` fill a `reference` field, the names fill a text field, and `session_date` fills a `date` field.\nA `booked` or `cancelled` start has every fact except `sale`. A `paid` start has `member`, `sale`, and `member_name`.\n"
+     "description": "`member`, `program`, and `sale` fill a `reference` field, the names fill a text field, and `session_date` fills a `date` field.\nA `booking.confirmed` or `booking.cancelled` start has every fact except `sale`. A `sale.paid` start has `member`, `sale`, and `member_name`.\n"
     }
    }
   },

@@ -7496,7 +7496,7 @@ components:
       type: object
       description: |
         Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.
-        It has either `action` or `adds`. Only `booked`, `cancelled`, and `paid` starts can use `adds`.
+        It has either `action` or `adds`. Only `booking.confirmed`, `booking.cancelled`, and `sale.paid` starts can use `adds`.
         A change made by an automation does not start another automation.
       additionalProperties: false
       required: [id, start]
@@ -7513,7 +7513,7 @@ components:
         match:
           type: string
           description: |
-            Needed with `action` for a `booked`, `cancelled`, or `paid` start. A `reference` field of the object.
+            Needed with `action` for a `booking.confirmed`, `booking.cancelled`, or `sale.paid` start. A `reference` field of the object.
             The action runs on the entries whose field points at the member or program of the booking, or at the member or sale that was paid.
             An entry that was added for another booking is left alone.
         adds:
@@ -7557,7 +7557,7 @@ components:
           enum: [member, program, sale, member_name, program_name, session_date]
           description: |
             `member`, `program`, and `sale` fill a `reference` field, the names fill a text field, and `session_date` fills a `date` field.
-            A `booked` or `cancelled` start has every fact except `sale`. A `paid` start has `member`, `sale`, and `member_name`.
+            A `booking.confirmed` or `booking.cancelled` start has every fact except `sale`. A `sale.paid` start has `member`, `sale`, and `member_name`.
 
     AppStart:
       oneOf:
@@ -7573,9 +7573,9 @@ components:
           date: "#/components/schemas/AppDateStart"
           added: "#/components/schemas/AppAddedStart"
           changed: "#/components/schemas/AppChangedStart"
-          booked: "#/components/schemas/AppBookedStart"
-          cancelled: "#/components/schemas/AppCancelledStart"
-          paid: "#/components/schemas/AppPaidStart"
+          booking.confirmed: "#/components/schemas/AppBookedStart"
+          booking.cancelled: "#/components/schemas/AppCancelledStart"
+          sale.paid: "#/components/schemas/AppPaidStart"
 
     AppBookedStart:
       type: object
@@ -7587,7 +7587,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [booked]
+          enum: [booking.confirmed]
         programs:
           type: array
           description: Only bookings of these programs. Left out, every program counts.
@@ -7610,7 +7610,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [cancelled]
+          enum: [booking.cancelled]
         programs:
           type: array
           description: Only bookings of these programs. Left out, every program counts.
@@ -7628,7 +7628,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [paid]
+          enum: [sale.paid]
         products:
           type: array
           description: Only sales with one of these products. Left out, every sale counts.

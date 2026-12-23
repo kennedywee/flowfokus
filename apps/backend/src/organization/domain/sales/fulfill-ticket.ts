@@ -172,5 +172,5 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
   })
   const bookingIds = [...heldBookings.map(({ id }) => id), ...added.map(({ bookingId }) => bookingId)]
   const { organizationId: id, timezone, nowIso } = ctx
-  yield* runEventAutomations({ id, timezone }, { kind: 'booked', bookingIds }, nowIso)
+  yield* runEventAutomations({ id, timezone }, { kind: 'booking.confirmed', bookingIds }, nowIso)
 })

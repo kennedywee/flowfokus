@@ -112,7 +112,7 @@ describe("automations that a booking or a sale starts", () => {
         automations: [
           {
             id: "intake",
-            start: { kind: "booked", programs: [ID], first: true },
+            start: { kind: "booking.confirmed", programs: [ID], first: true },
             adds: [
               { field: "name", from: "member_name" },
               { field: "status", value: "New" },
@@ -121,8 +121,8 @@ describe("automations that a booking or a sale starts", () => {
               { field: "visits", value: 1 },
             ],
           },
-          { id: "walk", start: { kind: "paid", products: [ID] }, adds: [{ field: "name", value: "Walk" }, { field: "status", value: "New" }] },
-          { id: "finish", start: { kind: "cancelled" }, action: "finish", match: "member" },
+          { id: "walk", start: { kind: "sale.paid", products: [ID] }, adds: [{ field: "name", value: "Walk" }, { field: "status", value: "New" }] },
+          { id: "finish", start: { kind: "booking.cancelled" }, action: "finish", match: "member" },
         ],
       },
     ],
@@ -140,13 +140,13 @@ describe("automations that a booking or a sale starts", () => {
 
   test("offers to add an entry only for a booking or a sale, and fills in what it knows", () => {
     expect(runOptions(object, "added").map(({ label }) => label)).toEqual(["Finish"]);
-    expect(runOptions(object, "paid").map(({ label }) => label)).toEqual(["Finish", "Add an entry"]);
-    const booked = changeAutomation(object, newAutomation(object), { start: "booked" });
+    expect(runOptions(object, "sale.paid").map(({ label }) => label)).toEqual(["Finish", "Add an entry"]);
+    const booked = changeAutomation(object, newAutomation(object), { start: "booking.confirmed" });
     expect(booked.match).toBe("member");
     const adding = changeAutomation(object, booked, { action: ADD_ENTRY });
     expect(adding.adds).toMatchObject({ name: "from/member_name", status: "empty", member: "from/member", sale: "empty", day: "from/session_date" });
     expect(problemOf(adding)).toBe("Choose a value for Status");
-    const paid = changeAutomation(object, { ...adding, picks: [ID], adds: { ...adding.adds, status: 'value/"New"' } }, { start: "paid" });
+    const paid = changeAutomation(object, { ...adding, picks: [ID], adds: { ...adding.adds, status: 'value/"New"' } }, { start: "sale.paid" });
     expect(paid).toMatchObject({ picks: [], adds: { status: 'value/"New"', sale: "from/sale", day: "empty" } });
     expect(problemOf(paid)).toBeUndefined();
     expect(changeAutomation(object, paid, { start: "added" }).action).not.toBe(ADD_ENTRY);
@@ -154,10 +154,10 @@ describe("automations that a booking or a sale starts", () => {
 
   test("offers the facts of the start, and needs a real number", () => {
     const labels = (index: number, start: string) => fillOptions(object.fields[index]!, start).map(({ label }) => label);
-    expect(labels(0, "booked")).toEqual(["Member name", "Program name", "Text"]);
-    expect(labels(0, "paid")).toEqual(["Member name", "Text"]);
-    expect(labels(1, "paid")).toEqual(["New", "Done"]);
-    expect(labels(3, "booked")).toEqual(["Empty"]);
+    expect(labels(0, "booking.confirmed")).toEqual(["Member name", "Program name", "Text"]);
+    expect(labels(0, "sale.paid")).toEqual(["Member name", "Text"]);
+    expect(labels(1, "sale.paid")).toEqual(["New", "Done"]);
+    expect(labels(3, "booking.confirmed")).toEqual(["Empty"]);
     const [first] = object.automations;
     expect(problemOf({ ...first!, adds: { ...first!.adds, visits: "typed/many" } })).toBe("Choose a value for Visits");
   });

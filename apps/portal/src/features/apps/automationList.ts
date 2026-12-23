@@ -24,9 +24,9 @@ export interface LoadedAutomations {
 export function automationName({ fields, actions = [] }: Item, { action, start }: Schemas["AppAutomation"]): string {
   const label = action === undefined ? "Add an entry" : (actions.find(({ id }) => id === action)?.label ?? action);
   if (start.kind === "added" || start.kind === "changed") return `${label} when an entry is ${start.kind}`;
-  if (start.kind === "booked") return `${label} when a ${start.first ? "first " : ""}booking is made${start.programs ? " for chosen programs" : ""}`;
-  if (start.kind === "cancelled") return `${label} when a booking is cancelled${start.programs ? " for chosen programs" : ""}`;
-  if (start.kind === "paid") return `${label} when a sale is paid${start.products ? " for chosen products" : ""}`;
+  if (start.kind === "booking.confirmed") return `${label} when a ${start.first ? "first " : ""}booking is made${start.programs ? " for chosen programs" : ""}`;
+  if (start.kind === "booking.cancelled") return `${label} when a booking is cancelled${start.programs ? " for chosen programs" : ""}`;
+  if (start.kind === "sale.paid") return `${label} when a sale is paid${start.products ? " for chosen products" : ""}`;
   const field = fields.find(({ id }) => id === start.field)?.label ?? start.field;
   return start.days === 0 ? `${label} on ${field}` : `${label} ${dayText(start.days)} ${field}`;
 }

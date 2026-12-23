@@ -115,7 +115,7 @@ export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntit
     }),
   ])
 
-  yield* runEventAutomations(organization, { kind: 'booked', bookingIds: [bookingId] }, nowIso)
+  yield* runEventAutomations(organization, { kind: 'booking.confirmed', bookingIds: [bookingId] }, nowIso)
   return { bookingId, occurrenceId, created: true }
 }, transact)
 
@@ -168,7 +168,7 @@ export const cancelBookingRecord = Effect.fn('Bookings.cancelBookingRecord')(fun
   )
   yield* releaseOpenTimes(organizationId, options.nowIso)
   if (booking.confirmedAt !== null) {
-    yield* runEventAutomations(organization, { kind: 'cancelled', bookingIds: [booking.id] }, options.nowIso)
+    yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: [booking.id] }, options.nowIso)
   }
 
   return true

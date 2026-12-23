@@ -139,6 +139,6 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
     }),
   ])
 
-  if (agreed.totalMinor === 0) yield* runEventAutomations(organization, { kind: 'paid', saleId }, nowIso)
+  if (agreed.totalMinor === 0) yield* runEventAutomations(organization, { kind: 'sale.paid', saleId }, nowIso)
   return { saleId, created: true }
 }, transact)

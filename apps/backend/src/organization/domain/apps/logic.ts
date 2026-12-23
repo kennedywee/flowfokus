@@ -40,12 +40,12 @@ const AppStart = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('added') }),
   Schema.Struct({ kind: Schema.Literal('changed') }),
   Schema.Struct({
-    kind: Schema.Literal('booked'),
+    kind: Schema.Literal('booking.confirmed'),
     programs: Schema.optionalKey(picks),
     first: Schema.optionalKey(Schema.Literal(true)),
   }),
-  Schema.Struct({ kind: Schema.Literal('cancelled'), programs: Schema.optionalKey(picks) }),
-  Schema.Struct({ kind: Schema.Literal('paid'), products: Schema.optionalKey(picks) }),
+  Schema.Struct({ kind: Schema.Literal('booking.cancelled'), programs: Schema.optionalKey(picks) }),
+  Schema.Struct({ kind: Schema.Literal('sale.paid'), products: Schema.optionalKey(picks) }),
 ])
 
 const FACTS = {
@@ -189,7 +189,7 @@ function checkAdds(
   path: string,
   problems: Problems,
 ): void {
-  const facts = start.kind === 'paid' ? SALE_FACTS : BOOKING_FACTS
+  const facts = start.kind === 'sale.paid' ? SALE_FACTS : BOOKING_FACTS
   for (const index of findRepeats(adds.map(({ field }) => field))) add(problems, `${path}.${index}.field`, 'is used twice')
   for (const [index, fill] of adds.entries()) {
     const field = fields.find(({ id }) => id === fill.field)
@@ -211,16 +211,16 @@ function checkEventAutomation(object: Schemas['AppObject'], automation: Automati
     if (match !== undefined) add(problems, `${at}.match`, 'needs a start on a booking or a sale')
     return
   }
-  const chosen = (start.kind === 'paid' ? start.products : start.programs) ?? []
+  const chosen = (start.kind === 'sale.paid' ? start.products : start.programs) ?? []
   for (const index of findRepeats(chosen)) {
-    add(problems, `${at}.start.${start.kind === 'paid' ? 'products' : 'programs'}.${index}`, 'is used twice')
+    add(problems, `${at}.start.${start.kind === 'sale.paid' ? 'products' : 'programs'}.${index}`, 'is used twice')
   }
   if (adds) {
     if (match !== undefined) add(problems, `${at}.match`, 'cannot be used with adds')
     checkAdds(object, adds, start, `${at}.adds`, problems)
   }
   if (action === undefined) return
-  const other = start.kind === 'paid' ? 'sale' : 'program'
+  const other = start.kind === 'sale.paid' ? 'sale' : 'program'
   const target = object.fields.find(({ id }) => id === match)?.reference_target
   if (target !== 'member' && target !== other) add(problems, `${at}.match`, `is not a field that points at a member or a ${other}`)
 }

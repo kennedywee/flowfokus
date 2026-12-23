@@ -17,10 +17,10 @@ export const fitsFilter = (filter: Filter | undefined, values: StoredValues): bo
   !filter || (values[filter.field] ?? (filter.value === false ? false : undefined)) === filter.value
 
 type Start = StoredAutomation['start']
-type EventStart = Extract<Start, { kind: 'booked' | 'cancelled' | 'paid' }>
+type EventStart = Extract<Start, { kind: 'booking.confirmed' | 'booking.cancelled' | 'sale.paid' }>
 
 export const isEventStart = (start: Start): start is EventStart =>
-  start.kind === 'booked' || start.kind === 'cancelled' || start.kind === 'paid'
+  start.kind === 'booking.confirmed' || start.kind === 'booking.cancelled' || start.kind === 'sale.paid'
 
 export const listAvailable = (actions: readonly StoredAction[], values: StoredValues): string[] =>
   actions.filter(({ when }) => fitsFilter(when, values)).map(({ id }) => id)
@@ -44,11 +44,11 @@ function describeStart(fields: readonly Pick<StoredField, 'id' | 'label'>[], sta
     case 'added':
     case 'changed':
       return `when an entry is ${start.kind}`
-    case 'booked':
+    case 'booking.confirmed':
       return `when a ${start.first ? 'first ' : ''}booking is made${start.programs ? ' for chosen programs' : ''}`
-    case 'cancelled':
+    case 'booking.cancelled':
       return `when a booking is cancelled${start.programs ? ' for chosen programs' : ''}`
-    case 'paid':
+    case 'sale.paid':
       return `when a sale is paid${start.products ? ' for chosen products' : ''}`
     case 'date': {
       const label = labelOf(fields, start.field)

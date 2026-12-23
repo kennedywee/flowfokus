@@ -30,7 +30,7 @@ const UNEXPECTED = 'Something went wrong, so nothing changed.'
 
 type Fact = Schemas['AppFactFill']['from']
 type Business = Pick<OrganizationRow, 'id' | 'timezone'>
-export type CoreEvent = { kind: 'booked' | 'cancelled'; bookingIds: readonly string[] } | { kind: 'paid'; saleId: string }
+export type CoreEvent = { kind: 'booking.confirmed' | 'booking.cancelled'; bookingIds: readonly string[] } | { kind: 'sale.paid'; saleId: string }
 
 interface Happened {
   kind: CoreEvent['kind']
@@ -90,7 +90,7 @@ const loadPaid = Effect.fnUntraced(function* ({ id: organizationId }: Business, 
       .where(and(eq(sales.organizationId, organizationId), eq(sales.id, saleId))),
   )
   return rows.slice(0, 1).map(({ memberId, memberName }): Happened => ({
-    kind: 'paid',
+    kind: 'sale.paid',
     bookingId: null,
     memberId,
     memberName,
@@ -126,9 +126,9 @@ const isFirstBooking = Effect.fnUntraced(function* (
 
 const isStarted = Effect.fnUntraced(function* (organizationId: string, { start }: StoredAutomation, happened: Happened) {
   if (start.kind !== happened.kind || !isEventStart(start)) return false
-  const chosen = start.kind === 'paid' ? start.products : start.programs
+  const chosen = start.kind === 'sale.paid' ? start.products : start.programs
   if (chosen && !happened.about.some((id) => chosen.includes(id))) return false
-  return start.kind === 'booked' && start.first ? yield* isFirstBooking(organizationId, happened, start.programs) : true
+  return start.kind === 'booking.confirmed' && start.first ? yield* isFirstBooking(organizationId, happened, start.programs) : true
 })
 
 const loadOtherBookings = Effect.fnUntraced(function* ({ id, organizationId }: ObjectDefinitionRow, bookingId: string) {
@@ -207,7 +207,7 @@ const runEach = Effect.fnUntraced(function* (business: Business, event: CoreEven
     definition.automations.some(({ start }) => start.kind === event.kind),
   )
   if (objects.length === 0) return
-  const all = event.kind === 'paid' ? yield* loadPaid(business, event.saleId) : yield* loadBooked(business, event)
+  const all = event.kind === 'sale.paid' ? yield* loadPaid(business, event.saleId) : yield* loadBooked(business, event)
   for (const { definition, entries } of objects) {
     let added = 0
     for (const happened of all) {

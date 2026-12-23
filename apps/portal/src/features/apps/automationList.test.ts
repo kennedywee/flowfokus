@@ -36,9 +36,9 @@ describe("the list of automations", () => {
     ]);
     const adds: Schemas["AppFill"][] = [{ field: "until", value: "today" }];
     const started = manifest([
-      { id: "a", start: { kind: "booked", first: true }, adds },
-      { id: "b", start: { kind: "cancelled", programs: ["x"] }, action: "release", match: "until" },
-      { id: "c", start: { kind: "paid", products: ["x"] }, adds },
+      { id: "a", start: { kind: "booking.confirmed", first: true }, adds },
+      { id: "b", start: { kind: "booking.cancelled", programs: ["x"] }, action: "release", match: "until" },
+      { id: "c", start: { kind: "sale.paid", products: ["x"] }, adds },
     ]);
     expect(appAutomations({ app, live: started, draft: null }).map(({ name }) => name)).toEqual([
       "Add an entry when a first booking is made",

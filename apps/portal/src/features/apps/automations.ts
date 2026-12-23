@@ -31,7 +31,7 @@ const EMPTY = "empty";
 export const TYPED = "typed/";
 
 const SAVES = { added: "An entry is added", changed: "An entry is changed" } as const;
-const EVENTS = { booked: "A booking is made", cancelled: "A booking is cancelled", paid: "A sale is paid" } as const;
+const EVENTS = { "booking.confirmed": "A booking is made", "booking.cancelled": "A booking is cancelled", "sale.paid": "A sale is paid" } as const;
 const isSave = (start: string): start is keyof typeof SAVES => start in SAVES;
 export const isEvent = (start: string): start is keyof typeof EVENTS => start in EVENTS;
 const DAYS = [-30, -14, -7, -3, -1, 0, 1, 3, 7, 14, 30, 90, 180, 365];
@@ -55,7 +55,7 @@ export const startOptions = ({ fields }: Fields): Option[] => [
   ...Object.entries({ ...SAVES, ...EVENTS }).map(([value, label]) => ({ value, label })),
 ];
 
-export const pickKind = (start: string): keyof Picks | null => (start === "paid" ? "products" : isEvent(start) ? "programs" : null);
+export const pickKind = (start: string): keyof Picks | null => (start === "sale.paid" ? "products" : isEvent(start) ? "programs" : null);
 
 export function pickOptions(known: readonly Option[], chosen: readonly string[], unknown: string): Option[] {
   const ids = new Set(known.map(({ value }) => value));
@@ -63,7 +63,7 @@ export function pickOptions(known: readonly Option[], chosen: readonly string[],
 }
 
 export const matchOptions = ({ fields }: Fields, start: string): Option[] => {
-  const other = start === "paid" ? "sale" : "program";
+  const other = start === "sale.paid" ? "sale" : "program";
   return fields.flatMap((field, index) =>
     field.reference_target === "member" || field.reference_target === other ? { value: field.key, label: labelOf(field, index) } : [],
   );
@@ -76,7 +76,7 @@ const factFits = ({ kind, reference_target }: FieldDraft, fact: Fact) => {
 
 export function fillOptions(field: FieldDraft, start: string): Option[] {
   const { kind, required } = field;
-  const facts = (start === "paid" ? SALE_FACTS : BOOKING_FACTS).filter((fact) => factFits(field, fact));
+  const facts = (start === "sale.paid" ? SALE_FACTS : BOOKING_FACTS).filter((fact) => factFits(field, fact));
   const fixed: [string | boolean, string][] = [];
   if (kind === "choice") fixed.push(...optionLines(field.options).map((option): [string, string] => [option, option]));
   if (kind === "checkbox") fixed.push([true, "Yes"]);
@@ -183,7 +183,7 @@ export const editAutomations = (
     id,
     start: start.kind === "date" ? dateKey(start.field) : start.kind,
     days: start.kind === "date" ? String(start.days) : "1",
-    first: start.kind === "booked" && start.first === true,
+    first: start.kind === "booking.confirmed" && start.first === true,
     picks: picksOf(start),
     action: adds ? ADD_ENTRY : (actions.find((candidate) => candidate.id === action)?.key ?? ""),
     match: match ?? "",
@@ -192,10 +192,10 @@ export const editAutomations = (
 
 function readStart({ start, days, picks, first }: AutomationEdit): Start {
   if (isSave(start)) return { kind: start };
-  if (start === "paid") return { kind: start, ...(picks.length ? { products: picks } : {}) };
+  if (start === "sale.paid") return { kind: start, ...(picks.length ? { products: picks } : {}) };
   if (isEvent(start)) {
     const programs = picks.length ? { programs: picks } : {};
-    return start === "booked" && first ? { kind: start, ...programs, first: true } : { kind: start, ...programs };
+    return start === "booking.confirmed" && first ? { kind: start, ...programs, first: true } : { kind: start, ...programs };
   }
   return { kind: "date", field: start.slice(dateKey("").length), days: Number(days) };
 }
@@ -228,7 +228,7 @@ export function automationProblem(object: ObjectEdit, automation: AutomationEdit
     if (wrong >= 0) return `Choose a value for ${labelOf(object.fields[wrong]!, wrong)}`;
     if (object.fields.every((field) => readFill(field, adds[field.key]).length === 0)) return "Choose at least one value";
   } else if (isEvent(start) && !matchOptions(object, start).some(({ value }) => value === match)) {
-    return `Add a Member or ${start === "paid" ? "Sale" : "Program"} field to find the entries`;
+    return `Add a Member or ${start === "sale.paid" ? "Sale" : "Program"} field to find the entries`;
   }
   const written = (item: AutomationEdit) => JSON.stringify([readStart(item), readWork(object, item, item.action)]);
   const same = object.automations.find((other) => written(other) === written(automation));

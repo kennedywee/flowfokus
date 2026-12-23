@@ -3501,7 +3501,7 @@ export interface components {
         };
         /**
          * @description Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.
-         *     It has either `action` or `adds`. Only `booked`, `cancelled`, and `paid` starts can use `adds`.
+         *     It has either `action` or `adds`. Only `booking.confirmed`, `booking.cancelled`, and `sale.paid` starts can use `adds`.
          *     A change made by an automation does not start another automation.
          */
         AppAutomation: {
@@ -3511,7 +3511,7 @@ export interface components {
             /** @description The `id` of an action of the object that asks for nothing. */
             action?: string;
             /**
-             * @description Needed with `action` for a `booked`, `cancelled`, or `paid` start. A `reference` field of the object.
+             * @description Needed with `action` for a `booking.confirmed`, `booking.cancelled`, or `sale.paid` start. A `reference` field of the object.
              *     The action runs on the entries whose field points at the member or program of the booking, or at the member or sale that was paid.
              *     An entry that was added for another booking is left alone.
              */
@@ -3531,7 +3531,7 @@ export interface components {
             field: string;
             /**
              * @description `member`, `program`, and `sale` fill a `reference` field, the names fill a text field, and `session_date` fills a `date` field.
-             *     A `booked` or `cancelled` start has every fact except `sale`. A `paid` start has `member`, `sale`, and `member_name`.
+             *     A `booking.confirmed` or `booking.cancelled` start has every fact except `sale`. A `sale.paid` start has `member`, `sale`, and `member_name`.
              * @enum {string}
              */
             from: "member" | "program" | "sale" | "member_name" | "program_name" | "session_date";
@@ -3546,7 +3546,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "booked";
+            kind: "booking.confirmed";
             /** @description Only bookings of these programs. Left out, every program counts. */
             programs?: string[];
             /**
@@ -3561,7 +3561,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "cancelled";
+            kind: "booking.cancelled";
             /** @description Only bookings of these programs. Left out, every program counts. */
             programs?: string[];
         };
@@ -3571,7 +3571,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "paid";
+            kind: "sale.paid";
             /** @description Only sales with one of these products. Left out, every sale counts. */
             products?: string[];
         };

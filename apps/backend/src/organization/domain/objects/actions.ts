@@ -76,7 +76,7 @@ const saveStep = Effect.fnUntraced(function* (step: Step, decision: Decision | n
   const last = sameValues(values, row.values) ? saved : yield* runSavedAutomations(definition, saved, 'changed', moment)
   if (paidSaleId === null) return yield* serializeOne(definition, last, permissions)
   // WHY: These automations can change this same entry, so they run after its own save, and the answer shows the result.
-  yield* runEventAutomations(organization, { kind: 'paid', saleId: paidSaleId }, moment.nowIso)
+  yield* runEventAutomations(organization, { kind: 'sale.paid', saleId: paidSaleId }, moment.nowIso)
   const { row: latest } = yield* requireEntry(organization.id, definition.id, row.id)
   return yield* serializeOne(definition, latest, permissions)
 })

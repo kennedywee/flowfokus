@@ -86,7 +86,7 @@ export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* 
       .where(eq(sales.id, sale.id)),
   ])
 
-  if (validAmount === balance) yield* runEventAutomations(organization, { kind: 'paid', saleId: sale.id }, nowIso)
+  if (validAmount === balance) yield* runEventAutomations(organization, { kind: 'sale.paid', saleId: sale.id }, nowIso)
   return { created: true }
 }, transact)
 

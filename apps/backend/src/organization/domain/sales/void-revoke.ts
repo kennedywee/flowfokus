@@ -160,5 +160,5 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
     ]
   })
   yield* releaseOpenTimes(organizationId, nowIso)
-  yield* runEventAutomations(organization, { kind: 'cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
+  yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
 }, transact)

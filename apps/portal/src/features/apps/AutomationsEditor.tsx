@@ -135,7 +135,7 @@ function AutomationRow({
           />
         </Part>
       ) : null}
-      {automation.start === "booked" ? (
+      {automation.start === "booking.confirmed" ? (
         <label className="form-question__toggle app-use__title">
           <Checkbox checked={automation.first} onCheckedChange={(next) => onChange({ first: next === true })} />
           First booking of a member only

@@ -126,8 +126,8 @@ const checkPicks = Effect.fnUntraced(function* (organizationId: string, { object
   const database = yield* Database
   for (const [o, { automations = [] }] of objects.entries()) {
     for (const [a, { start }] of automations.entries()) {
-      const part = start.kind === 'paid' ? 'products' : 'programs'
-      const ids = start.kind === 'paid' ? start.products : start.kind === 'booked' || start.kind === 'cancelled' ? start.programs : undefined
+      const part = start.kind === 'sale.paid' ? 'products' : 'programs'
+      const ids = start.kind === 'sale.paid' ? start.products : start.kind === 'booking.confirmed' || start.kind === 'booking.cancelled' ? start.programs : undefined
       if (!ids) continue
       const table = part === 'products' ? products : programs
       const found = yield* database.query((db) =>

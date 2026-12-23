@@ -140,6 +140,6 @@ export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord
         .where(liveBooking),
     ]
   })
-  yield* runEventAutomations(organization, { kind: 'cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
+  yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
   return true
 }, transact)

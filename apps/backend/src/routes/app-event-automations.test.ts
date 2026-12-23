@@ -57,11 +57,11 @@ const NEW: Schemas['AppFill'][] = [
 ]
 const ON_BOOKED: Automation = {
   id: 'intake',
-  start: { kind: 'booked' },
+  start: { kind: 'booking.confirmed' },
   adds: [...NEW, { field: 'program', from: 'program' }, { field: 'session', from: 'session_date' }, { field: 'seen', value: 'today' }],
 }
-const ON_PAID: Automation = { id: 'paid', start: { kind: 'paid' }, adds: [...NEW, { field: 'sale', from: 'sale' }] }
-const ON_CANCELLED: Automation = { id: 'stop', start: { kind: 'cancelled' }, action: 'stop', match: 'member' }
+const ON_PAID: Automation = { id: 'paid', start: { kind: 'sale.paid' }, adds: [...NEW, { field: 'sale', from: 'sale' }] }
+const ON_CANCELLED: Automation = { id: 'stop', start: { kind: 'booking.cancelled' }, action: 'stop', match: 'member' }
 
 async function openGym(automations: Automation[], change: Partial<AppObject> = {}) {
   const gym = await createGym()
@@ -117,7 +117,7 @@ describe('an automation that a booking starts', () => {
   })
 
   it('counts a first booking once, also after it was cancelled', async () => {
-    const gym = await openGym([{ ...ON_BOOKED, start: { kind: 'booked', first: true } }])
+    const gym = await openGym([{ ...ON_BOOKED, start: { kind: 'booking.confirmed', first: true } }])
     await gym.cancel(await gym.book(MEMBER_ID))
     await gym.book(MEMBER_ID)
     await gym.book(MEMBER_ID, gym.addSession(0))
@@ -125,7 +125,7 @@ describe('an automation that a booking starts', () => {
   })
 
   it('starts only for the chosen programs', async () => {
-    const gym = await openGym([{ ...ON_BOOKED, start: { kind: 'booked', programs: [PROGRAM_ID] } }])
+    const gym = await openGym([{ ...ON_BOOKED, start: { kind: 'booking.confirmed', programs: [PROGRAM_ID] } }])
     const other = gym.addSession(0)
     const programId = testId(800)
     gym.gym.exec(`CREATE TEMP TABLE p AS SELECT * FROM programs WHERE id = '${PROGRAM_ID}'; UPDATE p SET id = '${programId}', name = 'Other';
@@ -226,7 +226,7 @@ describe('an automation that a payment starts', () => {
     const chosen = 'SELECT v.product_id FROM prices p JOIN product_variants v ON v.id = p.variant_id WHERE p.id ='
     const probe = await createGym()
     const productOf = (id: string) => (probe.gym.query(`${chosen} ?`).get(id) as { product_id: string }).product_id
-    const gym = await openGym([{ ...ON_PAID, start: { kind: 'paid', products: [productOf(MEMBERSHIP_PRICE_ID)] } }])
+    const gym = await openGym([{ ...ON_PAID, start: { kind: 'sale.paid', products: [productOf(MEMBERSHIP_PRICE_ID)] } }])
     const ticket = await gym.staff<Schemas['Sale']>('POST', '/staff/sales', {
       member_id: MEMBER_ID, location_id: LOCATION_ID, price_id: TICKET_PRICE_ID, occurrence_id: OCCURRENCE_ID,
     })
@@ -243,7 +243,7 @@ describe('an automation that a payment starts', () => {
       { id: 'finish', label: 'Finish', asks: [], sets: [{ field: 'status', value: 'Done' }] },
     ]
     const fields = [...INTAKE.fields, field('price', 'reference', { reference_target: 'price' })]
-    const gym = await openGym([{ id: 'finish', start: { kind: 'paid' }, action: 'finish', match: 'sale' }], { fields, actions })
+    const gym = await openGym([{ id: 'finish', start: { kind: 'sale.paid' }, action: 'finish', match: 'sale' }], { fields, actions })
     gym.gym.exec('UPDATE prices SET amount_minor = 0')
     const entry = await gym.add({ name: 'A', status: 'New', member: MEMBER_ID, price: MEMBERSHIP_PRICE_ID })
     const sold = await gym.staff<Entry>('POST', `/staff/objects/${entry.object_id}/entries/${entry.id}/actions/sell`, { location_id: LOCATION_ID })
@@ -338,23 +338,23 @@ describe('a manifest with these automations', () => {
       [{ ...ON_BOOKED, adds: [] }],
       [{ ...ON_BOOKED, action: 'stop', match: 'member' }],
       [{ ...ON_BOOKED, match: 'member' }],
-      [{ id: 'none', start: { kind: 'booked' } }],
+      [{ id: 'none', start: { kind: 'booking.confirmed' } }],
       [{ ...ON_BOOKED, start: { kind: 'added' } }],
-      [{ ...ON_BOOKED, start: { kind: 'booked', programs: [testId(1)] } }],
-      [{ ...ON_BOOKED, start: { kind: 'booked', programs: [] } }],
-      [{ ...ON_BOOKED, start: { kind: 'booked', programs: [PROGRAM_ID, PROGRAM_ID] } }],
-      [{ ...ON_BOOKED, start: { kind: 'booked', first: false } }],
-      [{ ...ON_PAID, start: { kind: 'paid', products: [PROGRAM_ID] } }],
+      [{ ...ON_BOOKED, start: { kind: 'booking.confirmed', programs: [testId(1)] } }],
+      [{ ...ON_BOOKED, start: { kind: 'booking.confirmed', programs: [] } }],
+      [{ ...ON_BOOKED, start: { kind: 'booking.confirmed', programs: [PROGRAM_ID, PROGRAM_ID] } }],
+      [{ ...ON_BOOKED, start: { kind: 'booking.confirmed', first: false } }],
+      [{ ...ON_PAID, start: { kind: 'sale.paid', products: [PROGRAM_ID] } }],
       [{ ...ON_CANCELLED, match: undefined }],
       [{ ...ON_CANCELLED, match: 'sale' }],
       [{ ...ON_CANCELLED, match: 'name' }],
-      [{ ...ON_CANCELLED, start: { kind: 'paid' }, match: 'program' }],
+      [{ ...ON_CANCELLED, start: { kind: 'sale.paid' }, match: 'program' }],
       [{ ...ON_CANCELLED, start: { kind: 'changed' } }],
     ]
     for (const [automation, change] of refused) {
       expect({ automation, status: (await save(automation, change)).status }).toEqual({ automation, status: 422 })
     }
-    expect((await save({ ...ON_BOOKED, start: { kind: 'booked', programs: [PROGRAM_ID], first: true } })).status).toBe(200)
+    expect((await save({ ...ON_BOOKED, start: { kind: 'booking.confirmed', programs: [PROGRAM_ID], first: true } })).status).toBe(200)
   })
 
   it('never shows a name that an automation filled in on a public page, also after the automation is gone', async () => {

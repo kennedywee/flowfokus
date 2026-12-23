@@ -242,6 +242,6 @@ export const addDeskSale = Effect.fn('Sales.addDeskSale')(function* (
 export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (...sale: DeskSale) {
   const added = yield* addDeskSale(...sale)
   const [organization, , , , now] = sale
-  if (added.paid) yield* runEventAutomations(organization, { kind: 'paid', saleId: added.saleId }, DateTime.formatIso(now))
+  if (added.paid) yield* runEventAutomations(organization, { kind: 'sale.paid', saleId: added.saleId }, DateTime.formatIso(now))
   return added
 }, transact)
