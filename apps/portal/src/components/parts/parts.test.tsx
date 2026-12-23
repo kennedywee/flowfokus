@@ -39,6 +39,10 @@ describe("ListTable", () => {
     expect(html).toContain('role="columnheader"');
   });
 
+  test("a column header keeps its name when its sort button is hidden", () => {
+    expect(table([false], { column: "name", direction: "asc" })).toMatch(/role="columnheader" aria-label="[^"]+" class="list-table__heading"/);
+  });
+
   test("a sortable header is a button, and only the sorted header has aria-sort", () => {
     const sorted = table([false], { column: "name", direction: "desc" });
     expect(sorted).toContain('aria-sort="descending"');
