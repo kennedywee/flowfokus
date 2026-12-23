@@ -34,6 +34,11 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 - A program is a group class, an event, or an appointment at one location. It has a default capacity, a length, and a published flag.
 - A program has zero or more hosts. A host is an active staff member of the business.
 - An occurrence is one dated time of a program, with its own capacity. Staff enter times in the business's time zone, repeated weekly for up to 26 weeks. Existing times are skipped.
+- A host has weekly working hours at a location, and time off. In those hours, each appointment program has open times: back to back from the start of the hours, one program length each.
+- A session the host leads, or time off, closes every open time it touches. The other open times stay where they are.
+- An open time is not stored. Booking it, or selling a ticket for it, creates the occurrence with that one host. Two people cannot take the same time. An undelivered ticket sale keeps its spots, so nobody else can be booked into them.
+- When its booking is cancelled, or its ticket sale is void or revoked, that occurrence is cancelled and the time is open again.
+- Time off and new working hours leave booked appointments in place.
 - A program needs a ticket on sale before it can be published.
 - Cancelling a time cancels every booking on it and returns each use. Ticket payments stay; staff refund them from each sale.
 

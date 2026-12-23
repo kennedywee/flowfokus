@@ -83,6 +83,16 @@ import {
   type OptionalMemberInput,
   type RecordPaymentInput,
   type SlugInput,
+  hostHoursInput,
+  openTimeOptionsInput,
+  openTimesInput,
+  timeOffIdInput,
+  timeOffInput,
+  type HostHoursInput,
+  type OpenTimeOptionsInput,
+  type OpenTimesInput,
+  type TimeOffIdInput,
+  type TimeOffInput,
 } from "./validate";
 
 export interface PortalSession {
@@ -392,6 +402,7 @@ export const createSale = createServerFn({ method: "POST" })
             location_id: data.location_id,
             quantity: data.quantity ?? 1,
             ...(data.occurrence_id ? { occurrence_id: data.occurrence_id } : {}),
+            ...(data.open_time ? { open_time: data.open_time } : {}),
             ...(data.attendees ? { attendees: data.attendees } : {}),
           },
         }),
@@ -597,6 +608,58 @@ export const getBookingOptions = createServerFn({ method: "GET" })
     async ({ data }): Promise<Result<Schemas["StaffBookingOptions"]>> =>
       callStaff(data.slug, (api) =>
         api.GET("/staff/occurrences/{id}/options", { params: { path: { id: data.id }, query: { member_id: data.memberId } } }),
+      ),
+  );
+
+export const listFreeTimes = createServerFn({ method: "GET" })
+  .validator((input: ScheduleRangeInput) => scheduleRangeInput(input))
+  .handler(
+    async ({ data: { slug, ...query } }): Promise<Result<Schemas["FreeTime"][]>> =>
+      callStaff(slug, (api) => api.GET("/staff/free_times", { params: { query } })),
+  );
+
+export const listOpenTimes = createServerFn({ method: "GET" })
+  .validator((input: OpenTimesInput) => openTimesInput(input))
+  .handler(
+    async ({ data: { slug, programId, ...query } }): Promise<Result<Schemas["OpenTime"][]>> =>
+      callStaff(slug, (api) => api.GET("/staff/open_times", { params: { query: { ...query, program_id: programId } } })),
+  );
+
+export const getOpenTimeOptions = createServerFn({ method: "GET" })
+  .validator((input: OpenTimeOptionsInput) => openTimeOptionsInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["OpenTimeOptions"]>> =>
+      callStaff(data.slug, (api) =>
+        api.GET("/staff/open_times/options", { params: { query: { ...data.open_time, member_id: data.memberId } } }),
+      ),
+  );
+
+export const listAvailability = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["HostAvailability"][]>> => callStaff(data.slug, (api) => api.GET("/staff/availability")),
+  );
+
+export const saveHostHours = createServerFn({ method: "POST" })
+  .validator((input: HostHoursInput) => hostHoursInput(input))
+  .handler(
+    async ({ data: { slug, id, hours } }): Promise<Result<Schemas["HostAvailability"]>> =>
+      callStaff(slug, (api) => api.PUT("/staff/hosts/{id}/hours", { params: { path: { id } }, body: { hours } })),
+  );
+
+export const addTimeOff = createServerFn({ method: "POST" })
+  .validator((input: TimeOffInput) => timeOffInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Result<Schemas["HostAvailability"]>> =>
+      callStaff(slug, (api) => api.POST("/staff/hosts/{id}/time_off", { params: { path: { id } }, body })),
+  );
+
+export const removeTimeOff = createServerFn({ method: "POST" })
+  .validator((input: TimeOffIdInput) => timeOffIdInput(input))
+  .handler(
+    async ({ data: { slug, id, timeOffId } }): Promise<Result<Schemas["HostAvailability"]>> =>
+      callStaff(slug, (api) =>
+        api.DELETE("/staff/hosts/{id}/time_off/{time_off_id}", { params: { path: { id, time_off_id: timeOffId } } }),
       ),
   );
 

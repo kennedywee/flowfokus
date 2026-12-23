@@ -4,8 +4,9 @@ import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
 import { bookings, locations, occurrences, programs } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
+import { loadReservedSpots } from '../availability/index.ts'
 import { serializeBookings } from '../serializers/index.ts'
-import { loadProgramHostsMap } from './occupancy.ts'
+import { loadSessionHosts } from './occupancy.ts'
 
 export const loadOccurrenceRoster = Effect.fn('Bookings.loadOccurrenceRoster')(function* (
   organizationId: string,
@@ -29,7 +30,7 @@ export const loadOccurrenceRoster = Effect.fn('Bookings.loadOccurrenceRoster')(f
   const match = rows[0]
   if (!match) return yield* apiError(404, 'not_found', 'The record was not found.')
 
-  const [occBookings, hostsMap] = yield* Effect.all(
+  const [occBookings, hostsOf, reserved] = yield* Effect.all(
     [
       database.query((db) =>
         db
@@ -38,17 +39,18 @@ export const loadOccurrenceRoster = Effect.fn('Bookings.loadOccurrenceRoster')(f
           .where(and(eq(bookings.organizationId, organizationId), eq(bookings.occurrenceId, occurrenceId)))
           .orderBy(asc(bookings.createdAt), asc(bookings.id)),
       ),
-      loadProgramHostsMap(organizationId),
+      loadSessionHosts(organizationId),
+      loadReservedSpots(organizationId),
     ],
   )
 
   const taken = occBookings.filter(
     (b) => b.cancelledAt === null && (b.confirmedAt !== null || (b.heldUntil !== null && b.heldUntil > nowIso)),
   ).length
-  const spotsLeft = Math.max(match.occurrence.capacity - taken, 0)
+  const spotsLeft = Math.max(match.occurrence.capacity - taken - (reserved.get(occurrenceId) ?? 0), 0)
   const cancelled = match.occurrence.cancelledAt !== null
   const started = match.occurrence.startsAt <= nowIso
-  const hosts = hostsMap.get(match.program.id) ?? []
+  const hosts = hostsOf(match.occurrence)
   const serialized = yield* serializeBookings(organizationId, occBookings, nowIso)
 
   const roster: Schemas['Roster'] = {

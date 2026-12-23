@@ -6,13 +6,15 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PageActions } from "../../components/PageActions";
 import { FilterChips, FilterMenu, nextListSearch, useSetListSearch } from "../../components/ListToolbar";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
-import { useLocationScope, useOrganization } from "../../lib/organization";
+import { useCan, useLocationScope, useOrganization } from "../../lib/organization";
 import type { Failure, Result } from "../../lib/result";
 import { useNow } from "../../lib/use-now";
-import { atLocation, clockRange, clockTime, programCounts, readPrograms, sessionCount, sessionState } from "../schedule/facts";
-import { CalendarBlock, type Density } from "./Block";
+import { atLocation, clockRange, clockTime, dayKey, programCounts, readPrograms, sessionCount, sessionState } from "../schedule/facts";
+import { BookMemberDialog } from "../schedule/BookMember";
+import { CalendarBlock, FreeBlock, type Density } from "./Block";
 import {
   KINDS,
   applyFilters,
@@ -21,6 +23,7 @@ import {
   blockStatus,
   dayHead,
   firstItem,
+  freeOnDay,
   groupEntries,
   groupOf,
   groupParam,
@@ -38,6 +41,7 @@ import {
   viewOf,
   weekDays,
   weekStart,
+  withFreeHosts,
   type CalendarGroup,
   type CalendarGroupData,
   type CalendarSearch,
@@ -46,6 +50,8 @@ import {
 } from "./facts";
 
 type Entry = Schemas["ScheduleEntry"];
+type FreeTime = Schemas["FreeTime"];
+type OnBook = (free: FreeTime) => void;
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 const KEYS = ["date", "view", "group", "program", "hide"] as const;
@@ -59,11 +65,15 @@ function emptyTitle(view: string, scope: { name: string } | null): string {
 
 export function Calendar({
   schedule,
+  free: freeTimes,
+  programs: allPrograms,
   today,
   loadedAt,
   search,
 }: {
   schedule: Result<Entry[]>;
+  free: FreeTime[];
+  programs: Schemas["ProgramListItem"][];
   today: string;
   loadedAt: number;
   search: CalendarSearch;
@@ -79,10 +89,36 @@ export function Calendar({
   const here = schedule.ok ? atLocation(schedule.data, scope?.id ?? null) : [];
   const { counts, shown } = applyFilters(here, programs, hidden);
   const from = view === "week" ? weekStart(date) : date;
+  const can = useCan();
+  const [booking, setBooking] = useState<{ programId: string; day: string; hostId?: string } | null>(null);
+  const appointments = allPrograms.filter(
+    (program) => program.kind === "appointment" && program.hosts.length > 0 && (!scope || program.location_id === scope.id),
+  );
+  const canBook = appointments.length > 0 && (can("bookings:create") || can("purchases:create"));
+  const free =
+    canBook && group === "host" && !programs.length && !hidden.includes("appointment")
+      ? freeTimes.filter((time) => !scope || time.location_id === scope.id)
+      : [];
+  const book: OnBook = ({ host, location_id, starts_at }) => {
+    const program = appointments.find((item) => item.location_id === location_id && item.hosts.some(({ id }) => id === host.id));
+    if (program) setBooking({ programId: program.id, day: dayKey(starts_at, organization.timezone), hostId: host.id });
+  };
 
   return (
     <div className="page calendar">
       <CalendarHead />
+      <PageActions>
+        <Link to="/$org/calendar/hours" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
+          <Icon name="length" {...icon} />
+          Working hours
+        </Link>
+        {canBook ? (
+          <Button type="button" size="compact" onClick={() => setBooking({ programId: appointments[0]!.id, day: date < today ? today : date })}>
+            <Icon name="plus" {...icon} />
+            Book appointment
+          </Button>
+        ) : null}
+      </PageActions>
       <Toolbar
         search={search}
         today={today}
@@ -94,40 +130,34 @@ export function Calendar({
       <KindsRow search={search} counts={counts} hidden={hidden} />
       {!schedule.ok ? (
         <DidNotLoad error={schedule.error} />
-      ) : !here.length ? (
+      ) : !here.length && !free.length ? (
         <div className="list-state" role="status">
           <p className="list-state__title">{emptyTitle(view, scope)}</p>
           <Link to="/$org/programs" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
             Add sessions from a program
           </Link>
         </div>
-      ) : !shown.length ? (
+      ) : !shown.length && !free.length ? (
         <NoMatch search={search} />
       ) : (
         <>
-          <CalendarList entries={shown} view={view} from={from} today={today} now={now} />
+          <CalendarList entries={shown} free={free} onBook={book} view={view} from={from} today={today} now={now} />
           {view === "week" ? (
-            <WeekGrid entries={shown} from={from} today={today} group={group} now={now} />
+            <WeekGrid entries={shown} free={free} onBook={book} from={from} today={today} group={group} now={now} />
           ) : (
-            <DayGrid key={date} entries={shown} day={date} today={today} group={group} now={now} />
+            <DayGrid key={date} entries={shown} free={free} onBook={book} day={date} today={today} group={group} now={now} />
           )}
         </>
       )}
+      {booking ? <BookMemberDialog appointment={{ programs: appointments, ...booking }} onClose={() => setBooking(null)} /> : null}
     </div>
   );
 }
 
 function CalendarHead() {
-  const organization = useOrganization();
   return (
     <header className="calendar-head">
       <h1>Calendar</h1>
-      <div className="page-actions page-actions--phone">
-        <Link to="/$org/programs" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
-          <Icon name="programs" {...icon} />
-          Programs
-        </Link>
-      </div>
     </header>
   );
 }
@@ -294,6 +324,36 @@ function SessionBlock({
   );
 }
 
+function FreeSlot({
+  id,
+  free,
+  density = "tight",
+  active,
+  onActive,
+  onBook,
+}: {
+  id: string;
+  free: FreeTime;
+  density?: Density;
+  active: boolean;
+  onActive: (id: string) => void;
+  onBook: OnBook;
+}) {
+  const { timezone } = useOrganization();
+  const range = clockRange(free.starts_at, free.ends_at, timezone);
+  return (
+    <FreeBlock
+      time={range}
+      label={`Book ${free.host.name}, open ${range}`}
+      density={density}
+      navId={id}
+      active={active}
+      onActive={onActive}
+      onClick={() => onBook(free)}
+    />
+  );
+}
+
 function useGridKeys(items: NavItem[]) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -319,17 +379,21 @@ function GridHint({ id }: { id: string }) {
   );
 }
 
-function DayGrid({ entries, day, today, group, now }: { entries: Entry[]; day: string; today: string; group: CalendarGroup; now: Date }) {
+function DayGrid({ entries, free, onBook, day, today, group, now }: { entries: Entry[]; free: FreeTime[]; onBook: OnBook; day: string; today: string; group: CalendarGroup; now: Date }) {
   const organization = useOrganization();
   const tz = organization.timezone;
   const id = useId();
-  const columns = groupEntries(onDay(entries, day, tz), group);
+  const columns = withFreeHosts(groupEntries(onDay(entries, day, tz), group), free);
+  const open = columns.map((column) => freeOnDay(free, column.key, day, tz));
   const placed = columns.map((column) => placeColumn(column.entries, tz));
-  const { start, end } = axisFor(placed.flat());
+  const { start, end } = axisFor([...placed.flat(), ...open.flat()]);
   const hours = Array.from({ length: end - start }, (_, index) => start + index);
   const nowAt = nowMinutes(day, now, tz);
   const nowAxis = nowGeometry(nowAt, { start, end }, HOUR);
-  const items: NavItem[] = placed.flatMap((column, x) => column.map((item) => ({ id: item.entry.id, x, y: 0, start: Date.parse(item.entry.starts_at) })));
+  const items: NavItem[] = placed.flatMap((column, x) => [
+    ...column.map((item) => ({ id: item.entry.id, x, y: 0, start: Date.parse(item.entry.starts_at) })),
+    ...open[x]!.map((item) => ({ id: item.id, x, y: 0, start: Date.parse(item.time.starts_at) })),
+  ]);
   const keys = useGridKeys(items);
 
   return (
@@ -362,6 +426,18 @@ function DayGrid({ entries, day, today, group, now }: { entries: Entry[]; day: s
         {nowAxis.wash > 0 ? <div className="cal-wash" aria-hidden="true" style={{ height: nowAxis.wash }} /> : null}
         {placed.map((column, index) => (
           <ul key={columns[index]?.key ?? index} className="cal-col" aria-labelledby={`${id}-col-${index}`}>
+            {open[index]!.map((item) => (
+              <li key={item.id} className="cal-slot" style={slotStyle(item, start)}>
+                <FreeSlot
+                  id={item.id}
+                  free={item.time}
+                  density={densityOf(item.end - item.start)}
+                  active={keys.current === item.id}
+                  onActive={keys.setActive}
+                  onBook={onBook}
+                />
+              </li>
+            ))}
             {column.map((item) => (
               <li key={item.entry.id} className="cal-slot" style={slotStyle(item, start)}>
                 <SessionBlock
@@ -390,7 +466,7 @@ function DayGrid({ entries, day, today, group, now }: { entries: Entry[]; day: s
   );
 }
 
-function slotStyle(item: Placed, axisStart: number): CSSProperties {
+function slotStyle(item: Omit<Placed, "entry">, axisStart: number): CSSProperties {
   return {
     top: ((item.start - axisStart * 60) / 60) * HOUR,
     height: ((item.end - item.start) / 60) * HOUR,
@@ -399,15 +475,18 @@ function slotStyle(item: Placed, axisStart: number): CSSProperties {
   };
 }
 
-function WeekGrid({ entries, from, today, group, now }: { entries: Entry[]; from: string; today: string; group: CalendarGroup; now: Date }) {
+function WeekGrid({ entries, free, onBook, from, today, group, now }: { entries: Entry[]; free: FreeTime[]; onBook: OnBook; from: string; today: string; group: CalendarGroup; now: Date }) {
   const organization = useOrganization();
   const tz = organization.timezone;
   const id = useId();
   const days = weekDays(from);
-  const rows = groupEntries(entries, group);
+  const rows = withFreeHosts(groupEntries(entries, group), free);
   const labelled = group !== "none";
   const items: NavItem[] = rows.flatMap((row, y) =>
-    days.flatMap((day, x) => onDay(row.entries, day, tz).map((entry) => ({ id: entry.id, x, y, start: Date.parse(entry.starts_at) }))),
+    days.flatMap((day, x) => [
+      ...onDay(row.entries, day, tz).map((entry) => ({ id: entry.id, x, y, start: Date.parse(entry.starts_at) })),
+      ...freeOnDay(free, row.key, day, tz).map(({ id, time }) => ({ id, x, y, start: Date.parse(time.starts_at) })),
+    ]),
   );
   const keys = useGridKeys(items);
   return (
@@ -436,7 +515,10 @@ function WeekGrid({ entries, from, today, group, now }: { entries: Entry[]; from
         <div key={row.key} className="cal-week__row" role="group" aria-label={labelled ? row.label : "All sessions"}>
           {labelled ? <RowHead row={row} /> : null}
           {days.map((day) => {
-            const cell = onDay(row.entries, day, tz);
+            const cell = [
+              ...onDay(row.entries, day, tz).map((entry) => ({ id: entry.id, starts: entry.starts_at, entry, time: null })),
+              ...freeOnDay(free, row.key, day, tz).map(({ id, time }) => ({ id, starts: time.starts_at, entry: null, time })),
+            ].sort((a, b) => Date.parse(a.starts) - Date.parse(b.starts));
             return (
               <ul
                 key={day}
@@ -445,9 +527,13 @@ function WeekGrid({ entries, from, today, group, now }: { entries: Entry[]; from
                 data-today={day === today || undefined}
                 data-past={day < today || undefined}
               >
-                {cell.map((entry) => (
-                  <li key={entry.id}>
-                    <SessionBlock entry={entry} variant="week" group={group} now={now} navId={entry.id} active={keys.current === entry.id} onActive={keys.setActive} />
+                {cell.map(({ id: itemId, entry, time }) => (
+                  <li key={itemId}>
+                    {entry ? (
+                      <SessionBlock entry={entry} variant="week" group={group} now={now} navId={itemId} active={keys.current === itemId} onActive={keys.setActive} />
+                    ) : (
+                      <FreeSlot id={itemId} free={time} active={keys.current === itemId} onActive={keys.setActive} onBook={onBook} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -468,7 +554,7 @@ function RowHead({ row }: { row: CalendarGroupData }) {
   );
 }
 
-function CalendarList({ entries, view, from, today, now }: { entries: Entry[]; view: "day" | "week"; from: string; today: string; now: Date }) {
+function CalendarList({ entries, free, onBook, view, from, today, now }: { entries: Entry[]; free: FreeTime[]; onBook: OnBook; view: "day" | "week"; from: string; today: string; now: Date }) {
   const organization = useOrganization();
   const tz = organization.timezone;
   const days = view === "week" ? weekDays(from) : [from];
@@ -476,7 +562,13 @@ function CalendarList({ entries, view, from, today, now }: { entries: Entry[]; v
     <div className="cal-list">
       {days.map((day) => {
         const sessions = onDay(entries, day, tz);
-        if (!sessions.length) return null;
+        const rows = [
+          ...sessions.map((entry) => ({ id: entry.id, starts: entry.starts_at, row: <ListRow entry={entry} now={now} /> })),
+          ...free
+            .filter((time) => dayKey(time.starts_at, tz) === day)
+            .map((time) => ({ id: `${time.host.id} ${time.starts_at}`, starts: time.starts_at, row: <FreeRow free={time} onBook={onBook} /> })),
+        ].sort((a, b) => Date.parse(a.starts) - Date.parse(b.starts));
+        if (!rows.length) return null;
         return (
           <section key={day} className="cal-list__day" aria-label={longDate(day)}>
             <h3 className="cal-list__title">
@@ -485,16 +577,28 @@ function CalendarList({ entries, view, from, today, now }: { entries: Entry[]; v
               <span className="cal-list__count">{sessionCount(sessions.length)}</span>
             </h3>
             <ul>
-              {sessions.map((entry) => (
-                <li key={entry.id}>
-                  <ListRow entry={entry} now={now} />
-                </li>
+              {rows.map(({ id, row }) => (
+                <li key={id}>{row}</li>
               ))}
             </ul>
           </section>
         );
       })}
     </div>
+  );
+}
+
+function FreeRow({ free, onBook }: { free: FreeTime; onBook: OnBook }) {
+  const { timezone } = useOrganization();
+  const range = clockRange(free.starts_at, free.ends_at, timezone);
+  return (
+    <button type="button" className="cal-list__row cal-list__free" aria-label={`Book ${free.host.name}, open ${range}`} onClick={() => onBook(free)}>
+      <span className="cal-list__time">{range}</span>
+      <span className="cal-list__text">
+        <span className="cal-list__name">Open</span>
+        <span className="cal-list__line">{free.host.name}</span>
+      </span>
+    </button>
   );
 }
 

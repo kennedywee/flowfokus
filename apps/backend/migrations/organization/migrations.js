@@ -9,6 +9,7 @@ import m0006 from './0006_rename_apps.sql';
 import m0007 from './0007_automations.sql';
 import m0008 from './0008_section_order.sql';
 import m0009 from './0009_member_sign_in_block.sql';
+import m0010 from './0010_host_availability.sql';
 
   export default {
     journal,
@@ -22,7 +23,8 @@ m0005,
 m0006,
 m0007,
 m0008,
-m0009
+m0009,
+m0010
     }
   }
   

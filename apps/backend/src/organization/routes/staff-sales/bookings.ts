@@ -7,6 +7,7 @@ import {
   loadMemberById,
 } from '../../domain/bookings/index.ts'
 import { transact } from '../../db/client.ts'
+import { claimOpenTime, readOpenTime } from '../../domain/availability/index.ts'
 import { requireBookingById } from '../../domain/queries.ts'
 import { getActor, requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
@@ -27,22 +28,28 @@ staffBookingRoutes.post(
       const actor = yield* getActor(c)
       const body = yield* readJsonObject(c)
       const memberId = Predicate.isString(body.member_id) ? body.member_id : ''
-      const occurrenceId = Predicate.isString(body.occurrence_id) ? body.occurrence_id : ''
+      const openTime = 'open_time' in body ? yield* readOpenTime(organization.id, body.open_time) : null
+      const sessionId = Predicate.isString(body.occurrence_id) ? body.occurrence_id : ''
       const entitlementId = Predicate.isString(body.entitlement_id) ? body.entitlement_id : ''
 
-      if (!memberId || !occurrenceId || !entitlementId) {
-        return yield* apiError(400, 'bad_request', 'member_id, occurrence_id, and entitlement_id are required.')
+      if (!memberId || !entitlementId || Boolean(sessionId) === Boolean(openTime)) {
+        return yield* apiError(
+          400,
+          'bad_request',
+          'member_id, entitlement_id, and one of occurrence_id and open_time are required.',
+        )
       }
 
       const member = yield* loadMemberById(organization.id, memberId)
-      const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const { created } = yield* bookMemberWithEntitlement(
-        organization,
-        member,
-        occurrenceId,
-        entitlementId,
-        actor.id,
-        nowIso,
+      const now = yield* DateTime.now
+      const nowIso = DateTime.formatIso(now)
+      const { created, occurrenceId } = yield* (
+        openTime ? claimOpenTime(organization, openTime, member.id, now) : Effect.succeed(sessionId)
+      ).pipe(
+        Effect.flatMap((id) =>
+          bookMemberWithEntitlement(organization, member, id, entitlementId, actor.id, nowIso),
+        ),
+        transact,
       )
 
       const roster = yield* loadStaffRoster(c, occurrenceId, nowIso)

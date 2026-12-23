@@ -9,7 +9,7 @@ import {
   cancelBookingRecord,
   countFillingBookings,
   getMemberRightsForOccurrence,
-  loadProgramHostsMap,
+  loadSessionHosts,
   loadRecentBookings,
   loadTicketPricesForProgram,
   releaseExpiredHoldForMember,
@@ -55,16 +55,16 @@ memberBookingRoutes.get(
       if (!match) return yield* apiError(404, 'not_found', 'The record was not found.')
 
       const currentBookingRow = yield* releaseExpiredHoldForMember(organization.id, occurrenceId, member.id, nowIso)
-      const [rights, ticketPrices, hostsMap, taken] = yield* Effect.all(
+      const [rights, ticketPrices, hostsOf, taken] = yield* Effect.all(
         [
           getMemberRightsForOccurrence(organization.id, member.id, match.occurrence, match.program, nowIso),
           loadTicketPricesForProgram(organization.id, match.program.id),
-          loadProgramHostsMap(organization.id),
+          loadSessionHosts(organization.id),
           countFillingBookings(organization.id, occurrenceId, nowIso),
         ],
       )
 
-      const hosts = hostsMap.get(match.program.id) ?? []
+      const hosts = hostsOf(match.occurrence)
       const spotsLeft = Math.max(match.occurrence.capacity - taken, 0)
       const cancelled = match.occurrence.cancelledAt !== null
       const serializedCurrent = currentBookingRow

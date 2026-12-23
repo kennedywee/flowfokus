@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { bookings, checkouts } from '../../db/schema.ts'
+import { releaseOpenTimes } from '../availability/index.ts'
 
 export const releaseCheckoutHold = Effect.fn('Checkouts.releaseCheckoutHold')(function* (
   organizationId: string,
@@ -30,4 +31,5 @@ export const releaseCheckoutHold = Effect.fn('Checkouts.releaseCheckoutHold')(fu
         ),
       ),
   )
+  yield* releaseOpenTimes(organizationId, nowIso)
 }, transact)

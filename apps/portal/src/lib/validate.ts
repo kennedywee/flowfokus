@@ -164,6 +164,18 @@ function saleLinesField(input: Record<string, unknown>): Schemas["SaleLineInput"
   });
 }
 
+function openTimeField(input: Record<string, unknown>): Schemas["OpenTimeInput"] {
+  const time = record(input.open_time);
+  const startsAt = textField(time, "starts_at", 40);
+  if (Number.isNaN(Date.parse(startsAt))) throw new InputError("Invalid starts_at");
+  return { program_id: uuidField(time, "program_id"), host_id: uuidField(time, "host_id"), starts_at: startsAt };
+}
+
+function sessionFields(input: Record<string, unknown>): Pick<Schemas["StaffBookingInput"], "occurrence_id" | "open_time"> {
+  if (input.open_time !== undefined) return { open_time: openTimeField(input) };
+  return { occurrence_id: uuidField(input, "occurrence_id") };
+}
+
 export function createSaleInput(value: unknown): CreateSaleInput {
   const input = record(value);
   const attendees = attendeesField(input);
@@ -173,7 +185,7 @@ export function createSaleInput(value: unknown): CreateSaleInput {
     member_id: uuidField(input, "member_id"),
     ...(input.lines === undefined ? { price_id: uuidField(input, "price_id") } : { lines: saleLinesField(input) }),
     location_id: uuidField(input, "location_id"),
-    ...(input.occurrence_id === undefined ? {} : { occurrence_id: uuidField(input, "occurrence_id") }),
+    ...(input.occurrence_id === undefined && input.open_time === undefined ? {} : sessionFields(input)),
     ...(input.quantity === undefined ? {} : { quantity: wholeNumber(input, "quantity", 1, 10) }),
     ...(attendees ? { attendees } : {}),
   };
@@ -644,6 +656,58 @@ export function scheduleRangeInput(value: unknown): ScheduleRangeInput {
   return { slug, ...(from ? { from } : {}), ...(days ? { days } : {}) };
 }
 
+export type OpenTimesInput = ScheduleRangeInput & { programId: string };
+
+export function openTimesInput(value: unknown): OpenTimesInput {
+  return { ...scheduleRangeInput(value), programId: uuidField(record(value), "programId") };
+}
+
+export type OpenTimeOptionsInput = SlugInput & { memberId: string; open_time: Schemas["OpenTimeInput"] };
+
+export function openTimeOptionsInput(value: unknown): OpenTimeOptionsInput {
+  const input = record(value);
+  return { slug: slugField(input), memberId: uuidField(input, "memberId"), open_time: openTimeField(input) };
+}
+
+export type HostHoursInput = IdInput & Schemas["HostHoursInput"];
+
+export function hostHoursInput(value: unknown): HostHoursInput {
+  const input = record(value);
+  if (!Array.isArray(input.hours) || input.hours.length > 50) throw new InputError("Invalid hours");
+  return {
+    ...idInput(input),
+    hours: input.hours.map((item) => {
+      const hours = record(item);
+      return {
+        location_id: uuidField(hours, "location_id"),
+        weekday: wholeNumber(hours, "weekday", 0, 6),
+        starts_at: textField(hours, "starts_at", 5),
+        ends_at: textField(hours, "ends_at", 5),
+      };
+    }),
+  };
+}
+
+export type TimeOffInput = IdInput & Schemas["TimeOffInput"];
+
+export function timeOffInput(value: unknown): TimeOffInput {
+  const input = record(value);
+  return {
+    ...idInput(input),
+    from: textField(input, "from", 10),
+    ...(input.to === undefined ? {} : { to: textField(input, "to", 10) }),
+    ...(input.starts_at === undefined ? {} : { starts_at: textField(input, "starts_at", 5) }),
+    ...(input.ends_at === undefined ? {} : { ends_at: textField(input, "ends_at", 5) }),
+  };
+}
+
+export type TimeOffIdInput = IdInput & { timeOffId: string };
+
+export function timeOffIdInput(value: unknown): TimeOffIdInput {
+  const input = record(value);
+  return { ...idInput(input), timeOffId: uuidField(input, "timeOffId") };
+}
+
 export interface BookingOptionsInput extends IdInput {
   memberId: string;
 }
@@ -659,7 +723,7 @@ export function createBookingInput(value: unknown): CreateBookingInput {
   const input = record(value);
   return {
     slug: slugField(input),
-    occurrence_id: uuidField(input, "occurrence_id"),
+    ...sessionFields(input),
     member_id: uuidField(input, "member_id"),
     entitlement_id: uuidField(input, "entitlement_id"),
   };

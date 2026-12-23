@@ -1536,6 +1536,214 @@
    "body_required": false
   },
   {
+   "id": "listStaffAvailability",
+   "method": "GET",
+   "path": "/staff/availability",
+   "summary": "The working hours and coming time off of each active staff member. Needs programs:read.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "saveStaffHostHours",
+   "method": "PUT",
+   "path": "/staff/hosts/{id}/hours",
+   "summary": "Replace the weekly working hours of a host. Needs programs:manage.",
+   "description": "The hours decide when members can have an appointment with this host. An empty list removes them. Appointments that are booked stay booked.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "HostHoursInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "createStaffHostTimeOff",
+   "method": "POST",
+   "path": "/staff/hosts/{id}/time_off",
+   "summary": "Add time off for a host. Needs programs:manage.",
+   "description": "Closes the open times in it. Appointments that are booked stay booked.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "TimeOffInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "removeStaffHostTimeOff",
+   "method": "DELETE",
+   "path": "/staff/hosts/{id}/time_off/{time_off_id}",
+   "summary": "Remove time off of a host. Needs programs:manage.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "time_off_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffFreeTimes",
+   "method": "GET",
+   "path": "/staff/free_times",
+   "summary": "When hosts of appointments are free, in their working hours. Needs programs:read.",
+   "description": "Leaves out time off, sessions, and time that has passed. To book, choose an open time of a program.",
+   "params": [
+    {
+     "name": "from",
+     "in": "query",
+     "required": false,
+     "description": "First day, in the business's time zone. Defaults to today.",
+     "schema": {
+      "type": "string",
+      "format": "date"
+     }
+    },
+    {
+     "name": "days",
+     "in": "query",
+     "required": false,
+     "description": "How many days.",
+     "schema": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31,
+      "default": 7
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffOpenTimes",
+   "method": "GET",
+   "path": "/staff/open_times",
+   "summary": "The times when an appointment program can be booked, for each host. Needs programs:read.",
+   "description": "Times follow each other from the start of the working hours, each as long as the program. Empty for a class or an event.",
+   "params": [
+    {
+     "name": "program_id",
+     "in": "query",
+     "required": true,
+     "description": "The appointment program.",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "from",
+     "in": "query",
+     "required": false,
+     "description": "First day, in the business's time zone. Defaults to today.",
+     "schema": {
+      "type": "string",
+      "format": "date"
+     }
+    },
+    {
+     "name": "days",
+     "in": "query",
+     "required": false,
+     "description": "How many days.",
+     "schema": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31,
+      "default": 7
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "getStaffOpenTimeOptions",
+   "method": "GET",
+   "path": "/staff/open_times/options",
+   "summary": "How a member could book an open time. Needs programs:read.",
+   "description": "Lists the member's usable rights for the time and the program's ticket prices. A time that is not open returns 422 `occurrence_unavailable`.",
+   "params": [
+    {
+     "name": "program_id",
+     "in": "query",
+     "required": true,
+     "description": "The appointment program.",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "host_id",
+     "in": "query",
+     "required": true,
+     "description": "The host.",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "starts_at",
+     "in": "query",
+     "required": true,
+     "description": "The start of the open time.",
+     "schema": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    {
+     "name": "member_id",
+     "in": "query",
+     "required": true,
+     "description": "The member.",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
    "id": "createStaffBooking",
    "method": "POST",
    "path": "/staff/bookings",
@@ -2091,7 +2299,15 @@
     "occurrence_id": {
      "type": "string",
      "format": "uuid",
-     "description": "Required for a ticket, and only for a ticket. Delivery books this time."
+     "description": "The session of a ticket, and only of a ticket. Delivery books this time."
+    },
+    "open_time": {
+     "allOf": [
+      {
+       "$ref": "OpenTimeInput"
+      }
+     ],
+     "description": "For a ticket, instead of `occurrence_id`. The sale keeps the time until it is delivered or void."
     },
     "quantity": {
      "type": "integer",
@@ -2126,6 +2342,30 @@
      "minimum": 1,
      "maximum": 10,
      "default": 1
+    }
+   }
+  },
+  "OpenTimeInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "program_id",
+    "host_id",
+    "starts_at"
+   ],
+   "description": "An open time of an appointment program, from `/staff/open_times`. Booking it creates the session.",
+   "properties": {
+    "program_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "host_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "starts_at": {
+     "type": "string",
+     "format": "date-time"
     }
    }
   },
@@ -3445,18 +3685,100 @@
     }
    }
   },
+  "HostHoursInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "hours"
+   ],
+   "properties": {
+    "hours": {
+     "type": "array",
+     "maxItems": 50,
+     "description": "Every working period of a week. Periods of one day cannot overlap.",
+     "items": {
+      "$ref": "HostHours"
+     }
+    }
+   }
+  },
+  "HostHours": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "location_id",
+    "weekday",
+    "starts_at",
+    "ends_at"
+   ],
+   "properties": {
+    "location_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "weekday": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 6,
+     "description": "0 for Sunday to 6 for Saturday."
+    },
+    "starts_at": {
+     "type": "string",
+     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+     "description": "HH:MM, in the business's time zone."
+    },
+    "ends_at": {
+     "type": "string",
+     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+     "description": "HH:MM, after starts_at."
+    }
+   }
+  },
+  "TimeOffInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "from"
+   ],
+   "description": "Whole days, or a part of one day with starts_at and ends_at.",
+   "properties": {
+    "from": {
+     "type": "string",
+     "format": "date",
+     "description": "The first day, in the business's time zone."
+    },
+    "to": {
+     "type": "string",
+     "format": "date",
+     "description": "The last day. Leave it out for one day."
+    },
+    "starts_at": {
+     "type": "string",
+     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+     "description": "HH:MM. Only for a part of one day."
+    },
+    "ends_at": {
+     "type": "string",
+     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+     "description": "HH:MM, after starts_at."
+    }
+   }
+  },
   "StaffBookingInput": {
    "type": "object",
    "additionalProperties": false,
    "required": [
-    "occurrence_id",
     "member_id",
     "entitlement_id"
    ],
+   "description": "Send `occurrence_id` for a session, or `open_time` for an open appointment time.",
    "properties": {
     "occurrence_id": {
      "type": "string",
      "format": "uuid"
+    },
+    "open_time": {
+     "$ref": "OpenTimeInput"
     },
     "member_id": {
      "type": "string",

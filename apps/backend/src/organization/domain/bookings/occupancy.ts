@@ -5,12 +5,14 @@ import { Database, transact } from '../../db/client.ts'
 import {
   bookings,
   members,
+  type OccurrenceRow,
   prices,
   products,
   productVariants,
   programHosts,
 } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
+import { loadReservedSpots } from '../availability/reserved.ts'
 import { fillingBookingCondition } from '../queries.ts'
 import { serializePrice } from '../serializers/index.ts'
 
@@ -27,6 +29,15 @@ export const countFillingBookings = Effect.fn('Bookings.countFillingBookings')(f
       .where(and(fillingBookingCondition(organizationId, nowIso), eq(bookings.occurrenceId, occurrenceId))),
   )
   return rows.length
+})
+
+export const countTakenSpots = Effect.fn('Bookings.countTakenSpots')(function* (
+  organizationId: string,
+  occurrenceId: string,
+  nowIso: string,
+) {
+  const reserved = yield* loadReservedSpots(organizationId)
+  return (yield* countFillingBookings(organizationId, occurrenceId, nowIso)) + (reserved.get(occurrenceId) ?? 0)
 })
 
 export const releaseExpiredHoldForMember = Effect.fn('Bookings.releaseExpiredHoldForMember')(function* (
@@ -86,6 +97,16 @@ export const loadProgramHostsMap = Effect.fn('Bookings.loadProgramHostsMap')(fun
     if (name) hosts.set(programId, [...(hosts.get(programId) ?? []), { id: membershipId, name }])
   }
   return hosts
+})
+
+export const loadSessionHosts = Effect.fn('Bookings.loadSessionHosts')(function* (organizationId: string) {
+  const programs = yield* loadProgramHostsMap(organizationId)
+  const names = yield* loadStaffNames(organizationId)
+  return ({ hostId, programId }: Pick<OccurrenceRow, 'hostId' | 'programId'>) => {
+    if (!hostId) return programs.get(programId) ?? []
+    const name = names.get(hostId)
+    return name ? [{ id: hostId, name }] : []
+  }
 })
 
 export const loadTicketPricesForProgram = Effect.fn('Bookings.loadTicketPricesForProgram')(function* (

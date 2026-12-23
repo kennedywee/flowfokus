@@ -1,5 +1,4 @@
 import type { Permission } from "@flowfokus/api";
-import type { IconName } from "@/components/ui/icon";
 
 export type ActionsReserveSize = "icon" | "button" | "pair" | "wide" | "triple";
 
@@ -9,11 +8,9 @@ export type ActionsReserve =
 
 export interface TopbarLink {
   label: string;
-  to: "/$org/sales/new" | "/$org/members/new" | "/$org/programs/new" | "/$org/products/new" | "/$org/apps/new" | "/$org/forms/new" | "/$org/metaobjects/new" | "/$org/programs";
+  to: "/$org/sales/new" | "/$org/members/new" | "/$org/programs/new" | "/$org/products/new" | "/$org/apps/new" | "/$org/forms/new" | "/$org/metaobjects/new";
   permissions?: readonly Permission[];
   shortcut?: "n";
-  icon?: IconName;
-  variant?: "default" | "secondary";
 }
 
 export const NEW_SALE_PERMISSIONS: readonly Permission[] = ["purchases:create"];

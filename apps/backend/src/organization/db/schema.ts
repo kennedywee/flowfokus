@@ -40,7 +40,16 @@ export {
   type StoredRule,
   type StoredValues,
 } from './schema/objects.ts'
-export { type OccurrenceRow, occurrences, programHosts, type ProgramRow, programs } from './schema/programs.ts'
+export {
+  hostHours,
+  type HostHoursRow,
+  hostTimeOff,
+  type OccurrenceRow,
+  occurrences,
+  programHosts,
+  type ProgramRow,
+  programs,
+} from './schema/programs.ts'
 export { payments, refunds, type SaleLineItemRow, saleLineItems, type SaleRow, sales } from './schema/sales.ts'
 export {
   type AppSource,

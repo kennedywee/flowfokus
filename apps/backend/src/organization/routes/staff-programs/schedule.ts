@@ -1,10 +1,11 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, asc, eq, gte, lt } from 'drizzle-orm'
+import { and, asc, eq, gte, isNull, lt, or } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
 import { bookings, occurrences, programs } from '../../db/schema.ts'
-import { loadProgramHostsMap } from '../../domain/bookings/index.ts'
+import { loadReservedSpots } from '../../domain/availability/index.ts'
+import { loadSessionHosts } from '../../domain/bookings/index.ts'
 import { fillingBookingCondition } from '../../domain/queries.ts'
 import { requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
@@ -80,7 +81,7 @@ staffProgramScheduleRoutes.get(
       const fromIso = DateTime.formatIso(from)
       const toIso = DateTime.formatIso(to)
 
-      const [occRows, hostsMap, fillingBookings] = yield* Effect.all(
+      const [occRows, hostsOf, reserved, fillingBookings] = yield* Effect.all(
         [
           database.query((db) =>
             db
@@ -90,13 +91,15 @@ staffProgramScheduleRoutes.get(
               .where(
                 and(
                   eq(occurrences.organizationId, organization.id),
+                  or(isNull(occurrences.hostId), isNull(occurrences.cancelledAt)),
                   gte(occurrences.startsAt, fromIso),
                   lt(occurrences.startsAt, toIso),
                 ),
               )
               .orderBy(asc(occurrences.startsAt), asc(occurrences.id)),
           ),
-          loadProgramHostsMap(organization.id),
+          loadSessionHosts(organization.id),
+          loadReservedSpots(organization.id),
           database.query((db) =>
             db
               .select({ occurrenceId: bookings.occurrenceId })
@@ -122,9 +125,10 @@ staffProgramScheduleRoutes.get(
 
       const data: Schemas['ScheduleEntry'][] = occRows.map(({ occurrence, program }) => {
         const taken = takenByOcc.get(occurrence.id) ?? 0
-        const spotsLeft = Math.max(occurrence.capacity - taken, 0)
-        const hosts = hostsMap.get(program.id) ?? []
+        const spotsLeft = Math.max(occurrence.capacity - taken - (reserved.get(occurrence.id) ?? 0), 0)
+        const hosts = hostsOf(occurrence)
         return {
+          from_open_time: occurrence.hostId !== null,
           id: occurrence.id,
           program_id: occurrence.programId,
           starts_at: occurrence.startsAt,

@@ -1,5 +1,6 @@
 import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
+import { readOpenTime } from '../domain/availability/index.ts'
 import { requireSaleById } from '../domain/queries.ts'
 import {
   fulfillSaleItems,
@@ -69,7 +70,7 @@ staffSalesRoutes.post(
           }))
       }
 
-      const nowIso = DateTime.formatIso(yield* DateTime.now)
+      const openTime = 'open_time' in body ? yield* readOpenTime(organization.id, body.open_time) : null
       const { saleId, created } = yield* recordDeskSale(
         organization,
         actor.id,
@@ -81,10 +82,11 @@ staffSalesRoutes.post(
           lines,
           occurrenceId:
             Predicate.isString(body.occurrence_id) && body.occurrence_id.trim() ? body.occurrence_id.trim() : null,
+          openTime,
           quantity: Predicate.isNumber(body.quantity) ? body.quantity : 1,
           attendees: 'attendees' in body ? body.attendees : null,
         },
-        nowIso,
+        yield* DateTime.now,
       )
 
       const { staff } = yield* loadSales(organization.id, { saleId })

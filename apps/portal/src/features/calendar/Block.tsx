@@ -70,3 +70,37 @@ export function CalendarBlock({
     </Link>
   );
 }
+
+export function FreeBlock({
+  time,
+  label,
+  density = "full",
+  navId,
+  active = true,
+  onActive,
+  onClick,
+}: {
+  time: string;
+  label: string;
+  density?: Density;
+  navId?: string;
+  active?: boolean;
+  onActive?: (id: string) => void;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="cal-block cal-free"
+      data-density={density}
+      data-nav-id={navId}
+      tabIndex={active ? 0 : -1}
+      aria-label={label}
+      onFocus={() => navId && onActive?.(navId)}
+      onClick={onClick}
+    >
+      <span className="cal-block__time">{time}</span>
+      <span className="cal-block__status">Open</span>
+    </button>
+  );
+}
