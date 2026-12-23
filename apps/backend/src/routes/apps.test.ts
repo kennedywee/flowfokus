@@ -276,15 +276,15 @@ describe('app tools for an agent', () => {
     const { runtime, call, sqlite } = await createAgent()
     const [blueprint] = (await call('list_blueprints', {})) as Schemas['AppBlueprint'][]
     expect(await call('check_manifest', { manifest: blueprint!.manifest })).toEqual({ ok: true })
-    const { app, versions } = (await call('create_app_draft', { manifest: blueprint!.manifest })) as Detail
-    expect(versions).toMatchObject([{ status: 'draft', source: 'agent' }])
-    const saved = (await call('save_app_draft', { app_id: app.id, revision: 1, manifest: { ...blueprint!.manifest, name: 'Lockers' } })) as Detail
-    expect(saved.app).toMatchObject({ name: 'Lockers', revision: 2 })
+    const { app_id } = (await call('create_app_draft', { manifest: blueprint!.manifest })) as { app_id: string }
+    expect(await call('get_app', { app_id })).toMatchObject({ live: null, versions: [{ status: 'draft', source: 'agent' }] })
+    const saved = await call('save_app_draft', { app_id, revision: 1, manifest: { ...blueprint!.manifest, name: 'Lockers' } })
+    expect(saved).toMatchObject({ app_id, name: 'Lockers', revision: 2 })
 
     const actor = { userId: KENNEDY_ID, source: 'agent' } as const
     for (const write of [applyDraft, archiveApp, restoreVersion]) {
       const body = { revision: 2, version: 1 }
-      expect(await failureOf(runtime.runPromise(write(CHAINSAW_ID, app.id, body, actor, NOW_ISO)))).toMatchObject({ status: 403 })
+      expect(await failureOf(runtime.runPromise(write(CHAINSAW_ID, app_id, body, actor, NOW_ISO)))).toMatchObject({ status: 403 })
     }
     expect(sqlite.query('SELECT count(*) AS n FROM object_definitions').get()).toEqual({ n: 0 })
   })
@@ -306,9 +306,13 @@ describe('app tools for an agent', () => {
     expect(await failureOf(call('list_apps', {}))).toMatchObject({ status: 403 })
   })
 
-  it('does nothing while the feature is off', async () => {
+  it('describes the input of every tool as an object', () => {
+    for (const { input_schema } of listAppTools(['settings:manage'])) expect(input_schema).toMatchObject({ type: 'object' })
+  })
+
+  it.each(['apps', 'assistant'])('does nothing while %s is off', async (key) => {
     const { gym, call, sqlite } = await createAgent()
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
+    gym.directory.query("UPDATE features SET state = 'off' WHERE key = ?").run(key)
     const [blueprint] = BLUEPRINTS
     for (const [name, input] of [['list_apps', {}], ['create_app_draft', { manifest: blueprint!.manifest }]] as const) {
       expect(await failureOf(call(name, input))).toMatchObject({ status: 404 })

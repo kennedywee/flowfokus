@@ -3,6 +3,7 @@ FLOWFOKUS_ENV=development
 FLOWFOKUS_DEMO_MODE=false
 FLOWFOKUS_DEMO_TOKEN=flowfokus-local-demo-token
 FLOWFOKUS_TEST_PAYMENTS=true
+FLOWFOKUS_TEST_ASSISTANT=true
 WORKOS_CLIENT_ID=client_flowfokus_local
 WORKOS_ISSUER=http://localhost:4100/user_management/client_flowfokus_local
 WORKOS_JWKS_URL=http://127.0.0.1:4100/sso/jwks/client_flowfokus_local

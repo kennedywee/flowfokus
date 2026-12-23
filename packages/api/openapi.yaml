@@ -2575,6 +2575,165 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/assistant:
+    get:
+      tags: [staff]
+      operationId: getStaffAssistant
+      summary: The assistant, its budget, and the chats of the caller. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats:
+    post:
+      tags: [staff]
+      operationId: startStaffAssistantChat
+      summary: Start a chat with a first message. Needs settings:manage.
+      description: |
+        The answer is `working`. Read the chat again until it is `idle`. The assistant only writes drafts.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantChatCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats/{chatId}:
+    get:
+      tags: [staff]
+      operationId: getStaffAssistantChat
+      summary: One chat of the caller. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AssistantChatPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats/{chatId}/messages:
+    post:
+      tags: [staff]
+      operationId: sendStaffAssistantMessage
+      summary: Send a message in a chat. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AssistantChatPath"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantMessageCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats/{chatId}/stop:
+    post:
+      tags: [staff]
+      operationId: stopStaffAssistantChat
+      summary: Stop the answer in progress. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AssistantChatPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/members/{id}/app-panels:
     get:
       tags: [staff]
@@ -3665,6 +3824,13 @@ components:
         type: string
         minLength: 8
         maxLength: 255
+    AssistantChatPath:
+      name: chatId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[1-9][0-9]{0,14}$"
     EntryIdPath:
       name: entryId
       in: path
@@ -3792,6 +3958,9 @@ components:
         - `action_refused` (422): the code of an app stopped the action. `message` is its reason for staff.
         - `code_failed` (422): the code of an app did not work. `details.code` says why.
         - `code_unavailable` (503): app code is turned off, or cannot run here.
+        - `assistant_busy` (409): the assistant is still answering in this chat.
+        - `assistant_budget_spent` (422): the gym used its assistant budget of this month.
+        - `assistant_unavailable` (503): no AI provider is connected.
         - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
           `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
           `staff_change_refused`, `workos_rejected`, `email_not_verified`, `join_refused`,
@@ -3817,6 +3986,9 @@ components:
         - action_refused
         - code_failed
         - code_unavailable
+        - assistant_busy
+        - assistant_budget_spent
+        - assistant_unavailable
         - validation_failed
         - price_unavailable
         - renewal_unavailable
@@ -4076,12 +4248,14 @@ components:
         - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
         - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
         - `app_code`: code that an app may hold, for the actions that need it.
+        - `assistant`: a chat that drafts apps. It also needs `apps`.
       x-extensible-enum:
         - site
         - forms
         - objects
         - apps
         - app_code
+        - assistant
 
     FeatureState:
       type: string
@@ -7503,6 +7677,148 @@ components:
           type: integer
           nullable: true
           description: How many entries a removed object has. They are kept.
+
+    AssistantTextInput:
+      type: string
+      minLength: 1
+      maxLength: 4000
+
+    AssistantChatCreate:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          $ref: "#/components/schemas/AssistantTextInput"
+        app_id:
+          type: string
+          format: uuid
+          description: The app that the chat is about.
+
+    AssistantMessageCreate:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          $ref: "#/components/schemas/AssistantTextInput"
+
+    AssistantBudget:
+      type: object
+      description: What the gym may spend on the assistant in a calendar month (UTC), in US cents.
+      additionalProperties: false
+      required: [limit_usd_minor, spent_usd_minor]
+      properties:
+        limit_usd_minor:
+          type: integer
+        spent_usd_minor:
+          type: integer
+          description: Includes the highest possible cost of an answer in progress.
+
+    AssistantChatSummary:
+      type: object
+      additionalProperties: false
+      required: [id, title, updated_at]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+
+    Assistant:
+      type: object
+      additionalProperties: false
+      required: [available, budget, chats]
+      properties:
+        available:
+          type: boolean
+          description: False while no AI provider is connected.
+        budget:
+          $ref: "#/components/schemas/AssistantBudget"
+        chats:
+          type: array
+          description: The latest chats that the caller started, newest first.
+          items:
+            $ref: "#/components/schemas/AssistantChatSummary"
+
+    AssistantMessage:
+      type: object
+      additionalProperties: false
+      required: [id, kind, text, tool, state, created_at]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          description: A `person` or the `assistant` wrote it. A `step` is a tool that the assistant used.
+          x-extensible-enum: [person, assistant, step]
+        text:
+          type: string
+          description: Plain text. Empty for a step.
+        tool:
+          type: string
+          nullable: true
+          description: The name of the tool of a step, such as `create_app_draft`. The list can grow.
+        state:
+          type: string
+          x-extensible-enum: [running, done, failed]
+        created_at:
+          type: string
+          format: date-time
+
+    AssistantChat:
+      type: object
+      additionalProperties: false
+      required: [id, title, state, problem, app, messages]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        state:
+          type: string
+          x-extensible-enum: [idle, working]
+        problem:
+          type: string
+          nullable: true
+          description: Why the latest message has no complete answer.
+          x-extensible-enum: [stopped, budget_spent, too_long, failed]
+        app:
+          type: object
+          nullable: true
+          description: The app that the assistant saved a draft of last in this chat.
+          additionalProperties: false
+          required: [id, revision]
+          properties:
+            id:
+              type: string
+              format: uuid
+            revision:
+              type: integer
+        messages:
+          type: array
+          description: The latest messages, oldest first.
+          items:
+            $ref: "#/components/schemas/AssistantMessage"
+
+    AssistantResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Assistant"
+
+    AssistantChatResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AssistantChat"
 
     AppRun:
       type: object

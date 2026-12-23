@@ -16,19 +16,29 @@ export function createTestStorage(sqlite = new Database(':memory:')): TestStorag
   let depth = 0
   let alarm: number | null = null
 
+  const cursor = (rows: Record<string, unknown>[], values: unknown[][]) => {
+    let position = 0
+    return {
+      toArray: () => rows,
+      raw: () => ({ toArray: () => values }),
+      next: () => (position < rows.length ? { done: false, value: rows[position++] } : { done: true }),
+    }
+  }
+
   const exec = (query: string, ...params: SQLQueryBindings[]) => {
     if (params.length > MAX_BOUND_VALUES) throw new Error(`too many SQL variables: ${params.length}`)
     if (params.length === 0 && /;\s*\S/.test(query)) {
       sqlite.exec(query)
-      return { toArray: () => [], raw: () => ({ toArray: () => [] }) }
+      return cursor([], [])
     }
     const statement = sqlite.prepare(query)
-    const values = statement.values(...params) as unknown[][]
+    const bound = params.map((param) => (param instanceof ArrayBuffer ? new Uint8Array(param) : param)) as SQLQueryBindings[]
+    const values = (statement.values(...bound) ?? []) as unknown[][]
     const columns = statement.columnNames
-    return {
-      toArray: () => values.map((row) => Object.fromEntries(columns.map((column, i) => [column, row[i]]))),
-      raw: () => ({ toArray: () => values }),
-    }
+    return cursor(
+      values.map((row) => Object.fromEntries(columns.map((column, i) => [column, row[i]]))),
+      values,
+    )
   }
 
   const transactionSync = <T>(run: () => T): T => {
@@ -48,12 +58,29 @@ export function createTestStorage(sqlite = new Database(':memory:')): TestStorag
     }
   }
 
+  const transaction = async <T>(run: () => Promise<T>): Promise<T> => {
+    sqlite.exec('BEGIN')
+    try {
+      const result = await run()
+      sqlite.exec('COMMIT')
+      return result
+    } catch (error) {
+      sqlite.exec('ROLLBACK')
+      throw error
+    }
+  }
+
   const storage = {
     sql: { exec },
     transactionSync,
+    transaction,
     getAlarm: () => Promise.resolve(alarm),
     setAlarm: (time: number | Date) => {
       alarm = Number(time)
+      return Promise.resolve()
+    },
+    deleteAlarm: () => {
+      alarm = null
       return Promise.resolve()
     },
   } as unknown as DurableObjectStorage

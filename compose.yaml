@@ -36,6 +36,8 @@ services:
       FLOWFOKUS_DEMO_TOKEN: flowfokus-local-demo-token
       # Opt-in local test payment provider. Moves no money. Production refuses it.
       FLOWFOKUS_TEST_PAYMENTS: "${FLOWFOKUS_TEST_PAYMENTS:-false}"
+      # Opt-in practice assistant. Calls no AI provider. Production refuses it.
+      FLOWFOKUS_TEST_ASSISTANT: "${FLOWFOKUS_TEST_ASSISTANT:-false}"
       WORKER_SECRET: local-docker-worker-secret-not-for-production
       OPERATIONS_SECRET: local-operations-secret-not-for-production
     volumes:

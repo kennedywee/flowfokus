@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { authenticateMember, authenticatePublic, authenticateStaff, verifyMemberEmail } from './gateway/auth.ts'
 import { forwardToOrganization } from './gateway/forward.ts'
 import { clientIp, rateLimit } from './gateway/rate-limit.ts'
+import { assistantRoutes } from './gateway/routes/assistant.ts'
 import { featureRoutes } from './gateway/routes/features.ts'
 import { healthRoutes } from './gateway/routes/health.ts'
 import { membershipRoutes } from './gateway/routes/memberships.ts'
@@ -50,6 +51,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<GatewayContext> 
   app.use('/staff/*', authenticateStaff)
   app.route('/staff', featureRoutes)
   app.route('/staff', teamRoutes)
+  app.route('/staff', assistantRoutes)
   app.all('/staff/*', forwardToOrganization)
 
   app.notFound((c) => jsonError(c, 404, 'not_found', 'The record was not found.'))

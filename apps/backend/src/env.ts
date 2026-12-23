@@ -1,4 +1,5 @@
 import { Context, Layer } from 'effect'
+import type { AssistantNamespace } from './assistant/stub.ts'
 import type { OrganizationNamespace } from './organization/caller.ts'
 import type { CodeLoader } from './sandbox/run.ts'
 
@@ -9,11 +10,15 @@ export interface RateLimitBinding {
 export interface EnvBindings {
   DB: D1Database
   ORGANIZATIONS: OrganizationNamespace
+  ASSISTANTS: AssistantNamespace
   APP_CODE?: CodeLoader
+  ANTHROPIC_API_KEY?: string
+  ASSISTANT_MODEL?: string
   FLOWFOKUS_ENV?: string
   FLOWFOKUS_DEMO_MODE?: string
   FLOWFOKUS_DEMO_TOKEN?: string
   FLOWFOKUS_TEST_PAYMENTS?: string
+  FLOWFOKUS_TEST_ASSISTANT?: string
   PAYMENTS_ENABLED?: string
   WORKER_SECRET?: string
   WORKER_SECRET_PREVIOUS?: string
@@ -48,4 +53,12 @@ export function isTestPaymentsEnabled(env: EnvBindings): boolean {
 
 export function isOnlinePaymentsEnabled(env: EnvBindings): boolean {
   return env.PAYMENTS_ENABLED?.trim().toLowerCase() === 'true' || isTestPaymentsEnabled(env)
+}
+
+export function isTestAssistantEnabled(env: EnvBindings): boolean {
+  return isLocalEnv(env) && env.FLOWFOKUS_TEST_ASSISTANT?.trim().toLowerCase() === 'true'
+}
+
+export function isAssistantConnected(env: EnvBindings): boolean {
+  return Boolean(env.ANTHROPIC_API_KEY?.trim()) || isTestAssistantEnabled(env)
 }

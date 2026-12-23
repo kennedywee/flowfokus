@@ -3,6 +3,7 @@ import type { EnvBindings } from './env.ts'
 import { createGatewayRuntime } from './gateway/runtime.ts'
 import { runWorkosSync } from './gateway/workos-sync/run.ts'
 
+export { AssistantObject } from './assistant/object.ts'
 export { OrganizationObject } from './organization/object.ts'
 
 const app = createApp()

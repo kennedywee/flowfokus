@@ -106,6 +106,12 @@ export function failureMessage(error: Failure): string {
       return "Your role does not allow this action.";
     case "not_found":
       return "This record was not found in this organization.";
+    case "assistant_busy":
+      return "The assistant is still answering. Wait for it, or stop it.";
+    case "assistant_budget_spent":
+      return "Your gym used its assistant budget for this month.";
+    case "assistant_unavailable":
+      return "The assistant is not connected yet.";
     case "unauthenticated":
     case "invalid_token":
       return "Your sign-in is not valid. Sign in again.";

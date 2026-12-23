@@ -16,6 +16,9 @@
     "test:sandbox": "node --test scripts/sandbox.mjs"
   },
   "dependencies": {
+    "@earendil-works/chord": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-durable": "1.11.0",
     "@flowfokus/api": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "effect": "^4.2.1",
