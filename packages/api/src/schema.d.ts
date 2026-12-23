@@ -3973,8 +3973,8 @@ export interface components {
         };
         /**
          * @description The order of the sections on the page of a member, a program, or a sale. Only an app with a `sidebar` can have it.
-         *     A section that a list leaves out follows after the named ones. The sections `holds`, `sales`, `sessions`,
-         *     `items`, `payments`, and `apps` can move, but cannot be hidden.
+         *     A section that a list leaves out follows after the named ones. Only `timeline`, `bookings`, and
+         *     `activity` can be hidden. The others can move.
          */
         AppRecordPages: {
             member?: components["schemas"]["AppMemberSection"][];

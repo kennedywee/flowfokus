@@ -264,6 +264,8 @@ describe('what an app adds to the records and the sidebar', () => {
       { sidebar: undefined, record_pages: { member: [{ section: 'forms' }] } },
       { record_pages: { member: [{ section: 'holds', hidden: true }] } },
       { record_pages: { sale: [{ section: 'payments', hidden: true }] } },
+      { record_pages: { member: [{ section: 'forms', hidden: true }] } },
+      { record_pages: { program: [{ section: 'ways', hidden: true }] } },
       { record_pages: { sale: [{ section: 'activity' }, { section: 'activity' }] } },
     ]
     for (const change of bad) {

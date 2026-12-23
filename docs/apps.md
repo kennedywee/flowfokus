@@ -27,7 +27,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 
 The app that has the sidebar can also move or hide the sections on the page of a member, a program, or a sale. `RECORD_PAGES` in `packages/api/src/record-pages.ts` lists them.
 
-- What someone paid, received, or may enter can move, but never be hidden. The sessions of a program and the sections of apps also always show.
+- What someone paid, received, or may enter can move, but never be hidden. A section that is the only place for its work also always shows, such as the forms of a member or the sessions of a program.
 - A section that the layout does not name follows after the others, so a new section of Flowfokus is never lost.
 - The name of the record, its actions, and the side panel stay in place.
 

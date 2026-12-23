@@ -23,10 +23,10 @@ export const RECORD_PAGES: Pages = {
     { id: "sales", label: "Recent sales", kept: true },
     { id: "bookings", label: "Bookings", kept: false },
     APPS,
-    { id: "forms", label: "Forms", kept: false },
+    { id: "forms", label: "Forms", kept: true },
     ACTIVITY,
   ],
-  program: [TIMELINE, { id: "sessions", label: "Sessions", kept: true }, { id: "ways", label: "Ways to book", kept: false }, APPS],
+  program: [TIMELINE, { id: "sessions", label: "Sessions", kept: true }, { id: "ways", label: "Ways to book", kept: true }, APPS],
   sale: [{ id: "items", label: "Items", kept: true }, { id: "payments", label: "Payments", kept: true }, APPS, ACTIVITY],
 };
 
