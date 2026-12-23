@@ -16,3 +16,7 @@ POST /member/link removed the required property `data/check_ins` from the respon
 #
 # Issue #183: A page of an app can have a screen block. Only the portal calls this, and no blueprint has a screen.
 GET /staff/app-blueprints added `#/components/schemas/AppScreenBlock` to the `data/items/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`
+#
+# Issue #34: A verified email opens a member account, so link codes left the product. Only our own portal and site called these.
+POST /member/link api path removed without deprecation
+POST /staff/members/{id}/link api removed without deprecation
