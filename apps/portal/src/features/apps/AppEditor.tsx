@@ -14,14 +14,15 @@ import { EditorPage } from "../build/EditorPage";
 import { choices, keyOf } from "../forms/FieldRow";
 import { ActionsEditor, RulesEditor } from "./LogicEditor";
 import { AutomationsEditor } from "./AutomationsEditor";
+import { CodeEditor } from "./CodeEditor";
 import { ObjectsEditor } from "./ObjectsEditor";
 import { PagesEditor, PanelsEditor } from "./PagesEditor";
 import { APP_ICON, APP_ICON_LABEL, type AppEdit, appErrorText, appManifest, appProblems, editApp, type EditorPart, fitUses } from "./facts";
 
 type Detail = Schemas["AppDetail"];
 
-export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", pages: "Pages", panels: "Member page" };
-const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, pages: {}, panels: {} };
+export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", code: "Code", pages: "Pages", panels: "Member page" };
+const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {} };
 
 type Save = { slug: string; manifest: Schemas["AppManifest"]; app: Schemas["AppSummary"] | undefined };
 const sendApp = ({ slug, manifest, app }: Save) =>
@@ -30,7 +31,7 @@ const sendApp = ({ slug, manifest, app }: Save) =>
     : startApp({ data: { slug, manifest } });
 
 export function AppEditor({ detail, first = "objects" }: { detail?: Detail; first?: EditorPart }) {
-  const { slug } = useOrganization();
+  const { slug, features } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
   const toast = useToast();
@@ -41,7 +42,9 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
   const [edit, setEdit] = useState(start);
   const [part, setPart] = useState(first);
   const [checked, setChecked] = useState(false);
+  const hasCode = features.includes("app_code") || Boolean(start.code);
   const problems = checked ? appProblems(edit) : NO_PROBLEMS;
+  const parts = (Object.keys(PARTS) as EditorPart[]).filter((name) => name !== "code" || hasCode);
   const change = (next: Partial<AppEdit>) => setEdit((current) => fitUses({ ...current, ...next }));
   async function submit() {
     const found = appProblems(edit);
@@ -100,7 +103,7 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
       </div>
       <div className="app-editor__tabs">
         <SegmentedControl aria-label="Part of the app" value={part} onValueChange={(value) => setPart(keyOf(PARTS, String(value)) ?? part)}>
-          {(Object.keys(PARTS) as EditorPart[]).map((name) => (
+          {parts.map((name) => (
             <SegmentedControlItem key={name} value={name}>
               {PARTS[name]}
             </SegmentedControlItem>
@@ -110,8 +113,9 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
       <fieldset className="app-editor__part" disabled={save.pending} aria-label={PARTS[part]}>
         {part === "objects" ? <ObjectsEditor objects={edit.objects} problems={problems.objects} onChange={(objects) => change({ objects })} /> : null}
         {part === "rules" ? <RulesEditor objects={edit.objects} problems={problems.rules} onChange={(objects) => change({ objects })} /> : null}
-        {part === "actions" ? <ActionsEditor objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
+        {part === "actions" ? <ActionsEditor hasCode={hasCode} objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
         {part === "automations" ? <AutomationsEditor objects={edit.objects} problems={problems.automations} onChange={(objects) => change({ objects })} /> : null}
+        {part === "code" ? <CodeEditor edit={edit} problem={problems.code.code} onChange={(code) => change({ code })} /> : null}
         {part === "pages" ? <PagesEditor edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
       </fieldset>

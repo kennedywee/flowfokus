@@ -75,7 +75,7 @@ describe("the app editor", () => {
       { ...page!, title: "Écran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
       { ...page!, key: "second", title: "Ecran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
     ];
-    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, automations: {}, pages: {}, panels: {} });
+    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {} });
     expect(appManifest(named).pages.map(({ slug }) => slug)).toEqual(["ecran", "ecran-2"]);
   });
 

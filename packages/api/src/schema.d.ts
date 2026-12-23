@@ -508,6 +508,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The prices that the gym offers now, of products and of program tickets. Needs products:read. */
+        get: operations["listOfferedPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/prices/{id}": {
         parameters: {
             query?: never;
@@ -916,7 +933,8 @@ export interface paths {
         /**
          * Run an action of an app on an entry. Needs members:create.
          * @description The condition, the rules, and the save are one step. An entry that does not offer the action any
-         *     more returns 409 `action_unavailable`.
+         *     more returns 409 `action_unavailable`. An action with code runs it first. Nothing is saved when the code
+         *     refuses, fails, or takes too long, or when the entry changed meanwhile (409 `version_conflict`).
          */
         post: operations["runStaffObjectEntryAction"];
         delete?: never;
@@ -1626,6 +1644,9 @@ export interface components {
          *     - `forbidden` (403), `organization_mismatch` (403)
          *     - `not_found` (404)
          *     - `idempotency_key_reused`, `version_conflict`, `action_unavailable` (409)
+         *     - `action_refused` (422): the code of an app stopped the action. `message` is its reason for staff.
+         *     - `code_failed` (422): the code of an app did not work. `details.code` says why.
+         *     - `code_unavailable` (503): app code is turned off, or cannot run here.
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
          *       `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
@@ -1637,7 +1658,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -1741,8 +1762,9 @@ export interface components {
          *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
          *     - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
          *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
+         *     - `app_code`: code that an app may hold, for the actions that need it.
          */
-        FeatureKey: "gym_site" | "forms" | "objects" | "apps";
+        FeatureKey: "gym_site" | "forms" | "objects" | "apps" | "app_code";
         /**
          * @description - `off`: the organization does not have the feature.
          *     - `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.
@@ -2798,7 +2820,7 @@ export interface components {
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         /** @description The records a `reference` field points at. The list grows, so clients must accept a target they do not know. */
-        ReferenceTarget: "member" | "program";
+        ReferenceTarget: "member" | "program" | "price";
         FormFieldInput: {
             /** @description Send it for a field the form already has. Leave it out for a new field. */
             id?: string;
@@ -3040,7 +3062,33 @@ export interface components {
             asks: string[];
             /** @description The fields the action fills in itself. */
             sets: components["schemas"]["AppSet"][];
+            code?: components["schemas"]["AppActionCode"];
         };
+        /**
+         * @description Lets the code of the app decide some fields. The function in `code` with the name of the action's `id` runs.
+         *     It can only receive what `reads` lists and only set the fields in `sets`. An automation cannot run it.
+         */
+        AppActionCode: {
+            /** @description The records of the gym that the function receives. */
+            reads: components["schemas"]["AppCodeFact"][];
+            /** @description The fields the function may set. None of them is also in `asks` or in the action's `sets`. */
+            sets: string[];
+        };
+        OfferedPrice: {
+            /** Format: uuid */
+            id: string;
+            /** @description The name of the product. */
+            product: string;
+            /** @description The name of the variant. Null when the product has one unnamed variant. */
+            variant: string | null;
+            label: string;
+            amount_minor: number;
+            currency: string;
+            /** @description Null for a price that does not expire by days, such as a program ticket. */
+            duration_days: number | null;
+        };
+        /** @description - `prices`: the prices the gym offers now. Running the action then also needs products:read. */
+        AppCodeFact: "prices";
         AppSet: {
             field: string;
             /**
@@ -3103,6 +3151,12 @@ export interface components {
             objects: components["schemas"]["AppObject"][];
             pages: components["schemas"]["AppPage"][];
             member_panels: components["schemas"]["AppMemberPanel"][];
+            /**
+             * @description JavaScript for the actions that have `code`, as an ES module. The default export has one function for each.
+             *     A function gets `{ entry, answers, today, prices }` and returns `{ set: { field: value } }`, or
+             *     `{ refuse: "reason" }` to stop the action. It has no network, no storage, and little time.
+             */
+            code?: string;
         };
         AppBlueprint: {
             key: string;
@@ -3150,7 +3204,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "code";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -4446,6 +4500,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listOfferedPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OfferedPrice"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

@@ -1057,6 +1057,39 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/prices:
+    get:
+      tags: [staff]
+      operationId: listOfferedPrices
+      summary: The prices that the gym offers now, of products and of program tickets. Needs products:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: Prices.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OfferedPrice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/prices/{id}:
     patch:
       tags: [staff]
@@ -1900,7 +1933,8 @@ paths:
       summary: Run an action of an app on an entry. Needs members:create.
       description: |
         The condition, the rules, and the save are one step. An entry that does not offer the action any
-        more returns 409 `action_unavailable`.
+        more returns 409 `action_unavailable`. An action with code runs it first. Nothing is saved when the code
+        refuses, fails, or takes too long, or when the entry changed meanwhile (409 `version_conflict`).
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -3441,6 +3475,9 @@ components:
         - `forbidden` (403), `organization_mismatch` (403)
         - `not_found` (404)
         - `idempotency_key_reused`, `version_conflict`, `action_unavailable` (409)
+        - `action_refused` (422): the code of an app stopped the action. `message` is its reason for staff.
+        - `code_failed` (422): the code of an app did not work. `details.code` says why.
+        - `code_unavailable` (503): app code is turned off, or cannot run here.
         - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
           `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
           `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
@@ -3463,6 +3500,9 @@ components:
         - idempotency_key_reused
         - version_conflict
         - action_unavailable
+        - action_refused
+        - code_failed
+        - code_unavailable
         - validation_failed
         - price_unavailable
         - renewal_unavailable
@@ -3716,11 +3756,13 @@ components:
         - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
         - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
         - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
+        - `app_code`: code that an app may hold, for the actions that need it.
       x-extensible-enum:
         - gym_site
         - forms
         - objects
         - apps
+        - app_code
 
     FeatureState:
       type: string
@@ -5989,6 +6031,7 @@ components:
       x-extensible-enum:
         - member
         - program
+        - price
 
     FormFieldInput:
       type: object
@@ -6522,6 +6565,63 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/AppSet"
+        code:
+          $ref: "#/components/schemas/AppActionCode"
+
+    AppActionCode:
+      type: object
+      description: |
+        Lets the code of the app decide some fields. The function in `code` with the name of the action's `id` runs.
+        It can only receive what `reads` lists and only set the fields in `sets`. An automation cannot run it.
+      additionalProperties: false
+      required: [reads, sets]
+      properties:
+        reads:
+          type: array
+          description: The records of the gym that the function receives.
+          maxItems: 1
+          items:
+            $ref: "#/components/schemas/AppCodeFact"
+        sets:
+          type: array
+          description: The fields the function may set. None of them is also in `asks` or in the action's `sets`.
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+
+    OfferedPrice:
+      type: object
+      additionalProperties: false
+      required: [id, product, variant, label, amount_minor, currency, duration_days]
+      properties:
+        id:
+          type: string
+          format: uuid
+        product:
+          type: string
+          description: The name of the product.
+        variant:
+          type: string
+          nullable: true
+          description: The name of the variant. Null when the product has one unnamed variant.
+        label:
+          type: string
+        amount_minor:
+          type: integer
+        currency:
+          type: string
+        duration_days:
+          type: integer
+          nullable: true
+          description: Null for a price that does not expire by days, such as a program ticket.
+
+    AppCodeFact:
+      type: string
+      description: |
+        - `prices`: the prices the gym offers now. Running the action then also needs products:read.
+      x-extensible-enum:
+        - prices
 
     AppSet:
       type: object
@@ -6679,6 +6779,14 @@ components:
           maxItems: 5
           items:
             $ref: "#/components/schemas/AppMemberPanel"
+        code:
+          type: string
+          description: |
+            JavaScript for the actions that have `code`, as an ES module. The default export has one function for each.
+            A function gets `{ entry, answers, today, prices }` and returns `{ set: { field: value } }`, or
+            `{ refuse: "reason" }` to stop the action. It has no network, no storage, and little time.
+          minLength: 1
+          maxLength: 32768
 
     AppBlueprint:
       type: object
@@ -6781,7 +6889,7 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, code]
         name:
           type: string
         parent:

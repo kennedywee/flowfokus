@@ -5,6 +5,7 @@ import { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest
 import { freeKey } from '../objects/keys.ts'
 import { BLUEPRINTS, fitBlueprint } from './blueprints.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
+import { requireWorkingCode } from './code.ts'
 import { type AppActor, changeVersion, draftOf, isApplied, loadOpenApps, requireAppAt, touchApp } from './store.ts'
 import { eq } from 'drizzle-orm'
 
@@ -49,15 +50,21 @@ const readStart = Effect.fnUntraced(function* (organizationId: string, body: Rec
   return { manifest: fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId)), fromBlueprint: true }
 })
 
-export const createApp = Effect.fn('Apps.createApp')(function* (
+const readNewApp = Effect.fnUntraced(function* (organizationId: string, body: Record<string, unknown>) {
+  const start = yield* readStart(organizationId, body)
+  const manifest: StoredManifest = yield* checkManifest(organizationId, start.manifest, null)
+  yield* checkRoomForApp(organizationId)
+  return { start, manifest }
+})
+
+// WHY: Code runs outside the transaction, so each write below checks the request again after it.
+const insertApp = Effect.fnUntraced(function* (
   organizationId: string,
   body: Record<string, unknown>,
   actor: AppActor,
   nowIso: string,
 ) {
-  const start = yield* readStart(organizationId, body)
-  const manifest: StoredManifest = yield* checkManifest(organizationId, start.manifest, null)
-  yield* checkRoomForApp(organizationId)
+  const { start, manifest } = yield* readNewApp(organizationId, body)
   const database = yield* Database
   const slugs = yield* database.query((db) =>
     db.select({ slug: apps.slug }).from(apps).where(eq(apps.organizationId, organizationId)),
@@ -75,16 +82,28 @@ export const createApp = Effect.fn('Apps.createApp')(function* (
   return app.id
 }, transact)
 
-export const saveDraft = Effect.fn('Apps.saveDraft')(function* (
+export const createApp = Effect.fn('Apps.createApp')(function* (...input: Parameters<typeof insertApp>) {
+  const [organizationId, body] = input
+  const { manifest } = yield* readNewApp(organizationId, body)
+  yield* requireWorkingCode(organizationId, manifest)
+  return yield* insertApp(...input)
+})
+
+const readNewDraft = Effect.fnUntraced(function* (organizationId: string, appId: string, body: Record<string, unknown>) {
+  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
+  if (loaded.app.archivedAt) return yield* apiError(422, 'validation_failed', 'This app is archived. Restore it first.')
+  const manifest = yield* checkManifest(organizationId, body.manifest, { appId, versions: loaded.versions })
+  return { loaded, manifest }
+})
+
+const writeDraft = Effect.fnUntraced(function* (
   organizationId: string,
   appId: string,
   body: Record<string, unknown>,
   actor: AppActor,
   nowIso: string,
 ) {
-  const loaded = yield* requireAppAt(organizationId, appId, body.revision)
-  if (loaded.app.archivedAt) return yield* apiError(422, 'validation_failed', 'This app is archived. Restore it first.')
-  const manifest = yield* checkManifest(organizationId, body.manifest, { appId, versions: loaded.versions })
+  const { loaded, manifest } = yield* readNewDraft(organizationId, appId, body)
   const draft = draftOf(loaded)
   if (draft) {
     const source = actor.source === 'agent' ? 'agent' : draft.source
@@ -95,6 +114,13 @@ export const saveDraft = Effect.fn('Apps.saveDraft')(function* (
   }
   yield* touchApp(loaded.app, nowIso)
 }, transact)
+
+export const saveDraft = Effect.fn('Apps.saveDraft')(function* (...input: Parameters<typeof writeDraft>) {
+  const [organizationId, appId, body] = input
+  const { manifest } = yield* readNewDraft(organizationId, appId, body)
+  yield* requireWorkingCode(organizationId, manifest)
+  yield* writeDraft(...input)
+})
 
 export const discardDraft = Effect.fn('Apps.discardDraft')(function* (
   organizationId: string,

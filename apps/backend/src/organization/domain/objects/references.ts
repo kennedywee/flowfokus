@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { Database } from '../../db/client.ts'
 import { members, programs, type StoredField, type StoredValues } from '../../db/schema.ts'
+import { loadPriceNames } from './prices.ts'
 
 const MAX_IDS_PER_QUERY = 90
 
@@ -12,18 +13,21 @@ type Names = Record<Target, ReadonlyMap<string, string>>
 
 const TABLES = { member: members, program: programs }
 
-const loadNames = Effect.fnUntraced(function* (organizationId: string, target: Target, ids: readonly string[]) {
+const loadNamed = Effect.fnUntraced(function* (organizationId: string, table: typeof members | typeof programs, ids: readonly string[]) {
   const database = yield* Database
-  const table = TABLES[target]
+  return yield* database.query((db) =>
+    db
+      .select({ id: table.id, name: table.name })
+      .from(table)
+      .where(and(eq(table.organizationId, organizationId), inArray(table.id, [...ids]))),
+  )
+})
+
+const loadNames = Effect.fnUntraced(function* (organizationId: string, target: Target, ids: readonly string[]) {
   const names = new Map<string, string>()
   for (let start = 0; start < ids.length; start += MAX_IDS_PER_QUERY) {
     const some = ids.slice(start, start + MAX_IDS_PER_QUERY)
-    const rows = yield* database.query((db) =>
-      db
-        .select({ id: table.id, name: table.name })
-        .from(table)
-        .where(and(eq(table.organizationId, organizationId), inArray(table.id, some))),
-    )
+    const rows = target === 'price' ? yield* loadPriceNames(organizationId, some) : yield* loadNamed(organizationId, TABLES[target], some)
     for (const { id, name } of rows) names.set(id, name)
   }
   return names
@@ -42,6 +46,7 @@ export const loadReferenceNames = Effect.fn('Objects.loadReferenceNames')(functi
   return {
     member: yield* loadNames(organizationId, 'member', idsOf('member')),
     program: yield* loadNames(organizationId, 'program', idsOf('program')),
+    price: yield* loadNames(organizationId, 'price', idsOf('price')),
   } satisfies Names
 })
 

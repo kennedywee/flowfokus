@@ -261,6 +261,13 @@ export const getMemberRecord = createServerFn({ method: "GET" })
     return { ok: true, data: { member: member.data, sales: sales.data } };
   });
 
+export const listOfferedPrices = createServerFn({ method: "GET" })
+  .validator((input: SlugInput) => slugInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["OfferedPrice"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/prices")),
+  );
+
 export const listProducts = createServerFn({ method: "GET" })
   .validator((input: SlugInput) => slugInput(input))
   .handler(

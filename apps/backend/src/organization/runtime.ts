@@ -6,11 +6,12 @@ import type { ApiError } from '../http/errors.ts'
 import { readJsonObject } from '../http/idempotency.ts'
 import { createEffectHttp, type EffectRuntime } from '../http/runtime.ts'
 import { clockLayer } from '../http/time.ts'
+import { AppCode } from '../sandbox/service.ts'
 import type { Caller } from './caller.ts'
 import { Database, type DatabaseError, transact } from './db/client.ts'
 import type { MemberRow } from './db/schema.ts'
 
-export type AppServices = ApiEnv | Directory | Database
+export type AppServices = ApiEnv | Directory | Database | AppCode
 
 export interface AppContext {
   Bindings: { caller: Caller }
@@ -23,7 +24,7 @@ export function createOrganizationRuntime(
   now: () => Date,
 ): EffectRuntime<AppServices> {
   return ManagedRuntime.make(
-    Layer.mergeAll(ApiEnv.layer(env), Directory.layer(env.DB), Database.layer(storage), clockLayer(now)),
+    Layer.mergeAll(ApiEnv.layer(env), Directory.layer(env.DB), Database.layer(storage), clockLayer(now), AppCode.layer(env.APP_CODE)),
   )
 }
 

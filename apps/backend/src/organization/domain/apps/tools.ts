@@ -1,15 +1,18 @@
 import type { Permission } from '@flowfokus/api'
-import { Effect, Exit, Schema } from 'effect'
+import { DateTime, Effect, Exit, Schema } from 'effect'
 import { type ApiError, apiError } from '../../../http/errors.ts'
+import { dayInTimeZone } from '../../../http/time.ts'
 import type { Directory, DirectoryError } from '../../../directory/client.ts'
 import { isFeatureInEffect } from '../../../directory/features.ts'
+import type { AppCode } from '../../../sandbox/service.ts'
 import type { Database, DatabaseError } from '../../db/client.ts'
 import { loadObjects } from '../objects/index.ts'
 import { BLUEPRINTS } from './blueprints.ts'
+import { requireWorkingCode, tryAction } from './code.ts'
 import { checkManifest } from './check.ts'
 import { loadAppDetail, loadApps } from './detail.ts'
 import { createApp, saveDraft } from './draft.ts'
-import { ManifestSchema, shapeProblems } from './manifest.ts'
+import { ManifestSchema, readManifest, shapeProblems } from './manifest.ts'
 import { requireApp } from './store.ts'
 
 export interface ToolCaller {
@@ -17,9 +20,10 @@ export interface ToolCaller {
   userId: string
   permissions: readonly Permission[]
   nowIso: string
+  timezone: string
 }
 
-type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryError, Database | Directory>
+type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryError, Database | Directory | AppCode>
 
 interface AppTool {
   name: string
@@ -106,7 +110,25 @@ const TOOLS: readonly AppTool[] = [
       Effect.gen(function* () {
         const current = app_id === undefined ? null : yield* requireApp(organizationId, app_id)
         yield* checkManifest(organizationId, manifest, current && { appId: current.app.id, versions: current.versions })
+        yield* requireWorkingCode(organizationId, manifest)
         return { ok: true }
+      }),
+  }),
+  defineTool({
+    name: 'try_action',
+    description:
+      'Runs the code of one action on values you make up, without saving. Code is an ES module: export default { action_id(input) { return { set: { field_id: value } } } }. Input has entry, answers, today, and prices when the action reads them. Return { refuse: "reason" } to stop the action. It has no network, and 50 ms of CPU time.',
+    ...withManifest({
+      object_type: Schema.String,
+      action: Schema.String,
+      values: Schema.Record(Schema.String, Schema.Unknown),
+      answers: Schema.Record(Schema.String, Schema.Unknown),
+    }),
+    run: (caller, { manifest, ...sample }) =>
+      Effect.gen(function* () {
+        const read = readManifest(manifest)
+        if (!read.ok) return yield* apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
+        return yield* tryAction({ ...caller, today: dayInTimeZone(DateTime.makeUnsafe(caller.nowIso), caller.timezone) }, read.manifest, sample)
       }),
   }),
   defineTool({

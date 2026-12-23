@@ -10,6 +10,8 @@
   "durable_objects": {
     "bindings": [{ "name": "ORGANIZATIONS", "class_name": "OrganizationObject" }]
   },
+  // Dynamic Workers need the Workers Paid plan. Without this binding, app code answers code_unavailable.
+  "worker_loaders": [{ "binding": "APP_CODE" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OrganizationObject"] }],
   "ratelimits": [
     { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } },
@@ -31,6 +33,7 @@
     "staging": {
       "name": "flowfokus-backend",
       "routes": [{ "pattern": "staging-api.sewabro.com", "custom_domain": true }],
+      "worker_loaders": [{ "binding": "APP_CODE" }],
       "durable_objects": {
         "bindings": [{ "name": "ORGANIZATIONS", "class_name": "OrganizationObject" }]
       },

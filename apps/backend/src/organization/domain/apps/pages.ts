@@ -5,8 +5,8 @@ import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { members, type StoredManifest } from '../../db/schema.ts'
 import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
-import { toStoredFields } from './apply.ts'
 import { loadDefinitions } from './check.ts'
+import { toStoredFields } from './fields.ts'
 import { draftOf, liveOf, loadOpenApps, type LoadedApp } from './store.ts'
 
 interface Reader {

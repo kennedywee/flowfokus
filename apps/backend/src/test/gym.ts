@@ -1,4 +1,5 @@
 import type { Permission, Schemas } from '@flowfokus/api'
+import type { EnvBindings } from '../env.ts'
 import { ORGANIZATION_HEADER } from '../gateway/claims.ts'
 import { signInMembers } from './identity.ts'
 import { CHAINSAW_ID, closeTestPlatforms, createTestPlatform, type TestPlatform } from './platform.ts'
@@ -31,7 +32,7 @@ export function closeGyms(): void {
   closeTestPlatforms()
 }
 
-export async function createGym(clock: { now: Date } = { now: NOW }) {
+export async function createGym(clock: { now: Date } = { now: NOW }, env: Partial<EnvBindings> = {}) {
   const members = await signInMembers(NOW)
   openGyms.push(members.restore)
   const platform = createTestPlatform({
@@ -41,6 +42,7 @@ export async function createGym(clock: { now: Date } = { now: NOW }) {
       FLOWFOKUS_DEMO_MODE: 'true',
       FLOWFOKUS_DEMO_TOKEN: DEMO_TOKEN,
       FLOWFOKUS_TEST_PAYMENTS: 'true',
+      ...env,
     },
   })
   const { gym } = platform

@@ -99,7 +99,7 @@ A gym can define its own kinds of record, such as coach profiles or lockers. The
 - An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
 - An object needs at least one short text field. The first one names each entry.
 - An entry has a handle that is unique in its object. The backend checks every value against the object's fields.
-- A field can point at a member or a program of the same gym. A form cannot have such a field.
+- A field can point at a member, a program, or a price of the same gym. A form cannot have such a field.
 - Staff with `members:read` see objects and entries. Staff with `members:create` change entries. Staff with `settings:manage` change objects.
 - An [app](apps.md) owns its objects. They change only through the app.
 - Objects and entries are archived, not deleted.

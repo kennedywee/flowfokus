@@ -286,6 +286,9 @@ pages in `lib/pages.ts`.
 - An app opens at `/<org>/apps/<id>`, with its draft, what each object has,
   versions, and automation history. Each line of an object opens its part of the editor. Its editor is a page at `/<org>/apps/<id>/draft/edit`. Three parts
   keep that address clear of an app page, which has two.
+- The Code tab of the editor shows with the `app_code` feature, or when the app
+  has code. The app page lists what the code of each action reads and sets, and
+  shows the source on demand.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.
 - Top bar: 52px. Breadcrumb (organization, location, section, page), then

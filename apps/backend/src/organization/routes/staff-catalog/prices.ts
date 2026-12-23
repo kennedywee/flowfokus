@@ -4,12 +4,19 @@ import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
 import { prices, products, productVariants } from '../../db/schema.ts'
 import { MAX_DURATION_DAYS } from '../../domain/catalog/index.ts'
+import { loadOfferedPrices } from '../../domain/objects/index.ts'
 import { loadStaffProducts } from '../../domain/serializers/index.ts'
 import { requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
-import { type AppContext, jsonTransactionHandler, transactionHandler } from '../../runtime.ts'
+import { type AppContext, effectHandler, jsonTransactionHandler, transactionHandler } from '../../runtime.ts'
 
 export const staffPriceRoutes = new Hono<AppContext>()
+
+staffPriceRoutes.get(
+  '/prices',
+  requirePermission('products:read'),
+  effectHandler((c) => Effect.map(loadOfferedPrices(c.env.caller.organization.id), (data) => c.json({ data }))),
+)
 
 staffPriceRoutes.post(
   '/products/:product_id/prices',

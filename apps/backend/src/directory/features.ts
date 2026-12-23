@@ -17,6 +17,10 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
     name: 'Apps',
     description: 'Pages and records that the gym puts together for its own work, such as locker rentals.',
   },
+  app_code: {
+    name: 'Code in apps',
+    description: 'Lets an action of an app decide with code, for example which price to use.',
+  },
   objects: {
     name: 'Metaobjects',
     description: 'Records with fields the gym chooses, such as coach profiles or equipment.',

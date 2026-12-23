@@ -4,6 +4,7 @@ import { FieldError } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { MultiSelect, Select } from "@/components/ui/select";
 import { choices, keyOf } from "../forms/FieldRow";
+import { FACT_LABEL } from "./code";
 import type { ObjectEdit } from "./facts";
 import {
   type ActionEdit,
@@ -120,7 +121,7 @@ function RuleRow({
   );
 }
 
-export function ActionsEditor({ objects, problems, onChange }: EditorProps) {
+export function ActionsEditor({ objects, problems, hasCode, onChange }: EditorProps & { hasCode: boolean }) {
   const put = (type: string, actions: ActionEdit[]) =>
     onChange(objects.map((object) => (object.type === type ? { ...object, actions } : object)));
   return (
@@ -130,6 +131,7 @@ export function ActionsEditor({ objects, problems, onChange }: EditorProps) {
           {object.actions.map((action, index) => (
             <ActionRow
               key={action.key}
+              hasCode={hasCode}
               object={object}
               action={action}
               name={`action ${index + 1}`}
@@ -152,9 +154,11 @@ function ActionRow({
   action,
   name,
   problem,
+  hasCode,
   onChange,
   onRemove,
 }: {
+  hasCode: boolean;
   object: ObjectEdit;
   action: ActionEdit;
   name: string;
@@ -204,6 +208,30 @@ function ActionRow({
           onValuesChange={(sets) => onChange({ sets: chooseSets(action.sets, sets) })}
         />
       </Part>
+      {hasCode ? (
+        <Part label="Code sets">
+          <MultiSelect
+            className="settings-select"
+            aria-label={`Fields the code of ${name} sets`}
+            values={action.codeSets}
+            options={fieldOptions(object)}
+            placeholder="Nothing"
+            onValuesChange={(codeSets) => onChange({ codeSets })}
+          />
+        </Part>
+      ) : null}
+      {action.codeSets.length > 0 ? (
+        <Part label="Code reads">
+          <MultiSelect
+            className="settings-select"
+            aria-label={`Records the code of ${name} reads`}
+            values={action.codeReads}
+            options={choices(FACT_LABEL)}
+            placeholder="Only the entry"
+            onValuesChange={(facts) => onChange({ codeReads: facts.flatMap((fact) => keyOf(FACT_LABEL, fact) ?? []) })}
+          />
+        </Part>
+      ) : null}
     </div>
   );
 }

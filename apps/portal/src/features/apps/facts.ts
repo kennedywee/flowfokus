@@ -49,12 +49,13 @@ const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["su
   rule: "rule",
   action: "action",
   automation: "automation",
+  code: "code",
   page: "page",
   member_panel: "member panel",
 };
 
 export function changeText({ action, subject, name, parent, entry_count }: Schemas["AppChange"]): string {
-  const what = subject === "app" ? `${ACTION[action]} ${SUBJECT.app}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;
+  const what = subject === "app" || subject === "code" ? `${ACTION[action]} ${SUBJECT[subject]}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;
   const kept = entry_count ? ` · ${entry_count} ${entry_count === 1 ? "entry" : "entries"} kept` : "";
   return `${what}${parent ? ` in ${parent}` : ""}${kept}`;
 }
@@ -108,6 +109,7 @@ export interface AppEdit {
   objects: ObjectEdit[];
   pages: PageEdit[];
   panels: PanelEdit[];
+  code: string;
 }
 
 export const memberFields = (object: ObjectEdit | undefined) =>
@@ -149,7 +151,7 @@ export function newPanel(object: ObjectEdit): PanelEdit {
 export function editApp(manifest: Manifest | null, live: Manifest | null): AppEdit {
   if (!manifest) {
     const object = newObject();
-    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [] };
+    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], code: "" };
   }
   const applied = new Set(live?.objects.flatMap(({ type, fields }) => fields.map(({ id }) => `${type}/${id}`)));
   return {
@@ -183,6 +185,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       referenceField: panel.reference_field,
       columns: panel.columns,
     })),
+    code: manifest.code ?? "",
   };
 }
 
@@ -225,6 +228,13 @@ function slugFor(title: string, fallback: string, taken: ReadonlySet<string>): s
 
 export function appManifest(edit: AppEdit): Manifest {
   const slugs = new Set(edit.pages.flatMap(({ slug }) => slug ?? []));
+  // WHY: The code has one function per action ID, so the IDs are unique in the whole app.
+  const actionIds = new Set(edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])));
+  const newActionId = (label: string, taken: ReadonlySet<string>) => {
+    const id = slugFor(label, "action", new Set([...actionIds, ...taken]));
+    actionIds.add(id);
+    return id;
+  };
   return {
     schema_version: 1,
     name: edit.name.trim(),
@@ -240,7 +250,7 @@ export function appManifest(edit: AppEdit): Manifest {
         options: hasOptions(kind) ? optionLines(options) : [],
         ...(kind === "reference" && reference_target ? { reference_target } : {}),
       })),
-      ...logicManifest({ rules, actions, automations }, (label, taken) => slugFor(label, "action", taken)),
+      ...logicManifest({ rules, actions, automations }, newActionId),
     })),
     pages: edit.pages.map(({ slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);
@@ -261,10 +271,11 @@ export function appManifest(edit: AppEdit): Manifest {
       reference_field: referenceField,
       columns,
     })),
+    ...(edit.code.trim() ? { code: edit.code } : {}),
   };
 }
 
-export type EditorPart = "objects" | "rules" | "actions" | "automations" | "pages" | "panels";
+export type EditorPart = "objects" | "rules" | "actions" | "automations" | "code" | "pages" | "panels";
 
 export const fieldProblemKey = (type: string, field: string) => `${type}/${field}`;
 
@@ -274,6 +285,7 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   const rules: Record<string, string> = {};
   const actions: Record<string, string> = {};
   const automations: Record<string, string> = {};
+  const code: Record<string, string> = {};
   const pages: Record<string, string> = {};
   const panels: Record<string, string> = {};
   if (!edit.name.trim()) app.name = "Enter a name, for example Locker rentals";
@@ -312,7 +324,10 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (!memberFields(object).some(({ key }) => key === panel.referenceField)) panels[panel.key] = "Choose an object with a Member field";
     else if (panel.columns.length === 0) panels[panel.key] = "Choose at least one column";
   }
-  return { app, objects, rules, actions, automations, pages, panels };
+  const runsCode = edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0));
+  if (runsCode && !edit.code.trim()) code.code = "Enter the code that the actions run";
+  if (!runsCode && edit.code.trim()) code.code = "Choose what the code sets in an action, or remove the code";
+  return { app, objects, rules, actions, automations, code, pages, panels };
 }
 
 const PART_NAME: Record<string, string> = {

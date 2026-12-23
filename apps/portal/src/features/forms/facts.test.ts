@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { formProblems, toFormValues, type Schemas } from "@flowfokus/api";
-import { answerText, editForm, formBody, formEditProblems, formSummary, rosterNote } from "./facts";
+import { answerText, editForm, formBody, formEditProblems, formSummary, priceOptions, rosterNote } from "./facts";
 
 const field = (id: string, kind: Schemas["FormFieldKind"], required = false, options: string[] = []) => ({
   id,
@@ -104,4 +104,10 @@ test("the roster names a ticked box and gives other answers with their question"
       { ...item, label: "Injuries", kind: "text", value: "Knee" },
     ]),
   ).toBe("Asthma · Injuries: Knee");
+});
+
+test("a price is named by its product, variant, and label", () => {
+  const price = { id: "p", product: "Open Day", variant: null, label: "Visitor", amount_minor: 1500, currency: "MYR", duration_days: null };
+  expect(priceOptions([price])[0]).toMatchObject({ value: "p", label: "Open Day · Visitor" });
+  expect(priceOptions([{ ...price, variant: "Adult" }])[0]?.label).toBe("Open Day · Adult · Visitor");
 });

@@ -4,6 +4,7 @@ import { AppAction, AppAutomation, AppRule, checkLogic } from './logic.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
 const MAX_MANIFEST_BYTES = 64 * 1024
+const MAX_CODE = 32 * 1024
 
 type Manifest = Schemas['AppManifest']
 type Read = { ok: true; manifest: Manifest } | { ok: false; problems: Problems }
@@ -14,7 +15,7 @@ const AppField = Schema.Struct({
   kind: Schema.Literals(['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox', 'reference']),
   required: Schema.Boolean,
   options: list(text(100), 0, 30),
-  reference_target: Schema.optionalKey(Schema.Literals(['member', 'program'])),
+  reference_target: Schema.optionalKey(Schema.Literals(['member', 'program', 'price'])),
 })
 
 const AppObject = Schema.Struct({
@@ -53,6 +54,7 @@ export const ManifestSchema = Schema.Struct({
     0,
     5,
   ),
+  code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 
 const decode = Schema.decodeUnknownExit(ManifestSchema, { errors: 'all', onExcessProperty: 'error' })
@@ -127,6 +129,17 @@ function checkUses({ objects, pages, member_panels }: Manifest, problems: Proble
   }
 }
 
+function checkCode({ objects, code }: Manifest, problems: Problems): void {
+  const uses = objects.flatMap(({ actions = [] }, o) =>
+    actions.flatMap(({ id, code: used }, a) => (used ? [{ id, path: `objects.${o}.actions.${a}` }] : [])),
+  )
+  if (code === undefined) for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
+  else if (uses.length === 0) add(problems, 'code', 'is not used by an action')
+  for (const index of findRepeats(uses.map(({ id }) => id))) {
+    add(problems, `${uses[index]?.path}.id`, 'is the name of another action with code')
+  }
+}
+
 export function readManifest(raw: unknown): Read {
   const decoded = decode(raw)
   if (Exit.isFailure(decoded)) return { ok: false, problems: shapeProblems(decoded.cause) }
@@ -137,5 +150,6 @@ export function readManifest(raw: unknown): Read {
   }
   checkObjects(manifest, problems)
   checkUses(manifest, problems)
+  checkCode(manifest, problems)
   return Object.keys(problems).length > 0 ? { ok: false, problems } : { ok: true, manifest }
 }
