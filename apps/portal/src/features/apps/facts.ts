@@ -228,6 +228,13 @@ function slugFor(title: string, fallback: string, taken: ReadonlySet<string>): s
 
 export function appManifest(edit: AppEdit): Manifest {
   const slugs = new Set(edit.pages.flatMap(({ slug }) => slug ?? []));
+  // WHY: The code has one function per action ID, so the IDs are unique in the whole app.
+  const actionIds = new Set(edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])));
+  const newActionId = (label: string, taken: ReadonlySet<string>) => {
+    const id = slugFor(label, "action", new Set([...actionIds, ...taken]));
+    actionIds.add(id);
+    return id;
+  };
   return {
     schema_version: 1,
     name: edit.name.trim(),
@@ -243,7 +250,7 @@ export function appManifest(edit: AppEdit): Manifest {
         options: hasOptions(kind) ? optionLines(options) : [],
         ...(kind === "reference" && reference_target ? { reference_target } : {}),
       })),
-      ...logicManifest({ rules, actions, automations }, (label, taken) => slugFor(label, "action", taken)),
+      ...logicManifest({ rules, actions, automations }, newActionId),
     })),
     pages: edit.pages.map(({ slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);

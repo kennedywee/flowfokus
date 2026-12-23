@@ -41,6 +41,18 @@ describe("code in the editor", () => {
     expect(app.rent({})).toEqual({ set: { price: null } });
   });
 
+  test("keeps fields and actions with the same name apart", async () => {
+    const [locker] = manifest.objects;
+    const [rent] = locker!.actions!;
+    const code = { reads: [], sets: ["price", "other"] };
+    const twins = { ...locker!, fields: [...locker!.fields, { ...field, id: "other", label: "Price", kind: "text" as const }], actions: [{ ...rent!, code }] };
+    const edit = editApp({ ...manifest, objects: [twins, { ...twins, type: "box" }] }, null);
+    const unsaved = { ...edit, objects: edit.objects.map((object) => ({ ...object, actions: object.actions.map((action) => ({ ...action, id: null })) })) };
+    expect(appManifest(unsaved).objects.map(({ actions }) => actions![0]!.id)).toEqual(["rent", "rent-2"]);
+    const { default: app } = (await import(`data:text/javascript;base64,${btoa(startCode(unsaved))}`)) as { default: { rent: (input: object) => unknown } };
+    expect(app.rent({})).toEqual({ set: { price: null, other: null } });
+  });
+
   test("needs code for the actions, and actions for the code", () => {
     const edit = editApp(manifest, manifest);
     expect(appProblems(edit).code).toEqual({});

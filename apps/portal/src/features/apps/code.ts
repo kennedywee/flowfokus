@@ -24,16 +24,26 @@ export function codeUses({ objects }: Pick<Manifest, "objects">): CodeUse[] {
   );
 }
 
+function fieldLabels(fields: readonly Schemas["AppField"][]): Map<string, string> {
+  const labels = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const { id, label } of fields) {
+    let name = label;
+    for (let n = 2; taken.has(name); n += 1) name = `${label} ${n}`;
+    taken.add(name);
+    labels.set(id, name);
+  }
+  return labels;
+}
+
 export function startCode(edit: AppEdit): string {
   const parts = appManifest(edit).objects.flatMap(({ fields, actions = [] }) => {
-    const names = fields.map(({ id, label }) => `    ${JSON.stringify(label)}: ${JSON.stringify(id)},`).join("\n");
+    const labels = fieldLabels(fields);
+    const names = fields.map(({ id }) => `    ${JSON.stringify(labels.get(id))}: ${JSON.stringify(id)},`).join("\n");
     return actions.flatMap(({ id, code }) => {
       if (!code) return [];
       const facts = ["entry", "answers", "today", ...code.reads].join(", ");
-      const sets = code.sets.map((field) => {
-        const label = fields.find((item) => item.id === field)?.label ?? field;
-        return `[fields[${JSON.stringify(label)}]]: null`;
-      });
+      const sets = code.sets.map((field) => `[fields[${JSON.stringify(labels.get(field) ?? field)}]]: null`);
       return [`  ${JSON.stringify(id)}({ ${facts} }) {\n    const fields = {\n${names.replaceAll(/^/gm, "  ")}\n    };\n    return { set: { ${sets.join(", ")} } };\n  },`];
     });
   });
