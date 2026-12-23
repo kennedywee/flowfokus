@@ -107,10 +107,13 @@ describe('decisions of an app', () => {
     expect((await sell({ ...ticket, quantity: 2, attendees: [{ member_id: buyer!.id }, { member_id: other!.id }] })).code).toBe('booking_not_allowed')
     expect((await sell({ ...ticket, member_id: other!.id })).code).toBe('booking_not_allowed')
     expect(gym.count('sales')).toBe(0)
-    expect((await checkOut([{ self: true }, { guest_name: 'Guest' }])).status).toBe(201)
     await setLevel(buyer!.id, 'Low')
-    expect((await checkOut([{ self: true }])).code).toBe('booking_not_allowed')
-    expect((await checkOut()).code).toBe('booking_not_allowed')
+    for (const attendees of [undefined, [{ self: true }], [{ member_id: buyer!.id }]]) {
+      expect((await checkOut(attendees)).code).toBe('booking_not_allowed')
+    }
+    expect(gym.count('checkouts')).toBe(0)
+    await setLevel(buyer!.id, 'High')
+    expect((await checkOut([{ self: true }, { guest_name: 'Guest' }])).status).toBe(201)
   })
 
   it('tells a member on the site nothing about another member or about what is not published', async () => {

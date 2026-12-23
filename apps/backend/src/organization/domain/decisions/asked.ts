@@ -112,8 +112,7 @@ function listAttendees({ memberId, attendees, through }: { memberId: string; att
   if (!Array.isArray(attendees) || attendees.length === 0) return [memberId]
   const ids = attendees.flatMap((attendee: { self?: unknown; member_id?: unknown } | null) => {
     if (attendee?.self === true) return [memberId]
-    if (through === 'site') return []
     return typeof attendee?.member_id === 'string' && attendee.member_id.trim() ? [attendee.member_id.trim()] : []
   })
-  return [...new Set(ids)]
+  return [...new Set(ids)].filter((id) => through === 'desk' || id === memberId)
 }
