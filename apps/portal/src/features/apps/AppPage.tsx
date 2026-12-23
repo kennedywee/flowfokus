@@ -15,6 +15,7 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { EntryDialog } from "../objects/EntryDialog";
 import { AppScreen } from "./AppScreen";
 import { AppTable } from "./AppTable";
+import { useRecordOpener } from "./useRecordOpener";
 import { appErrorText } from "./facts";
 
 type Table = Schemas["AppTable"];
@@ -79,6 +80,7 @@ interface EntryUses {
 function EntriesBlock({ table, draft, children }: { table: Table; draft: boolean; children: (uses: EntryUses) => ReactNode }) {
   const router = useRouter();
   const canWrite = useCan()("members:create");
+  const openRecord = useRecordOpener(table.record);
   const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
   const object = table.object_id && !draft ? { id: table.object_id, name: table.object_name, fields: table.fields } : null;
   return (
@@ -92,7 +94,8 @@ function EntriesBlock({ table, draft, children }: { table: Table; draft: boolean
           </Button>
         ) : null}
       </div>
-      {children({ onOpen: object ? setEditing : undefined, onChanged: () => router.invalidate({ sync: true }) })}
+      {children({ onOpen: openRecord ?? (object ? setEditing : undefined), onChanged: () => router.invalidate({ sync: true }) })}
+      {table.left_out ? <p className="app-block__more">{table.left_out} more not shown</p> : null}
       {object && editing ? (
         <EntryDialog
           object={object}

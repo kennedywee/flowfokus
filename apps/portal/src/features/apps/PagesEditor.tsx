@@ -7,6 +7,7 @@ import { REFERENCE_LABEL } from "../forms/facts";
 import { choices, keyOf } from "../forms/FieldRow";
 import {
   type AppEdit,
+  blockObjects,
   BLOCK_LABEL,
   type BlockEdit,
   newBlock,
@@ -32,7 +33,7 @@ export const fieldOptions = (object: Pick<ObjectEdit, "fields"> | undefined) =>
   (object?.fields ?? []).map(({ key, label }, index) => ({ value: key, label: label.trim() || `Field ${index + 1}` }));
 
 export function PagesEditor({
-  edit: { objects, pages },
+  edit,
   problems,
   onChange,
 }: {
@@ -40,6 +41,8 @@ export function PagesEditor({
   problems: Record<string, string>;
   onChange: (pages: PageEdit[]) => void;
 }) {
+  const { pages } = edit;
+  const objects = blockObjects(edit);
   const put = (key: string, next: Partial<PageEdit>) => onChange(pages.map((page) => (page.key === key ? { ...page, ...next } : page)));
   return (
     <>

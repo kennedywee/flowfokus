@@ -14,7 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { PageActions } from "../../components/PageActions";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useOrganization, usePageLabel } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { ListFrame } from "../build/ListFrame";
 import { DidNotLoad } from "../build/States";
@@ -30,11 +30,12 @@ export const AUTOMATION_COLUMNS: ListColumn[] = [
 ];
 
 export function AutomationsList({ loaded }: { loaded: Result<LoadedAutomations> }) {
+  const title = usePageLabel("/$org/automations");
   const can = useCan();
   const { slug } = useOrganization();
   if (!can("settings:manage")) {
     return (
-      <ListFrame title="Automations">
+      <ListFrame title={title}>
         <ListTable label="Automations" columns={AUTOMATION_COLUMNS}>
           <ListTableEmpty title="Your role cannot change automations." />
         </ListTable>
@@ -43,14 +44,14 @@ export function AutomationsList({ loaded }: { loaded: Result<LoadedAutomations> 
   }
   if (!loaded.ok) {
     return (
-      <ListFrame title="Automations">
+      <ListFrame title={title}>
         <DidNotLoad error={loaded.error} title="Automations did not load" />
       </ListFrame>
     );
   }
   const { apps, automations, runs } = loaded.data;
   return (
-    <ListFrame title="Automations">
+    <ListFrame title={title}>
       <PageActions>
         <NewAutomation apps={apps} />
       </PageActions>

@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Link,
   Outlet,
@@ -20,10 +20,10 @@ import { KeyboardShortcuts } from "../../components/KeyboardShortcuts";
 import { AssistantPanel, AssistantToggle } from "../../features/assistant/AssistantPanel";
 import { AssistantPanelProvider, useAssistantPanel } from "../../features/assistant/panel";
 import { SettingsDialog, useSettings } from "../../features/settings/SettingsDialog";
-import { APP_ICON } from "../../features/apps/facts";
 import { readSettingsSearch } from "../../features/settings/sections";
 import { PageActionsSlot } from "../../components/PageActions";
 import { SignOutForm, roleLabel, signInHref } from "../../components/Session";
+import { NavLink, navIcon } from "../../components/NavLink";
 import { TabBar } from "../../components/TabBar";
 import { useToast } from "../../components/Toast";
 import { Kbd, initials } from "../../components/ui";
@@ -34,7 +34,8 @@ import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { getAccess, getStaffOrganization, listMyOrganizations, type StaffOrganizationChoice } from "../../lib/staff.functions";
 import { resolveActionsReserve, resolveTopbarLink, type ActionsReserveSize, type TopbarLink } from "../../lib/topbar-actions";
 import { THEME_CHOICES, useThemeChoice } from "../../lib/use-theme-choice";
-import { PAGES, pageGroups, readablePages, type Page, type PagePath } from "../../lib/pages";
+import { readablePages, type PagePath } from "../../lib/pages";
+import { appItems, namedPages, sidebarGroups } from "../../lib/sidebar";
 import { isSlug, type Theme } from "../../lib/validate";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -142,11 +143,6 @@ function OrgTile({ name, current }: { name: string; current: boolean }) {
 
 type OrganizationData = Extract<Awaited<ReturnType<typeof getStaffOrganization>>, { ok: true }>["data"];
 
-function appPages({ apps, actor }: OrganizationData) {
-  if (!actor.permissions.includes("members:read")) return [];
-  return (apps ?? []).flatMap((app) => app.pages.map((page) => ({ app, page })));
-}
-
 function openOrganization(slug: string) {
   window.location.assign(`/${encodeURIComponent(slug)}`);
 }
@@ -165,7 +161,8 @@ function Shell({
   const trimmed = pathname.replace(/\/$/, "");
   const matches = useMatches();
   const onAppPage = matches.some((match) => match.routeId === APP_PAGE);
-  const routed = onAppPage ? undefined : PAGES.find((item) => pathname.startsWith(`${base}${item.path}`));
+  const named = namedPages(data);
+  const routed = onAppPage ? undefined : named.find((item) => pathname.startsWith(`${base}${item.path}`));
   const atSectionRoot = routed !== undefined && trimmed === `${base}${routed.path}`;
 
   const router = useRouter();
@@ -247,7 +244,7 @@ function Shell({
     (found, match) => match.staticData.trail?.(match.loaderData, data.timezone) ?? found,
     undefined,
   );
-  const owner = PAGES.find((item) => item.to === sectionOverride);
+  const owner = named.find((item) => item.to === sectionOverride);
 
   const section: { label: string; to?: RoutedPath } | null = owner
     ? { label: owner.label, to: owner.to }
@@ -258,16 +255,20 @@ function Shell({
     : null;
 
   const pages: CommandPage[] = [
-    ...readablePages(data.actor.permissions).map((item) => ({
+    ...readablePages(data.actor.permissions, named).map((item) => ({
       label: item.label,
       icon: item.icon,
       open: () => void navigate({ to: item.to, params: { org: data.slug } }),
     })),
-    ...appPages(data).map(({ app, page }) => ({
-      label: page.title,
-      icon: APP_ICON[app.icon],
-      open: () => void navigate({ to: APP_PAGE, params: { org: data.slug, appSlug: app.slug, pageSlug: page.slug } }),
-    })),
+    ...appItems(data).flatMap((item) =>
+      "app" in item
+        ? [{
+            label: item.label,
+            icon: navIcon(item),
+            open: () => void navigate({ to: APP_PAGE, params: { org: data.slug, appSlug: item.app.slug, pageSlug: item.pageSlug } }),
+          }]
+        : [],
+    ),
     { label: "Settings", icon: "general", open: () => settings.open("general") },
   ];
 
@@ -454,32 +455,7 @@ function AppSidebar({
 }) {
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
-  const built = appPages(data);
-  const groups = pageGroups(data.actor.permissions);
-  const pageLink = (item: Page) => (
-    <Link
-      to={item.to}
-      params={{ org: data.slug }}
-      activeOptions={{ exact: activeTo !== undefined || onAppPage }}
-      inactiveProps={activeTo === item.to ? { "aria-current": "page" } : undefined}
-      onClick={closeDrawer}
-    />
-  );
-  const apps = built.length ? (
-    <NavGroup label="Your apps">
-      {built.map(({ app, page }) => (
-        <SidebarMenuItem key={`${app.slug}/${page.slug}`}>
-          <SidebarMenuButton
-            tooltip={page.title}
-            render={<Link to={APP_PAGE} params={{ org: data.slug, appSlug: app.slug, pageSlug: page.slug }} onClick={closeDrawer} />}
-          >
-            <Icon name={APP_ICON[app.icon]} aria-hidden="true" focusable="false" />
-            <span className="nav-item__label">{page.title}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
-    </NavGroup>
-  ) : null;
+  const groups = sidebarGroups(data);
 
   return (
     <Sidebar id="app-sidebar">
@@ -509,22 +485,21 @@ function AppSidebar({
         </button>
       </SidebarHeader>
       <SidebarContent aria-label="Staff pages">
-        {groups.map(({ label, pages }) => (
-          <Fragment key={label}>
-            {label === "Customize" ? apps : null}
-            <NavGroup label={label} hideLabel={label === "Desk"}>
-              {pages.map((item) => (
-                <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton tooltip={item.label} render={pageLink(item)}>
-                    <Icon name={item.icon} aria-hidden="true" focusable="false" />
-                    <span className="nav-item__label">{item.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </NavGroup>
-          </Fragment>
+        {groups.map(({ label, hideLabel, items }) => (
+          <NavSection key={label} label={label} hideLabel={hideLabel}>
+            {items.map((item) => (
+              <SidebarMenuItem key={item.key}>
+                <SidebarMenuButton
+                  tooltip={item.label}
+                  render={<NavLink slug={data.slug} item={item} exact={activeTo !== undefined || onAppPage} activeTo={activeTo} onClick={closeDrawer} />}
+                >
+                  <Icon name={navIcon(item)} aria-hidden="true" focusable="false" />
+                  <span className="nav-item__label">{item.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </NavSection>
         ))}
-        {groups.some(({ label }) => label === "Customize") ? null : apps}
       </SidebarContent>
       <SidebarFooter>
         <AccountMenu
@@ -542,7 +517,7 @@ function AppSidebar({
   );
 }
 
-function NavGroup({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: ReactNode }) {
+function NavSection({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: ReactNode }) {
   return (
     <SidebarGroup>
       {hideLabel ? null : <SidebarGroupLabel aria-hidden="true">{label}</SidebarGroupLabel>}

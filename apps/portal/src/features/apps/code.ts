@@ -1,10 +1,10 @@
-import type { Schemas } from "@flowfokus/api";
+import { findRecordKind, type Schemas } from "@flowfokus/api";
 import { type AppEdit, appManifest } from "./facts";
 
 type Manifest = Schemas["AppManifest"];
 
 export const MAX_CODE = 32_768;
-export const FACT_LABEL: Record<Schemas["AppCodeFact"], string> = { prices: "Prices" };
+export const FACT_LABEL: Record<Schemas["AppCodeFact"], string> = { prices: "Prices", members: "Linked members" };
 
 export interface CodeUse {
   id: string;
@@ -13,19 +13,39 @@ export interface CodeUse {
   sets: string | null;
 }
 
-const listScreens = ({ objects, pages }: Pick<Manifest, "objects" | "pages">) => {
+type Shape = { name: string; fields: readonly Schemas["AppField"][] };
+
+function findShape({ objects, record_fields: added = {} }: Pick<Manifest, "objects" | "record_fields">, type: string): Shape | undefined {
+  const kind = findRecordKind(type);
+  if (!kind) return objects.find((object) => object.type === type);
+  const { record, name, fields } = kind;
+  const own = record === "session" || record === "booking" ? [] : (added[record] ?? []);
+  return { name: `${name}s`, fields: [...fields, ...own] };
+}
+
+const shapeText = ({ name, fields }: Shape) => `${name} (${fields.map(({ label }) => label).join(", ")})`;
+type Used = Pick<Manifest, "objects" | "pages" | "record_fields" | "decisions">;
+
+const readTexts = (manifest: Used, reads: readonly Schemas["AppRead"][]) =>
+  reads.flatMap(({ object_type: type }) => {
+    const shape = findShape(manifest, type);
+    return shape ? [shapeText(shape)] : [];
+  });
+
+const listScreens = (manifest: Used) => {
+  const { pages } = manifest;
   const blocks = pages.flatMap((page) => page.blocks.flatMap((block) => (block.kind === "screen" ? [block] : [])));
   return blocks.flatMap((block) => {
-    const object = objects.find(({ type }) => type === block.object_type);
+    const object = findShape(manifest, block.object_type);
     return object ? [{ ...block, object }] : [];
   });
 };
 
-export function codeUses(manifest: Pick<Manifest, "objects" | "pages">): CodeUse[] {
-  const screens = listScreens(manifest).map(({ draw, title, object }) => ({
+export function codeUses(manifest: Used): CodeUse[] {
+  const screens = listScreens(manifest).map(({ draw, title, object, reads = [] }) => ({
     id: draw,
     name: title,
-    reads: `${object.name} (${object.fields.map(({ label }) => label).join(", ")})`,
+    reads: [shapeText(object), ...readTexts(manifest, reads)].join(", "),
     sets: null,
   }));
   const actions = manifest.objects.flatMap(({ fields, actions = [] }) =>
@@ -36,7 +56,17 @@ export function codeUses(manifest: Pick<Manifest, "objects" | "pages">): CodeUse
       return [{ id, name: label, reads: reads.join(", "), sets: names(code.sets).join(", ") }];
     }),
   );
-  return [...actions, ...screens];
+  const decisions = (manifest.decisions ?? []).map(({ id, label, asked, reads }) => ({
+    id,
+    name: label,
+    reads: [
+      ...readTexts(manifest, [{ as: "member", object_type: "$members" }, ...(asked === "booking" ? [{ as: "program", object_type: "$programs" }] : [])]),
+      asked === "booking" ? "The session" : "The price",
+      ...readTexts(manifest, reads),
+    ].join(", "),
+    sets: null,
+  }));
+  return [...actions, ...screens, ...decisions];
 }
 
 function fieldLabels(fields: readonly Schemas["AppField"][]): Map<string, string> {
@@ -70,7 +100,10 @@ export function startCode(edit: AppEdit): string {
       return [draw, `  ${JSON.stringify(draw)}({ entries, today }) {\n    const items = entries.map(({ id, name, values, names, actions }) => ({ ${tile} }));\n    return [{ kind: "grid", columns: 4, items }];\n  },`];
     }),
   );
-  const parts = [...actions, ...screens.values()];
+  const decisions = (manifest.decisions ?? []).map(
+    ({ id, asked }) => `  ${JSON.stringify(id)}({ member, ${asked === "booking" ? "program, session" : "price"}, records, today }) {\n    return { allow: true };\n  },`,
+  );
+  const parts = [...actions, ...screens.values(), ...decisions];
   return `export default {\n${parts.join("\n\n")}\n};\n`;
 }
 

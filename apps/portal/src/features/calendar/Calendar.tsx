@@ -10,7 +10,7 @@ import { ListHead } from "@/components/parts/ListHead";
 import { PageActions } from "../../components/PageActions";
 import { FilterChips, FilterMenu, nextListSearch, useSetListSearch } from "../../components/ListToolbar";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
-import { useCan, useLocationScope, useOrganization } from "../../lib/organization";
+import { useCan, useLocationScope, useOrganization, usePageLabel } from "../../lib/organization";
 import type { Failure, Result } from "../../lib/result";
 import { useNow } from "../../lib/use-now";
 import { atLocation, clockRange, clockTime, dayKey, programCounts, readPrograms, sessionCount, sessionState } from "../schedule/facts";
@@ -107,7 +107,7 @@ export function Calendar({
 
   return (
     <div className="page calendar">
-      <ListHead title="Calendar">
+      <ListHead title={usePageLabel("/$org/calendar")}>
         <KindsRow search={search} counts={counts} hidden={hidden} />
       </ListHead>
       <PageActions>
@@ -666,7 +666,7 @@ function DidNotLoad({ error }: { error: Failure }) {
 export function CalendarLoading() {
   return (
     <div className="page calendar" role="status" aria-busy="true" aria-label="Loading the calendar">
-      <ListHead title="Calendar">
+      <ListHead title={usePageLabel("/$org/calendar")}>
         <div className="cal-skeleton__kinds" aria-hidden="true">
           {KINDS.map(({ slug }) => (
             <span key={slug} className="skeleton-line cal-skeleton__kind" />

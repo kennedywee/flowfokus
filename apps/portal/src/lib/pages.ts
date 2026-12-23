@@ -26,8 +26,8 @@ export const PAGES: readonly Page[] = [
   { group: "Customize", label: "Automations", icon: "activity", to: "/$org/automations", path: "/automations", permission: "settings:manage" },
 ];
 
-export function readablePages(permissions: readonly Permission[]): Page[] {
-  return PAGES.filter((page) => permissions.includes(page.permission));
+export function readablePages(permissions: readonly Permission[], pages: readonly Page[] = PAGES): Page[] {
+  return pages.filter((page) => permissions.includes(page.permission));
 }
 
 export function pageGroups(permissions: readonly Permission[]): { label: PageGroup; pages: Page[] }[] {
@@ -35,8 +35,4 @@ export function pageGroups(permissions: readonly Permission[]): { label: PageGro
   return (["Desk", "Catalog", "Customize"] as const)
     .map((label) => ({ label, pages: readable.filter((page) => page.group === label) }))
     .filter(({ pages }) => pages.length > 0);
-}
-
-export function startPage(permissions: readonly Permission[]): Page | null {
-  return readablePages(permissions)[0] ?? null;
 }

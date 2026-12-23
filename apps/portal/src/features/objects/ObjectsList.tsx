@@ -3,7 +3,7 @@ import type { Schemas } from "@flowfokus/api";
 import { CellStack, ListGroup, ListTable, ListTableBody, ListTableCell, ListTableEmpty, ListTableRow, type ListColumn } from "@/components/parts/ListTable";
 import { Tile } from "@/components/parts/marks";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useOrganization, usePageLabel } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { ListFrame, NewLink } from "../build/ListFrame";
 import { DidNotLoad } from "../build/States";
@@ -22,11 +22,12 @@ interface Loaded {
 const fieldNames = (fields: readonly Schemas["FormField"][]) => fields.map(({ label }) => label).join(", ");
 
 export function ObjectsList({ objects, screens }: Loaded) {
+  const title = usePageLabel("/$org/metaobjects");
   const editable = useCan()("settings:manage");
   const builtIn = screens.ok ? knownScreens(screens.data) : [];
   const failed = !objects.ok ? objects : editable && !screens.ok ? screens : null;
   return (
-    <ListFrame title="Metaobjects" action={editable && !failed ? <NewLink to="/$org/metaobjects/new">New metaobject</NewLink> : null}>
+    <ListFrame title={title} action={editable && !failed ? <NewLink to="/$org/metaobjects/new">New metaobject</NewLink> : null}>
       {failed ? <DidNotLoad error={failed.error} title="Metaobjects did not load" /> : null}
       {!failed && objects.ok ? (
         <ListTable label="Metaobjects" columns={OBJECT_COLUMNS}>

@@ -18,7 +18,7 @@ import {
 import { Tile } from "@/components/parts/marks";
 import { FailureNotice, initials } from "../../components/ui";
 import type { Result } from "../../lib/result";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useOrganization, usePageLabel } from "../../lib/organization";
 import { NEW_MEMBER_PERMISSIONS } from "../../lib/topbar-actions";
 import { buttonVariants } from "@/components/ui/button";
 import type { SortState } from "@/lib/list-parts";
@@ -46,7 +46,7 @@ export function MembersList({ members, q }: { members: Result<Schemas["Member"][
   const search = q ?? "";
   return (
     <div className="page members-list">
-      <ListHead title="Members" count={members.ok && !search ? countLabel(members.data.length) : null} noun="members" action={<NewMemberLink />} />
+      <ListHead title={usePageLabel("/$org/members")} count={members.ok && !search ? countLabel(members.data.length) : null} noun="members" action={<NewMemberLink />} />
       {members.ok ? (
         <MemberList members={members.data} q={search} />
       ) : (
@@ -196,7 +196,7 @@ function NoResults({ q }: { q: string }) {
 export function MembersListLoading() {
   return (
     <div className="page members-list">
-      <ListHead title="Members" action={<NewMemberLink />} />
+      <ListHead title={usePageLabel("/$org/members")} action={<NewMemberLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="filter-bar__space" />
         <span className="list-search skeleton-block" />

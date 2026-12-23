@@ -20,6 +20,9 @@
   font-size: var(--text-lead);
   font-weight: var(--font-weight-medium);
 }
+.app-block__more {
+  color: var(--ink-secondary);
+}
 /* The table holds the hidden label of the actions, so the label cannot widen a phone. */
 .app-table {
   position: relative;

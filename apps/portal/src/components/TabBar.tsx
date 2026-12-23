@@ -1,18 +1,17 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { Icon } from "@/components/ui/icon";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useCan } from "../lib/organization";
-import { PAGES } from "../lib/pages";
-
-const TABS = PAGES.slice(0, 3);
+import { useOrganization } from "../lib/organization";
+import { type NavItem, tabItems } from "../lib/sidebar";
+import { NavLink, navIcon } from "./NavLink";
 
 const CREATE_FORMS = ["/members/new", "/sales/new", "/programs/new", "/products/new", "/apps/new", "/forms/new", "/metaobjects/new"];
 const EDIT_FORM = /^\/((programs|products|metaobjects)\/[^/]+\/edit|metaobjects\/fields\/[^/]+|forms\/[^/]+|apps\/[^/]+\/draft\/edit)$/;
 
-export function ownerTab(pathname: string, slug: string): string {
+export function ownerTab(pathname: string, slug: string, tabs: readonly Pick<NavItem, "label" | "path">[]): string {
   const base = `/${slug}`;
   const rest = pathname.replace(/\/$/, "").slice(base.length);
-  const tab = TABS.find((item) => rest === item.path || rest.startsWith(`${item.path}/`));
+  const tab = tabs.find((item) => rest === item.path || rest.startsWith(`${item.path}/`));
   return tab?.label ?? "More";
 }
 
@@ -24,24 +23,19 @@ export function hidesTabBar(pathname: string, slug: string): boolean {
 export function TabBar({ slug }: { slug: string }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { openMobile, setOpenMobile } = useSidebar();
-  const can = useCan();
+  const tabs = tabItems(useOrganization());
   if (hidesTabBar(pathname, slug)) return null;
-  const onMore = openMobile || ownerTab(pathname, slug) === "More";
+  const onMore = openMobile || ownerTab(pathname, slug, tabs) === "More";
 
   return (
     <nav className="tab-bar" aria-label="Main">
-      {TABS.filter((tab) => can(tab.permission)).map((tab) => (
-        <Link
-          key={tab.label}
-          to={tab.to}
-          params={{ org: slug }}
-          className="tab-bar__tab"
-        >
+      {tabs.map((tab) => (
+        <NavLink key={tab.key} slug={slug} item={tab} className="tab-bar__tab">
           <span className="tab-bar__icon">
-            <Icon name={tab.icon} aria-hidden="true" focusable="false" />
+            <Icon name={navIcon(tab)} aria-hidden="true" focusable="false" />
           </span>
           {tab.label}
-        </Link>
+        </NavLink>
       ))}
       <button
         type="button"

@@ -3,7 +3,7 @@ import type { Schemas } from "@flowfokus/api";
 import { CellStack, ListTable, ListTableBody, ListTableCell, ListTableEmpty, ListTableRow, type ListColumn } from "@/components/parts/ListTable";
 import { Tile } from "@/components/parts/marks";
 import { Icon } from "@/components/ui/icon";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useOrganization, usePageLabel } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { ListFrame, NewLink } from "../build/ListFrame";
 import { DidNotLoad } from "../build/States";
@@ -13,11 +13,12 @@ export const FORM_COLUMNS: ListColumn[] = [{ id: "name", label: "Form" }];
 export type LoadedForms = { forms: Schemas["Form"][]; programs: Schemas["ProgramListItem"][] };
 
 export function FormsList({ loaded }: { loaded: Result<LoadedForms> }) {
+  const title = usePageLabel("/$org/forms");
   const { slug } = useOrganization();
   const editable = useCan()("settings:manage");
   if (!loaded.ok) {
     return (
-      <ListFrame title="Forms">
+      <ListFrame title={title}>
         <DidNotLoad error={loaded.error} title="Forms did not load" />
       </ListFrame>
     );
@@ -25,7 +26,7 @@ export function FormsList({ loaded }: { loaded: Result<LoadedForms> }) {
   const { forms, programs } = loaded.data;
   const programNames = new Map(programs.map(({ id, name }) => [id, name]));
   return (
-    <ListFrame title="Forms" action={editable ? <NewLink to="/$org/forms/new">New form</NewLink> : null}>
+    <ListFrame title={title} action={editable ? <NewLink to="/$org/forms/new">New form</NewLink> : null}>
       <ListTable label="Forms" columns={FORM_COLUMNS}>
         {forms.length ? (
           <ListTableBody>

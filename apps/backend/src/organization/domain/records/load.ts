@@ -229,7 +229,7 @@ const loadOwnFields = Effect.fnUntraced(function* (organizationId: string, recor
   return { fields: definition.fields, values: new Map(rows.map(({ id, values }) => [id ?? '', pick(values)])) }
 })
 
-export interface LoadedRecords {
+interface LoadedRecords {
   fields: StoredField[]
   entries: Entry[]
 }

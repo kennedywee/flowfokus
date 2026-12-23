@@ -28,3 +28,16 @@ export function outline(object: Item): OutlineLine[] {
     line("automations", "Automations", automations.map((automation) => automationName(object, automation))),
   ];
 }
+
+const RECORD_LINE = { member: "Member fields", program: "Program fields", sale: "Sale fields" } as const;
+const ASKED_LINE = { booking: "Before a booking", sale: "Before a sale" } as const;
+
+export function businessOutline({ record_fields: added = {}, decisions = [], sidebar }: Schemas["AppManifest"], pageName: (item: Schemas["AppSidebarItem"]) => string) {
+  const fields = (["member", "program", "sale"] as const).map((record) => ({ label: RECORD_LINE[record], names: (added[record] ?? []).map(({ label }) => label) }));
+  const checks = (["booking", "sale"] as const).map((asked) => ({
+    label: ASKED_LINE[asked],
+    names: decisions.filter((decision) => decision.asked === asked).map(({ label }) => label),
+  }));
+  const pages = { label: "Sidebar", names: (sidebar?.groups ?? []).flatMap(({ items }) => items.map(pageName)) };
+  return [...fields, ...checks, pages].flatMap(({ label, names }) => (names.length ? [{ label, text: names.join(", ") }] : []));
+}

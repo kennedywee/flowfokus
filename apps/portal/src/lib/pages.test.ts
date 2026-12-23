@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Permission } from "@flowfokus/api";
-import { PAGES, pageGroups, readablePages, startPage } from "./pages";
+import { PAGES, pageGroups, readablePages } from "./pages";
 
 describe("sidebar pages", () => {
   test("are Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, Automations, in that order", () => {
@@ -21,7 +21,6 @@ describe("readablePages", () => {
   test("shows Apps and Automations to a role that manages settings", () => {
     expect(readablePages(["settings:manage"]).map((page) => page.label)).toEqual(["Apps", "Automations"]);
     expect(readablePages(["members:read"]).map((page) => page.label)).toEqual(["Members", "Forms", "Metaobjects"]);
-    expect(startPage(["settings:manage"])?.to).toBe("/$org/apps");
   });
 
   test("hides each page whose permission is missing, and keeps the order", () => {
@@ -41,25 +40,5 @@ describe("pageGroups", () => {
     expect(pageGroups([...all]).flatMap(({ pages }) => pages)).toEqual([...PAGES]);
     expect(pageGroups(["purchases:read"]).map(({ label }) => label)).toEqual(["Desk"]);
     expect(pageGroups(["settings:manage"]).map(({ label }) => label)).toEqual(["Customize"]);
-  });
-});
-
-describe("startPage", () => {
-  test("is Calendar when the role can read programs", () => {
-    expect(startPage(["programs:read", "members:read"])?.to).toBe("/$org/calendar");
-  });
-
-  test("skips Calendar for a custom role without programs:read, and opens Members", () => {
-    expect(startPage(["members:read", "purchases:read", "products:read"])?.to).toBe("/$org/members");
-  });
-
-  test("follows the sidebar order, not the order of the permissions", () => {
-    expect(startPage(["products:read", "purchases:read"])?.to).toBe("/$org/sales");
-    expect(startPage(["products:read"])?.to).toBe("/$org/products");
-  });
-
-  test("is null when the role can read no page", () => {
-    expect(startPage([])).toBeNull();
-    expect(startPage(["staff:manage"])).toBeNull();
   });
 });

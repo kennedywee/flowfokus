@@ -10,7 +10,7 @@ const MAX_REFUSAL = 200
 
 type Verdict = { allow: true } | { refuse: string } | { broken: string }
 
-export function readVerdict(answer: CodeAnswer): Verdict {
+function readVerdict(answer: CodeAnswer): Verdict {
   if (!answer.ok) return { broken: answer.reason }
   const { value } = answer
   if (!Predicate.isObject(value) || Array.isArray(value)) return { broken: 'It must return { allow: true } or { refuse }.' }
