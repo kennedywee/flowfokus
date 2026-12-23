@@ -13,7 +13,7 @@ docker compose up -d
 | App | URL |
 | --- | --- |
 | Staff portal | `http://localhost:4001` |
-| Gym site | `http://chainsaw.localhost:4002` |
+| Public site | `http://chainsaw.localhost:4002` |
 | API | `http://127.0.0.1:4000` |
 | WorkOS Emulate | `http://localhost:4100` |
 
@@ -56,7 +56,7 @@ Change users and roles in `workos-emulate.config.yaml`, then run `docker compose
 
 | Setting | Effect |
 | --- | --- |
-| `FLOWFOKUS_TEST_PAYMENTS=true docker compose up -d backend` | The gym site sells online through a test provider. No money moves. |
+| `FLOWFOKUS_TEST_PAYMENTS=true docker compose up -d backend` | The public site sells online through a test provider. No money moves. |
 | `FLOWFOKUS_DEMO_MODE=true docker compose up -d backend portal` | Skips sign-in with a fixed demo actor. |
 | `FLOWFOKUS_DEV_AUTH_HOSTS` and `FLOWFOKUS_WORKOS_BIND_IP=0.0.0.0` in `.env` | Sign in from another device, for example over Tailscale. Keep `localhost` in the host list. Recreate `workos portal` after a change. |
 | `scripts/links` | On a Boat machine, prints HTTPS links for the portal and the emulator. The portal link holds an access token: treat it like a password. |

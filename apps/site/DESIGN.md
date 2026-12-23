@@ -1,11 +1,11 @@
 ---
-name: Flowfokus gym site
+name: Flowfokus public site
 description: Light aluminum surfaces with graphite offer boards and clear access states.
 ---
 
 ## Overview
 
-The gym site serves public visitors and signed-in members. Lead with the gym
+The public site serves public visitors and signed-in members. Lead with the gym
 name, schedule, offers, and account actions. Cut taglines, helper paragraphs,
 and duplicate status panels. The current site uses light aluminum surfaces. The gym name and offers come from the API. The staff
 portal has its own visual system. Read [the system guide](../../docs/design-system.md).
@@ -63,6 +63,7 @@ portal's ui-sdk component wrappers. Keep that boundary until both apps need the 
 | No records | `.empty` with `.empty__title` | Distinguish no offers from a failed gym load. |
 | Offer | `Offer` in `src/routes/index.tsx` | Lists API benefits, immutable prices, currency, and terms; parent owns empty offers. |
 | Member account | `src/routes/account.tsx` | Handles sign-in/linking and account results. Preserve server ownership of access rules. |
+| Page of an app | `Entries` in `src/routes/pages/$app.$page.tsx` | A table that scrolls inside its plate. Handles no entries, signed out, no account yet, and a failed load of the member's own entries. |
 | Host/load failure | `HostMessage` in `src/routes/__root.tsx` | Keeps unknown hosts and unavailable gym data distinct. |
 
 Good: the home page reads `organization.online_payments` to select payment

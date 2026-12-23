@@ -315,9 +315,9 @@ function Form({ product, programs }: { product?: Product; programs: Schemas["Pro
                 </span>
               </FieldBox>
             )}
-            <FieldBox id="product-visibility" label="Gym site">
+            <FieldBox id="product-visibility" label="Public site">
               <span className="program-select">
-                <Icon name={draft.published ? "gymSite" : "visibility"} className="program-select__icon" {...icon} />
+                <Icon name={draft.published ? "site" : "visibility"} className="program-select__icon" {...icon} />
                 <Select
                   id="product-visibility"
                   className="program-input program-select__control"

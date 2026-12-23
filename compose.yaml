@@ -9,7 +9,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      # Gym sites sign members in on <slug>.localhost.
+      # Public sites sign members in on <slug>.localhost.
       # The last entry is for Boat links (scripts/links): any sandbox, so no machine is listed.
       WORKOS_EMULATE_REDIRECT_HOSTS: "${FLOWFOKUS_DEV_AUTH_HOSTS:-localhost,127.0.0.1},*.localhost,*.on.boat.dev"
     volumes:

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
+import { siteUrl } from "../../lib/organization";
 import {
   checkDraft,
   checkPlan,
@@ -31,7 +32,6 @@ import {
   sortPrograms,
   readProgramsSearch,
   sessionsAdded,
-  siteScheduleUrl,
   ticketPrices,
   todayIn,
   upcomingText,
@@ -145,9 +145,10 @@ describe("program page", () => {
     expect(pricesOnSale({ ticket: null })).toEqual([]);
   });
 
-  test("links to the gym site schedule", () => {
-    expect(siteScheduleUrl("chainsaw", "localhost")).toBe("http://chainsaw.localhost:4002/schedule");
-    expect(siteScheduleUrl("chainsaw", "portal.flowfokus.com")).toBe("https://chainsaw.flowfokus.com/schedule");
+  test("links to the public site schedule", () => {
+    expect(siteUrl("chainsaw", "/schedule", "localhost")).toBe("http://chainsaw.localhost:4002/schedule");
+    expect(siteUrl("chainsaw", "/schedule", "portal.flowfokus.com")).toBe("https://chainsaw.flowfokus.com/schedule");
+    expect(siteUrl("chainsaw", "/schedule", "staging-portal.sewabro.com")).toBe("https://chainsaw.staging-gym.sewabro.com/schedule");
   });
 });
 

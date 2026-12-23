@@ -15,6 +15,7 @@ import {
   programs,
 } from '../../db/schema.ts'
 import { ApiEnv, isOnlinePaymentsEnabled } from '../../../env.ts'
+import { listPublicPages } from '../../domain/apps/index.ts'
 import { OFFER_KINDS, serializeBenefit, serializePrice } from './shared.ts'
 import { type AppContext, effectHandler } from '../../runtime.ts'
 
@@ -46,6 +47,7 @@ publicCatalogRoutes.get(
           name: location.name,
           address: location.address,
         })),
+        pages: yield* listPublicPages(organization.id),
       }
 
       return c.json({ data })

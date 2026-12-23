@@ -1,6 +1,6 @@
 ---
 name: verify-flowfokus
-description: Launch the Flowfokus Docker stack, drive the staff portal (localhost:4001) and the gym site (chainsaw.localhost:4002) in a real browser the way staff and members do, and capture proof. Use when you must show that a Flowfokus feature works in the running app, not only in tests.
+description: Launch the Flowfokus Docker stack, drive the staff portal (localhost:4001) and the public site (chainsaw.localhost:4002) in a real browser the way staff and members do, and capture proof. Use when you must show that a Flowfokus feature works in the running app, not only in tests.
 ---
 
 # Verify Flowfokus
@@ -9,7 +9,7 @@ Flowfokus is a membership platform for gyms. Users touch two web apps:
 
 - **Staff portal** at `http://localhost:4001`. Staff sell memberships, record payments, fulfill
   sales, and mark booked members as here. This is the main surface.
-- **Gym site** at `http://chainsaw.localhost:4002`. The public catalog, member sign-in, and member
+- **Public site** at `http://chainsaw.localhost:4002`. The public catalog, member sign-in, and member
   self-service. The host name picks the gym.
 
 Both call the API at `http://127.0.0.1:4000`. Sign-in uses WorkOS Emulate at
@@ -39,7 +39,7 @@ FLOWFOKUS_TEST_PAYMENTS=true .agents/skills/verify-flowfokus/scripts/launch   # 
 4. `docker compose up -d --wait` for all four containers: `flowfokus-workos`,
    `flowfokus-backend`, `flowfokus-portal`, and `flowfokus-site`.
 5. It waits until the apps serve real pages: the API `/ready` returns `ok`, the portal start page has
-   the sign-in link, and the gym site shows `Chainsaw`. Then it runs the doctor.
+   the sign-in link, and the public site shows `Chainsaw`. Then it runs the doctor.
 
 Ready means the doctor prints `READY`. On a machine with built images and an empty database this
 takes about 30 seconds. The first image build takes several minutes.
@@ -61,7 +61,7 @@ Read-only. Run it first, and again when anything looks wrong. It checks that:
   commit under test. It prints that commit, the branch, and the count of uncommitted paths;
 - the online test payment setting, and a warning if dependency files changed after the image build;
 - each container publishes its port: 4000, 4001, 4002, 4100;
-- the API `/ready`, emulator `/health`, the portal sign-in link, and the gym site home page answer;
+- the API `/ready`, emulator `/health`, the portal sign-in link, and the public site home page answer;
 - `kennedy@flowfokus.com` signs in at the emulator, and the API accepts the token for Chainsaw
   Gym. The doctor revokes that session at once.
 
@@ -100,7 +100,7 @@ Every password is `123123qwe`. The emulator seed is `workos-emulate.config.yaml`
 | `rachel@flowfokus.com` | Both | Owner at Irongate, Manager at Chainsaw. Must pick an organization. |
 | `aiman@flowfokus.com` | Chainsaw | Receptionist. Reads, books members, and marks them as here. Cannot create members or sales. |
 | `dana@flowfokus.com` | Chainsaw | Developer. Owner permissions plus `features:manage`: sets feature flags in Settings, Developer, Features. |
-| `patrick@example.com` | Gym site | No staff access. Matches the seeded member Patrick Ng by its verified email. |
+| `patrick@example.com` | Public site | No staff access. Matches the seeded member Patrick Ng by its verified email. |
 
 Chainsaw starts with one location, Main Floor. Its products are All-Access Membership, Single
 drop-in, and the ticket for the program Morning Muay Thai, which has one session tomorrow. Its one
@@ -186,7 +186,7 @@ runner removes its own temporary folder on exit. Stop any other process you star
   and comboboxes open no options. After each `goto` or full navigation, run
   `await page.waitForLoadState('networkidle')` before you type.
 - **Host names.** Use `localhost`, not `127.0.0.1`, for the portal. Sign-in redirects only to hosts in
-  `FLOWFOKUS_DEV_AUTH_HOSTS`. The gym site needs the `chainsaw.localhost` host name; `localhost:4002`
+  `FLOWFOKUS_DEV_AUTH_HOSTS`. The public site needs the `chainsaw.localhost` host name; `localhost:4002`
   has no gym.
 - **Check in** is on Session details only, for a booked member. A member's page and Ctrl K have no
   Check in action. Walk-in gym check-in left the product (issue #81).

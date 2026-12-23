@@ -7,6 +7,7 @@ import {
   currentSession,
   joinGym,
   loadAccountPage,
+  loadAppPage,
   loadBookingPage,
   loadCheckoutPage,
   loadSchedulePage,
@@ -14,6 +15,7 @@ import {
   payTestCheckout,
   startCheckout,
   type AccountPage,
+  type AppPage,
   type BookingPage,
   type CheckoutPage,
   type JoinResult,
@@ -52,6 +54,14 @@ export const getSchedulePage = createServerFn({ method: "GET" }).handler(async (
 export const getBookingPage = createServerFn({ method: "GET" })
   .validator((input: { occurrenceId: string }) => ({ occurrenceId: uuid(object(input).occurrenceId, "time") }))
   .handler(async ({ data }): Promise<BookingPage> => loadBookingPage(data.occurrenceId));
+
+export const getAppPage = createServerFn({ method: "GET" })
+  .validator((input: { app: string; page: string }) => {
+    const { app, page } = object(input);
+    if (typeof app !== "string" || typeof page !== "string") throw new Error("Invalid page");
+    return { app, page };
+  })
+  .handler(async ({ data }): Promise<AppPage> => loadAppPage(data));
 
 type Answers = Schemas["FormAnswerInput"][];
 

@@ -55,7 +55,7 @@ async function apiCall<T>(
   run: (api: FlowfokusClient) => Promise<{ data?: { data: T }; error?: unknown; response: Response }>,
 ): Promise<ActionResult<T>> {
   const host = currentHost();
-  if (host.kind !== "gym") return { ok: false, code: "not_found", message: "This address is not a gym site." };
+  if (host.kind !== "gym") return { ok: false, code: "not_found", message: "There is no site at this address." };
   const { currentAccessToken } = await import("./member-auth");
   const token = currentAccessToken();
   if (!token) return { ok: false, code: "signed_out", message: "Your session has ended. Sign in again." };
@@ -148,7 +148,7 @@ export type SchedulePage = { kind: "schedule"; schedule: Schemas["PublicSchedule
 
 export async function loadSchedulePage(): Promise<SchedulePage> {
   const host = currentHost();
-  if (host.kind !== "gym") return { kind: "error", message: "This address is not a gym site." };
+  if (host.kind !== "gym") return { kind: "error", message: "There is no site at this address." };
   const api = publicClient(host.slug);
   if (!api) return { kind: "error", message: "The site cannot reach Flowfokus right now." };
   try {
@@ -158,6 +158,57 @@ export async function loadSchedulePage(): Promise<SchedulePage> {
     // WHY: Network failures fall through to the error state.
   }
   return { kind: "error", message: "The schedule did not load. Try again in a minute." };
+}
+
+export type OwnEntries =
+  | { kind: "none" }
+  | { kind: "signed_out" }
+  | { kind: "joining" }
+  | { kind: "error" }
+  | { kind: "table"; table: Schemas["PageTable"] };
+
+export type AppPage = { kind: "page"; page: Schemas["PublicPage"]; own: OwnEntries } | { kind: "not_found" } | { kind: "error" };
+
+export interface PageName {
+  app: string;
+  page: string;
+}
+
+async function loadOwnEntries(path: PageName): Promise<OwnEntries> {
+  const gate = await memberGate();
+  if (gate) return { kind: gate.kind === "signed_out" ? "signed_out" : "none" };
+  // WHY: Opening a public page never links or creates an account, so this does not join like the account page does.
+  const result = await apiCall((api) => api.GET("/member/pages/{app}/{page}", { params: { path } }));
+  if (result.ok) return { kind: "table", table: result.data };
+  if (result.code === "not_found") return { kind: "none" };
+  const { kind } = await gateFor(result.code, result.message);
+  return { kind: kind === "joining" || kind === "signed_out" ? kind : "error" };
+}
+
+const PAGE_NAME = /^(?=.{1,60}$)[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+
+export async function loadAppPage(path: PageName): Promise<AppPage> {
+  if (!PAGE_NAME.test(path.app) || !PAGE_NAME.test(path.page)) {
+    setResponseStatus(404);
+    return { kind: "not_found" };
+  }
+  const host = currentHost();
+  const api = host.kind === "gym" ? publicClient(host.slug) : null;
+  try {
+    const result = await api?.GET("/public/pages/{app}/{page}", { params: { path } });
+    if (result?.data) {
+      const page = result.data.data;
+      return { kind: "page", page, own: page.has_own_entries ? await loadOwnEntries(path) : { kind: "none" } };
+    }
+    if (result && isErrorBody(result.error) && result.error.error.code === "not_found") {
+      setResponseStatus(404);
+      return { kind: "not_found" };
+    }
+  } catch {
+    // WHY: Network failures fall through to the error state.
+  }
+  setResponseStatus(503);
+  return { kind: "error" };
 }
 
 type MemberGate =

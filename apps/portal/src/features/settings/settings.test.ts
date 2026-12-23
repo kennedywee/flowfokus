@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fieldMessage, gymSiteAddress, locationCount, locationFieldError, saleNumberChanges, saleNumberPreview, zoneChoices, zoneLabel } from "./facts";
+import { fieldMessage, siteAddress, locationCount, locationFieldError, saleNumberChanges, saleNumberPreview, zoneChoices, zoneLabel } from "./facts";
 import type { Failure } from "../../lib/result";
 import { ABILITIES, reach } from "./abilities";
 import { SETTINGS_PAGES, matchSettingsPages, onlySettingsChanged, readSettingsSearch, settingsFromOldLink, settingsPagesFor } from "./sections";
@@ -22,29 +22,30 @@ describe("settings pages", () => {
 
   test("the address keeps only a real settings page", () => {
     expect(readSettingsSearch({ settings: "staff" })).toEqual({ settings: "staff" });
+    expect(readSettingsSearch({ settings: "gym-site" })).toEqual({ settings: "site" });
     expect(readSettingsSearch({ settings: "notifications" })).toEqual({});
     expect(readSettingsSearch({ settings: 1 })).toEqual({});
     expect(readSettingsSearch({})).toEqual({});
   });
 
   test("search finds pages by name and by other words", () => {
-    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "gym-site", "locations", "labs", "staff", "roles", "features"]);
+    expect(matchSettingsPages("").map((page) => page.slug)).toEqual(["appearance", "general", "sales", "site", "locations", "labs", "staff", "roles", "features"]);
     expect(matchSettingsPages("theme").map((page) => page.slug)).toEqual(["appearance"]);
     expect(matchSettingsPages(" Staff ").map((page) => page.slug)).toEqual(["staff"]);
     expect(matchSettingsPages("permissions").map((page) => page.slug)).toEqual(["roles"]);
     expect(matchSettingsPages("billing")).toEqual([]);
   });
 
-  test("shows Gym site, Labs, and Features only when the API says so", () => {
+  test("shows Public site, Labs, and Features only when the API says so", () => {
     const owner = ["settings:manage", "staff:manage"];
     const slugs = (reach: Parameters<typeof settingsPagesFor>[0]) => settingsPagesFor(reach).map((page) => page.slug);
     expect(slugs({ features: [], labs: [], permissions: owner })).toEqual(["appearance", "general", "sales", "locations", "staff", "roles"]);
-    expect(slugs({ features: ["gym_site"], labs: [], permissions: owner })).toContain("gym-site");
-    expect(slugs({ features: [], labs: [{ key: "gym_site" }], permissions: owner })).toEqual(
+    expect(slugs({ features: ["site"], labs: [], permissions: owner })).toContain("site");
+    expect(slugs({ features: [], labs: [{ key: "site" }], permissions: owner })).toEqual(
       ["appearance", "general", "sales", "locations", "labs", "staff", "roles"],
     );
-    expect(slugs({ features: ["gym_site"], labs: [], permissions: [...owner, "features:manage"] })).toEqual(
-      ["appearance", "general", "sales", "gym-site", "locations", "staff", "roles", "features"],
+    expect(slugs({ features: ["site"], labs: [], permissions: [...owner, "features:manage"] })).toEqual(
+      ["appearance", "general", "sales", "site", "locations", "staff", "roles", "features"],
     );
     const pages = settingsPagesFor({ features: [], labs: [], permissions: owner });
     expect(matchSettingsPages("flags", pages)).toEqual([]);
@@ -165,7 +166,7 @@ describe("general facts", () => {
     expect(locationFieldError(["can't be blank"], "Name", "")).toBe("Enter a name");
     expect(locationFieldError(undefined, "Name", "x")).toBeUndefined();
     expect(locationCount(1)).toBe("1 location");
-    expect(gymSiteAddress("chainsaw")).toBe("chainsaw.flowfokus.com");
+    expect(siteAddress("chainsaw")).toBe("chainsaw.flowfokus.com");
   });
 });
 

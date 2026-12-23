@@ -18,6 +18,7 @@ import { Route as SignOutRouteImport } from './routes/sign-out'
 import { Route as AuthStartRouteImport } from './routes/auth/start'
 import { Route as BookOccurrenceIdRouteImport } from './routes/book.$occurrenceId'
 import { Route as CheckoutCheckoutIdRouteImport } from './routes/checkout.$checkoutId'
+import { Route as PagesAppPageRouteImport } from './routes/pages/$app.$page'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const CheckoutCheckoutIdRoute = CheckoutCheckoutIdRouteImport.update({
   path: '/checkout/$checkoutId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PagesAppPageRoute = PagesAppPageRouteImport.update({
+  id: '/pages/$app/$page',
+  path: '/pages/$app/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/auth/start': typeof AuthStartRoute
   '/book/$occurrenceId': typeof BookOccurrenceIdRoute
   '/checkout/$checkoutId': typeof CheckoutCheckoutIdRoute
+  '/pages/$app/$page': typeof PagesAppPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/auth/start': typeof AuthStartRoute
   '/book/$occurrenceId': typeof BookOccurrenceIdRoute
   '/checkout/$checkoutId': typeof CheckoutCheckoutIdRoute
+  '/pages/$app/$page': typeof PagesAppPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/auth/start': typeof AuthStartRoute
   '/book/$occurrenceId': typeof BookOccurrenceIdRoute
   '/checkout/$checkoutId': typeof CheckoutCheckoutIdRoute
+  '/pages/$app/$page': typeof PagesAppPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/auth/start'
     | '/book/$occurrenceId'
     | '/checkout/$checkoutId'
+    | '/pages/$app/$page'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/auth/start'
     | '/book/$occurrenceId'
     | '/checkout/$checkoutId'
+    | '/pages/$app/$page'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/auth/start'
     | '/book/$occurrenceId'
     | '/checkout/$checkoutId'
+    | '/pages/$app/$page'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   AuthStartRoute: typeof AuthStartRoute
   BookOccurrenceIdRoute: typeof BookOccurrenceIdRoute
   CheckoutCheckoutIdRoute: typeof CheckoutCheckoutIdRoute
+  PagesAppPageRoute: typeof PagesAppPageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutCheckoutIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pages/$app/$page': {
+      id: '/pages/$app/$page'
+      path: '/pages/$app/$page'
+      fullPath: '/pages/$app/$page'
+      preLoaderRoute: typeof PagesAppPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthStartRoute: AuthStartRoute,
   BookOccurrenceIdRoute: BookOccurrenceIdRoute,
   CheckoutCheckoutIdRoute: CheckoutCheckoutIdRoute,
+  PagesAppPageRoute: PagesAppPageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

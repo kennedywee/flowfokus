@@ -190,5 +190,8 @@ export function fitBlueprint(manifest: StoredManifest, taken: ReadonlySet<string
     member_panels: renamePanels(manifest.member_panels),
     ...(manifest.program_panels ? { program_panels: renamePanels(manifest.program_panels) } : {}),
     ...(manifest.sale_panels ? { sale_panels: renamePanels(manifest.sale_panels) } : {}),
+    ...(manifest.site_pages
+      ? { site_pages: manifest.site_pages.map((page) => ({ ...page, object_type: rename(page.object_type) })) }
+      : {}),
   }
 }

@@ -21,7 +21,7 @@ WorkOS owns identity and staff access. The backend owns business data and rules.
 apps/
   backend/  API, business rules, and gym data
   portal/   Staff portal
-  site/     Gym site: public pages, shop, member area
+  site/     Public site: public pages, shop, member area
 packages/
   api/                       openapi.yaml, generated types, and typed client
   oxlint-plugin-flowfokus/   Custom lint rules
@@ -36,7 +36,7 @@ flowchart LR
   portal & site -- "HTTPS, from server code" --> backend
 ```
 
-- One build of the gym site serves every gym. The host decides which one.
+- One build of the public site serves every gym. The host decides which one.
 - Clients hold no business rules. Client validation only helps people fill forms. The backend validates every write.
 - Add a shared package only when two apps need the same code. Add an app only when there is a need.
 - Each app owns its Dockerfiles and image.
@@ -58,7 +58,7 @@ flowchart LR
 `packages/api/openapi.yaml` is the only source of API types. Never write API types by hand.
 
 1. Change `openapi.yaml` and the backend in one pull request.
-2. Run `bun run contract:types` and commit the generated `packages/api/src/schema.d.ts`. The backend, the portal, and the gym site all use these types.
+2. Run `bun run contract:types` and commit the generated `packages/api/src/schema.d.ts`. The backend, the portal, and the public site all use these types.
 3. Run `bun run typecheck` and `bun run test:backend`.
 
 CI compares the contract with the last stable tag, or with the base commit when no tag exists. A breaking change fails CI. A planned break goes in `packages/api/openapi-allowed-breaks.txt`, with the issue that explains it. Remove the line after the change ships.

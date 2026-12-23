@@ -58,7 +58,7 @@ code() { curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$@"; }
 [[ $(code http://127.0.0.1:4000/ready) == 200 ]] && ok "The API /ready is 200" || bad "The API /ready is not 200"
 [[ $(code http://127.0.0.1:4100/health) == 200 ]] && ok "WorkOS emulator /health is 200" || bad "WorkOS emulator /health is not 200"
 curl -s --max-time 60 http://localhost:4001/ | grep -q 'href="/sign-in' && ok "portal / renders the sign-in link" || bad "portal / does not render the sign-in link"
-curl -s --max-time 60 http://chainsaw.localhost:4002/ | grep -q 'Chainsaw' && ok "gym site renders Chainsaw" || bad "gym site does not render Chainsaw"
+curl -s --max-time 60 http://chainsaw.localhost:4002/ | grep -q 'Chainsaw' && ok "public site renders Chainsaw" || bad "public site does not render Chainsaw"
 
 # 4. Login works: an emulator password sign-in gives a token that the API accepts.
 #    The session is revoked at once. Tokens never leave this process.

@@ -39,7 +39,7 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], code: undefined }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], code: undefined }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
@@ -94,5 +94,6 @@ export function listChanges(
     ...compare('member_panel', before.member_panels, draft.member_panels, panel),
     ...compare('program_panel', before.program_panels ?? [], draft.program_panels ?? [], panel),
     ...compare('sale_panel', before.sale_panels ?? [], draft.sale_panels ?? [], panel),
+    ...compare('site_page', before.site_pages ?? [], draft.site_pages ?? [], { key: ({ slug }) => slug, name: ({ title }) => title }),
   ]
 }

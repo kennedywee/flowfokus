@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/pages/{app}/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One public page of a live app.
+         * @description Shows only the fields the gym chose for the public. 404 `not_found` when no live app has this public page.
+         */
+        get: operations["getPublicPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/schedule": {
         parameters: {
             query?: never;
@@ -107,9 +127,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the time zone, gym site publication, or sale numbering. Needs settings:manage.
+         * Change the time zone, public site publication, or sale numbering. Needs settings:manage.
          * @description The name comes from WorkOS and cannot change here. The currency is fixed, because
-         *     prices and sales are recorded in it. Unpublishing hides the gym site and its offers.
+         *     prices and sales are recorded in it. Unpublishing hides the public site and its offers.
          */
         patch: operations["updateStaffOrganization"];
         trace?: never;
@@ -374,7 +394,7 @@ export interface paths {
         head?: never;
         /**
          * Change a member's name or email. Needs members:link.
-         * @description The email decides who can open the account on the gym site. A new email also lifts a
+         * @description The email decides who can open the account on the public site. A new email also lifts a
          *     sign-in block. A linked sign-in stays linked.
          */
         patch: operations["updateStaffMember"];
@@ -1557,6 +1577,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/pages/{app}/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's own entries on a public page of a live app.
+         * @description The entries that point at the signed-in member, also those that the public list leaves out.
+         *     404 `not_found` when the page has no part for members.
+         */
+        get: operations["getMemberPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/join": {
         parameters: {
             query?: never;
@@ -1573,7 +1614,7 @@ export interface paths {
          *     and `name` is required. Safe to repeat: a user with an account gets it back.
          *     An email that WorkOS did not verify returns 422 `email_not_verified`. An email whose
          *     member has another sign-in, or was unlinked by staff, returns 422 `join_refused`. So does
-         *     a new person while the gym site is not published.
+         *     a new person while the public site is not published.
          *     Limited to 10 tries per minute per user.
          */
         post: operations["joinGym"];
@@ -1832,7 +1873,9 @@ export interface components {
             };
         };
         PublicOrganization: {
-            /** @description True when members can pay online on the gym site. */
+            /** @description The public pages of the live apps, by title. */
+            pages: components["schemas"]["PublicPageLink"][];
+            /** @description True when members can pay online on the public site. */
             online_payments: boolean;
             slug: string;
             name: string;
@@ -1861,7 +1904,7 @@ export interface components {
             name: string;
             timezone: string;
             currency: string;
-            /** @description True when the gym site is public. */
+            /** @description True when anyone can open the public site. */
             published: boolean;
             sale_number_prefix: string;
             sale_number_suffix: string;
@@ -1878,13 +1921,13 @@ export interface components {
         };
         /**
          * @description A feature flag. The list grows, so clients must accept a key they do not know.
-         *     - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
+         *     - `site`: the public site (public pages, shop, member area) and Settings, Public site.
          *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
          *     - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
          *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
          *     - `app_code`: code that an app may hold, for the actions that need it.
          */
-        FeatureKey: "gym_site" | "forms" | "objects" | "apps" | "app_code";
+        FeatureKey: "site" | "forms" | "objects" | "apps" | "app_code";
         /**
          * @description - `off`: the organization does not have the feature.
          *     - `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.
@@ -2463,7 +2506,7 @@ export interface components {
             kind?: "membership" | "pass";
             name: string;
             description?: string | null;
-            /** @description Shown on the gym site. Defaults to false. */
+            /** @description Shown on the public site. Defaults to false. */
             published?: boolean;
             benefits?: components["schemas"]["BenefitInput"][];
             /** @description Variants to add or change. A variant left out is kept; archive it on its own. */
@@ -2544,7 +2587,7 @@ export interface components {
         OrganizationUpdate: {
             /** @description IANA time zone, for example `Asia/Kuala_Lumpur`. */
             timezone?: string;
-            /** @description Shows the gym site and its published offers. */
+            /** @description Shows the public site and its published offers. */
             published?: boolean;
             /** @description Goes before the running number of new sales. Existing sales keep their numbers. */
             sale_number_prefix?: string;
@@ -2699,7 +2742,7 @@ export interface components {
             host_name: string | null;
             /** @description Staff who host the program, in order. */
             hosts: components["schemas"]["ProgramHost"][];
-            /** @description Shown on the gym site schedule. */
+            /** @description Shown on the public site schedule. */
             published: boolean;
             /** Format: date-time */
             created_at: string;
@@ -2951,7 +2994,7 @@ export interface components {
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         /**
-         * @description When the gym site asks a member to fill the form.
+         * @description When the public site asks a member to fill the form.
          *     - `never`: only staff record it.
          *     - `once`: at the first online booking. A record from staff counts too.
          *     - `every_booking`: at every online booking.
@@ -3336,6 +3379,52 @@ export interface components {
             /** @description Field ids, in order. */
             columns: string[];
         };
+        /**
+         * @description A list of entries that anyone can open on the public site. A column cannot be a field that points
+         *     at a member, a price, or a sale. The name of a program shows only while the program is published.
+         */
+        AppSitePage: {
+            slug: components["schemas"]["ObjectKey"];
+            title: string;
+            object_type: string;
+            /** @description Field ids, in order. Everyone sees these. */
+            columns: string[];
+            filter?: components["schemas"]["AppFilter"];
+            own_entries?: components["schemas"]["AppOwnEntries"];
+        };
+        /** @description Also shows a signed-in member the entries that point at them. The filter of the page does not apply. */
+        AppOwnEntries: {
+            /** @description A `reference` field of the object that points at a member. */
+            member_field: string;
+            /** @description Field ids, in order. The same kinds of field as on the page. */
+            columns: string[];
+        };
+        PublicPageLink: {
+            app: string;
+            page: string;
+            title: string;
+        };
+        PageTable: {
+            columns: {
+                id: string;
+                label: string;
+                kind: components["schemas"]["FormFieldKind"];
+            }[];
+            /** @description One for each entry, with its values by column. The value of a `reference` column is a name. */
+            rows: components["schemas"]["FormValues"][];
+        };
+        PublicPage: {
+            title: string;
+            table: components["schemas"]["PageTable"];
+            /** @description True when a signed-in member can also see their own entries. */
+            has_own_entries: boolean;
+        };
+        PublicPageResponse: {
+            data: components["schemas"]["PublicPage"];
+        };
+        MemberPageResponse: {
+            data: components["schemas"]["PageTable"];
+        };
         /** @description Everything an app is made of. Pages and panels use the objects of the same app. */
         AppManifest: {
             /** @enum {integer} */
@@ -3347,6 +3436,8 @@ export interface components {
             member_panels: components["schemas"]["AppRecordPanel"][];
             program_panels?: components["schemas"]["AppRecordPanel"][];
             sale_panels?: components["schemas"]["AppRecordPanel"][];
+            /** @description The pages of the app on the public site. Nothing of the app is public when left out. */
+            site_pages?: components["schemas"]["AppSitePage"][];
             /**
              * @description JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default
              *     export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
@@ -3401,7 +3492,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "code";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -3722,7 +3813,7 @@ export interface components {
             status: components["schemas"]["CheckoutStatus"];
             /** @description `test` for the local test provider. `free` when nothing was due. */
             provider: string;
-            /** @description Where the provider takes payment. Null for the test provider, whose page the gym site shows. */
+            /** @description Where the provider takes payment. Null for the test provider, whose page the public site shows. */
             payment_url: string | null;
             /** @description The total for every spot. */
             amount_minor: number;
@@ -3872,10 +3963,14 @@ export interface components {
         /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
         IdempotencyKey: string;
         EntryIdPath: string;
-        /** @description A feature key, such as `gym_site`. */
+        /** @description A feature key, such as `site`. */
         FeatureKeyPath: string;
         InvitationIdPath: string;
         ScreenPath: components["schemas"]["ScreenName"];
+        /** @description The `slug` of the app. */
+        AppSlugPath: string;
+        /** @description The `slug` of the page. */
+        PageSlugPath: string;
         IdPath: string;
     };
     requestBodies: never;
@@ -3973,6 +4068,35 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getPublicSchedule: {
@@ -4151,7 +4275,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A feature key, such as `gym_site`. */
+                /** @description A feature key, such as `site`. */
                 key: components["parameters"]["FeatureKeyPath"];
             };
             cookie?: never;
@@ -4184,7 +4308,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A feature key, such as `gym_site`. */
+                /** @description A feature key, such as `site`. */
                 key: components["parameters"]["FeatureKeyPath"];
             };
             cookie?: never;
@@ -6628,6 +6752,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberAccountResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMemberPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPageResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

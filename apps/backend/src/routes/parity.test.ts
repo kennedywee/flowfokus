@@ -208,7 +208,7 @@ describe('sales guards, scheduling, and tenant isolation', () => {
     expect(((await archiveLast.json()) as { error: { code: string } }).error.code).toBe('last_variant')
 
     const toggleLabs = await app.request(
-      '/staff/labs/gym_site',
+      '/staff/labs/site',
       { method: 'PATCH', headers: staffHeaders(), body: JSON.stringify({ enabled: false }) },
       env,
     )

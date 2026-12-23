@@ -14,7 +14,7 @@ import { Kbd } from "../../components/ui";
 import { applyApp, archiveApp, discardAppDraft, restoreApp } from "../../lib/app.functions";
 import { formatWhen } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
-import { useOrganization } from "../../lib/organization";
+import { siteLive, siteUrl, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { useShortcut } from "../../lib/shortcuts";
 import { Empty, Section } from "../members/Section";
@@ -111,6 +111,7 @@ export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Sche
       {draft ? <DraftSection detail={detail} draft={draft} /> : null}
       <AppOutline appId={app.id} objects={shown?.objects ?? []} editable={canEdit} />
       {shown ? <AppCode manifest={shown} /> : null}
+      {live?.site_pages?.length && !archived ? <SiteSection appSlug={app.slug} pages={live.site_pages} /> : null}
       {history.length ? (
         <Section id="app-versions" title="Versions">
           <ul className="settings-rows">
@@ -175,6 +176,32 @@ function DraftSection({ detail, draft }: { detail: Detail; draft: Schemas["AppMa
           </Link>
         ))}
       </div>
+    </Section>
+  );
+}
+
+function SiteSection({ appSlug, pages }: { appSlug: string; pages: Schemas["AppSitePage"][] }) {
+  const organization = useOrganization();
+  const open = (page: string) =>
+    window.open(siteUrl(organization.slug, `/pages/${appSlug}/${page}`, window.location.hostname), "_blank", "noopener");
+  return (
+    <Section id="app-site" title="Public site">
+      <ul className="settings-rows">
+        {pages.map(({ slug, title }) => (
+          <li key={slug} className="app-version">
+            <span className="settings-row-text">
+              <span className="settings-row-text__name">{title}</span>
+            </span>
+            {siteLive(organization) ? (
+              <Button type="button" variant="ghost" size="compact" aria-label={`View ${title} on site`} onClick={() => void open(slug)}>
+                View on site
+              </Button>
+            ) : (
+              <span className="settings-row-text__sub">Site is hidden</span>
+            )}
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

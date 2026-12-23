@@ -17,8 +17,15 @@ export function useCan() {
   return (permission: Permission) => organization.actor.permissions.includes(permission);
 }
 
-export function gymSiteLive(organization: { published: boolean; features: readonly string[] }): boolean {
-  return organization.published && organization.features.includes("gym_site");
+export function siteLive(organization: { published: boolean; features: readonly string[] }): boolean {
+  return organization.published && organization.features.includes("site");
+}
+
+export function siteUrl(slug: string, path: string, portalHostname: string): string {
+  const local = portalHostname === "localhost" || portalHostname === "127.0.0.1" || portalHostname.endsWith(".localhost");
+  if (local) return `http://${slug}.localhost:4002${path}`;
+  const domain = portalHostname === "staging-portal.sewabro.com" ? "staging-gym.sewabro.com" : "flowfokus.com";
+  return `https://${slug}.${domain}${path}`;
 }
 
 export function useLocationName() {

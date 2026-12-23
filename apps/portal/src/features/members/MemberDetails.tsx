@@ -511,7 +511,7 @@ function Activity({ record, now }: { record: MemberRecord; now: number }) {
   return <ActivityFeed items={items} visible={RECENT} />;
 }
 
-function gymSiteLabel({ email, linked_email: linked, sign_in_blocked: blocked }: Schemas["MemberDetail"]): string {
+function siteLabel({ email, linked_email: linked, sign_in_blocked: blocked }: Schemas["MemberDetail"]): string {
   if (linked) return linked.toLowerCase() === email.toLowerCase() ? "Linked" : `Linked · ${linked}`;
   return blocked ? "Blocked" : "No sign-in yet";
 }
@@ -525,7 +525,7 @@ function Contact({ member }: { member: Schemas["MemberDetail"] }) {
             {member.email}
           </a>
         </PanelRow>
-        <PanelRow label="Gym site">{gymSiteLabel(member)}</PanelRow>
+        <PanelRow label="Public site">{siteLabel(member)}</PanelRow>
       </PanelRows>
     </PanelGroup>
   );

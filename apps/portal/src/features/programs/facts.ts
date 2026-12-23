@@ -185,11 +185,6 @@ export function pricesOnSale(program: Pick<Schemas["ProgramDetail"], "ticket">):
   return (program.ticket?.prices ?? []).filter((price) => priceState(price) === "on_sale");
 }
 
-export function siteScheduleUrl(slug: string, portalHostname: string): string {
-  const local = portalHostname === "localhost" || portalHostname === "127.0.0.1" || portalHostname.endsWith(".localhost");
-  return local ? `http://${slug}.localhost:4002/schedule` : `https://${slug}.flowfokus.com/schedule`;
-}
-
 const MAX_WEEKS = 26;
 
 export const WEEK_OPTIONS = Array.from({ length: MAX_WEEKS }, (_, index) => ({

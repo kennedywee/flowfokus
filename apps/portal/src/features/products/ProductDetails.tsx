@@ -108,8 +108,8 @@ export function ProductDetails({ product, programs }: { product: Product; progra
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="sale-menu">
                 <DropdownMenuItem onClick={() => void togglePublished()}>
-                  {product.published ? <Icon name="visibility" {...icon} /> : <Icon name="gymSite" {...icon} />}
-                  {product.published ? "Make staff only" : "Publish on the gym site"}
+                  {product.published ? <Icon name="visibility" {...icon} /> : <Icon name="site" {...icon} />}
+                  {product.published ? "Make staff only" : "Publish on the public site"}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={edit}>
                   <Icon name="edit" {...icon} />
@@ -374,8 +374,8 @@ function ProductPanel({ product }: { product: Product }) {
           {PRODUCT_KIND_LABEL[product.kind]}
         </PanelRow>
         <PanelRow label="Visibility">
-          <Icon name={product.published ? "gymSite" : "visibility"} size={14} {...icon} />
-          {product.published ? "Gym site and desk" : "Staff only"}
+          <Icon name={product.published ? "site" : "visibility"} size={14} {...icon} />
+          {product.published ? "Public site and desk" : "Staff only"}
         </PanelRow>
       </PanelRows>
     </PanelGroup>

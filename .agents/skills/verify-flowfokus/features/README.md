@@ -6,7 +6,7 @@ this index before you drive the app. Then use the matching feature file as the r
 ## Baseline
 
 - Launch with `.agents/skills/verify-flowfokus/scripts/launch`. The portal is at
-  `http://localhost:4001`, and the gym site is at `http://chainsaw.localhost:4002`.
+  `http://localhost:4001`, and the public site is at `http://chainsaw.localhost:4002`.
 - The seeds create Chainsaw (`chainsaw`) with one location, one member, one session tomorrow, and
   the products listed in the skill. Create the other records that a recipe needs. A second gym,
   Irongate (`irongate`), exists for tenant isolation.
@@ -58,9 +58,9 @@ commands, and observable proof.
 - [Desk sale](desk-sale.md): sell a product, record a payment, and fulfill the sale.
 - [Session check-in](session-check-in.md): mark booked members as here on Session details, one by one
   or in bulk, and confirm the member page and Ctrl K have no walk-in check-in.
-- [Gym site member](gym-site-member.md): public catalog, member sign-in, account linking, and online
+- [Public site member](site-member.md): public catalog, member sign-in, account linking, and online
   checkout.
-- [Feature flags](feature-flags.md): Developer sets `gym_site` Off, Labs, or On; an Owner turns a Labs
+- [Feature flags](feature-flags.md): Developer sets `site` Off, Labs, or On; an Owner turns a Labs
   feature on. Has a ready proof script.
 
 ## Driven on 22 November 2026

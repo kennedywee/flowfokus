@@ -6,7 +6,7 @@ import { paymentFact } from "./facts";
 export const METHOD_ICON: Record<Schemas["PaymentMethod"], IconName> = {
   cash: "cash",
   bank_transfer: "bank",
-  online: "gymSite",
+  online: "site",
 };
 
 export function SaleAmount({ sale }: { sale: Schemas["Sale"] }) {

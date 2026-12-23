@@ -27,8 +27,8 @@ const MAX_COLUMNS = 6;
 const MAX_PANEL_COLUMNS = 4;
 
 export const nameOf = ({ name }: ObjectEdit, index: number) => name.trim() || `Object ${index + 1}`;
-const objectOptions = (objects: ObjectEdit[]) => objects.map((object, index) => ({ value: object.type, label: nameOf(object, index) }));
-export const fieldOptions = (object: ObjectEdit | undefined) =>
+export const objectOptions = (objects: ObjectEdit[]) => objects.map((object, index) => ({ value: object.type, label: nameOf(object, index) }));
+export const fieldOptions = (object: Pick<ObjectEdit, "fields"> | undefined) =>
   (object?.fields ?? []).map(({ key, label }, index) => ({ value: key, label: label.trim() || `Field ${index + 1}` }));
 
 export function PagesEditor({
@@ -133,7 +133,7 @@ function BlockRow({
         onValueChange={(filter) => onChange({ filter })}
       />
       {block.kind === "table" ? (
-        <Columns name={name} object={object} max={MAX_COLUMNS} values={block.columns} onChange={(columns) => onChange({ columns })} />
+        <Columns name={name} options={fieldOptions(object)} max={MAX_COLUMNS} values={block.columns} onChange={(columns) => onChange({ columns })} />
       ) : null}
     </div>
   );
@@ -189,7 +189,7 @@ export function PanelsEditor({
               searchable={false}
               onValueChange={(referenceField) => put(panel.key, { referenceField })}
             />
-            <Columns name={name} object={object} max={MAX_PANEL_COLUMNS} values={panel.columns} onChange={(columns) => put(panel.key, { columns })} />
+            <Columns name={name} options={fieldOptions(object)} max={MAX_PANEL_COLUMNS} values={panel.columns} onChange={(columns) => put(panel.key, { columns })} />
           </div>
         );
       })}
@@ -200,15 +200,17 @@ export function PanelsEditor({
   );
 }
 
-function Columns({
+export function Columns({
   name,
-  object,
+  label = "Columns",
+  options,
   max,
   values,
   onChange,
 }: {
   name: string;
-  object: ObjectEdit | undefined;
+  label?: string;
+  options: { value: string; label: string }[];
   max: number;
   values: string[];
   onChange: (columns: string[]) => void;
@@ -216,10 +218,10 @@ function Columns({
   return (
     <MultiSelect
       className="settings-select"
-      aria-label={`Columns of ${name}`}
+      aria-label={`${label} of ${name}`}
       values={values}
-      options={fieldOptions(object)}
-      placeholder="Columns"
+      options={options}
+      placeholder={label}
       onValuesChange={(next) => onChange(next.slice(0, max))}
     />
   );

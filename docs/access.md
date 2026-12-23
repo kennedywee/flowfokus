@@ -5,7 +5,7 @@ WorkOS decides **who a user is and which staff permissions they hold**. The back
 ## Identity
 
 - Every person has one WorkOS identity. The same person can be staff and a member, in one organization or several.
-- **Organization** is the tenant, not "Account". A gym branch is a **Location**. The organization's slug is its gym site subdomain: `chainsaw` serves `chainsaw.flowfokus.com`.
+- **Organization** is the tenant, not "Account". A gym branch is a **Location**. The organization's slug is its public site subdomain: `chainsaw` serves `chainsaw.flowfokus.com`.
 - **Staff** are users with an active WorkOS organization membership. The backend keeps a synced copy for lists and associations. Never use the copy to authorize a request.
 - **Members** are customers of one organization. Staff can create a member without a login. Creating a member never creates a WorkOS membership.
 - A person opens their member account with an email that WorkOS verified (`POST /member/join`). The backend asks WorkOS for it and never trusts an email in the request. A member with that email and no sign-in gets linked. With no such member, the person gives a name and becomes a new one. One user links to at most one member per organization. One email belongs to one member per organization ([#34](https://github.com/kennedywee/flowfokus/issues/34)).
@@ -18,7 +18,7 @@ WorkOS decides **who a user is and which staff permissions they hold**. The back
 | --- | --- | --- |
 | `api.flowfokus.com` | API (`apps/backend`) | Web app servers, mobile app, WorkOS webhooks |
 | `portal.flowfokus.com/<slug>` | Staff portal (`apps/portal`) | Staff of every organization |
-| `<slug>.flowfokus.com` | Gym site (`apps/site`) | The public and members of that gym |
+| `<slug>.flowfokus.com` | Public site (`apps/site`) | The public and members of that gym |
 
 Each web app is a TanStack Start app on Cloudflare Workers and is the BFF (backend for frontend) for its browser session:
 
@@ -103,7 +103,7 @@ Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays 
 - `objects` decides whether the organization can define [metaobjects](domain.md#metaobjects).
 - `apps` decides whether the organization can build and use [apps](apps.md).
 - `app_code` decides whether those apps can run [code](app-code.md).
-- `gym_site` decides whether the organization has a gym site. When it is off, the backend does not serve the organization on `/public` and `/member`.
+- `site` decides whether the organization has a public site. When it is off, the backend does not serve the organization on `/public` and `/member`.
 
 ## WorkOS sync
 
