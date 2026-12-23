@@ -12,6 +12,7 @@ import {
   programHosts,
 } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
+import { loadReservedSpots } from '../availability/reserved.ts'
 import { fillingBookingCondition } from '../queries.ts'
 import { serializePrice } from '../serializers/index.ts'
 
@@ -28,6 +29,15 @@ export const countFillingBookings = Effect.fn('Bookings.countFillingBookings')(f
       .where(and(fillingBookingCondition(organizationId, nowIso), eq(bookings.occurrenceId, occurrenceId))),
   )
   return rows.length
+})
+
+export const countTakenSpots = Effect.fn('Bookings.countTakenSpots')(function* (
+  organizationId: string,
+  occurrenceId: string,
+  nowIso: string,
+) {
+  const reserved = yield* loadReservedSpots(organizationId)
+  return (yield* countFillingBookings(organizationId, occurrenceId, nowIso)) + (reserved.get(occurrenceId) ?? 0)
 })
 
 export const releaseExpiredHoldForMember = Effect.fn('Bookings.releaseExpiredHoldForMember')(function* (

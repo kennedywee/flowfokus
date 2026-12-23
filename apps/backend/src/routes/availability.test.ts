@@ -221,6 +221,13 @@ describe('booking an open time', () => {
 
     const [other] = addMembers(gym, 1)
     expect((await sell(other!.id)).code).toBe('occurrence_unavailable')
+    const [kept] = await made()
+    expect(kept).toMatchObject({ spots_left: 0, bookable: false })
+    const { entitlementId } = await entitle(gym, other!.id)
+    const intoKept = { member_id: other!.id, occurrence_id: kept!.id }
+    expect((await gym.staff('POST', '/staff/bookings', { ...intoKept, entitlement_id: entitlementId })).code).toBe('occurrence_full')
+    const ticket = { ...intoKept, location_id: LOCATION_ID, price_id: program.data.ticket!.prices[0]!.id }
+    expect((await gym.staff('POST', '/staff/sales', ticket)).code).toBe('occurrence_full')
 
     expect((await gym.staff('POST', `/staff/sales/${sale.data.id}/void`, { reason: 'Mistake' })).status).toBeLessThan(300)
     expect(await gym.starts()).toHaveLength(3)

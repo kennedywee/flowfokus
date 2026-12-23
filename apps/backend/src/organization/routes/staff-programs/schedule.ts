@@ -4,6 +4,7 @@ import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
 import { bookings, occurrences, programs } from '../../db/schema.ts'
+import { loadReservedSpots } from '../../domain/availability/index.ts'
 import { loadSessionHosts } from '../../domain/bookings/index.ts'
 import { fillingBookingCondition } from '../../domain/queries.ts'
 import { requirePermission } from '../../auth.ts'
@@ -80,7 +81,7 @@ staffProgramScheduleRoutes.get(
       const fromIso = DateTime.formatIso(from)
       const toIso = DateTime.formatIso(to)
 
-      const [occRows, hostsOf, fillingBookings] = yield* Effect.all(
+      const [occRows, hostsOf, reserved, fillingBookings] = yield* Effect.all(
         [
           database.query((db) =>
             db
@@ -98,6 +99,7 @@ staffProgramScheduleRoutes.get(
               .orderBy(asc(occurrences.startsAt), asc(occurrences.id)),
           ),
           loadSessionHosts(organization.id),
+          loadReservedSpots(organization.id),
           database.query((db) =>
             db
               .select({ occurrenceId: bookings.occurrenceId })
@@ -123,7 +125,7 @@ staffProgramScheduleRoutes.get(
 
       const data: Schemas['ScheduleEntry'][] = occRows.map(({ occurrence, program }) => {
         const taken = takenByOcc.get(occurrence.id) ?? 0
-        const spotsLeft = Math.max(occurrence.capacity - taken, 0)
+        const spotsLeft = Math.max(occurrence.capacity - taken - (reserved.get(occurrence.id) ?? 0), 0)
         const hosts = hostsOf(occurrence)
         return {
           from_open_time: occurrence.hostId !== null,

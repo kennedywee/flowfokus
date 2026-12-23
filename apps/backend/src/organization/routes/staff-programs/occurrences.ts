@@ -4,6 +4,7 @@ import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
 import { bookings, occurrences, programs } from '../../db/schema.ts'
+import { loadReservedSpots } from '../../domain/availability/index.ts'
 import {
   cancelOccurrenceRecord,
   getMemberRightsForOccurrence,
@@ -78,10 +79,11 @@ staffOccurrenceRoutes.get(
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       const currentBookingRow = yield* releaseExpiredHoldForMember(organization.id, occurrenceId, member.id, nowIso)
 
-      const [rights, ticketPrices, occBookings] = yield* Effect.all(
+      const [rights, ticketPrices, reserved, occBookings] = yield* Effect.all(
         [
           getMemberRightsForOccurrence(organization.id, member.id, match.occurrence, match.program, nowIso),
           loadTicketPricesForProgram(organization.id, match.program.id),
+          loadReservedSpots(organization.id),
           database.query((db) =>
             db
               .select({ id: bookings.id })
@@ -92,7 +94,7 @@ staffOccurrenceRoutes.get(
       )
 
       const taken = occBookings.length
-      const spotsLeft = Math.max(match.occurrence.capacity - taken, 0)
+      const spotsLeft = Math.max(match.occurrence.capacity - taken - (reserved.get(occurrenceId) ?? 0), 0)
       const serializedCurrent = currentBookingRow
         ? ((yield* serializeBookings(organization.id, [currentBookingRow], nowIso)).member[0] ?? null)
         : null

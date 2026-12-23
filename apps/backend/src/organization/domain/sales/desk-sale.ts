@@ -6,6 +6,7 @@ import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
 import { claimOpenTime, type OpenTime } from '../availability/index.ts'
+import { countTakenSpots } from '../bookings/index.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { takeSaleNumber } from './numbering.ts'
 import {
@@ -174,6 +175,12 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
     )
     if (found.length !== memberIds.length) {
       return yield* apiError(422, 'attendees_invalid', 'An attendee was not found.')
+    }
+    if (occurrence.hostId) {
+      const taken = yield* countTakenSpots(organization.id, occurrence.id, nowIso)
+      if (taken + attendeeList.length > occurrence.capacity) {
+        return yield* apiError(422, 'occurrence_full', 'This time does not have enough spots.')
+      }
     }
   } else if (input.attendees !== undefined && input.attendees !== null) {
     return yield* apiError(422, 'attendees_invalid', 'Only a ticket names who comes to each spot.')

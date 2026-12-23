@@ -7,17 +7,16 @@ import { dayInTimeZone } from '../../../http/time.ts'
 import { Database, transact } from '../../db/client.ts'
 import {
   bookings,
-  fulfillments,
   type OccurrenceRow,
   occurrences,
   programHosts,
   type ProgramRow,
-  saleLineItems,
   sales,
 } from '../../db/schema.ts'
 import { requireProgramById } from '../queries.ts'
 import { loadOpenTimes } from './load.ts'
 import { readDay } from './periods.ts'
+import { undeliveredSale } from './reserved.ts'
 
 export interface OpenTime {
   programId: string
@@ -147,14 +146,7 @@ export const releaseOpenTimes = Effect.fn('Availability.releaseOpenTimes')(funct
               .where(
                 and(
                   eq(sales.occurrenceId, occurrences.id),
-                  isNull(sales.voidedAt),
-                  notExists(
-                    db
-                      .select({ id: fulfillments.id })
-                      .from(fulfillments)
-                      .innerJoin(saleLineItems, eq(saleLineItems.id, fulfillments.saleLineItemId))
-                      .where(eq(saleLineItems.saleId, sales.id)),
-                  ),
+                  undeliveredSale(db),
                 ),
               ),
           ),

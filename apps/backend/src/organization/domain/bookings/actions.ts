@@ -14,7 +14,7 @@ import type { MemberRow } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { releaseOpenTimes } from '../availability/index.ts'
 import { buildCancelStatements, loadReturnableUsages } from './cancel.ts'
-import { countFillingBookings, releaseExpiredHoldForMember } from './occupancy.ts'
+import { countTakenSpots, releaseExpiredHoldForMember } from './occupancy.ts'
 import { entitlementCoversOccurrence, entitlementIsUsable } from './rights.ts'
 
 export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntitlement')(function* (
@@ -79,7 +79,7 @@ export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntit
     return yield* apiError(422, 'occurrence_unavailable', 'This time has already started.')
   }
 
-  const taken = yield* countFillingBookings(organization.id, occurrenceId, nowIso)
+  const taken = yield* countTakenSpots(organization.id, occurrenceId, nowIso)
   if (taken >= match.occurrence.capacity) {
     return yield* apiError(422, 'occurrence_full', 'This time is full.')
   }

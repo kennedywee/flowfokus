@@ -8,7 +8,7 @@ import type { MemberRow } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
 import { enqueueJob } from '../../jobs/queue.ts'
-import { countFillingBookings, releaseExpiredHoldForMember } from '../bookings/index.ts'
+import { countTakenSpots, releaseExpiredHoldForMember } from '../bookings/index.ts'
 import { recordBookingAnswers } from '../forms/index.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { buildAttendeeEntries, resolveTicketOccurrence } from '../sales/index.ts'
@@ -98,7 +98,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
         if (live) return yield* apiError(422, 'booking_not_allowed', 'You already have a spot at this time.')
       }
     }
-    const taken = yield* countFillingBookings(organization.id, occurrence.id, nowIso)
+    const taken = yield* countTakenSpots(organization.id, occurrence.id, nowIso)
     const left = occurrence.capacity - taken
     if (left <= 0) return yield* apiError(422, 'occurrence_full', 'This time is full.')
     if (attendeeList.length > left) {

@@ -6,6 +6,7 @@ export {
 export { cancelOccurrenceRecord } from './cancel.ts'
 export {
   countFillingBookings,
+  countTakenSpots,
   loadMemberById,
   loadProgramHostsMap,
   loadSessionHosts,
