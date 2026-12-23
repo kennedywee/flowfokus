@@ -22,7 +22,7 @@ export const Route = createFileRoute("/$org/calendar/")({
     return { today, loadedAt, schedule, free: free.ok ? free.data : [], programs: programs.ok ? programs.data : [] };
   },
   staticData: {
-    topbarLink: { label: "Programs", to: "/$org/programs", icon: "programs", variant: "secondary" },
+    actionsReserve: "wide",
   },
   pendingComponent: CalendarLoading,
   component: CalendarPage,

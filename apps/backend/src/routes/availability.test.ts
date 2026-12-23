@@ -215,12 +215,16 @@ describe('booking an open time', () => {
     expect(sale.status).toBe(201)
     expect((await sell(MEMBER_ID, 'open-time-sale')).data.id).toBe(sale.data.id)
     expect(await gym.starts()).toHaveLength(2)
+    const schedule = () => gym.staff<Schemas['ScheduleEntry'][]>('GET', `/staff/occurrences?from=${DAY}&days=1`)
+    const made = async () => (await schedule()).data.filter(({ from_open_time }) => from_open_time)
+    expect(await made()).toMatchObject([{ starts_at: at('10:00'), spots_taken: 0, program: { host_name: expect.any(String) } }])
 
     const [other] = addMembers(gym, 1)
     expect((await sell(other!.id)).code).toBe('occurrence_unavailable')
 
     expect((await gym.staff('POST', `/staff/sales/${sale.data.id}/void`, { reason: 'Mistake' })).status).toBeLessThan(300)
     expect(await gym.starts()).toHaveLength(3)
+    expect(await made()).toEqual([])
 
     const second = await sell(other!.id)
     expect(second.status).toBe(201)

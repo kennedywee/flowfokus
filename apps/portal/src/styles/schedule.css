@@ -985,6 +985,10 @@ a.session-row__name:hover {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+.book-dialog .book-dialog__pair input.sale-input {
+  height: 36px;
+  min-height: 36px;
+}
 .open-times {
   display: grid;
   gap: 12px;

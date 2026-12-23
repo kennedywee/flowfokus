@@ -3119,6 +3119,8 @@ export interface components {
         };
         ScheduleEntry: components["schemas"]["Occurrence"] & {
             program: components["schemas"]["ProgramSummary"];
+            /** @description Made by booking or selling an open time. With no spot taken, a ticket sale keeps the time. */
+            from_open_time: boolean;
         };
         ScheduleInput: {
             /**

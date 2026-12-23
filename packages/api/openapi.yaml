@@ -6616,10 +6616,13 @@ components:
       allOf:
         - $ref: "#/components/schemas/Occurrence"
         - type: object
-          required: [program]
+          required: [program, from_open_time]
           properties:
             program:
               $ref: "#/components/schemas/ProgramSummary"
+            from_open_time:
+              type: boolean
+              description: Made by booking or selling an open time. With no spot taken, a ticket sale keeps the time.
 
     ScheduleInput:
       type: object

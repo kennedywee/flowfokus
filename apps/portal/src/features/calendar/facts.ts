@@ -269,7 +269,7 @@ export function blockStatus(entry: Entry, now: Date): string {
   const state = sessionState(entry, now);
   const { kind } = entry.program;
   if (state === "cancelled") return entry.cancel_reason ? `Cancelled · ${entry.cancel_reason}` : "Cancelled";
-  if (kind === "appointment") return entry.spots_taken > 0 ? "Booked" : "Open";
+  if (kind === "appointment") return entry.spots_taken > 0 ? "Booked" : entry.from_open_time ? "Reserved" : "Open";
   return `${entry.spots_taken} of ${entry.capacity}`;
 }
 
@@ -282,7 +282,7 @@ export function blockLabel(entry: Entry, timeZone: string, kindLabel: string, no
     entry.program.host_name ? `host ${entry.program.host_name}` : "no host",
   ];
   if (state === "cancelled") parts.push(entry.cancel_reason ? `cancelled, ${entry.cancel_reason}` : "cancelled");
-  else if (entry.program.kind === "appointment") parts.push(entry.spots_taken > 0 ? "booked" : "open");
+  else if (entry.program.kind === "appointment") parts.push(blockStatus(entry, now).toLowerCase());
   else if (entry.program.kind === "event") parts.push(`${entry.spots_taken} of ${entry.capacity} spots taken`);
   else parts.push(`${entry.spots_taken} of ${entry.capacity} booked`);
   if (state === "full" && entry.program.kind !== "appointment") parts.push("full");

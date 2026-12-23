@@ -400,10 +400,9 @@ function Shell({
                   <Link
                     to={allowedTopbarLink.to}
                     params={{ org: data.slug }}
-                    className={buttonVariants({ variant: allowedTopbarLink.variant ?? "default", size: "compact" })}
+                    className={buttonVariants({ size: "compact" })}
                     aria-keyshortcuts={allowedTopbarLink.shortcut ? allowedTopbarLink.shortcut.toUpperCase() : undefined}
                   >
-                    {allowedTopbarLink.icon ? <Icon name={allowedTopbarLink.icon} aria-hidden="true" focusable="false" /> : null}
                     {allowedTopbarLink.label}
                     {allowedTopbarLink.shortcut ? <Kbd>{allowedTopbarLink.shortcut.toUpperCase()}</Kbd> : null}
                   </Link>

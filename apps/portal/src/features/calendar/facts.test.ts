@@ -55,6 +55,7 @@ function entry(
     bookable: true,
     cancelled_at: null,
     cancel_reason: null,
+    from_open_time: false,
     program: { id: A, name: "Yoga Flow", kind: "group_class", location_id: "loc", host_name: "Daniel Wong", hosts: [{ id: "h-daniel", name: "Daniel Wong" }], published: true, ...program },
     ...over,
   };
@@ -355,4 +356,10 @@ describe("free time", () => {
     expect(freeOnDay(times, A, "2026-11-21", TZ)).toMatchObject([{ start: 540, end: 630 }]);
     expect(freeOnDay(times, A, "2026-11-22", TZ)).toEqual([]);
   });
+});
+
+test("a time kept by an unpaid ticket is reserved, not open", () => {
+  const kept = entry("kept", "09:00", "10:00", { kind: "appointment" }, { spots_taken: 0, from_open_time: true });
+  expect(blockStatus(kept, NOW)).toBe("Reserved");
+  expect(blockStatus({ ...kept, from_open_time: false }, NOW)).toBe("Open");
 });

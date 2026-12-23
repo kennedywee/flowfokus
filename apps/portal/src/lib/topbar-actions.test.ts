@@ -26,7 +26,7 @@ describe("topbar actions", () => {
   });
 
   test("returns links with no permission requirement for any role", () => {
-    const programs: TopbarLink = { label: "Programs", to: "/$org/programs", icon: "programs", variant: "secondary" };
+    const programs: TopbarLink = { label: "New program", to: "/$org/programs/new" };
     expect(resolveTopbarLink(programs, [])).toEqual(programs);
     expect(resolveTopbarLink(undefined, ["purchases:create"])).toBeUndefined();
   });

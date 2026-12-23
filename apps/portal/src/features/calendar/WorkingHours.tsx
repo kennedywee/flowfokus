@@ -32,7 +32,7 @@ export function WorkingHours({ availability, hostId, today }: { availability: Re
   const host = hosts.find(({ id }) => id === hostId) ?? hosts[0];
   return (
     <div className="page working-hours">
-      <PageHead title="Working hours">
+      <PageHead title="Working hours" meta={hosts.length === 1 ? host?.name : undefined}>
         {host && hosts.length > 1 ? (
           <Select
             aria-label="Staff member"

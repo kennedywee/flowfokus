@@ -155,16 +155,9 @@ export function Calendar({
 }
 
 function CalendarHead() {
-  const organization = useOrganization();
   return (
     <header className="calendar-head">
       <h1>Calendar</h1>
-      <div className="page-actions page-actions--phone">
-        <Link to="/$org/programs" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
-          <Icon name="programs" {...icon} />
-          Programs
-        </Link>
-      </div>
     </header>
   );
 }

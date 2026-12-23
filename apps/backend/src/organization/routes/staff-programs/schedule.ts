@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, asc, eq, gte, lt } from 'drizzle-orm'
+import { and, asc, eq, gte, isNull, lt, or } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
@@ -90,6 +90,7 @@ staffProgramScheduleRoutes.get(
               .where(
                 and(
                   eq(occurrences.organizationId, organization.id),
+                  or(isNull(occurrences.hostId), isNull(occurrences.cancelledAt)),
                   gte(occurrences.startsAt, fromIso),
                   lt(occurrences.startsAt, toIso),
                 ),
@@ -125,6 +126,7 @@ staffProgramScheduleRoutes.get(
         const spotsLeft = Math.max(occurrence.capacity - taken, 0)
         const hosts = hostsOf(occurrence)
         return {
+          from_open_time: occurrence.hostId !== null,
           id: occurrence.id,
           program_id: occurrence.programId,
           starts_at: occurrence.startsAt,
