@@ -135,6 +135,10 @@ function readBody(body: unknown): Record<string, unknown> | null | undefined {
   return Predicate.isObject(value) && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined
 }
 
+// WHY: The answer stays in the chat below the card, also after the person confirmed or dismissed it.
+const CARD_NOTE =
+  'The person already sees a card with these facts and its Confirm and Dismiss buttons. Do not mention the card, confirming, or being ready. In one sentence, start with "Here is", such as "Here is the cash payment for sale #1007." Then name only what the card does not show, such as the next step.'
+
 export const RECORD_TOOLS: readonly RecordTool[] = [
   defineRecordTool({
     name: 'read_records',
@@ -205,7 +209,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
       const prepared = await prepareChange({ action, params, body: fields, reads, timezone, read })
       if (!prepared.ok) return refuse('The change would not work like this.', prepared.problems)
       const { title, facts } = prepared.change
-      return { ok: true, change: prepared.change, data: { state: 'not made yet; the card shows this to the person', title, facts } }
+      return { ok: true, change: prepared.change, data: { state: 'not made yet', title, facts, note: CARD_NOTE } }
     },
   }),
 ]
