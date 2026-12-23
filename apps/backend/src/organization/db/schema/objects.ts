@@ -1,17 +1,19 @@
 import type { Schemas } from '@flowfokus/api'
 import { index, integer, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core'
-import { gymApps } from './apps.ts'
+import { apps } from './apps.ts'
 import { FORM_ASKED, OBJECT_LINK_TARGETS, OBJECT_PURPOSES } from './types.ts'
 
 export type StoredField = Schemas['FormField']
 export type StoredValues = Schemas['FormValues']
+export type StoredRule = Schemas['AppRule']
+export type StoredAction = Schemas['AppAction']
 
 export const objectDefinitions = sqliteTable(
   'object_definitions',
   {
     id: text('id').primaryKey(),
     organizationId: text('organization_id').notNull(),
-    appId: text('app_id').references(() => gymApps.id),
+    appId: text('app_id').references(() => apps.id),
     purpose: text('purpose', { enum: OBJECT_PURPOSES }).notNull().default('form'),
     type: text('type').notNull().default(''),
     name: text('name').notNull(),
@@ -20,6 +22,8 @@ export const objectDefinitions = sqliteTable(
     onNewMember: integer('on_new_member', { mode: 'boolean' }).notNull().default(false),
     programIds: text('program_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
     fields: text('fields', { mode: 'json' }).$type<StoredField[]>().notNull(),
+    rules: text('rules', { mode: 'json' }).$type<StoredRule[]>().notNull().default([]),
+    actions: text('actions', { mode: 'json' }).$type<StoredAction[]>().notNull().default([]),
     archivedAt: text('archived_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),

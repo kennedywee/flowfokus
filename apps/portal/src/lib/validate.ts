@@ -709,6 +709,13 @@ export function entryInput(value: unknown): EntryInput {
   };
 }
 
+export type EntryActionInput = EntryIdInput & { action: string; values: Schemas["FormValues"] };
+
+export function entryActionInput(value: unknown): EntryActionInput {
+  const input = record(value);
+  return { ...entryIdInput(input), action: textField(input, "action", 60), values: formValues(input.values) };
+}
+
 export type AppStartInput = SlugInput & Schemas["AppCreate"];
 
 function manifestField(input: Record<string, unknown>): Schemas["AppManifest"] {

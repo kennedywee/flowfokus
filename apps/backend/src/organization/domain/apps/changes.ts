@@ -1,5 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
-import type { StoredManifest } from '../../db/schema.ts'
+import type { StoredAction, StoredManifest, StoredRule } from '../../db/schema.ts'
+import { describeRule } from '../objects/index.ts'
 
 type Change = Schemas['AppChange']
 type Subject = Change['subject']
@@ -51,16 +52,24 @@ export function listChanges(
     { key: ({ type }) => type, name: ({ name }) => name },
     { entries: ({ type }) => entryCounts.get(type) ?? 0 },
   )
-  const fields = draft.objects.flatMap((object) => {
+  const parts = draft.objects.flatMap((object) => {
     const old = before.objects.find(({ type }) => type === object.type)
     if (!old) return []
     const read = { key: ({ id }: Field) => id, name: ({ label }: Field) => label }
-    return compare<Field>('field', old.fields, object.fields, read, { parent: object.name })
+    const parent = { parent: object.name }
+    const ruleName = (rule: StoredRule) => describeRule([...object.fields, ...old.fields], rule)
+    const rule = { key: ruleName, name: ruleName }
+    const action = { key: ({ id }: StoredAction) => id, name: ({ label }: StoredAction) => label }
+    return [
+      ...compare<Field>('field', old.fields, object.fields, read, parent),
+      ...compare<StoredRule>('rule', old.rules ?? [], object.rules ?? [], rule, parent),
+      ...compare<StoredAction>('action', old.actions ?? [], object.actions ?? [], action, parent),
+    ]
   })
   return [
     ...app,
     ...objects,
-    ...fields,
+    ...parts,
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
     ...compare('member_panel', before.member_panels, draft.member_panels, {
       key: ({ object_type, reference_field, title }) => `${object_type}/${reference_field}/${title}`,

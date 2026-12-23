@@ -53,7 +53,7 @@ Commit the generated files. Never edit a migration that has shipped.
 
 A gym's database migrates when its object wakes on the new code, before it answers a request. Each migration runs in its own transaction. If one fails, that gym stays on its last good schema and answers with errors until a fix ships. Other gyms are not affected. `docs/release.md` has the rollout steps.
 
-**A migration must not rename a table that others point to.** Drizzle generates "create new, copy, drop, rename" for changes SQLite cannot do in place. That pattern fails here, because foreign keys stay on. Rewrite the generated SQL in this order:
+**A migration must not rebuild a table by renaming a copy.** Drizzle generates "create new, copy, drop, rename" for changes SQLite cannot do in place. That pattern fails here, because foreign keys stay on. Rewrite the generated SQL in this order:
 
 1. `CREATE TABLE old AS SELECT * FROM the_table`
 2. `DROP TABLE the_table`
@@ -61,6 +61,8 @@ A gym's database migrates when its object wakes on the new code, before it answe
 4. Copy the rows back, then drop `old`.
 
 The migrator defers foreign keys and checks them before it commits.
+
+To give a table a new name, use only `ALTER TABLE old RENAME TO new`. SQLite then updates the foreign keys that point to it. Drizzle adds rebuilds after that line. Remove them, as in `0006_rename_apps.sql`.
 
 ## Check it
 

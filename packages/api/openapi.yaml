@@ -1893,6 +1893,54 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/objects/{id}/entries/{entryId}/actions/{actionId}:
+    post:
+      tags: [staff]
+      operationId: runStaffObjectEntryAction
+      summary: Run an action of an app on an entry. Needs members:create.
+      description: |
+        The condition, the rules, and the save are one step. An entry that does not offer the action any
+        more returns 409 `action_unavailable`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - $ref: "#/components/parameters/EntryIdPath"
+        - name: actionId
+          in: path
+          required: true
+          description: The `id` of the action.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryActionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectEntryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/app-blueprints:
     get:
       tags: [staff]
@@ -3363,7 +3411,7 @@ components:
         - `unauthenticated` (401), `invalid_token` (401)
         - `forbidden` (403), `organization_mismatch` (403)
         - `not_found` (404)
-        - `idempotency_key_reused`, `version_conflict` (409)
+        - `idempotency_key_reused`, `version_conflict`, `action_unavailable` (409)
         - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
           `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
           `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
@@ -3385,6 +3433,7 @@ components:
         - not_found
         - idempotency_key_reused
         - version_conflict
+        - action_unavailable
         - validation_failed
         - price_unavailable
         - renewal_unavailable
@@ -6121,7 +6170,7 @@ components:
     ObjectEntry:
       type: object
       additionalProperties: false
-      required: [id, object_id, handle, display_name, values, references, created_at, updated_at, archived_at]
+      required: [id, object_id, handle, display_name, values, references, available_actions, created_at, updated_at, archived_at]
       properties:
         id:
           type: string
@@ -6142,6 +6191,11 @@ components:
           description: The records that the `reference` fields point at, by field id. A record the caller may not read is left out.
           additionalProperties:
             $ref: "#/components/schemas/RecordReference"
+        available_actions:
+          type: array
+          description: The ids of the actions that this entry offers now.
+          items:
+            type: string
         created_at:
           type: string
           format: date-time
@@ -6176,6 +6230,15 @@ components:
           description: Made from the display name when left out.
         values:
           $ref: "#/components/schemas/FormValues"
+
+    EntryActionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        values:
+          allOf:
+            - $ref: "#/components/schemas/FormValues"
+          description: A value for each field that the action asks for.
 
     ObjectDefinitionsResponse:
       type: object
@@ -6273,6 +6336,103 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/AppField"
+        rules:
+          type: array
+          description: What every save of an entry must keep to.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppRule"
+        actions:
+          type: array
+          description: The steps staff can take with an entry.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppAction"
+
+    AppRule:
+      oneOf:
+        - $ref: "#/components/schemas/AppUniqueRule"
+        - $ref: "#/components/schemas/AppNeededRule"
+      discriminator:
+        propertyName: kind
+        mapping:
+          unique: "#/components/schemas/AppUniqueRule"
+          needed_when: "#/components/schemas/AppNeededRule"
+
+    AppUniqueRule:
+      type: object
+      description: No two entries have the same value. Empty values do not count. Upper and lower case are the same.
+      additionalProperties: false
+      required: [kind, field]
+      properties:
+        kind:
+          type: string
+          enum: [unique]
+        field:
+          type: string
+          description: A `text`, `number`, `date`, `choice`, or `reference` field of the object.
+
+    AppNeededRule:
+      type: object
+      description: The field cannot be empty in the entries that `when` keeps.
+      additionalProperties: false
+      required: [kind, field, when]
+      properties:
+        kind:
+          type: string
+          enum: [needed_when]
+        field:
+          type: string
+          description: Any field of the object that is not a `checkbox`.
+        when:
+          $ref: "#/components/schemas/AppFilter"
+
+    AppAction:
+      type: object
+      description: A named step, such as Rent. It asks for some values and sets others, all in one save.
+      additionalProperties: false
+      required: [id, label, asks, sets]
+      properties:
+        id:
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+          description: Unique in the object.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 40
+        when:
+          allOf:
+            - $ref: "#/components/schemas/AppFilter"
+          description: The entries that offer the action. Every entry when left out.
+        asks:
+          type: array
+          description: The fields staff fill in. Each one is needed.
+          maxItems: 10
+          items:
+            type: string
+        sets:
+          type: array
+          description: The fields the action fills in itself.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppSet"
+
+    AppSet:
+      type: object
+      additionalProperties: false
+      required: [field, value]
+      properties:
+        field:
+          type: string
+        value:
+          description: |
+            An option for a `choice` field, true or false for a `checkbox` field, or `today` for a `date` field.
+            A required `checkbox` can only be true. Null empties a field of any kind that is not required.
+          oneOf:
+            - type: string
+              nullable: true
+            - type: boolean
 
     AppFilter:
       type: object
@@ -6515,13 +6675,14 @@ components:
           enum: [added, changed, removed]
         subject:
           type: string
-          enum: [app, object, field, page, member_panel]
+          description: What changed. The list can grow. Show a value you do not know as a general change.
+          x-extensible-enum: [app, object, field, rule, action, page, member_panel]
         name:
           type: string
         parent:
           type: string
           nullable: true
-          description: The object a field belongs to.
+          description: The object a field, rule, or action belongs to.
         entry_count:
           type: integer
           nullable: true
@@ -6595,7 +6756,7 @@ components:
     AppTable:
       type: object
       additionalProperties: false
-      required: [title, object_id, object_name, fields, columns, entries]
+      required: [title, object_id, object_name, fields, columns, actions, entries]
       properties:
         title:
           type: string
@@ -6615,6 +6776,10 @@ components:
           description: Field ids, in order.
           items:
             type: string
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppAction"
         entries:
           type: array
           items:

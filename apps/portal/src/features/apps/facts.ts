@@ -2,9 +2,21 @@ import type { Schemas } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 import type { FieldDraft } from "../forms/facts";
 import { editFields, fieldProblems, newField, optionLines, hasOptions } from "../forms/facts";
+import {
+  type ActionEdit,
+  actionProblem,
+  editLogic,
+  filterKey,
+  filterOptions,
+  fitLogic,
+  logicManifest,
+  NO_FILTER,
+  readFilter,
+  type RuleEdit,
+  ruleProblem,
+} from "./logic";
 
 type Manifest = Schemas["AppManifest"];
-type Filter = Schemas["AppFilter"];
 
 export const APP_ICON: Record<Schemas["AppIcon"], IconName> = {
   item: "customItem",
@@ -29,16 +41,18 @@ export const APP_ICON_LABEL: Record<Schemas["AppIcon"], string> = {
 export const BLOCK_LABEL: Record<Schemas["AppBlock"]["kind"], string> = { metric: "Count", table: "Table" };
 
 const ACTION: Record<Schemas["AppChange"]["action"], string> = { added: "Added", changed: "Changed", removed: "Removed" };
-const SUBJECT: Record<Schemas["AppChange"]["subject"], string> = {
+const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["subject"], string> = {
   app: "app name or icon",
   object: "object",
   field: "field",
+  rule: "rule",
+  action: "action",
   page: "page",
   member_panel: "member panel",
 };
 
 export function changeText({ action, subject, name, parent, entry_count }: Schemas["AppChange"]): string {
-  const what = subject === "app" ? `${ACTION[action]} ${SUBJECT.app}` : `${ACTION[action]} ${SUBJECT[subject]} ${name}`;
+  const what = subject === "app" ? `${ACTION[action]} ${SUBJECT.app}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;
   const kept = entry_count ? ` · ${entry_count} ${entry_count === 1 ? "entry" : "entries"} kept` : "";
   return `${what}${parent ? ` in ${parent}` : ""}${kept}`;
 }
@@ -77,6 +91,8 @@ export interface ObjectEdit {
   type: string;
   name: string;
   fields: FieldDraft[];
+  rules: RuleEdit[];
+  actions: ActionEdit[];
 }
 
 export interface AppEdit {
@@ -87,29 +103,11 @@ export interface AppEdit {
   panels: PanelEdit[];
 }
 
-const NO_FILTER = "all";
-const filterKey = ({ field, value }: Filter) => JSON.stringify([field, value]);
-
-function readFilter(key: string): Filter | undefined {
-  if (key === NO_FILTER) return undefined;
-  const [field, value] = JSON.parse(key) as [string, string | boolean];
-  return { field, value };
-}
-
-export function filterOptions(object: ObjectEdit | undefined): { value: string; label: string }[] {
-  const filters = (object?.fields ?? []).flatMap(({ key: field, label, kind, options }) => {
-    if (kind === "choice") return optionLines(options).map((value) => ({ value: filterKey({ field, value }), label: `${label}: ${value}` }));
-    if (kind !== "checkbox") return [];
-    return [true, false].map((value) => ({ value: filterKey({ field, value }), label: `${label}: ${value ? "Yes" : "No"}` }));
-  });
-  return [{ value: NO_FILTER, label: "Every entry" }, ...filters];
-}
-
 export const memberFields = (object: ObjectEdit | undefined) =>
   (object?.fields ?? []).filter(({ reference_target }) => reference_target === "member");
 
 export function newObject(): ObjectEdit {
-  return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }] };
+  return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [] };
 }
 
 export function newBlock(object: ObjectEdit | undefined): BlockEdit {
@@ -150,9 +148,10 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
   return {
     name: manifest.name,
     icon: manifest.icon,
-    objects: manifest.objects.map(({ type, name, fields }) => ({
+    objects: manifest.objects.map(({ type, name, fields, rules, actions }) => ({
       type,
       name,
+      ...editLogic({ rules, actions }),
       fields: editFields(fields.map((field) => ({ ...field, highlight: false }))).map(({ id, ...field }) =>
         id !== undefined && applied.has(`${type}/${id}`) ? { ...field, id } : field,
       ),
@@ -186,6 +185,7 @@ export function fitUses(edit: AppEdit): AppEdit {
     columns.filter((column) => objects.get(type)?.fields.some(({ key }) => key === column));
   return {
     ...edit,
+    objects: edit.objects.map(fitLogic),
     pages: edit.pages.map((page) => ({
       ...page,
       blocks: page.blocks.map((block) => ({
@@ -197,7 +197,7 @@ export function fitUses(edit: AppEdit): AppEdit {
   };
 }
 
-function pageSlug(title: string, taken: ReadonlySet<string>): string {
+function slugFor(title: string, fallback: string, taken: ReadonlySet<string>): string {
   const plain = title
     .normalize("NFKD")
     .replace(/\p{Mn}+/gu, "")
@@ -205,7 +205,7 @@ function pageSlug(title: string, taken: ReadonlySet<string>): string {
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 50)
     .replace(/^-+|-+$/g, "");
-  const base = plain || "page";
+  const base = plain || fallback;
   let slug = base;
   for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
   return slug;
@@ -217,7 +217,7 @@ export function appManifest(edit: AppEdit): Manifest {
     schema_version: 1,
     name: edit.name.trim(),
     icon: edit.icon,
-    objects: edit.objects.map(({ type, name, fields }) => ({
+    objects: edit.objects.map(({ type, name, fields, rules, actions }) => ({
       type,
       name: name.trim(),
       fields: fields.map(({ key, label, kind, required, options, reference_target }) => ({
@@ -228,9 +228,10 @@ export function appManifest(edit: AppEdit): Manifest {
         options: hasOptions(kind) ? optionLines(options) : [],
         ...(kind === "reference" && reference_target ? { reference_target } : {}),
       })),
+      ...logicManifest({ rules, actions }, (label, taken) => slugFor(label, "action", taken)),
     })),
     pages: edit.pages.map(({ slug: kept, title, blocks }) => {
-      const slug = kept ?? pageSlug(title, slugs);
+      const slug = kept ?? slugFor(title, "page", slugs);
       slugs.add(slug);
       return {
         slug,
@@ -251,13 +252,15 @@ export function appManifest(edit: AppEdit): Manifest {
   };
 }
 
-export type EditorPart = "objects" | "pages" | "panels";
+export type EditorPart = "objects" | "rules" | "actions" | "pages" | "panels";
 
 export const fieldProblemKey = (type: string, field: string) => `${type}/${field}`;
 
 export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<string, string>> {
   const app: Record<string, string> = {};
   const objects: Record<string, string> = {};
+  const rules: Record<string, string> = {};
+  const actions: Record<string, string> = {};
   const pages: Record<string, string> = {};
   const panels: Record<string, string> = {};
   if (!edit.name.trim()) app.name = "Enter a name, for example Locker rentals";
@@ -266,6 +269,14 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (!object.fields.some(({ kind }) => kind === "text")) objects[object.type] = "Add a short text field to name each entry";
     for (const [field, problem] of Object.entries(fieldProblems(object.fields, "Enter a field name"))) {
       objects[fieldProblemKey(object.type, field)] = problem;
+    }
+    for (const rule of object.rules) {
+      const problem = ruleProblem(object, rule);
+      if (problem) rules[rule.key] = problem;
+    }
+    for (const action of object.actions) {
+      const problem = actionProblem(object, action);
+      if (problem) actions[action.key] = problem;
     }
   }
   for (const page of edit.pages) {
@@ -284,12 +295,14 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (!memberFields(object).some(({ key }) => key === panel.referenceField)) panels[panel.key] = "Choose an object with a Member field";
     else if (panel.columns.length === 0) panels[panel.key] = "Choose at least one column";
   }
-  return { app, objects, pages, panels };
+  return { app, objects, rules, actions, pages, panels };
 }
 
 const PART_NAME: Record<string, string> = {
   objects: "object",
   fields: "field",
+  rules: "rule",
+  actions: "action",
   pages: "page",
   blocks: "block",
   member_panels: "member panel",
@@ -306,4 +319,30 @@ export function appErrorText(details: Record<string, string[]> | undefined): str
   });
   const text = place.join(", ");
   return text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}: ${message}.` : `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
+}
+
+export const askedFields = (fields: readonly Schemas["FormField"][], { asks }: Pick<Schemas["AppAction"], "asks">) =>
+  asks.flatMap((id) => {
+    const field = fields.find((candidate) => candidate.id === id);
+    return field ? [{ ...field, required: field.required || field.kind !== "checkbox" }] : [];
+  });
+
+export function brokenRuleText(fields: readonly Schemas["FormField"][], details: Record<string, string[]> | undefined): string | undefined {
+  const texts = Object.entries(details ?? {}).flatMap(([id, [problem]]) => {
+    const field = fields.find((candidate) => candidate.id === id);
+    return field && problem ? [`${field.label} ${problem}.`] : [];
+  });
+  return texts.length ? texts.join(" ") : undefined;
+}
+
+const CHARACTER_WIDTH = 8;
+const BUTTON_PADDING = 28;
+
+export function actionsWidth({ actions, entries }: Pick<Schemas["AppTable"], "actions" | "entries">): string {
+  const widths = entries.map(({ available_actions }) =>
+    actions
+      .filter(({ id }) => available_actions.includes(id))
+      .reduce((total, { label }) => total + label.length * CHARACTER_WIDTH + BUTTON_PADDING, 0),
+  );
+  return `${Math.max(0, ...widths)}px`;
 }

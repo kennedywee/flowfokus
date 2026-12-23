@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type GymAppRow, objectDefinitions, type StoredField, type StoredManifest } from '../../db/schema.ts'
+import { type AppRow, objectDefinitions, type StoredField, type StoredManifest } from '../../db/schema.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
 import { insertVersion, nextNumber } from './draft.ts'
 import {
@@ -23,15 +23,15 @@ export const toStoredFields = (fields: StoredManifest['objects'][number]['fields
   fields.map((field) => ({ ...field, highlight: false }))
 
 const writeObjects = Effect.fnUntraced(function* (
-  { id: appId, organizationId }: GymAppRow,
+  { id: appId, organizationId }: AppRow,
   objects: StoredManifest['objects'],
   nowIso: string,
 ) {
   const owned = (yield* loadDefinitions(organizationId)).filter((definition) => definition.appId === appId)
   const database = yield* Database
-  for (const { type, name, fields } of objects) {
+  for (const { type, name, fields, rules = [], actions = [] } of objects) {
     const existing = owned.find((definition) => definition.type === type)
-    const shape = { name, fields: toStoredFields(fields), archivedAt: null, updatedAt: nowIso }
+    const shape = { name, fields: toStoredFields(fields), rules, actions, archivedAt: null, updatedAt: nowIso }
     yield* database.query((db) =>
       existing
         ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, existing.id)))

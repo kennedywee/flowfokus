@@ -1,4 +1,4 @@
-export { type GymAppRow, gymApps, type GymAppVersionRow, gymAppVersions, type StoredManifest } from './schema/apps.ts'
+export { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from './schema/apps.ts'
 export {
   benefitGrants,
   type EntitlementRow,
@@ -32,7 +32,9 @@ export {
   objectLinks,
   type ObjectRecordRow,
   objectRecords,
+  type StoredAction,
   type StoredField,
+  type StoredRule,
   type StoredValues,
 } from './schema/objects.ts'
 export { type OccurrenceRow, occurrences, programHosts, type ProgramRow, programs } from './schema/programs.ts'

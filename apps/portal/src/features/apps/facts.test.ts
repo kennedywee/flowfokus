@@ -8,11 +8,11 @@ import {
   appState,
   changeText,
   editApp,
-  filterOptions,
   fitUses,
   memberFields,
   newPanel,
 } from "./facts";
+import { filterOptions } from "./logic";
 
 const field = { required: false, options: [] };
 const manifest: Schemas["AppManifest"] = {
@@ -74,7 +74,7 @@ describe("the app editor", () => {
       { ...page!, title: "Écran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
       { ...page!, key: "second", title: "Ecran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
     ];
-    expect(appProblems(named)).toEqual({ app: {}, objects: {}, pages: {}, panels: {} });
+    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, pages: {}, panels: {} });
     expect(appManifest(named).pages.map(({ slug }) => slug)).toEqual(["ecran", "ecran-2"]);
   });
 
@@ -111,6 +111,11 @@ describe("app facts", () => {
     expect(changeText(change)).toBe("Removed object Locker · 12 entries kept");
     expect(changeText({ ...change, subject: "field", name: "Status", parent: "Locker", entry_count: null })).toBe("Removed field Status in Locker");
     expect(changeText({ ...change, action: "changed", subject: "app", entry_count: null })).toBe("Changed app name or icon");
+  });
+
+  test("names a change that a newer API adds", () => {
+    const change = JSON.parse('{"action":"added","subject":"automation","name":"Remind","parent":null,"entry_count":null}');
+    expect(changeText(change)).toBe("Added part Remind");
   });
 
   test("points at the part that the API refused", () => {

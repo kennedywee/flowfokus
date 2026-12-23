@@ -72,6 +72,8 @@ const TOOLS: readonly AppTool[] = [
             name: definition.name,
             app_id: definition.appId,
             fields: definition.fields,
+            rules: definition.rules,
+            actions: definition.actions,
             entry_count: entries,
           })),
         ),

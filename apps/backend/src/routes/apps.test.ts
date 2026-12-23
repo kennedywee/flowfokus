@@ -4,7 +4,8 @@ import { listAppTools, runAppTool, type ToolCaller } from '../organization/domai
 import { archiveApp, applyDraft, BLUEPRINTS, restoreVersion } from '../organization/domain/apps/index.ts'
 import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
-import { closeGyms, createGym, type Gym, KENNEDY_ID, MEMBER_ID, NOW, NOW_ISO, PROGRAM_ID } from '../test/gym.ts'
+import { openLockers, startLockers } from '../test/apps.ts'
+import { closeGyms, createGym, KENNEDY_ID, MEMBER_ID, NOW, NOW_ISO, PROGRAM_ID } from '../test/gym.ts'
 import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
 import { createTestStorage } from '../test/storage.ts'
 
@@ -17,24 +18,9 @@ type Page = Schemas['AppPageView']
 
 const IRONGATE_MEMBER_ID = '00000000-0000-4000-8000-00000000ffff'
 
-async function startLockers({ staff }: Gym) {
-  const { status, data } = await staff<Detail>('POST', '/staff/apps', { blueprint: 'locker-rentals' })
-  expect(status).toBe(201)
-  return { detail: data, path: `/staff/apps/${data.app.id}`, manifest: data.draft! }
-}
-
-async function openLockers(gym: Gym) {
-  const { path, manifest } = await startLockers(gym)
-  const { status, data } = await gym.staff<Detail>('POST', `${path}/apply`, { revision: 1 })
-  expect(status).toBe(200)
-  const page = async (query = '') => (await gym.staff<Page>('GET', `/staff/app-pages/locker-rentals/lockers${query}`)).data
-  const table = (await page()).blocks.find((block) => block.table)!.table!
-  return { path, manifest, detail: data, page, entries: `/staff/objects/${table.object_id}/entries` }
-}
-
 const withoutStatus = (manifest: Manifest): Manifest => ({
   ...manifest,
-  objects: manifest.objects.map((object) => ({ ...object, fields: object.fields.filter(({ id }) => id !== 'status') })),
+  objects: manifest.objects.map(({ type, name, fields }) => ({ type, name, fields: fields.filter(({ id }) => id !== 'status') })),
   pages: [{ slug: 'lockers', title: 'Lockers', blocks: [{ kind: 'table', title: 'All', object_type: 'locker', columns: ['number'] }] }],
 })
 
@@ -91,10 +77,14 @@ describe('gym apps', () => {
   it('brings entries back when a version is restored', async () => {
     const gym = await createGym()
     const { path, manifest, page, entries } = await openLockers(gym)
-    const { data: entry } = await gym.staff<Entry>('POST', entries, { values: { number: 'A1', status: 'Rented' } })
+    const { data: entry } = await gym.staff<Entry>('POST', entries, { values: { number: 'A1', status: 'Rented', member: MEMBER_ID } })
     const saved = await gym.staff<Detail>('PUT', `${path}/draft`, { revision: 2, manifest: withoutStatus(manifest) })
     expect(saved.data.changes).toMatchObject([
       { action: 'removed', subject: 'field', name: 'Status', parent: 'Locker' },
+      { action: 'removed', subject: 'rule', name: 'Number is unique', parent: 'Locker' },
+      { action: 'removed', subject: 'rule', name: 'Member is needed when Status is Rented', parent: 'Locker' },
+      { action: 'removed', subject: 'action', name: 'Rent', parent: 'Locker' },
+      { action: 'removed', subject: 'action', name: 'Release', parent: 'Locker' },
       { action: 'changed', subject: 'page', name: 'Lockers' },
     ])
     expect((await page()).blocks).toHaveLength(3)
@@ -321,7 +311,7 @@ describe('app tools for an agent', () => {
     for (const [name, input] of [['list_apps', {}], ['create_app_draft', { manifest: blueprint!.manifest }]] as const) {
       expect(await failureOf(call(name, input))).toMatchObject({ status: 404 })
     }
-    expect(sqlite.query('SELECT count(*) AS n FROM gym_apps').get()).toEqual({ n: 0 })
+    expect(sqlite.query('SELECT count(*) AS n FROM apps').get()).toEqual({ n: 0 })
   })
 
   it('says what is wrong with a manifest', async () => {

@@ -8,7 +8,6 @@ import {
   type AppEdit,
   BLOCK_LABEL,
   type BlockEdit,
-  filterOptions,
   memberFields,
   newBlock,
   newPage,
@@ -17,6 +16,7 @@ import {
   type PageEdit,
   type PanelEdit,
 } from "./facts";
+import { filterOptions } from "./logic";
 import { AddButton, EditorCard } from "./ObjectsEditor";
 
 const MAX_PAGES = 5;
@@ -25,9 +25,9 @@ const MAX_PANELS = 5;
 const MAX_COLUMNS = 6;
 const MAX_PANEL_COLUMNS = 4;
 
-const nameOf = ({ name }: ObjectEdit, index: number) => name.trim() || `Object ${index + 1}`;
+export const nameOf = ({ name }: ObjectEdit, index: number) => name.trim() || `Object ${index + 1}`;
 const objectOptions = (objects: ObjectEdit[]) => objects.map((object, index) => ({ value: object.type, label: nameOf(object, index) }));
-const fieldOptions = (object: ObjectEdit | undefined) =>
+export const fieldOptions = (object: ObjectEdit | undefined) =>
   (object?.fields ?? []).map(({ key, label }, index) => ({ value: key, label: label.trim() || `Field ${index + 1}` }));
 
 export function PagesEditor({
@@ -216,10 +216,12 @@ function Columns({
   );
 }
 
-function Title({
+export function Title({
   id,
   name,
   value,
+  placeholder = "Title",
+  maxLength = 100,
   problem,
   onChange,
   onRemove,
@@ -227,6 +229,8 @@ function Title({
   id: string;
   name: string;
   value: string;
+  placeholder?: string;
+  maxLength?: number;
   problem: string | undefined;
   onChange: (title: string) => void;
   onRemove: (() => void) | undefined;
@@ -236,9 +240,9 @@ function Title({
       <div className="app-card__head">
         <Input
           className="settings-input"
-          aria-label={`Title of ${name}`}
-          placeholder="Title"
-          maxLength={100}
+          aria-label={`${placeholder} of ${name}`}
+          placeholder={placeholder}
+          maxLength={maxLength}
           value={value}
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? `${id}-error` : undefined}

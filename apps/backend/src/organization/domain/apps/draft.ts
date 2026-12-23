@@ -1,27 +1,27 @@
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type GymAppRow, gymApps, type GymAppVersionRow, gymAppVersions, type StoredManifest } from '../../db/schema.ts'
+import { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from '../../db/schema.ts'
 import { freeKey } from '../objects/keys.ts'
 import { BLUEPRINTS, fitBlueprint } from './blueprints.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
 import { type AppActor, changeVersion, draftOf, isApplied, loadOpenApps, requireAppAt, touchApp } from './store.ts'
 import { eq } from 'drizzle-orm'
 
-type NewVersion = Pick<GymAppVersionRow, 'number' | 'status' | 'source' | 'manifest'> &
-  Partial<Pick<GymAppVersionRow, 'restoredFrom' | 'appliedByUserId' | 'appliedAt'>>
+type NewVersion = Pick<AppVersionRow, 'number' | 'status' | 'source' | 'manifest'> &
+  Partial<Pick<AppVersionRow, 'restoredFrom' | 'appliedByUserId' | 'appliedAt'>>
 
-export const nextNumber = (versions: readonly GymAppVersionRow[]) =>
+export const nextNumber = (versions: readonly AppVersionRow[]) =>
   Math.max(0, ...versions.map(({ number }) => number)) + 1
 
 export const insertVersion = Effect.fnUntraced(function* (
-  app: Pick<GymAppRow, 'id' | 'organizationId'>,
+  app: Pick<AppRow, 'id' | 'organizationId'>,
   version: NewVersion,
   options: { userId: string; nowIso: string },
 ) {
   const database = yield* Database
   yield* database.query((db) =>
-    db.insert(gymAppVersions).values({
+    db.insert(appVersions).values({
       id: crypto.randomUUID(),
       organizationId: app.organizationId,
       appId: app.id,
@@ -60,7 +60,7 @@ export const createApp = Effect.fn('Apps.createApp')(function* (
   yield* checkRoomForApp(organizationId)
   const database = yield* Database
   const slugs = yield* database.query((db) =>
-    db.select({ slug: gymApps.slug }).from(gymApps).where(eq(gymApps.organizationId, organizationId)),
+    db.select({ slug: apps.slug }).from(apps).where(eq(apps.organizationId, organizationId)),
   )
   const app = {
     id: crypto.randomUUID(),
@@ -69,7 +69,7 @@ export const createApp = Effect.fn('Apps.createApp')(function* (
     createdAt: nowIso,
     updatedAt: nowIso,
   }
-  yield* database.query((db) => db.insert(gymApps).values(app))
+  yield* database.query((db) => db.insert(apps).values(app))
   const source = actor.source === 'staff' && start.fromBlueprint ? 'blueprint' : actor.source
   yield* insertVersion(app, { number: 1, status: 'draft', source, manifest }, { userId: actor.userId, nowIso })
   return app.id

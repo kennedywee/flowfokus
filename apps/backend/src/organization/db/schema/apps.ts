@@ -5,8 +5,8 @@ import { APP_SOURCES, APP_VERSION_STATUSES } from './types.ts'
 
 export type StoredManifest = Schemas['AppManifest']
 
-export const gymApps = sqliteTable(
-  'gym_apps',
+export const apps = sqliteTable(
+  'apps',
   {
     id: text('id').primaryKey(),
     organizationId: text('organization_id').notNull(),
@@ -16,15 +16,15 @@ export const gymApps = sqliteTable(
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
-  (table) => [unique('gym_apps_org_slug_unique').on(table.organizationId, table.slug)],
+  (table) => [unique('apps_org_slug_unique').on(table.organizationId, table.slug)],
 )
 
-export const gymAppVersions = sqliteTable(
-  'gym_app_versions',
+export const appVersions = sqliteTable(
+  'app_versions',
   {
     id: text('id').primaryKey(),
     organizationId: text('organization_id').notNull(),
-    appId: text('app_id').notNull().references(() => gymApps.id),
+    appId: text('app_id').notNull().references(() => apps.id),
     number: integer('number').notNull(),
     status: text('status', { enum: APP_VERSION_STATUSES }).notNull(),
     source: text('source', { enum: APP_SOURCES }).notNull(),
@@ -37,12 +37,12 @@ export const gymAppVersions = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('gym_app_versions_app_number_unique').on(table.appId, table.number),
-    uniqueIndex('index_gym_app_versions_draft').on(table.appId).where(sql`${table.status} = 'draft'`),
-    uniqueIndex('index_gym_app_versions_live').on(table.appId).where(sql`${table.status} = 'live'`),
-    index('index_gym_app_versions_org').on(table.organizationId, table.status),
+    unique('app_versions_app_number_unique').on(table.appId, table.number),
+    uniqueIndex('index_app_versions_draft').on(table.appId).where(sql`${table.status} = 'draft'`),
+    uniqueIndex('index_app_versions_live').on(table.appId).where(sql`${table.status} = 'live'`),
+    index('index_app_versions_org').on(table.organizationId, table.status),
   ],
 )
 
-export type GymAppRow = typeof gymApps.$inferSelect
-export type GymAppVersionRow = typeof gymAppVersions.$inferSelect
+export type AppRow = typeof apps.$inferSelect
+export type AppVersionRow = typeof appVersions.$inferSelect

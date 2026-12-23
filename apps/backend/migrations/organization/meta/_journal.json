@@ -36,6 +36,20 @@
       "when": 1797965330380,
       "tag": "0004_gym_apps",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797988317764,
+      "tag": "0005_app_logic",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797990362538,
+      "tag": "0006_rename_apps",
+      "breakpoints": true
     }
   ]
 }

@@ -100,6 +100,8 @@ export function failureMessage(error: Failure): string {
       return "You do not have staff access to this organization.";
     case "version_conflict":
       return "Someone else changed this. Open it again to see the latest version.";
+    case "action_unavailable":
+      return "Someone else changed this entry. It no longer offers this action.";
     case "forbidden":
       return "Your role does not allow this action.";
     case "not_found":
