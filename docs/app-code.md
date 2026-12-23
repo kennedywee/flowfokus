@@ -64,7 +64,7 @@ The action says what the code may do: `code: { reads: ["prices"], sets: ["price"
 
 The sandbox is a Cloudflare [Dynamic Worker](https://developers.cloudflare.com/dynamic-workers/), through the `APP_CODE` binding. It needs the Workers Paid plan. Where the binding is missing, saving or running code answers `code_unavailable`, and the rest of the app works. Staging does not have the binding yet.
 
-`scripts/app-code.test.mjs` runs hostile code in the real runtime. **The local runtime does not enforce the CPU or memory limit.** An endless loop stops the local backend until you restart it.
+`apps/backend/scripts/sandbox.mjs` runs hostile code in the real runtime. **The local runtime does not enforce the CPU or memory limit.** An endless loop stops the local backend until you restart it.
 
 | Part | Place |
 | --- | --- |

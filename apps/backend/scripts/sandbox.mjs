@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
-const RUN = fileURLToPath(new URL("../apps/backend/src/sandbox/run.ts", import.meta.url));
+const RUN = fileURLToPath(new URL("../src/sandbox/run.ts", import.meta.url));
 
 // WHY: The code runs from inside a Durable Object, as it does for a gym.
 const GYM = `

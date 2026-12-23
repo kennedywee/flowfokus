@@ -2,7 +2,7 @@ import type { CodeLoader } from '../sandbox/run.ts'
 
 const toUrl = (source: string) => `data:text/javascript;base64,${btoa(source)}`
 
-// WHY: Bun has no Dynamic Workers. This runs the same modules without the sandbox. scripts/app-code.test.mjs checks the sandbox itself.
+// WHY: Bun has no Dynamic Workers. This runs the same modules without the sandbox. apps/backend/scripts/sandbox.mjs checks the sandbox itself.
 export const openCodeLoader = (onRun: () => void = () => {}): CodeLoader => ({
   get: (_id, load) => {
     const { modules } = load()
