@@ -123,7 +123,7 @@ function OwnTable({ table }: { table: Schemas["MemberPage"] }) {
           onClose={() => setChosen(null)}
           onRun={async (values) => {
             const result = await submitPageAction({ data: { ...page, entryId: chosen.entryId, actionId: chosen.action.id, values } });
-            if (result.ok) await router.invalidate();
+            if (result.ok) await router.invalidate({ sync: true });
             return result;
           }}
         />

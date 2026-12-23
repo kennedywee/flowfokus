@@ -1053,8 +1053,20 @@ a:hover {
 .entries tbody tr {
   border-top: 1px solid var(--edge);
 }
-.entries .actions {
-  margin: 0;
+.entries tr:has(.actions) td {
+  vertical-align: middle;
+}
+.entry-action .schema-form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.entry-action legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .entry-action {
   width: min(30rem, calc(100vw - 2 * var(--space-4)));
