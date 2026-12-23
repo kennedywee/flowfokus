@@ -107,7 +107,7 @@ export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Sche
       </PageActions>
       {act.error ? <FormNotice title="Nothing changed" error={act.error} text={appErrorText(act.error.details)} /> : null}
       {draft ? <DraftSection detail={detail} draft={draft} /> : null}
-      <AppOutline appId={app.id} objects={(live ?? draft)?.objects ?? []} editable={canEdit} />
+      <AppOutline appId={app.id} objects={(draft ?? live)?.objects ?? []} editable={canEdit} />
       {history.length ? (
         <Section id="app-versions" title="Versions">
           <ul className="settings-rows">
