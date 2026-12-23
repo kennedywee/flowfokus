@@ -75,8 +75,8 @@ describe("automations in the editor", () => {
     expect(problemsWith({})).toEqual([]);
     expect(problemsWith({ fields: object.fields.slice(0, 1) })).toEqual(["Choose when it runs"]);
     expect(problemsWith({ actions: object.actions.slice(0, 1) })).toEqual([
-      "Choose an action that asks for nothing",
-      "Choose an action that asks for nothing",
+      "Choose an action that can run on its own",
+      "Choose an action that can run on its own",
     ]);
     const [first] = object.automations;
     expect(problemsWith({ automations: [first!, { ...first!, key: "copy" }] })).toEqual(["Another automation does the same"]);

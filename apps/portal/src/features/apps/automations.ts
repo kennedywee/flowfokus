@@ -38,7 +38,7 @@ export const dayOptions = (chosen: string): { value: string; label: string }[] =
   [...new Set([...DAYS, Number(chosen)])].sort((a, b) => a - b).map((days) => ({ value: String(days), label: dayText(days) }));
 
 export const automaticActions = ({ actions }: Actions): { value: string; label: string }[] =>
-  actions.filter(({ asks, label }) => asks.length === 0 && label.trim()).map(({ key, label }) => ({ value: key, label }));
+  actions.filter(({ asks, codeSets, label }) => asks.length + codeSets.length === 0 && label.trim()).map(({ key, label }) => ({ value: key, label }));
 
 export const newAutomation = (object: Fields & Actions): AutomationEdit => ({
   key: crypto.randomUUID(),
@@ -79,7 +79,7 @@ export function automationManifest(
 
 export function automationProblem(object: ObjectEdit, { key, start, days, action }: AutomationEdit): string | null {
   if (!startOptions(object).some(({ value }) => value === start)) return "Choose when it runs";
-  if (!automaticActions(object).some(({ value }) => value === action)) return "Choose an action that asks for nothing";
+  if (!automaticActions(object).some(({ value }) => value === action)) return "Choose an action that can run on its own";
   const same = object.automations.find(
     (other) => other.start === start && other.action === action && (!isDated(object, other) || other.days === days),
   );

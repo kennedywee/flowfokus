@@ -1,4 +1,5 @@
 import type { FormDraft, Schemas } from "@flowfokus/api";
+import { formatMoney } from "../../lib/format";
 
 type FieldKind = Schemas["FormFieldKind"];
 type ReferenceTarget = Schemas["ReferenceTarget"];
@@ -14,7 +15,7 @@ export const FIELD_KIND_LABEL: Record<Exclude<FieldKind, "reference">, string> =
   checkbox: "Tick box",
 };
 
-export const REFERENCE_LABEL: Record<ReferenceTarget, string> = { member: "Member", program: "Program" };
+export const REFERENCE_LABEL: Record<ReferenceTarget, string> = { member: "Member", program: "Program", price: "Price" };
 
 export const ASKED_LABEL: Record<Asked, string> = {
   never: "Staff only",
@@ -131,3 +132,15 @@ export function answerText(value: Schemas["FormValues"][string] | undefined, for
   if (Array.isArray(value)) return value.join(", ");
   return kind === "date" && typeof value === "string" ? formatDay(value) : String(value);
 }
+
+export const priceOptions = (products: readonly Schemas["StaffProduct"][]) =>
+  products.flatMap(({ name, variants, prices }) => {
+    const variantNames = new Map(variants.map((variant) => [variant.id, variant.name]));
+    return prices
+      .filter(({ available, archived_at }) => available && !archived_at)
+      .map((price) => ({
+        value: price.id,
+        label: [name, variantNames.get(price.variant_id), price.label].filter(Boolean).join(" · "),
+        detail: formatMoney(price.amount_minor, price.currency),
+      }));
+  });

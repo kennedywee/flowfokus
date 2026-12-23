@@ -3,13 +3,15 @@ import type { Schemas } from "@flowfokus/api";
 import { Combobox, type ComboboxOption } from "../../components/Combobox";
 import { useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
-import { listPrograms } from "../../lib/staff.functions";
+import { listProducts, listPrograms } from "../../lib/staff.functions";
 import { useMemberSearch } from "../schedule/useMemberSearch";
-import { REFERENCE_LABEL } from "./facts";
+import { priceOptions, REFERENCE_LABEL } from "./facts";
 
 type PickerProps = Pick<ComponentProps<typeof Combobox>, "id" | "label" | "value" | "placeholder" | "error" | "disabled" | "optional" | "onChange"> & {
   chosen: ComboboxOption[];
 };
+
+const PERMISSION = { member: "members:read", program: "programs:read", price: "products:read" } as const;
 
 export function ReferenceField({
   field,
@@ -22,7 +24,7 @@ export function ReferenceField({
   target: Schemas["ReferenceTarget"];
   known: Schemas["RecordReference"] | undefined;
 }) {
-  const canFind = useCan()(target === "member" ? "members:read" : "programs:read");
+  const canFind = useCan()(PERMISSION[target]);
   const { chosen, ...picker }: PickerProps = {
     ...props,
     value,
@@ -32,7 +34,8 @@ export function ReferenceField({
     chosen: value === null ? [] : [{ value, label: known?.id === value ? known.name : "Not available" }],
   };
   if (!canFind) return <Combobox {...picker} options={chosen} disabled />;
-  return target === "member" ? <MemberPicker {...picker} chosen={chosen} /> : <ProgramPicker {...picker} chosen={chosen} />;
+  const Picker = PICKER[target];
+  return <Picker {...picker} chosen={chosen} />;
 }
 
 function withChosen(chosen: ComboboxOption[], found: ComboboxOption[]): ComboboxOption[] {
@@ -62,3 +65,16 @@ function ProgramPicker({ chosen, ...props }: PickerProps) {
     </div>
   );
 }
+
+function PricePicker({ chosen, ...props }: PickerProps) {
+  const { slug } = useOrganization();
+  const load = useCallback(() => listProducts({ data: { slug } }), [slug]);
+  const { data, loaderRef } = useLoaded(load);
+  return (
+    <div ref={loaderRef}>
+      <Combobox {...props} options={withChosen(chosen, data?.ok ? priceOptions(data.data) : [])} emptyText={data && !data.ok ? "The prices did not load." : undefined} />
+    </div>
+  );
+}
+
+const PICKER = { member: MemberPicker, program: ProgramPicker, price: PricePicker };
