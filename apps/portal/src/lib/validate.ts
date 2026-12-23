@@ -822,3 +822,38 @@ export function appPageInput(value: unknown): AppPageInput {
     draft: input.draft === true,
   };
 }
+
+export type AssistantChatInput = SlugInput & { chatId: string };
+
+export const isChatId = (value: unknown): value is string => typeof value === "string" && /^[1-9][0-9]{0,14}$/.test(value);
+
+export function assistantChatInput(value: unknown): AssistantChatInput {
+  const input = record(value);
+  if (!isChatId(input.chatId)) throw new InputError("Invalid chatId");
+  return { slug: slugField(input), chatId: input.chatId };
+}
+
+function assistantText(input: Record<string, unknown>): string {
+  const text = textField(input, "text", 4000).trim();
+  if (!text) throw new InputError("Invalid text");
+  return text;
+}
+
+export type AssistantStartInput = SlugInput & { idempotencyKey: string } & Schemas["AssistantChatCreate"];
+
+export function assistantStartInput(value: unknown): AssistantStartInput {
+  const input = record(value);
+  return {
+    slug: slugField(input),
+    idempotencyKey: idempotencyKeyField(input),
+    text: assistantText(input),
+    ...(input.app_id === undefined ? {} : { app_id: uuidField(input, "app_id") }),
+  };
+}
+
+export type AssistantSendInput = AssistantChatInput & { idempotencyKey: string; text: string };
+
+export function assistantSendInput(value: unknown): AssistantSendInput {
+  const input = record(value);
+  return { ...assistantChatInput(input), idempotencyKey: idempotencyKeyField(input), text: assistantText(input) };
+}

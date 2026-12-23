@@ -7,6 +7,7 @@ import { useOrganization } from "../../lib/organization";
 import type { Failure } from "../../lib/result";
 
 const RECORDS = {
+  chat: { list: "/$org/assistant", label: "Assistant" },
   app: { list: "/$org/apps", label: "Apps" },
   form: { list: "/$org/forms", label: "Forms" },
   metaobject: { list: "/$org/metaobjects", label: "Metaobjects" },
@@ -54,7 +55,7 @@ export function RecordLocked({ record }: { record: RecordName }) {
   return (
     <div className="page">
       <div className="list-state" role="status">
-        <p className="list-state__title">Your role cannot change {RECORDS[record].label.toLowerCase()}.</p>
+        <p className="list-state__title">Your role cannot change {RECORDS[record === "chat" ? "app" : record].label.toLowerCase()}.</p>
       </div>
     </div>
   );

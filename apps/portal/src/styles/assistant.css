@@ -1,0 +1,195 @@
+/* The assistant: a chat beside a preview of the draft it saves. */
+
+.main:has(> .chat) {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+}
+.chat {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.chat__talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 36px var(--space-5);
+}
+.chat__preview {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3) 36px 64px;
+  overflow-y: auto;
+}
+.chat__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chat__pages > a {
+  margin-inline-start: auto;
+}
+.chat__sides {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .chat[data-preview] .chat__talk {
+    flex: none;
+    width: 400px;
+    padding-inline: 36px 24px;
+    border-inline-end: 1px solid var(--color-line);
+  }
+}
+@media (max-width: 1099.98px) {
+  .chat {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .chat__talk,
+  .chat__preview {
+    flex: 1;
+    width: 100%;
+  }
+  .chat[data-preview] .chat__sides {
+    display: inline-flex;
+    flex: none;
+    margin: var(--space-3) 0;
+  }
+  .chat[data-preview][data-side="preview"] .chat__talk,
+  .chat[data-preview][data-side="chat"] .chat__preview {
+    display: none;
+  }
+}
+@media (max-width: 767.98px) {
+  .main:has(> .chat) {
+    flex: none;
+    height: calc(100dvh - var(--topbar-height) - var(--tab-bar-height) - env(safe-area-inset-bottom));
+    padding: 0;
+  }
+  .chat__talk {
+    padding: 0 var(--space-4) var(--space-3);
+  }
+  .chat__preview {
+    padding: 0 var(--space-4) var(--space-5);
+  }
+}
+
+/* The reversed column keeps the latest message in view while an answer grows. */
+.messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.messages:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.messages__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 auto;
+  padding: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+.message {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message[data-kind="person"] {
+  justify-self: end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-well);
+}
+.message[data-kind="step"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+.message[data-kind="step"] svg,
+.message[data-kind="step"] .spinner {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.message[data-kind="problem"] {
+  color: var(--color-warning);
+}
+
+.composer {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-control);
+}
+.composer:focus-within {
+  border-color: var(--color-ink);
+}
+.composer__text.input {
+  min-height: 44px;
+  max-height: 200px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  field-sizing: content;
+  resize: none;
+}
+.chat-start {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 720px;
+}
+.chat-budget {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+.chat-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-inline: -8px;
+  padding: var(--space-2) 8px;
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.chat-link:hover {
+  background: var(--color-hover);
+}
+.chat-link:focus-visible {
+  outline: var(--focus-ring);
+}
+.chat-link__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-link__when {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
