@@ -89,13 +89,14 @@ function AnswerControl({
   };
   const text = typeof answer === "string" ? answer : "";
   const options = field.options.map((option) => ({ value: option, label: option }));
+  const clear = !field.required && text ? [{ value: "", label: "None" }] : [];
   switch (field.kind) {
     case "checkbox":
       return (
         <Checkbox {...shared} aria-labelledby={labelId} checked={answer === true} onCheckedChange={(next) => onChange(next === true)} />
       );
     case "choice":
-      return <Select {...shared} className="settings-select" value={text} options={options} placeholder="Choose" onValueChange={onChange} />;
+      return <Select {...shared} className="settings-select" value={text} options={[...clear, ...options]} placeholder="Choose" onValueChange={onChange} />;
     case "choices":
       return (
         <MultiSelect
