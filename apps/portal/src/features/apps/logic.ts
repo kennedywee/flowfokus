@@ -67,6 +67,21 @@ export function setOptions({ fields }: Fields): { value: string; label: string }
   });
 }
 
+const setText = (value: SetValue["value"]) => (value === null ? "Empty" : value === true ? "Yes" : value === false ? "No" : value);
+
+export function shownSets(object: Fields, sets: readonly string[]): { value: string; label: string }[] {
+  const options = setOptions(object);
+  const lost = sets.filter((key) => !options.some(({ value }) => value === key));
+  return [
+    ...options,
+    ...lost.map((key) => {
+      const { field, value } = readSet(key);
+      const label = object.fields.find((candidate) => candidate.key === field)?.label ?? field;
+      return { value: key, label: `${label}: ${setText(value)} (not available)` };
+    }),
+  ];
+}
+
 export function chooseSets(before: readonly string[], next: readonly string[]): string[] {
   const added = next.filter((key) => !before.includes(key)).map((key) => readSet(key).field);
   return next.filter((key) => !before.includes(key) || !added.includes(readSet(key).field));

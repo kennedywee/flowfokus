@@ -44,11 +44,15 @@ export function ActionDialog({
     const result = await run.run({ slug, id: objectId, entryId: entry.id, action: action.id, values: read.values });
     if (!result.ok) {
       setProblems(formProblems(result.error.details));
-      if (result.error.code === "action_unavailable") onRan();
       return;
     }
     toast.show({ tone: "success", title: `${action.label} · ${result.data.display_name}` });
     onRan();
+    onClose();
+  }
+
+  function close() {
+    if (run.error) onRan();
     onClose();
   }
 
@@ -61,9 +65,9 @@ export function ActionDialog({
         confirmLabel={action.label}
         pending={run.pending}
         onConfirm={() => void submit()}
-        onCancel={onClose}
+        onCancel={close}
       >
-        {failure}
+        {failure ? <p role="alert">{failure}</p> : null}
       </ConfirmDialog>
     );
   }
@@ -72,7 +76,7 @@ export function ActionDialog({
       title={`${action.label} ${entry.display_name}`}
       className="settings-form-dialog form-dialog"
       pending={run.pending}
-      onClose={onClose}
+      onClose={close}
       onSubmit={() => void submit()}
       submit={() => (
         <SubmitButton compact pending={run.pending} pendingLabel="Saving…">

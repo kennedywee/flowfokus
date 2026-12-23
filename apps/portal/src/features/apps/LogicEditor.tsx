@@ -15,7 +15,7 @@ import {
   RULE_LABEL,
   type RuleEdit,
   ruleFields,
-  setOptions,
+  shownSets,
 } from "./logic";
 import { AddButton } from "./ObjectsEditor";
 import { fieldOptions, nameOf, Title } from "./PagesEditor";
@@ -199,7 +199,7 @@ function ActionRow({
           className="settings-select"
           aria-label={`Values ${name} sets`}
           values={action.sets}
-          options={setOptions(object)}
+          options={shownSets(object, action.sets)}
           placeholder="Nothing"
           onValuesChange={(sets) => onChange({ sets: chooseSets(action.sets, sets) })}
         />

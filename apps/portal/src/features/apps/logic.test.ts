@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
 import { actionsWidth, appManifest, appProblems, askedFields, brokenRuleText, editApp, fitUses, type ObjectEdit } from "./facts";
-import { chooseSets, setOptions } from "./logic";
+import { chooseSets, setOptions, shownSets } from "./logic";
 
 const field = { required: false, options: [] };
 const status = { field: "status", value: "Rented" };
@@ -47,6 +47,14 @@ describe("rules and actions in the editor", () => {
     expect(problemsWith(object!.fields.filter(({ key }) => key !== "until"))).toEqual({ rules: ["Choose a field"], actions: [] });
     const renamed = object!.fields.map((item) => (item.key === "status" ? { ...item, options: "Free\nTaken" } : item));
     expect(problemsWith(renamed)).toEqual({ rules: ["Choose when it is needed"], actions: ["Choose again what it sets"] });
+  });
+
+  test("shows a value that is lost, so that staff can remove it", () => {
+    const [object] = editApp(manifest, manifest).objects;
+    const fields = object!.fields.map((item) => ({ ...item, required: true }));
+    const { value: empty } = setOptions(object!).find(({ label }) => label === "Until: Empty")!;
+    expect(shownSets({ fields }, [empty]).filter(({ value }) => value === empty)).toEqual([{ value: empty, label: "Until: Empty (not available)" }]);
+    expect(shownSets(object!, [empty])).toEqual(setOptions(object!));
   });
 
   test("sets one value for each field", () => {
