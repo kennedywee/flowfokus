@@ -13,7 +13,7 @@ import { entryDraft, showsEveryProblem } from "../objects/facts";
 import { SaleDialog } from "../sales/SaleDialogs";
 import { askedFields, brokenRuleText } from "./facts";
 
-const sendAction = (input: Parameters<typeof runEntryAction>[0]["data"]) => runEntryAction({ data: input });
+type ActionInput = Parameters<typeof runEntryAction>[0]["data"];
 
 export function ActionDialog({
   objectId,
@@ -28,11 +28,16 @@ export function ActionDialog({
   entry: Schemas["ObjectEntry"];
   fields: Schemas["FormField"][];
   onClose: () => void;
-  onRan: () => void;
+  onRan: () => Promise<void>;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
-  const run = useAction(sendAction);
+  // WHY: The dialog stays open until the list is fresh, so no one can open the entry with its old values.
+  const run = useAction(async (input: ActionInput) => {
+    const result = await runEntryAction({ data: input });
+    if (result.ok) await onRan();
+    return result;
+  });
   const asked = askedFields(fields, action);
   const [draft, setDraft] = useState(() => entryDraft(asked, entry.values));
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -47,12 +52,11 @@ export function ActionDialog({
       return;
     }
     toast.show({ tone: "success", title: `${action.label} · ${result.data.display_name}` });
-    onRan();
     onClose();
   }
 
   function close() {
-    if (run.error) onRan();
+    if (run.error) void onRan();
     onClose();
   }
 

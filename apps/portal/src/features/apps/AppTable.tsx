@@ -13,7 +13,7 @@ import { actionsWidth } from "./facts";
 type Table = Schemas["AppTable"];
 type Entry = Schemas["ObjectEntry"];
 
-export function AppTable({ table, onOpen, onChanged }: { table: Table; onOpen: ((entry: Entry) => void) | undefined; onChanged: () => void }) {
+export function AppTable({ table, onOpen, onChanged }: { table: Table; onOpen: ((entry: Entry) => void) | undefined; onChanged: () => Promise<void> }) {
   const canRun = useCan()("members:create");
   const [running, setRunning] = useState<{ action: Schemas["AppAction"]; entry: Entry } | null>(null);
   const [chosen, setPage] = useState(1);

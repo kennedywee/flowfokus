@@ -82,14 +82,14 @@ function TableBlock({ table, draft }: { table: Table; draft: boolean }) {
           </Button>
         ) : null}
       </div>
-      <AppTable table={table} onOpen={object ? setEditing : undefined} onChanged={() => void router.invalidate()} />
+      <AppTable table={table} onOpen={object ? setEditing : undefined} onChanged={() => router.invalidate()} />
       {object && editing ? (
         <EntryDialog
           object={object}
           entry={editing === "new" ? undefined : editing}
           editable={canWrite}
           onClose={() => setEditing(null)}
-          onSaved={() => void router.invalidate()}
+          onSaved={() => router.invalidate()}
         />
       ) : null}
     </section>

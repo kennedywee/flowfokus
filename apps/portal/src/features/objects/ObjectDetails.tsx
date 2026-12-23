@@ -64,14 +64,14 @@ export function ObjectDetails({ object, entries }: { object: Schemas["ObjectDefi
           </>
         ) : null}
       </PageActions>
-      <AppTable table={table} onOpen={setEditing} onChanged={() => void router.invalidate()} />
+      <AppTable table={table} onOpen={setEditing} onChanged={() => router.invalidate()} />
       {editing ? (
         <EntryDialog
           object={object}
           entry={editing === "new" ? undefined : editing}
           editable={canWrite}
           onClose={() => setEditing(null)}
-          onSaved={() => void router.invalidate()}
+          onSaved={() => router.invalidate()}
         />
       ) : null}
     </DetailLayout>
