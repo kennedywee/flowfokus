@@ -102,6 +102,32 @@
   gap: var(--space-3);
   min-height: 52px;
 }
+.app-outline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-outline__line {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-inline: -8px;
+  padding: var(--space-2) 8px;
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.app-outline__line:hover {
+  background: var(--color-hover);
+}
+a.app-outline__line:focus-visible {
+  outline: var(--focus-ring);
+}
+.app-outline__label {
+  color: var(--color-ink-2);
+}
 /* New app: a card per blueprint, then a blank app. */
 .app-starts {
   display: grid;

@@ -21,7 +21,7 @@ export interface LoadedAutomations {
   runs: Result<Schemas["AppRun"][]>;
 }
 
-function automationName({ fields, actions = [] }: Item, { action, start }: Schemas["AppAutomation"]): string {
+export function automationName({ fields, actions = [] }: Item, { action, start }: Schemas["AppAutomation"]): string {
   const label = actions.find(({ id }) => id === action)?.label ?? action;
   if (start.kind !== "date") return `${label} when an entry is ${start.kind}`;
   const field = fields.find(({ id }) => id === start.field)?.label ?? start.field;
