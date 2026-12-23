@@ -121,6 +121,7 @@ export const createForm = Effect.fn('Forms.createForm')(function* (
     ...input,
     rules: [],
     actions: [],
+    automations: [],
     archivedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso,

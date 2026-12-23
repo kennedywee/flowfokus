@@ -14,6 +14,7 @@ import {
   loadAppDetail,
   loadAppPage,
   loadAppPanels,
+  loadAppRuns,
   loadApps,
   restoreVersion,
   saveDraft,
@@ -81,6 +82,16 @@ staffAppRoutes.get(
   appsOn,
   effectHandler((c) =>
     Effect.map(loadAppDetail(c.env.caller.organization.id, c.req.param('id')), (data) => c.json({ data })),
+  ),
+)
+
+staffAppRoutes.get(
+  '/apps/:id/runs',
+  canManage,
+  canRead,
+  appsOn,
+  effectHandler((c) =>
+    Effect.map(loadAppRuns(c.env.caller.organization.id, c.req.param('id')), (data) => c.json({ data })),
   ),
 )
 

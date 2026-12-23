@@ -1,6 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
 import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
-import { AppAction, AppRule, checkLogic } from './logic.ts'
+import { AppAction, AppAutomation, AppRule, checkLogic } from './logic.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
 const MAX_MANIFEST_BYTES = 64 * 1024
@@ -23,6 +23,7 @@ const AppObject = Schema.Struct({
   fields: list(AppField, 1, 20),
   rules: Schema.optionalKey(list(AppRule, 0, 10)),
   actions: Schema.optionalKey(list(AppAction, 0, 10)),
+  automations: Schema.optionalKey(list(AppAutomation, 0, 10)),
 })
 
 const AppBlock = Schema.Union([

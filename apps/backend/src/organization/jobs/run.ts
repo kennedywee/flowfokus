@@ -1,22 +1,34 @@
 import { Cause, DateTime, Effect } from 'effect'
-import { transact } from '../db/client.ts'
+import type { Directory, DirectoryError } from '../../directory/client.ts'
+import { isFeatureInEffect } from '../../directory/features.ts'
+import { findOrganization } from '../../directory/organizations.ts'
+import type { ApiError } from '../../http/errors.ts'
+import { type Database, type DatabaseError, transact } from '../db/client.ts'
 import type { JobKind, ScheduledJobRow } from '../db/schema.ts'
 import { releaseCheckoutHold } from '../domain/checkouts/index.ts'
+import { runDateAutomations } from '../domain/objects/index.ts'
 import { loadDueJobs, recordJobFailure, removeJob } from './queue.ts'
 
-type JobEffect = ReturnType<typeof releaseCheckoutHold>
+type Work = Effect.Effect<unknown, ApiError | DatabaseError, Database>
+type Prepare = Effect.Effect<Work, ApiError | DirectoryError, Directory>
 
-const HANDLERS: Record<JobKind, (job: ScheduledJobRow, nowIso: string) => JobEffect> = {
-  release_checkout_hold: (job, nowIso) => releaseCheckoutHold(job.organizationId, job.subjectId, nowIso),
+// WHY: The directory answers later, and a transaction cannot wait. So a job reads the directory first, and returns the work to do in the transaction.
+const HANDLERS: Record<JobKind, (job: ScheduledJobRow, now: DateTime.Utc) => Prepare> = {
+  release_checkout_hold: (job, now) =>
+    Effect.succeed(releaseCheckoutHold(job.organizationId, job.subjectId, DateTime.formatIso(now))),
+  run_automations: (job, now) =>
+    Effect.gen(function* () {
+      const organization = yield* findOrganization(job.organizationId)
+      const enabled = yield* isFeatureInEffect(organization.id, 'apps')
+      return runDateAutomations(organization, job.subjectId, { now, enabled })
+    }),
 }
 
 export const runDueJobs = Effect.fn('Jobs.runDueJobs')(function* () {
   const now = yield* DateTime.now
-  const nowIso = DateTime.formatIso(now)
-  for (const job of yield* loadDueJobs(nowIso)) {
-    yield* HANDLERS[job.kind](job, nowIso).pipe(
-      Effect.andThen(removeJob(job.kind, job.subjectId)),
-      transact,
+  for (const job of yield* loadDueJobs(DateTime.formatIso(now))) {
+    yield* HANDLERS[job.kind](job, now).pipe(
+      Effect.flatMap((work) => transact(Effect.andThen(removeJob(job.kind, job.subjectId), work))),
       Effect.catchCause((cause) => {
         console.error(`Job ${job.kind} ${job.subjectId} failed.`, Cause.pretty(cause))
         return recordJobFailure(job, Cause.pretty(cause), now)

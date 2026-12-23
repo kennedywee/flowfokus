@@ -3,6 +3,7 @@ import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type AppRow, objectDefinitions, type StoredField, type StoredManifest } from '../../db/schema.ts'
+import { scheduleAutomations } from '../objects/index.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
 import { insertVersion, nextNumber } from './draft.ts'
 import {
@@ -29,14 +30,15 @@ const writeObjects = Effect.fnUntraced(function* (
 ) {
   const owned = (yield* loadDefinitions(organizationId)).filter((definition) => definition.appId === appId)
   const database = yield* Database
-  for (const { type, name, fields, rules = [], actions = [] } of objects) {
+  for (const { type, name, fields, rules = [], actions = [], automations = [] } of objects) {
     const existing = owned.find((definition) => definition.type === type)
-    const shape = { name, fields: toStoredFields(fields), rules, actions, archivedAt: null, updatedAt: nowIso }
+    const id = existing?.id ?? crypto.randomUUID()
+    const shape = { name, fields: toStoredFields(fields), rules, actions, automations, archivedAt: null, updatedAt: nowIso }
     yield* database.query((db) =>
       existing
-        ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, existing.id)))
+        ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, id)))
         : db.insert(objectDefinitions).values({
-            id: crypto.randomUUID(),
+            id,
             organizationId,
             appId,
             purpose: 'object',
@@ -45,6 +47,7 @@ const writeObjects = Effect.fnUntraced(function* (
             ...shape,
           }),
     )
+    yield* scheduleAutomations({ id, organizationId, automations }, nowIso)
   }
   const kept = new Set(objects.map(({ type }) => type))
   for (const definition of owned) {

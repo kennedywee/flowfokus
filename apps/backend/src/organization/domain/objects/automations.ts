@@ -1,0 +1,202 @@
+import { and, desc, eq, isNotNull, isNull, lt } from 'drizzle-orm'
+import { DateTime, Effect } from 'effect'
+import type { ApiError } from '../../../http/errors.ts'
+import { dayInTimeZone, dayRangeInTimeZone } from '../../../http/time.ts'
+import { Database, transact } from '../../db/client.ts'
+import {
+  type AutomationRunRow,
+  automationRuns,
+  type ObjectDefinitionRow,
+  objectDefinitions,
+  type ObjectRecordRow,
+  objectRecords,
+  type StoredAutomation,
+} from '../../db/schema.ts'
+import { enqueueJob } from '../../jobs/queue.ts'
+import { loadObjects } from './definitions.ts'
+import { describeAutomation, fitsFilter } from './logic.ts'
+import { loadLiveRows, nameOf } from './rows.ts'
+import { applySets, type Moment, sameValues, saveValues } from './step.ts'
+
+const MAX_RUNS_AT_ONCE = 50
+const SHOWN_RUNS = 50
+const KEEP_RUNS_DAYS = 90
+
+type Definition = ObjectDefinitionRow
+type Outcome = { row: ObjectRecordRow; error: string | null }
+
+const hasDates = ({ automations }: Pick<Definition, 'automations'>) => automations.some(({ start }) => start.kind === 'date')
+
+export const scheduleAutomations = Effect.fn('Objects.scheduleAutomations')(function* (
+  definition: Pick<Definition, 'id' | 'organizationId' | 'automations'>,
+  nowIso: string,
+) {
+  if (!hasDates(definition)) return
+  const job = { kind: 'run_automations', subjectId: definition.id, runAt: nowIso } as const
+  yield* enqueueJob(definition.organizationId, job, nowIso)
+})
+
+function explain({ fields }: Definition, { message, details }: ApiError): string {
+  const problems = Object.entries(details ?? {}).map(([id, [problem]]) => {
+    const label = fields.find((field) => field.id === id)?.label ?? id
+    return `${label} ${problem ?? 'is not valid'}.`
+  })
+  return problems.length > 0 ? problems.join(' ') : message
+}
+
+const findAction = ({ actions }: Definition, { action }: StoredAutomation, row: ObjectRecordRow) =>
+  actions.find(({ id, when }) => id === action && fitsFilter(when, row.values))
+
+const tryAction = (definition: Definition, automation: StoredAutomation, row: ObjectRecordRow, moment: Moment) => {
+  const action = findAction(definition, automation, row)
+  const values = action ? applySets(row.values, definition.fields, action, moment.today) : row.values
+  if (sameValues(values, row.values)) return Effect.succeed<Outcome>({ row, error: null })
+  return saveValues(definition, row, values, moment.nowIso).pipe(
+    transact,
+    Effect.map((saved): Outcome => ({ row: saved, error: null })),
+    Effect.catchTag('ApiError', (error) => Effect.succeed<Outcome>({ row, error: explain(definition, error) })),
+  )
+}
+
+const recordRun = Effect.fnUntraced(function* (
+  definition: Definition,
+  automation: StoredAutomation,
+  { row, error }: Outcome,
+  { dueOn, nowIso }: { dueOn: string | null; nowIso: string },
+) {
+  const { id: definitionId, organizationId } = definition
+  const result = { label: describeAutomation(definition, automation), error, ranAt: nowIso }
+  const run = { id: crypto.randomUUID(), organizationId, definitionId, recordId: row.id, automationId: automation.id, dueOn }
+  const database = yield* Database
+  yield* database.query((db) =>
+    db
+      .insert(automationRuns)
+      .values({ ...run, ...result })
+      .onConflictDoUpdate({
+        target: [automationRuns.recordId, automationRuns.automationId, automationRuns.dueOn],
+        set: result,
+      }),
+  )
+})
+
+const dropOldRuns = Effect.fnUntraced(function* ({ id, organizationId }: Definition, nowIso: string) {
+  const before = DateTime.formatIso(DateTime.subtract(DateTime.makeUnsafe(nowIso), { days: KEEP_RUNS_DAYS }))
+  const database = yield* Database
+  yield* database.query((db) =>
+    db
+      .delete(automationRuns)
+      .where(
+        and(
+          eq(automationRuns.organizationId, organizationId),
+          eq(automationRuns.definitionId, id),
+          isNull(automationRuns.dueOn),
+          lt(automationRuns.ranAt, before),
+        ),
+      ),
+  )
+})
+
+export const runSavedAutomations = Effect.fn('Objects.runSavedAutomations')(function* (
+  definition: Definition,
+  saved: ObjectRecordRow,
+  kind: 'added' | 'changed',
+  moment: Moment,
+) {
+  let row = saved
+  for (const automation of definition.automations) {
+    if (automation.start.kind !== kind) continue
+    const outcome = yield* tryAction(definition, automation, row, moment)
+    if (outcome.row === row && !outcome.error) continue
+    yield* dropOldRuns(definition, moment.nowIso)
+    yield* recordRun(definition, automation, outcome, { dueOn: null, nowIso: moment.nowIso })
+    row = outcome.row
+  }
+  yield* scheduleAutomations(definition, moment.nowIso)
+  return row
+})
+
+const addDays = (date: string, days: number) =>
+  DateTime.formatIsoDate(DateTime.add(DateTime.makeUnsafe(`${date}T00:00:00Z`), { days }))
+
+function dueDate({ start }: StoredAutomation, { values }: ObjectRecordRow): string | null {
+  if (start.kind !== 'date') return null
+  const date = values[start.field]
+  return typeof date === 'string' ? addDays(date, start.days) : null
+}
+
+const runKey = (run: Pick<AutomationRunRow, 'recordId' | 'automationId' | 'dueOn'>) =>
+  JSON.stringify([run.recordId, run.automationId, run.dueOn])
+
+const loadDatedRuns = Effect.fnUntraced(function* ({ id, organizationId }: Definition) {
+  const database = yield* Database
+  const runs = yield* database.query((db) =>
+    db
+      .select()
+      .from(automationRuns)
+      .where(
+        and(
+          eq(automationRuns.organizationId, organizationId),
+          eq(automationRuns.definitionId, id),
+          isNotNull(automationRuns.dueOn),
+        ),
+      ),
+  )
+  return new Map(runs.map((run) => [runKey(run), run]))
+})
+
+const isSettled = (run: AutomationRunRow | undefined, row: ObjectRecordRow, definition: Definition) =>
+  run !== undefined &&
+  (run.error === null || (run.ranAt >= (row.updatedAt ?? row.createdAt) && run.ranAt >= definition.updatedAt))
+
+export const runDateAutomations = Effect.fn('Objects.runDateAutomations')(function* (
+  { id: organizationId, timezone }: { id: string; timezone: string },
+  objectId: string,
+  { now, enabled }: { now: DateTime.Utc; enabled: boolean },
+) {
+  const definition = (yield* loadObjects(organizationId)).find((object) => object.definition.id === objectId)?.definition
+  if (!definition || !hasDates(definition)) return
+  const nowIso = DateTime.formatIso(now)
+  const today = dayInTimeZone(now, timezone)
+  let runs = 0
+  if (enabled) {
+    const past = yield* loadDatedRuns(definition)
+    for (const saved of yield* loadLiveRows(definition)) {
+      let row = saved
+      for (const automation of definition.automations) {
+        const dueOn = dueDate(automation, row)
+        if (runs === MAX_RUNS_AT_ONCE || dueOn === null || dueOn > today || !findAction(definition, automation, row)) continue
+        const key = runKey({ recordId: row.id, automationId: automation.id, dueOn })
+        if (isSettled(past.get(key), row, definition)) continue
+        const outcome = yield* tryAction(definition, automation, row, { nowIso, today })
+        yield* recordRun(definition, automation, outcome, { dueOn, nowIso })
+        row = outcome.row
+        runs += 1
+      }
+    }
+  }
+  const tomorrow = DateTime.formatIso(dayRangeInTimeZone(now, timezone, 1).to)
+  const runAt = runs === MAX_RUNS_AT_ONCE ? nowIso : tomorrow
+  yield* enqueueJob(organizationId, { kind: 'run_automations', subjectId: objectId, runAt }, nowIso)
+})
+
+export const loadRuns = Effect.fn('Objects.loadRuns')(function* (organizationId: string, appId: string) {
+  const database = yield* Database
+  const rows = yield* database.query((db) =>
+    db
+      .select({ run: automationRuns, record: objectRecords, definition: objectDefinitions })
+      .from(automationRuns)
+      .innerJoin(objectDefinitions, eq(objectDefinitions.id, automationRuns.definitionId))
+      .innerJoin(objectRecords, eq(objectRecords.id, automationRuns.recordId))
+      .where(and(eq(automationRuns.organizationId, organizationId), eq(objectDefinitions.appId, appId)))
+      .orderBy(desc(automationRuns.ranAt), desc(automationRuns.id))
+      .limit(SHOWN_RUNS),
+  )
+  return rows.map(({ run, record, definition }) => ({
+    id: run.id,
+    automation: run.label,
+    object_name: definition.name,
+    entry_name: nameOf(definition, record.values, record.handle ?? record.id),
+    ran_at: run.ranAt,
+    error: run.error,
+  }))
+})

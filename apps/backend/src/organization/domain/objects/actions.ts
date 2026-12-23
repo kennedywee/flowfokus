@@ -1,10 +1,13 @@
 import type { Permission } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
-import { Database, transact } from '../../db/client.ts'
-import { objectRecords, type StoredAction, type StoredField, type StoredValues } from '../../db/schema.ts'
-import { isEntry, readEntryValues, requireEntry, requireRules, serializeOne } from './entries.ts'
+import { transact } from '../../db/client.ts'
+import type { StoredAction, StoredField } from '../../db/schema.ts'
+import { runSavedAutomations } from './automations.ts'
+import { readEntryValues } from './entries.ts'
 import { fitsFilter } from './logic.ts'
+import { requireEntry, serializeOne } from './rows.ts'
+import { applySets, type Moment, sameValues, saveValues } from './step.ts'
 
 function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
   return asks.flatMap((id) => {
@@ -13,26 +16,11 @@ function askedFields(fields: readonly StoredField[], { asks }: StoredAction): St
   })
 }
 
-function applySets(
-  values: StoredValues,
-  fields: readonly StoredField[],
-  { sets }: StoredAction,
-  today: string,
-): StoredValues {
-  const next = { ...values }
-  for (const { field: id, value } of sets) {
-    const isDate = fields.some((field) => field.id === id && field.kind === 'date')
-    if (value === null) delete next[id]
-    else next[id] = isDate ? today : value
-  }
-  return next
-}
-
 export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
   organizationId: string,
   target: { id: string; entryId: string; actionId: string },
   body: Record<string, unknown>,
-  { permissions, nowIso, today }: { permissions: readonly Permission[]; nowIso: string; today: string },
+  { permissions, ...moment }: Moment & { permissions: readonly Permission[] },
 ) {
   const { definition, row } = yield* requireEntry(organizationId, target.id, target.entryId)
   const action = definition.actions.find(({ id }) => id === target.actionId)
@@ -42,10 +30,8 @@ export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
   }
   const { fields } = definition
   const asked = yield* readEntryValues({ organizationId, fields: askedFields(fields, action) }, body.values)
-  const values = applySets({ ...row.values, ...asked }, fields, action, today)
-  yield* requireRules(definition, values, row.id)
-  const change = { values, name: definition.name, fields, updatedAt: nowIso }
-  const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
-  return yield* serializeOne(definition, { ...row, ...change }, permissions)
+  const values = applySets({ ...row.values, ...asked }, fields, action, moment.today)
+  const saved = yield* saveValues(definition, row, values, moment.nowIso)
+  const last = sameValues(values, row.values) ? saved : yield* runSavedAutomations(definition, saved, 'changed', moment)
+  return yield* serializeOne(definition, last, permissions)
 }, transact)

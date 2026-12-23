@@ -27,12 +27,15 @@ export {
 } from './schema/core.ts'
 export { type ScheduledJobRow, scheduledJobs } from './schema/jobs.ts'
 export {
+  type AutomationRunRow,
+  automationRuns,
   type ObjectDefinitionRow,
   objectDefinitions,
   objectLinks,
   type ObjectRecordRow,
   objectRecords,
   type StoredAction,
+  type StoredAutomation,
   type StoredField,
   type StoredRule,
   type StoredValues,

@@ -33,6 +33,9 @@ export function dayRangeInTimeZone(
   }
 }
 
+export const dayInTimeZone = (now: DateTime.Utc, timeZone: string): string =>
+  DateTime.formatIsoDate(DateTime.setZoneNamedUnsafe(now, timeZone))
+
 export function clockLayer(now: () => Date): Layer.Layer<never> {
   return Layer.effect(
     Clock.Clock,

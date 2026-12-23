@@ -10,7 +10,7 @@ export const FORM_ASKED = ['never', 'once', 'every_booking'] as const
 export const OBJECT_LINK_TARGETS = ['member', 'booking'] as const
 export const APP_VERSION_STATUSES = ['draft', 'live', 'past', 'discarded'] as const
 export const APP_SOURCES = ['staff', 'blueprint', 'agent'] as const
-export const JOB_KINDS = ['release_checkout_hold'] as const
+export const JOB_KINDS = ['release_checkout_hold', 'run_automations'] as const
 
 export type ProgramKind = (typeof PROGRAM_KINDS)[number]
 export type ProductKind = (typeof PRODUCT_KINDS)[number]
