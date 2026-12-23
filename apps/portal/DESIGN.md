@@ -149,6 +149,7 @@ icons the portal used before, and what replaced them:
 | Notes, description (sticky-note, align-left) | `customItem` / `edit` |
 | Forms | `customItem` |
 | Apps | `developer` |
+| Automations | `activity` |
 | Bookings table (table-2) | `capacity` |
 | Programs (calendar-check, layers) | `programs` |
 | Linked, unlinked, new member (user-check, user-x, user-plus) | `profile` |
@@ -272,8 +273,8 @@ pages in `lib/pages.ts`.
 - Sidebar: 232px in `--color-sidebar`, with the logo, the collapse button, one
   list of pages, and the account control at the foot. Items are 30px; the
   selected item has `--color-selected`.
-- Pages, in order: Calendar, Members, Sales, Programs, Products, Apps. Apps
-  needs the `apps` feature and `settings:manage`. A role sees
+- Pages, in order: Calendar, Members, Sales, Programs, Products, Apps,
+  Automations. The last two need the `apps` feature and `settings:manage`. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
 - The pages of the gym's live [apps](../../docs/apps.md) follow in a second list, under a
@@ -327,8 +328,8 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
 - **List pages** (Members, Sales, Programs, Products): 36px sides, a 36px title
   with the record count on its last line, then the filter bar, the list table,
   and `ListPager`. The New action and its N key sit in the top bar. Filters,
-  search, and their "is not" flags live in the URL. Apps has a title and a table
-  only, since a gym has at most 10 open apps. Archived
+  search, and their "is not" flags live in the URL. Apps and Automations have a title and a
+  table only, since a gym has at most 10 open apps. Archived
   apps come last.
 - **Detail pages**: `DetailLayout` with the record's pattern and hero. Sections
   use `Section`: a 32px header with a 12px title and View all, then flush rows.

@@ -27,7 +27,7 @@ import { APP_ICON, APP_ICON_LABEL, type AppEdit, appErrorText, appManifest, appP
 type Detail = Schemas["AppDetail"];
 
 const FORM_ID = "app-form";
-const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", pages: "Pages", panels: "Member page" };
+export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", pages: "Pages", panels: "Member page" };
 const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, pages: {}, panels: {} };
 
 type Save = { slug: string; manifest: Schemas["AppManifest"]; app: Schemas["AppSummary"] | undefined };
@@ -36,7 +36,7 @@ const sendApp = ({ slug, manifest, app }: Save) =>
     ? saveAppDraft({ data: { slug, id: app.id, revision: app.revision, manifest } })
     : startApp({ data: { slug, manifest } });
 
-export function AppEditor({ detail }: { detail?: Detail }) {
+export function AppEditor({ detail, first = "objects" }: { detail?: Detail; first?: EditorPart }) {
   const { slug } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
@@ -48,7 +48,7 @@ export function AppEditor({ detail }: { detail?: Detail }) {
   const [opened] = useState(detail);
   const [start] = useState(() => editApp(opened?.draft ?? opened?.live ?? null, opened?.live ?? null));
   const [edit, setEdit] = useState(start);
-  const [part, setPart] = useState<EditorPart>("objects");
+  const [part, setPart] = useState(first);
   const [checked, setChecked] = useState(false);
   const problems = checked ? appProblems(edit) : NO_PROBLEMS;
   const change = (next: Partial<AppEdit>) => setEdit((current) => fitUses({ ...current, ...next }));

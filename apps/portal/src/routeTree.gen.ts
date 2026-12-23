@@ -22,6 +22,7 @@ import { Route as ComponentsNameRouteImport } from './routes/components/$name'
 import { Route as OrgAppsIndexRouteImport } from './routes/$org/apps/index'
 import { Route as OrgAppsAppIdRouteImport } from './routes/$org/apps/$appId'
 import { Route as OrgAppsNewRouteImport } from './routes/$org/apps/new'
+import { Route as OrgAutomationsIndexRouteImport } from './routes/$org/automations/index'
 import { Route as OrgCalendarIndexRouteImport } from './routes/$org/calendar/index'
 import { Route as OrgCalendarOccurrenceIdRouteImport } from './routes/$org/calendar/$occurrenceId'
 import { Route as OrgMembersIndexRouteImport } from './routes/$org/members/index'
@@ -108,6 +109,11 @@ const OrgAppsAppIdRoute = OrgAppsAppIdRouteImport.update({
 const OrgAppsNewRoute = OrgAppsNewRouteImport.update({
   id: '/apps/new',
   path: '/apps/new',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
+const OrgAutomationsIndexRoute = OrgAutomationsIndexRouteImport.update({
+  id: '/automations/',
+  path: '/automations/',
   getParentRoute: () => OrgRouteRoute,
 } as any)
 const OrgCalendarIndexRoute = OrgCalendarIndexRouteImport.update({
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/$org/schedule/$occurrenceId': typeof OrgScheduleOccurrenceIdRoute
   '/$org/settings/$page': typeof OrgSettingsPageRoute
   '/$org/apps/': typeof OrgAppsIndexRoute
+  '/$org/automations/': typeof OrgAutomationsIndexRoute
   '/$org/calendar/': typeof OrgCalendarIndexRoute
   '/$org/members/': typeof OrgMembersIndexRoute
   '/$org/products/': typeof OrgProductsIndexRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/$org/schedule/$occurrenceId': typeof OrgScheduleOccurrenceIdRoute
   '/$org/settings/$page': typeof OrgSettingsPageRoute
   '/$org/apps': typeof OrgAppsIndexRoute
+  '/$org/automations': typeof OrgAutomationsIndexRoute
   '/$org/calendar': typeof OrgCalendarIndexRoute
   '/$org/members': typeof OrgMembersIndexRoute
   '/$org/products': typeof OrgProductsIndexRoute
@@ -321,6 +329,7 @@ export interface FileRoutesById {
   '/$org/schedule/$occurrenceId': typeof OrgScheduleOccurrenceIdRoute
   '/$org/settings/$page': typeof OrgSettingsPageRoute
   '/$org/apps/': typeof OrgAppsIndexRoute
+  '/$org/automations/': typeof OrgAutomationsIndexRoute
   '/$org/calendar/': typeof OrgCalendarIndexRoute
   '/$org/members/': typeof OrgMembersIndexRoute
   '/$org/products/': typeof OrgProductsIndexRoute
@@ -360,6 +369,7 @@ export interface FileRouteTypes {
     | '/$org/schedule/$occurrenceId'
     | '/$org/settings/$page'
     | '/$org/apps/'
+    | '/$org/automations/'
     | '/$org/calendar/'
     | '/$org/members/'
     | '/$org/products/'
@@ -395,6 +405,7 @@ export interface FileRouteTypes {
     | '/$org/schedule/$occurrenceId'
     | '/$org/settings/$page'
     | '/$org/apps'
+    | '/$org/automations'
     | '/$org/calendar'
     | '/$org/members'
     | '/$org/products'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/$org/schedule/$occurrenceId'
     | '/$org/settings/$page'
     | '/$org/apps/'
+    | '/$org/automations/'
     | '/$org/calendar/'
     | '/$org/members/'
     | '/$org/products/'
@@ -545,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/apps/new'
       fullPath: '/$org/apps/new'
       preLoaderRoute: typeof OrgAppsNewRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
+    '/$org/automations/': {
+      id: '/$org/automations/'
+      path: '/automations'
+      fullPath: '/$org/automations/'
+      preLoaderRoute: typeof OrgAutomationsIndexRouteImport
       parentRoute: typeof OrgRouteRoute
     }
     '/$org/calendar/': {
@@ -721,6 +740,7 @@ interface OrgRouteRouteChildren {
   OrgScheduleOccurrenceIdRoute: typeof OrgScheduleOccurrenceIdRoute
   OrgSettingsPageRoute: typeof OrgSettingsPageRoute
   OrgAppsIndexRoute: typeof OrgAppsIndexRoute
+  OrgAutomationsIndexRoute: typeof OrgAutomationsIndexRoute
   OrgCalendarIndexRoute: typeof OrgCalendarIndexRoute
   OrgMembersIndexRoute: typeof OrgMembersIndexRoute
   OrgProductsIndexRoute: typeof OrgProductsIndexRoute
@@ -751,6 +771,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgScheduleOccurrenceIdRoute: OrgScheduleOccurrenceIdRoute,
   OrgSettingsPageRoute: OrgSettingsPageRoute,
   OrgAppsIndexRoute: OrgAppsIndexRoute,
+  OrgAutomationsIndexRoute: OrgAutomationsIndexRoute,
   OrgCalendarIndexRoute: OrgCalendarIndexRoute,
   OrgMembersIndexRoute: OrgMembersIndexRoute,
   OrgProductsIndexRoute: OrgProductsIndexRoute,

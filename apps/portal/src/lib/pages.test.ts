@@ -3,8 +3,8 @@ import type { Permission } from "@flowfokus/api";
 import { PAGES, readablePages, startPage } from "./pages";
 
 describe("sidebar pages", () => {
-  test("are Calendar, Members, Sales, Programs, Products, Apps, in that order", () => {
-    expect(PAGES.map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products", "Apps"]);
+  test("are Calendar, Members, Sales, Programs, Products, Apps, Automations, in that order", () => {
+    expect(PAGES.map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products", "Apps", "Automations"]);
   });
 
   test("Calendar is the first page and opens the calendar route", () => {
@@ -18,8 +18,8 @@ describe("readablePages", () => {
     expect(readablePages(all).map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products"]);
   });
 
-  test("shows Apps to a role that manages settings, when the gym has apps", () => {
-    expect(readablePages(["settings:manage"], ["apps"]).map((page) => page.label)).toEqual(["Apps"]);
+  test("shows Apps and Automations to a role that manages settings, when the gym has apps", () => {
+    expect(readablePages(["settings:manage"], ["apps"]).map((page) => page.label)).toEqual(["Apps", "Automations"]);
     expect(readablePages(["settings:manage"], ["forms"])).toEqual([]);
     expect(readablePages(["members:read"], ["apps"]).map((page) => page.label)).toEqual(["Members"]);
     expect(startPage(["settings:manage"])).toBeNull();
