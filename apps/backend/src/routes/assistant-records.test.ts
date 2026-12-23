@@ -208,6 +208,25 @@ describe('a change that the assistant prepares', () => {
     expect(held.variants[0]!.prices.filter(({ archived_at }) => !archived_at)).toMatchObject([{ label: '30 days', amount_minor: 42_000 }])
   })
 
+  it('names the record whose added fields change, and not the screen', async () => {
+    const values: Record<string, string> = {}
+    const { gym, ask } = await openAssistant([
+      () => use(
+        call('read_records', { action: 'getStaffMember', params: { id: MEMBER_ID } }),
+        call('propose_change', { action: 'saveStaffRecordFields', params: { screen: 'member', id: MEMBER_ID }, body: { updated_at: null, values } } as unknown as ToolInput),
+      ),
+      say(),
+    ])
+    const { data: held } = await gym.staff<Schemas['ScreenFields'][]>('GET', '/staff/screen-fields')
+    const { updated_at } = held.find(({ screen }) => screen === 'member')!
+    const saved = await gym.staff<Schemas['ScreenFields']>('PUT', '/staff/screen-fields/member', { updated_at, fields: [{ label: 'Nickname', kind: 'text' }] })
+    values[saved.data.fields[0]!.id] = 'Ace'
+    expect(changesOf(await ask('Save the nickname'))[0]!.facts).toEqual([
+      { label: 'Member', value: nameOf(gym, MEMBER_ID), before: null },
+      { label: 'Nickname', value: 'Ace', before: null },
+    ])
+  })
+
   it('opens a page of an app, and names the pages when there is no such page', async () => {
     const open = (page: string) => use(call('open_app_page', { page }))
     const { gym, seen, ask } = await openAssistant([open('Towels'), open('lockers'), say()])

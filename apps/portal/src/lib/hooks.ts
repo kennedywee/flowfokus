@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import type { Failure, Result } from "./result";
 import { createIdempotencyKey } from "./idempotency";
@@ -15,6 +16,7 @@ export interface ActionState<T> {
 }
 
 export function useLoaded<T>(load: () => Promise<Result<T>>) {
+  const router = useRouter();
   const [data, setData] = useState<Result<T> | null>(null);
   const fetchData = useCallback(async (): Promise<Result<T>> => {
     try {
@@ -28,14 +30,21 @@ export function useLoaded<T>(load: () => Promise<Result<T>>) {
     (element: HTMLElement | null) => {
       if (!element) return;
       let active = true;
-      void fetchData().then((next) => {
-        if (active) setData(next);
+      const refresh = () =>
+        void fetchData().then((next) => {
+          if (active) setData(next);
+        });
+      refresh();
+      // WHY: These records are not in the page's loader, so a change that reloads the page must reload them too.
+      const unsubscribe = router.subscribe("onLoad", ({ hrefChanged }) => {
+        if (!hrefChanged) refresh();
       });
       return () => {
         active = false;
+        unsubscribe();
       };
     },
-    [fetchData],
+    [fetchData, router],
   );
   return { data, reload, loaderRef };
 }

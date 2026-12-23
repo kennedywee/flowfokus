@@ -20,6 +20,7 @@ A whole setup for a kind of business, when the person wants the software to fit 
 - sidebar puts pages in groups and gives them the names the business uses, such as Clients for members. Pages it leaves out are hidden, not removed. Only one live app can have a sidebar.
 - A block can show built-in records with an object_type that starts with $. A screen can read more in reads, and gets them as records[as].
 - An action with sale creates a sale of the price in the entry, for the member in the entry. updates copies a field of the entry into a field that the app added to the linked member, program, or sale.
+- The person can apply a draft without telling you. Read list_apps before you say that an app is live or is still a draft.
 - After the person applied it, offer the next step, such as the first programs with their times, the products, or values for the new fields. For many short sessions in one day, such as tee times, schedule them with until.
 
 Built-in records and their fields, for blocks, reads, and code. An app cannot change these fields:
