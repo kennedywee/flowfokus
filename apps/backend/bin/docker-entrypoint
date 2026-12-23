@@ -9,6 +9,7 @@ umask 077
   printf 'FLOWFOKUS_DEMO_TOKEN=%s\n' "${FLOWFOKUS_DEMO_TOKEN:-}"
   printf 'FLOWFOKUS_TEST_PAYMENTS=%s\n' "${FLOWFOKUS_TEST_PAYMENTS:-false}"
   printf 'FLOWFOKUS_TEST_ASSISTANT=%s\n' "${FLOWFOKUS_TEST_ASSISTANT:-false}"
+  printf 'ANTHROPIC_API_KEY=%s\n' "${ANTHROPIC_API_KEY:-}"
   printf 'WORKOS_CLIENT_ID=%s\n' "${WORKOS_CLIENT_ID:-client_flowfokus_local}"
   printf 'WORKOS_ISSUER=%s\n' "${WORKOS_ISSUER:-http://localhost:4100/user_management/client_flowfokus_local}"
   printf 'WORKOS_JWKS_URL=%s\n' "${WORKOS_JWKS_URL:-http://workos:4100/sso/jwks/client_flowfokus_local}"

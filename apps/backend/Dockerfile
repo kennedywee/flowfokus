@@ -1,5 +1,6 @@
 FROM oven/bun:1.2.21 AS bun
 FROM node:26.12.0-bookworm-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 
