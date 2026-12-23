@@ -348,6 +348,9 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   with ⌘↵ and ask before discarding changes. After a create, the record opens
   with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
   A form has no other page, so its editor returns to the list.
+- **Custom fields** that a gym adds to members, programs, and sales show as the last group of the
+  right panel, with Edit (`features/objects/RecordFields.tsx`). Without fields, the group is not
+  there. Metaobjects lists the three records under Built-in for people who can change them.
 - **Settings** is a dialog at `?settings=<page>` on any organization address. A
   switch or select saves when changed, with a toast; a refusal restores the old
   value. Text fields save with one Save button.

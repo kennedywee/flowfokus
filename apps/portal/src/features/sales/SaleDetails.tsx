@@ -19,6 +19,7 @@ import { useNow } from "../../lib/use-now";
 import { useShortDate } from "../members/dates";
 import { saleMarks } from "../members/facts";
 import { Empty, Section } from "../members/Section";
+import { RecordFields } from "../objects/RecordFields";
 import { ActivityFeed, type FeedItem } from "@/components/parts/Activity";
 import { DetailHero, DetailLayout, HeroTile, PanelGroup, PanelRow, PanelRows } from "@/components/parts/DetailLayout";
 import {
@@ -59,7 +60,7 @@ export function SaleDetails({ sale, loadedAt = 0 }: { sale: Schemas["Sale"]; loa
 
   return (
     <>
-      <DetailLayout record="sale" className="sale-details" panel={<SaleDetailsPanel sale={sale} />}>
+      <DetailLayout record="sale" className="sale-details" panel={<><SaleDetailsPanel sale={sale} /><RecordFields screen="sale" id={sale.id} /></>}>
         <SaleHero sale={sale} />
         <SaleMenu actions={actions} onOpen={setOpen} />
         {sale.voided_at ? <VoidNotice sale={sale} /> : null}

@@ -807,6 +807,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/screen-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The fields that the gym added to the member, program, and sale screens. Needs settings:manage. */
+        get: operations["listStaffScreenFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/screen-fields/{screen}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the fields that the gym added to a screen. Needs settings:manage.
+         * @description Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
+         *     is hidden, and its values are kept. An empty list removes every field.
+         *     Send the `updated_at` you read. An older one gets `version_conflict`.
+         */
+        put: operations["saveStaffScreenFields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/screen-fields/{screen}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The added fields of one member, program, or sale, with their values.
+         * @description Needs members:read, programs:read, or purchases:read, as the record itself does.
+         */
+        get: operations["getStaffRecordFields"];
+        /**
+         * Save the values of the added fields of one member, program, or sale.
+         * @description Needs members:create, programs:manage, or purchases:create. Send the `updated_at` you read. An older one gets
+         *     `version_conflict`. The values never change a price, a payment, a spot, or a right.
+         */
+        put: operations["saveStaffRecordFields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/objects": {
         parameters: {
             query?: never;
@@ -2889,6 +2953,49 @@ export interface components {
             kind: components["schemas"]["FormFieldKind"];
             value: components["schemas"]["FormValue"];
         };
+        /** @description A built-in screen that a gym can add fields to. The list grows, so clients must accept one they do not know. */
+        ScreenName: "member" | "program" | "sale";
+        ScreenFields: {
+            screen: components["schemas"]["ScreenName"];
+            fields: components["schemas"]["FormField"][];
+            /**
+             * Format: date-time
+             * @description Null when the gym never added a field.
+             */
+            updated_at: string | null;
+        };
+        ScreenFieldsInput: {
+            fields: components["schemas"]["FormFieldInput"][];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        RecordFields: {
+            fields: components["schemas"]["FormField"][];
+            values: components["schemas"]["FormValues"];
+            /** @description The records that the `reference` fields point at, by field id. A record the caller may not read is left out. */
+            references: {
+                [key: string]: components["schemas"]["RecordReference"];
+            };
+            /**
+             * Format: date-time
+             * @description Null when no value was saved yet.
+             */
+            updated_at: string | null;
+        };
+        RecordFieldsInput: {
+            values: components["schemas"]["FormValues"];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        ScreenFieldsListResponse: {
+            data: components["schemas"]["ScreenFields"][];
+        };
+        ScreenFieldsResponse: {
+            data: components["schemas"]["ScreenFields"];
+        };
+        RecordFieldsResponse: {
+            data: components["schemas"]["RecordFields"];
+        };
         /** @description Lowercase letters and digits, with single `-` or `_` between them. */
         ObjectKey: string;
         /** @description A metaobject of the gym, such as a coach profile. Forms are listed under `/staff/forms`. */
@@ -3705,6 +3812,7 @@ export interface components {
         /** @description A feature key, such as `gym_site`. */
         FeatureKeyPath: string;
         InvitationIdPath: string;
+        ScreenPath: components["schemas"]["ScreenName"];
         IdPath: string;
     };
     requestBodies: never;
@@ -5129,6 +5237,124 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffScreenFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenFieldsListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveStaffScreenFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screen: components["parameters"]["ScreenPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenFieldsInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenFieldsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffRecordFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screen: components["parameters"]["ScreenPath"];
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordFieldsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveStaffRecordFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screen: components["parameters"]["ScreenPath"];
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordFieldsInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordFieldsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

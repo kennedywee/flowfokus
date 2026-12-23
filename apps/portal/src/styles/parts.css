@@ -1094,6 +1094,17 @@
   align-items: center;
   justify-content: space-between;
 }
+.panel-group__head--action > .button {
+  margin: -8px -8px -8px 0;
+}
+.panel-loaded {
+  display: contents;
+}
+.panel-group__text {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
 .panel-group__title {
   margin: 0;
   color: var(--color-ink-3);
@@ -1133,7 +1144,10 @@
 }
 .panel-row__label {
   flex: none;
+  box-sizing: border-box;
   width: 96px;
+  padding-right: 8px;
+  overflow-wrap: anywhere;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
   line-height: 16px;

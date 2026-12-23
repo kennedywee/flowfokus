@@ -1669,6 +1669,141 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/screen-fields:
+    get:
+      tags: [staff]
+      operationId: listStaffScreenFields
+      summary: The fields that the gym added to the member, program, and sale screens. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreenFieldsListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/screen-fields/{screen}:
+    put:
+      tags: [staff]
+      operationId: saveStaffScreenFields
+      summary: Replace the fields that the gym added to a screen. Needs settings:manage.
+      description: |
+        Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
+        is hidden, and its values are kept. An empty list removes every field.
+        Send the `updated_at` you read. An older one gets `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/ScreenPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScreenFieldsInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreenFieldsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/screen-fields/{screen}/{id}:
+    get:
+      tags: [staff]
+      operationId: getStaffRecordFields
+      summary: The added fields of one member, program, or sale, with their values.
+      description: Needs members:read, programs:read, or purchases:read, as the record itself does.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/ScreenPath"
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordFieldsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+    put:
+      tags: [staff]
+      operationId: saveStaffRecordFields
+      summary: Save the values of the added fields of one member, program, or sale.
+      description: |
+        Needs members:create, programs:manage, or purchases:create. Send the `updated_at` you read. An older one gets
+        `version_conflict`. The values never change a price, a payment, a spot, or a right.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/ScreenPath"
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordFieldsInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordFieldsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/objects:
     get:
       tags: [staff]
@@ -3396,6 +3531,12 @@ components:
       schema:
         type: string
         pattern: "^invitation_[A-Za-z0-9]{1,100}$"
+    ScreenPath:
+      name: screen
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/ScreenName"
     IdPath:
       name: id
       in: path
@@ -6189,6 +6330,106 @@ components:
           $ref: "#/components/schemas/FormFieldKind"
         value:
           $ref: "#/components/schemas/FormValue"
+
+    ScreenName:
+      type: string
+      description: A built-in screen that a gym can add fields to. The list grows, so clients must accept one they do not know.
+      x-extensible-enum:
+        - member
+        - program
+        - sale
+
+    ScreenFields:
+      type: object
+      additionalProperties: false
+      required: [screen, fields, updated_at]
+      properties:
+        screen:
+          $ref: "#/components/schemas/ScreenName"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormField"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null when the gym never added a field.
+
+    ScreenFieldsInput:
+      type: object
+      additionalProperties: false
+      required: [fields, updated_at]
+      properties:
+        fields:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/FormFieldInput"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    RecordFields:
+      type: object
+      additionalProperties: false
+      required: [fields, values, references, updated_at]
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormField"
+        values:
+          $ref: "#/components/schemas/FormValues"
+        references:
+          type: object
+          description: The records that the `reference` fields point at, by field id. A record the caller may not read is left out.
+          additionalProperties:
+            $ref: "#/components/schemas/RecordReference"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null when no value was saved yet.
+
+    RecordFieldsInput:
+      type: object
+      additionalProperties: false
+      required: [values, updated_at]
+      properties:
+        values:
+          $ref: "#/components/schemas/FormValues"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    ScreenFieldsListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScreenFields"
+
+    ScreenFieldsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ScreenFields"
+
+    RecordFieldsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/RecordFields"
 
     ObjectKey:
       type: string

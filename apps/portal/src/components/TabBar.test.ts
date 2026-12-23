@@ -23,6 +23,7 @@ describe("phone tab bar", () => {
     expect(hidesTabBar("/chainsaw/forms/0b0c", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/forms", "chainsaw")).toBe(false);
     expect(hidesTabBar("/chainsaw/metaobjects/0b0c/edit", "chainsaw")).toBe(true);
+    expect(hidesTabBar("/chainsaw/metaobjects/fields/member", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/metaobjects/0b0c", "chainsaw")).toBe(false);
     expect(hidesTabBar("/chainsaw/apps/new", "chainsaw")).toBe(true);
     expect(hidesTabBar("/chainsaw/apps/0b0c/draft/edit", "chainsaw")).toBe(true);

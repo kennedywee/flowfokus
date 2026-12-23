@@ -691,6 +691,47 @@ export function objectInput(value: unknown): ObjectInput {
   };
 }
 
+export type ScreenFieldsInput = SlugInput & { screen: Schemas["ScreenName"]; updatedAt: string | null; fields: Schemas["FormFieldInput"][] };
+
+const SCREEN_NAMES = ["member", "program", "sale"] as const;
+
+function screenField(input: Record<string, unknown>): Schemas["ScreenName"] {
+  const screen = SCREEN_NAMES.find((name) => name === input.screen);
+  if (!screen) throw new InputError("Invalid screen");
+  return screen;
+}
+
+const versionField = (input: Record<string, unknown>) => (input.updatedAt === null ? null : textField(input, "updatedAt", 40));
+
+export function screenFieldsInput(value: unknown): ScreenFieldsInput {
+  const input = record(value);
+  if (!Array.isArray(input.fields) || input.fields.length > 20) throw new InputError("Invalid fields");
+  return {
+    slug: slugField(input),
+    screen: screenField(input),
+    updatedAt: versionField(input),
+    fields: input.fields.map(formField),
+  };
+}
+
+export type RecordFieldsIdInput = IdInput & { screen: Schemas["ScreenName"] };
+
+export function recordFieldsIdInput(value: unknown): RecordFieldsIdInput {
+  const input = record(value);
+  return { ...idInput(input), screen: screenField(input) };
+}
+
+export type RecordFieldsInput = RecordFieldsIdInput & { updatedAt: string | null; values: Schemas["FormValues"] };
+
+export function recordFieldsInput(value: unknown): RecordFieldsInput {
+  const input = record(value);
+  return {
+    ...recordFieldsIdInput(input),
+    updatedAt: versionField(input),
+    values: formValues(input.values),
+  };
+}
+
 export type EntryIdInput = IdInput & { entryId: string };
 
 export function entryIdInput(value: unknown): EntryIdInput {

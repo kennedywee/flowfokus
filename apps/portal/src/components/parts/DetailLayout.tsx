@@ -70,10 +70,18 @@ export function HeroTile({ initials, icon: iconName }: { initials?: string; icon
   );
 }
 
-export function PanelGroup({ title, children }: { title?: string; children: ReactNode }) {
+export function PanelGroup({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
+  const heading = title ? <h2 className="panel-group__title">{title}</h2> : null;
   return (
     <section className="panel-group" aria-label={title}>
-      {title ? <h2 className="panel-group__title">{title}</h2> : null}
+      {action ? (
+        <div className="panel-group__head panel-group__head--action">
+          {heading}
+          {action}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   );

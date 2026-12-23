@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Empty, Section } from "../members/Section";
+import { RecordFields } from "../objects/RecordFields";
 import { BookMemberDialog } from "../schedule/BookMember";
 import { clockRange, dayKey, sessionName } from "../schedule/facts";
 import { bookableSessions, lengthText, pricesOnSale, PRICE_STATE_LABEL, priceState } from "./facts";
@@ -371,6 +372,7 @@ function Panel({ program }: { program: Program }) {
           <p className="program-note-text">{program.description}</p>
         </PanelGroup>
       ) : null}
+      <RecordFields screen="program" id={program.id} />
     </>
   );
 }

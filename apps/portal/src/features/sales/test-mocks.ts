@@ -28,4 +28,5 @@ void mock.module("../../lib/organization", () => ({
 void mock.module("../../lib/shortcuts", () => ({ useShortcut: () => undefined, useModKeyLabel: () => "Ctrl" }));
 const never = () => Promise.reject(new Error("not called"));
 void mock.module("../../lib/staff.functions", () => ({ fulfillSale: never, recordPayment: never, recordRefund: never, revokeSale: never, voidSale: never, createSale: never }));
+void mock.module("../objects/RecordFields", () => ({ RecordFields: () => null }));
 void mock.module("../../components/Toast", () => ({ useToast: () => ({ show: () => undefined }) }));
