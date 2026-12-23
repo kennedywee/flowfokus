@@ -4,7 +4,7 @@ import { jsonError } from '../http/errors.ts'
 import { matchesSecret } from '../http/secrets.ts'
 import type { GatewayContext } from './runtime.ts'
 
-type LimiterName = 'PUBLIC_RATE_LIMIT' | 'MEMBER_LINK_RATE_LIMIT' | 'MEMBER_CHECKOUT_RATE_LIMIT'
+type LimiterName = 'PUBLIC_RATE_LIMIT' | 'MEMBER_JOIN_RATE_LIMIT' | 'MEMBER_CHECKOUT_RATE_LIMIT'
 
 const IPV4_RE = /^(\d{1,3}\.){3}\d{1,3}$/
 const IPV6_RE = /^[0-9a-fA-F:.]{2,45}$/

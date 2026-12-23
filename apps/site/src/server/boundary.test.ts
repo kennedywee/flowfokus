@@ -15,7 +15,7 @@ function devId(file: string, exportName: string): string {
   return Buffer.from(JSON.stringify({ file, export: exportName }), "utf8").toString("base64url");
 }
 
-const own = `/_serverFn/${devId("/src/lib/site.functions.ts?tss-serverfn-split", "submitLinkCode_createServerFn_handler")}`;
+const own = `/_serverFn/${devId("/src/lib/site.functions.ts?tss-serverfn-split", "submitJoin_createServerFn_handler")}`;
 
 describe("rejectUnsafeRequest", () => {
   test("pages accept GET and HEAD only", () => {

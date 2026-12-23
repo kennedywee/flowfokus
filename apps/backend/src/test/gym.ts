@@ -69,6 +69,7 @@ export async function createGym(clock: { now: Date } = { now: NOW }, env: Partia
     ...platform,
     gym,
     clock,
+    workosUsers: members.users,
     staffHeaders,
     count: (from: string) => (gym.query(`SELECT count(*) AS n FROM ${from}`).get() as { n: number }).n,
     staff: sender(() => Promise.resolve(staffHeaders)),

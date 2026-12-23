@@ -25,6 +25,7 @@ export interface WorkosInvitation {
 export interface WorkosUserRecord {
   id: string
   email: string
+  email_verified?: boolean
   first_name?: string | null
   last_name?: string | null
   updated_at?: string | null
@@ -49,6 +50,7 @@ const readText = (value: unknown) => (Predicate.isString(value) && value ? value
 const readUser = (doc: Record<string, unknown>) => ({
   id: readText(doc.id) ?? '',
   email: readText(doc.email) ?? '',
+  email_verified: doc.email_verified === true,
   first_name: readText(doc.first_name),
   last_name: readText(doc.last_name),
   updated_at: readText(doc.updated_at),

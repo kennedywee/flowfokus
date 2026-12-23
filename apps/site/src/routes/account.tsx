@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
-import { LogIn, LogOut } from "lucide-react";
+import { LogIn } from "lucide-react";
+import { Join, SignOut } from "../components/Join";
 import { formatMoney, formatUsage } from "../lib/format";
 import { useDates, useGym } from "../lib/site";
-import { getAccountPage, submitBookingCancel, submitLinkCode } from "../lib/site.functions";
+import { getAccountPage, submitBookingCancel } from "../lib/site.functions";
 
 export const Route = createFileRoute("/account")({
   head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
@@ -46,11 +47,10 @@ function Account() {
       </Shell>
     );
   }
-  if (page.kind === "not_linked") {
+  if (page.kind === "joining") {
     return (
-      <Shell title={`Link your account to ${organization.name}`} signedInAs={page.person.email}>
-        <p>Get the link code from the front desk.</p>
-        <LinkForm />
+      <Shell title={page.joining.refusal ? "No account for this email" : `Join ${organization.name}`}>
+        <Join joining={page.joining} />
       </Shell>
     );
   }
@@ -58,85 +58,14 @@ function Account() {
   return <AccountView person={page.person} account={page.account} loadedAt={loadedAt} />;
 }
 
-function Shell({ title, signedInAs, children }: { title: string; signedInAs?: string; children: React.ReactNode }) {
+function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="message account" aria-labelledby="account-heading">
       <div className="wrap">
         <h1 id="account-heading">{title}</h1>
         {children}
-        {signedInAs ? <SignOut email={signedInAs} /> : null}
       </div>
     </section>
-  );
-}
-
-function SignOut({ email }: { email: string }) {
-  return (
-    <form method="post" action="/sign-out" className="account__signout">
-      <span className="field__hint">Signed in as {email}</span>
-      <button type="submit" className="button button--quiet">
-        <LogOut aria-hidden="true" />
-        Sign out
-      </button>
-    </form>
-  );
-}
-
-function LinkForm() {
-  const router = useRouter();
-  const [code, setCode] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!code.trim()) {
-      setError("Enter the code from the front desk.");
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      const result = await submitLinkCode({ data: { code } });
-      if (result.ok) {
-        await router.invalidate();
-        return;
-      }
-      setError(result.code === "rate_limited" ? "Too many tries. Wait a few minutes, then try again." : result.message);
-    } catch {
-      setError("The code was not sent. Reload the page and try again.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <form className="account__link" onSubmit={onSubmit} noValidate>
-      <label htmlFor="link-code">Link code</label>
-      <input
-        id="link-code"
-        className="input"
-        value={code}
-        autoComplete="one-time-code"
-        autoCapitalize="characters"
-        spellCheck={false}
-        maxLength={40}
-        placeholder="XXXX-XXXX-XXXX"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "link-code-error" : undefined}
-        onChange={(event) => setCode(event.target.value)}
-      />
-      {error ? (
-        <p id="link-code-error" className="account__error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className="actions">
-        <button type="submit" className="button" disabled={pending} aria-busy={pending || undefined}>
-          {pending ? "Linking…" : "Link my account"}
-        </button>
-      </div>
-    </form>
   );
 }
 

@@ -11,6 +11,7 @@ interface MemberCaller {
   area: 'member'
   organization: OrganizationRow
   user: UserRow
+  verifiedEmail?: string
 }
 
 export interface StaffCaller {

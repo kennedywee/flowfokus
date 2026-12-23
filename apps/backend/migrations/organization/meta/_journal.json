@@ -64,6 +64,13 @@
       "when": 1798004055496,
       "tag": "0008_section_order",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798006594939,
+      "tag": "0009_member_sign_in_block",
+      "breakpoints": true
     }
   ]
 }

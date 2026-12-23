@@ -48,10 +48,15 @@ function SignIn() {
               Open your account
             </Link>
           ) : (
-            <a className="button" href="/auth/start?returnTo=/account">
-              <LogIn aria-hidden="true" />
-              Sign in
-            </a>
+            <>
+              <a className="button" href="/auth/start?returnTo=/account">
+                <LogIn aria-hidden="true" />
+                Sign in
+              </a>
+              <a className="button button--quiet" href="/auth/start?screen=sign-up&returnTo=/account">
+                Join {organization.name}
+              </a>
+            </>
           )}
         </div>
         <p>

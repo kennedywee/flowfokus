@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { authenticateMember, authenticatePublic, authenticateStaff } from './gateway/auth.ts'
+import { authenticateMember, authenticatePublic, authenticateStaff, verifyMemberEmail } from './gateway/auth.ts'
 import { forwardToOrganization } from './gateway/forward.ts'
 import { clientIp, rateLimit } from './gateway/rate-limit.ts'
 import { featureRoutes } from './gateway/routes/features.ts'
@@ -42,7 +42,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<GatewayContext> 
   app.all('/public/*', forwardToOrganization)
 
   app.use('/member/*', authenticateMember)
-  app.post('/member/link', rateLimit('MEMBER_LINK_RATE_LIMIT', callerUserId))
+  app.post('/member/join', rateLimit('MEMBER_JOIN_RATE_LIMIT', callerUserId), verifyMemberEmail)
   app.post('/member/checkouts', rateLimit('MEMBER_CHECKOUT_RATE_LIMIT', callerUserId))
   app.all('/member/*', forwardToOrganization)
 

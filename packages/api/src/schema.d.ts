@@ -372,7 +372,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a member's name or email. Needs members:link.
+         * @description The email decides who can open the account on the gym site. A new email also lifts a
+         *     sign-in block. A linked sign-in stays linked.
+         */
+        patch: operations["updateStaffMember"];
         trace?: never;
     };
     "/staff/members/{id}/renewals": {
@@ -399,6 +404,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/members/{id}/allow_sign_in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let the member's email open the account again after an unlink. Needs members:link. */
+        post: operations["allowStaffMemberSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/members/{id}/link": {
         parameters: {
             query?: never;
@@ -408,15 +430,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Create a one-time code that links this member to a sign-in. Needs members:link.
-         * @description The plain code is returned once. Give it to the member. A new code replaces any
-         *     open code for the member. A linked member returns 422 `member_already_linked`.
-         */
-        post: operations["createStaffMemberLinkCode"];
+        post?: never;
         /**
          * Remove the member's link to a sign-in. Needs members:link.
-         * @description The member record and its history stay. Open codes expire.
+         * @description The member record and its history stay. The email cannot open the account again until
+         *     staff change it or call `allow_sign_in`.
          */
         delete: operations["unlinkStaffMember"];
         options?: never;
@@ -1539,7 +1557,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/member/link": {
+    "/member/join": {
         parameters: {
             query?: never;
             header?: never;
@@ -1549,13 +1567,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Link the signed-in user to a member record with a code from the front desk.
-         * @description The code is single use and expires after seven days. A wrong, used, or expired code
-         *     returns 422 `link_code_invalid`. A user already linked here, or a member already
-         *     linked to someone else, returns 422 `member_already_linked`. Limited to 10 tries
-         *     per 10 minutes per client IP.
+         * Open the signed-in user's member account at this gym.
+         * @description Matches on the email that WorkOS verified, never on an email in the request. A member
+         *     with that email and no sign-in gets linked. With no such member, a new one is created
+         *     and `name` is required. Safe to repeat: a user with an account gets it back.
+         *     An email that WorkOS did not verify returns 422 `email_not_verified`. An email whose
+         *     member has another sign-in, or was unlinked by staff, returns 422 `join_refused`.
+         *     Limited to 10 tries per minute per user.
          */
-        post: operations["linkMemberAccount"];
+        post: operations["joinGym"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1748,7 +1768,7 @@ export interface components {
          *     - `code_unavailable` (503): app code is turned off, or cannot run here.
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
-         *       `staff_change_refused`, `workos_rejected`, `link_code_invalid`, `member_already_linked`,
+         *       `staff_change_refused`, `workos_rejected`, `email_not_verified`, `join_refused`,
          *       `schedule_invalid`, `occurrence_full`, `occurrence_unavailable`, `occurrence_required`,
          *       `booking_not_allowed`, `checkout_closed`, `attendees_invalid`, `last_variant`,
          *       `answers_invalid` (422)
@@ -1757,7 +1777,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "link_code_invalid" | "member_already_linked" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -2006,6 +2026,8 @@ export interface components {
             renewal: components["schemas"]["RenewalTerms"] | null;
             /** @description The email of the sign-in linked to this member, if any. */
             linked_email: string | null;
+            /** @description Staff unlinked the sign-in, so this email cannot open the account. */
+            sign_in_blocked: boolean;
             /** @description Highlighted form answers. */
             highlights?: components["schemas"]["FormHighlight"][];
             /** @description Rights that are active now or start later. Expired rights are left out. */
@@ -2590,20 +2612,14 @@ export interface components {
         TeamResponse: {
             data: components["schemas"]["Team"];
         };
-        LinkCodeInput: {
-            /** @description The code from the front desk. Dashes, spaces, and case are ignored. */
-            code: string;
+        JoinInput: {
+            /** @description Used only when the gym has no member with this email. */
+            name?: string;
         };
-        MemberLinkCode: {
-            /** Format: uuid */
-            member_id: string;
-            /** @example K7Q2-M9XD-4HPR */
-            code: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        MemberLinkCodeResponse: {
-            data: components["schemas"]["MemberLinkCode"];
+        MemberUpdateInput: {
+            name?: string;
+            /** Format: email */
+            email?: string;
         };
         MemberDetailResponse: {
             data: components["schemas"]["MemberDetail"];
@@ -4482,6 +4498,38 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    updateStaffMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     renewStaffMembership: {
         parameters: {
             query?: never;
@@ -4527,7 +4575,7 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    createStaffMemberLinkCode: {
+    allowStaffMemberSignIn: {
         parameters: {
             query?: never;
             header?: never;
@@ -4538,13 +4586,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Created. */
-            201: {
+            /** @description OK. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberLinkCodeResponse"];
+                    "application/json": components["schemas"]["MemberDetailResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -6588,7 +6636,7 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    linkMemberAccount: {
+    joinGym: {
         parameters: {
             query?: never;
             header?: never;
@@ -6597,12 +6645,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LinkCodeInput"];
+                "application/json": components["schemas"]["JoinInput"];
             };
         };
         responses: {
-            /** @description Created. */
-            201: {
+            /** @description OK. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

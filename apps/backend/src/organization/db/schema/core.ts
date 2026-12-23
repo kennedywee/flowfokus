@@ -32,6 +32,7 @@ export const members = sqliteTable(
     userId: text('user_id'),
     name: text('name').notNull(),
     email: text('email').notNull(),
+    signInBlockedAt: text('sign_in_blocked_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },

@@ -104,6 +104,19 @@ export const authenticateMember = effectMiddleware((c) =>
   }),
 )
 
+export const verifyMemberEmail = effectMiddleware((c) =>
+  Effect.gen(function* () {
+    const caller = c.get('caller')
+    if (caller?.area !== 'member') return yield* apiError(500, 'internal_error', 'Something went wrong.')
+    const workos = yield* Workos
+    const remote = yield* workos.getUser(caller.user.workosId).pipe(Effect.mapError(accountUnavailable))
+    if (!remote.email || remote.email_verified !== true) {
+      return yield* apiError(422, 'email_not_verified', 'Verify your email, then sign in again.')
+    }
+    c.set('caller', { ...caller, verifiedEmail: remote.email })
+  }),
+)
+
 export const authenticateSession = effectMiddleware((c) =>
   Effect.gen(function* () {
     const claims = yield* verifyClaims(c)

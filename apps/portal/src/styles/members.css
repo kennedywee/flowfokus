@@ -402,7 +402,7 @@
   list-style: none;
 }
 
-/* Contact: a link in the panel, the link code, and the loading state. */
+/* Contact: a link in the panel, and the loading state. */
 .panel-link {
   overflow: hidden;
   color: var(--color-ink);
@@ -412,13 +412,6 @@
 }
 .panel-link:hover {
   text-decoration: underline;
-}
-.link-code {
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-md);
-  letter-spacing: 0.06em;
-  user-select: all;
 }
 .member-loading {
   display: flex;

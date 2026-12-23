@@ -5,7 +5,7 @@ import {
   cancelCheckout,
   cancelMemberBooking,
   currentSession,
-  linkMember,
+  joinGym,
   loadAccountPage,
   loadBookingPage,
   loadCheckoutPage,
@@ -16,7 +16,7 @@ import {
   type AccountPage,
   type BookingPage,
   type CheckoutPage,
-  type LinkResult,
+  type JoinResult,
   type SchedulePage,
   type SitePage,
 } from "../server/site";
@@ -39,14 +39,13 @@ export const getSession = createServerFn({ method: "GET" }).handler(async () => 
 
 export const getAccountPage = createServerFn({ method: "GET" }).handler(async (): Promise<AccountPage> => loadAccountPage());
 
-export const submitLinkCode = createServerFn({ method: "POST" })
-  .validator((input: { code: string }) => {
-    if (typeof input !== "object" || input === null || typeof input.code !== "string") throw new Error("Invalid code");
-    const code = input.code.trim();
-    if (!code || code.length > 40) throw new Error("Invalid code");
-    return { code };
+export const submitJoin = createServerFn({ method: "POST" })
+  .validator((input: { name: string }) => {
+    const { name } = object(input);
+    if (typeof name !== "string" || !name.trim() || name.length > 200) throw new Error("Invalid name");
+    return { name: name.trim() };
   })
-  .handler(async ({ data }): Promise<LinkResult> => linkMember(data.code));
+  .handler(async ({ data }): Promise<JoinResult> => joinGym(data.name));
 
 export const getSchedulePage = createServerFn({ method: "GET" }).handler(async (): Promise<SchedulePage> => loadSchedulePage());
 

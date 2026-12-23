@@ -66,7 +66,7 @@ users:
     last_name: Devi
     password: 123123qwe
     email_verified: true
-  # A gym member, not staff. Links to a member record with a code from the desk.
+  # A gym member, not staff. The gym has a member with this email.
   - id: user_patrick
     email: patrick@example.com
     first_name: Patrick
@@ -188,7 +188,7 @@ permissions:
   - slug: members:create
     name: Create members
   - slug: members:link
-    name: Give members a sign-in link code, and unlink them
+    name: Change a member's email, and unlink or allow their sign-in
   - slug: products:read
     name: Read offers
   - slug: products:create

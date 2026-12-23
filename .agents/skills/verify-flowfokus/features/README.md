@@ -76,7 +76,7 @@ commands, and observable proof.
 
 - Members: driven end to end with `scripts/proof-create-member.mjs`.
 - Staff sign-in as Kennedy, desk sale with cash and fulfillment, the gym
-  site catalog, and member sign-in up to the link-code form: driven while writing the recipes, without
+  site catalog, and member sign-in: driven while writing the recipes, without
   saved evidence.
 - Not driven yet: organization choice for `rachel@flowfokus.com`, receptionist limits, sign-out,
-  link codes, and online checkout.
+  and online checkout.

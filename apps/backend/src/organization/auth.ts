@@ -41,7 +41,7 @@ export const requireMember = effectMiddleware((c) =>
       return yield* apiError(
         403,
         'member_not_linked',
-        `Your sign-in is not linked to a member of ${organization.name} yet. Enter the code from the front desk.`,
+        `Your sign-in has no member account at ${organization.name} yet.`,
       )
     }
     c.set('member', member)

@@ -153,20 +153,19 @@ await call('DELETE', `/staff/team/members/${self.id}`, { ...as(owner), status: 4
 await call('GET', '/staff/team', { ...as(receptionist), status: 403 })
 step('team: invite and revoke, change a role and back through WorkOS, refuse self-removal')
 
-// Member linking and the member area
+// Joining and the member area
 const patrick = (await call('GET', `/staff/members?q=patrick@example.com`, as(owner))).data.find((item) => item.email === 'patrick@example.com')
 assert.ok(patrick, 'Seeded member Patrick Ng is missing. Run db:prepare:local in apps/backend.')
 await call('DELETE', `/staff/members/${patrick.id}/link`, as(owner))
 await call('GET', '/member/account', { token: member, status: 403 })
-const code = (await call('POST', `/staff/members/${patrick.id}/link`, { ...as(owner), status: 201 })).data.code
-await call('POST', '/member/link', { token: member, status: 422, body: { code: 'AAAA-BBBB-CCCC' } })
-const account = (await call('POST', '/member/link', { token: member, status: 201, body: { code: code.toLowerCase() } })).data
+await call('POST', '/member/join', { token: member, status: 422, body: {} })
+await call('POST', `/staff/members/${patrick.id}/allow_sign_in`, as(owner))
+const account = (await call('POST', '/member/join', { token: member, body: {} })).data
 assert.equal(account.email, 'patrick@example.com')
-await call('POST', '/member/link', { token: member, status: 422, body: { code } })
 await call('GET', '/member/account', { token: member })
 await call('GET', '/member/account', { token: member, organization: 'irongate', status: 403 })
 await call('GET', '/staff/members', { token: member, status: 403 })
-await call('GET', '/member/account', { token: owner, status: 403 })
-step('member: one-time code links the sign-in, the account loads, staff and member access stay apart')
+await call('GET', '/member/account', { token: receptionist, status: 403 })
+step('member: a verified email opens the account, an unlinked one stays out until staff allow it, staff and member access stay apart')
 
 console.log('Workflow smoke check passed.')

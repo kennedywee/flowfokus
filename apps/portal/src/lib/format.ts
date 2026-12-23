@@ -129,8 +129,8 @@ export function failureMessage(error: Failure): string {
     case "sale_not_voidable":
     case "refund_exceeds_payment":
     case "sale_not_delivered":
-    case "link_code_invalid":
-    case "member_already_linked":
+    case "email_not_verified":
+    case "join_refused":
     case "member_not_linked":
     case "staff_change_refused":
     case "workos_rejected":

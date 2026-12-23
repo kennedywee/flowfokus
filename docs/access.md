@@ -8,7 +8,9 @@ WorkOS decides **who a user is and which staff permissions they hold**. The back
 - **Organization** is the tenant, not "Account". A gym branch is a **Location**. The organization's slug is its gym site subdomain: `chainsaw` serves `chainsaw.flowfokus.com`.
 - **Staff** are users with an active WorkOS organization membership. The backend keeps a synced copy for lists and associations. Never use the copy to authorize a request.
 - **Members** are customers of one organization. Staff can create a member without a login. Creating a member never creates a WorkOS membership.
-- A member is linked to a user only with a one-time link code from staff with `members:link`. A matching email is not enough. The backend stores only an HMAC digest. A code works once, expires after seven days, and replaces older open codes. One user links to at most one member per organization. Unlinking keeps the record and its history.
+- A person opens their member account with an email that WorkOS verified (`POST /member/join`). The backend asks WorkOS for it and never trusts an email in the request. A member with that email and no sign-in gets linked. With no such member, the person gives a name and becomes a new one. One user links to at most one member per organization. One email belongs to one member per organization ([#34](https://github.com/kennedywee/flowfokus/issues/34)).
+- Members have no WorkOS role or membership. The same login can be staff and a member. Neither gives the other any access.
+- Staff with `members:link` correct a member's name and email, and unlink a sign-in. Unlinking keeps the record and its history. That email stays out until staff change it or allow it again.
 
 ## Hosts and sessions
 
@@ -66,7 +68,7 @@ Every staff request passes three separate checks:
 | Permission | Allows |
 | --- | --- |
 | `members:read`, `members:create` | List, view, and add members. View and change the entries of metaobjects. |
-| `members:link` | Create a link code, unlink a sign-in |
+| `members:link` | Change a member's name and email, unlink or allow a sign-in |
 | `products:read`, `products:create`, `products:update` | Read, add, and change offers, variants, benefits, and prices |
 | `purchases:read`, `purchases:create` | List, view, and record sales |
 | `purchases:fulfill`, `purchases:fulfill_unpaid` | Fulfill a paid sale; fulfill early with a reason |

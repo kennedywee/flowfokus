@@ -16,7 +16,7 @@ function page(headers: Record<string, string> = {}) {
   return new Request(`${ORIGIN}/`, { headers });
 }
 
-const LINK = `/_serverFn/${Buffer.from(JSON.stringify({ file: "/src/lib/site.functions.ts?tss-serverfn-split", export: "submitLinkCode_createServerFn_handler" }), "utf8").toString("base64url")}`;
+const LINK = `/_serverFn/${Buffer.from(JSON.stringify({ file: "/src/lib/site.functions.ts?tss-serverfn-split", export: "submitJoin_createServerFn_handler" }), "utf8").toString("base64url")}`;
 
 function write(headers: Record<string, string>) {
   return new Request(`${ORIGIN}${LINK}`, {

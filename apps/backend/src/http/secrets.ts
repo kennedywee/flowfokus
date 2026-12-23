@@ -7,7 +7,7 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
-export function usableSecret(secret: string | undefined): string | null {
+function usableSecret(secret: string | undefined): string | null {
   return secret && secret.trim().length >= MIN_SECRET_LENGTH ? secret : null
 }
 
