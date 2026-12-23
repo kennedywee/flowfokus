@@ -387,6 +387,7 @@ button.app-tile:focus-visible {
   --timeline-hour: 80px;
   display: grid;
   grid-template-columns: 32px repeat(var(--timeline-columns), minmax(128px, 1fr));
+  min-width: calc(32px + var(--timeline-columns) * 128px);
   font-size: var(--text-sm);
 }
 .app-timeline__axis {
