@@ -54,7 +54,7 @@ function SignIn() {
                 Sign in
               </a>
               <a className="button button--quiet" href="/auth/start?screen=sign-up&returnTo=/account">
-                Join {organization.name}
+                Sign up
               </a>
             </>
           )}
