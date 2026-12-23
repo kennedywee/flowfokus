@@ -356,14 +356,21 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   with ⌘↵ and ask before discarding changes. After a create, the record opens
   with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
   A form has no other page, so its editor returns to the list.
-- **Assistant** (`features/assistant/`): a panel at the right of every page, from the Assistant
-  button in the top bar or ⌘I. It has its own column, 300px to 360px wide, and the page gets
-  narrower beside it. A window under 900px has no room for that: there it is a sheet over the page,
-  full screen on a phone, and it closes when the assistant opens a page.
-  It stays open between pages and after a reload. A draft opens in the usual New page, filled in and
-  not saved. An app draft opens as its preview, with Apply draft. A step of the assistant is a small
-  line with a spinner, then a check, and the same step in a row shows once. A change to records is a card (`ChangeCard.tsx`) with its facts,
-  the old value struck through, Confirm, and Dismiss. Confirm is red when the change ends something.
+- **Assistant page** (`features/assistant/AssistantPage.tsx`): the first item of the sidebar. A new
+  chat is one centered column, 720px at most: the mark, a question, a large composer, suggestions
+  that fill the composer, and the person's chats. A chat fills the height and scrolls inside. When
+  it opens another page, the chat goes on in the panel there.
+- **Assistant panel** (`features/assistant/AssistantPanel.tsx`): a panel at the right of every other
+  page, from the round button at the bottom right or ⌘I. The button is hidden while the panel is
+  open. Toasts, the tab bar, a fixed Save bar, and the end of the page stay clear of it.
+  The panel has its own column, 300px to 360px wide, and the page gets narrower beside it. A window
+  under 900px has no room for that: there it is a sheet over the page, full screen on a phone, and
+  it closes when the assistant opens a page. It stays open between pages and after a reload.
+- **Chats.** A draft opens in the usual New page, filled in and not saved. An app draft opens as its
+  preview, with Apply draft. A step of the assistant is a small line with a spinner, then a check,
+  and the same step in a row shows once. A change to records is a card (`ChangeCard.tsx`) with its
+  facts, the old value struck through, Confirm, and Dismiss. Confirm is red when the change ends
+  something.
 - **Page width.** The sidebar and the assistant both take room from the page. So page layouts use
   container queries (`@container page`, or a container on the section), not the window's width.
 - **Custom fields** that a business adds to members, programs, and sales show as the last group of the

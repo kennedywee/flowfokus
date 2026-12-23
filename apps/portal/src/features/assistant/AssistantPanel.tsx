@@ -1,32 +1,28 @@
-import type { Schemas } from "@flowfokus/api";
-import { Button } from "@/components/ui/button";
+import { flushSync } from "react-dom";
+import { Link } from "@tanstack/react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getAssistant, getAssistantChat } from "../../lib/assistant.functions";
 import { useOrganization } from "../../lib/organization";
 import { Conversation } from "./Conversation";
 import { Loaded } from "./Loaded";
 import { NewChat } from "./NewChat";
 import { useAssistantPanel } from "./panel";
-import { usePageOpener } from "./usePageOpener";
+import { useDestination } from "./useDestination";
 
-const COVERS_PAGE = "(max-width: 899.98px)";
 const TOGGLE_ID = "assistant-toggle";
 const icon = { "aria-hidden": true, focusable: false } as const;
 
 export function AssistantPanel() {
   const { slug } = useOrganization();
   const { state, show } = useAssistantPanel();
-  const openPage = usePageOpener();
   const { open, chatId, opened, app } = state;
   if (!open) return null;
 
   function close() {
-    show({ open: false });
+    flushSync(() => show({ open: false }));
     document.getElementById(TOGGLE_ID)?.focus();
-  }
-  function openDestination(chat: string, destination: Schemas["AssistantDestination"]) {
-    show({ opened: destination.id, ...(window.matchMedia(COVERS_PAGE).matches ? { open: false } : {}) });
-    void openPage(chat, destination);
   }
 
   return (
@@ -40,6 +36,17 @@ export function AssistantPanel() {
     >
       <header className="assistant__head">
         <h2>Assistant</h2>
+        {chatId ? (
+          <Link
+            to="/$org/assistant/$chatId"
+            params={{ org: slug, chatId }}
+            className={buttonVariants({ variant: "ghost", size: "icon-compact" })}
+            aria-label="Open the chat as a page"
+            onClick={() => show({ open: false })}
+          >
+            <Icon name="openExternally" {...icon} />
+          </Link>
+        ) : null}
         {chatId || app ? (
           <Button type="button" variant="ghost" size="icon-compact" aria-label="New chat" onClick={() => show({ chatId: null, app: null })}>
             <Icon name="plus" {...icon} />
@@ -50,36 +57,48 @@ export function AssistantPanel() {
         </Button>
       </header>
       {chatId ? (
-        <Loaded key={chatId} title="The chat did not load" read={() => getAssistantChat({ data: { slug, chatId } })}>
-          {(chat) => <Conversation chat={chat} opened={opened} onOpen={(destination) => openDestination(chatId, destination)} />}
-        </Loaded>
+        <PanelChat key={chatId} chatId={chatId} opened={opened} />
       ) : (
         <Loaded title="The assistant did not load" read={() => getAssistant({ data: { slug } })}>
-          {(assistant) => (
-            <NewChat key={app?.id} assistant={assistant} app={app} onChat={(id, seen) => show({ chatId: id, opened: seen, app: null })} />
-          )}
+          {(assistant) => <NewChat key={app?.id} assistant={assistant} app={app} />}
         </Loaded>
       )}
     </aside>
   );
 }
 
-export function AssistantToggle({ modKey }: { modKey: string }) {
-  const { allowed, state, show } = useAssistantPanel();
-  if (!allowed) return null;
+function PanelChat({ chatId, opened }: { chatId: string; opened: number | null }) {
+  const { slug } = useOrganization();
+  const openDestination = useDestination(chatId);
   return (
-    <button
-      type="button"
-      id={TOGGLE_ID}
-      className="button button--secondary button--compact topbar__search topbar__assistant"
-      aria-keyshortcuts="Meta+I Control+I"
-      aria-controls="assistant"
-      aria-expanded={state.open}
-      onClick={() => show({ open: !state.open })}
-    >
-      <Icon name="send" {...icon} />
-      <span className="topbar__assistant-label">Assistant</span>
-      <kbd className="kbd">{modKey}I</kbd>
-    </button>
+    <Loaded title="The chat did not load" read={() => getAssistantChat({ data: { slug, chatId } })}>
+      {(chat) => <Conversation chat={chat} opened={opened} onOpen={openDestination} />}
+    </Loaded>
+  );
+}
+
+export function AssistantButton({ modKey }: { modKey: string }) {
+  const { allowed, onPage, state, show } = useAssistantPanel();
+  if (!allowed || onPage || state.open) return null;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            id={TOGGLE_ID}
+            className="assistant-button"
+            aria-label="Open the assistant"
+            aria-keyshortcuts="Meta+I Control+I"
+            onClick={() => show({ open: true })}
+          />
+        }
+      >
+        <Icon name="send" {...icon} />
+      </TooltipTrigger>
+      <TooltipContent side="left">
+        Assistant <kbd className="kbd">{modKey}I</kbd>
+      </TooltipContent>
+    </Tooltip>
   );
 }

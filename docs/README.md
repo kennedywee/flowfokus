@@ -9,7 +9,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 | Document | Covers |
 | --- | --- |
 | [Domain](domain.md) | The Benefit Delivery Cycle and its business rules |
-| [Assistant](assistant.md) | The AI chat beside every page: what it can read, prepare, and change, its budget, and its key |
+| [Assistant](assistant.md) | The AI chat, on its own page and beside every other page: what it can read, prepare, and change, its budget, and its key |
 | [Apps](apps.md) | Apps that a business builds: drafts, preview, apply, undo, and the tools for an agent |
 | [Code in apps](app-code.md) | Code that decides an action: how it runs, its limits, and how to write it |
 | [Architecture](architecture.md) | System diagram, stack, layout, API contract, testing |
@@ -23,7 +23,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 
 Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, and online checkout with a test provider. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them. One app can shape the whole business: its record fields, booking rules, pages, and sidebar.
 
-The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. An app can replace this sidebar with its own. Settings opens as a dialog.
+The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. An app can replace this sidebar with its own. People who manage settings also have the [Assistant](assistant.md) above them. Settings opens as a dialog.
 
 Deferred: waitlists, courses, recurring billing, walk-in check-in, a real payment provider, custom domains, and the native mobile app. So are the Home, Inbox, Agents, Check-ins, and Reports pages. Do not build placeholders for them.
 

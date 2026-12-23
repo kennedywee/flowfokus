@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Permission, Schemas } from "@flowfokus/api";
-import { namedPages, sidebarGroups, startItem, tabItems } from "./sidebar";
+import { assistantItem, namedPages, sidebarGroups, startItem, tabItems } from "./sidebar";
 
 const ALL: Permission[] = ["programs:read", "members:read", "purchases:read", "products:read", "settings:manage"];
 const golf = { slug: "golf-club", name: "Golf club", icon: "location" as const, pages: [{ slug: "tee_sheet", title: "Tee sheet" }, { slug: "buggies", title: "Buggies" }] };
@@ -52,6 +52,12 @@ describe("the sidebar of a business", () => {
     expect(tabItems(plain(["purchases:read", "products:read"])).map(({ label }) => label)).toEqual(["Sales"]);
     expect(startItem(business())?.path).toBe("/apps/golf-club/tee_sheet");
   });
+});
+
+test("the assistant is there only for a role that manages settings, and never becomes the first page", () => {
+  expect(assistantItem(business())?.path).toBe("/assistant");
+  expect(assistantItem(business(ALL.filter((permission) => permission !== "settings:manage")))).toBeNull();
+  expect(startItem(plain(ALL))?.path).toBe("/calendar");
 });
 
 describe("the first page", () => {

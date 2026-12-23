@@ -8,18 +8,20 @@ import type { Result } from "../../lib/result";
 const MAX_TEXT = 4000;
 
 export function Composer({
+  start = "",
   placeholder,
   disabled = false,
   onSend,
   onStop,
 }: {
+  start?: string;
   placeholder: string;
   disabled?: boolean;
   onSend: (text: string, idempotencyKey: string) => Promise<Result<unknown>>;
   onStop?: () => void;
 }) {
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(start);
   const [key, renewKey] = useIdempotencyKey();
   const ready = text.trim().length > 0 && !disabled && !onStop;
   async function send() {

@@ -17,7 +17,7 @@ import { Blocked } from "../../components/Blocked";
 import { CommandMenu, type CommandPage } from "../../components/CommandMenu";
 import { ContextSwitcher } from "../../components/ContextSwitcher";
 import { KeyboardShortcuts } from "../../components/KeyboardShortcuts";
-import { AssistantPanel, AssistantToggle } from "../../features/assistant/AssistantPanel";
+import { AssistantButton, AssistantPanel } from "../../features/assistant/AssistantPanel";
 import { AssistantPanelProvider, useAssistantPanel } from "../../features/assistant/panel";
 import { SettingsDialog, useSettings } from "../../features/settings/SettingsDialog";
 import { readSettingsSearch } from "../../features/settings/sections";
@@ -34,8 +34,8 @@ import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
 import { getAccess, getStaffOrganization, listMyOrganizations, type StaffOrganizationChoice } from "../../lib/staff.functions";
 import { resolveActionsReserve, resolveTopbarLink, type ActionsReserveSize, type TopbarLink } from "../../lib/topbar-actions";
 import { THEME_CHOICES, useThemeChoice } from "../../lib/use-theme-choice";
-import { readablePages, type PagePath } from "../../lib/pages";
-import { appItems, namedPages, sidebarGroups } from "../../lib/sidebar";
+import { ASSISTANT_PAGE, readablePages, type PagePath } from "../../lib/pages";
+import { appItems, assistantItem, namedPages, type NavItem, sidebarGroups } from "../../lib/sidebar";
 import { isSlug, type Theme } from "../../lib/validate";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -162,7 +162,7 @@ function Shell({
   const matches = useMatches();
   const onAppPage = matches.some((match) => match.routeId === APP_PAGE);
   const named = namedPages(data);
-  const routed = onAppPage ? undefined : named.find((item) => pathname.startsWith(`${base}${item.path}`));
+  const routed = onAppPage ? undefined : [...named, ASSISTANT_PAGE].find((item) => pathname.startsWith(`${base}${item.path}`));
   const atSectionRoot = routed !== undefined && trimmed === `${base}${routed.path}`;
 
   const router = useRouter();
@@ -200,7 +200,7 @@ function Shell({
   const settings = useSettings();
   useShortcut(",", () => settings.open("general"), { mod: true });
   const assistant = useAssistantPanel();
-  useShortcut("i", () => assistant.show({ open: !assistant.state.open }), { mod: true, enabled: assistant.allowed });
+  useShortcut("i", () => assistant.show({ open: !assistant.state.open }), { mod: true, enabled: assistant.allowed && !assistant.onPage });
   useShortcut("?", () => setShortcuts(true));
 
   async function chooseLocation(id: string) {
@@ -255,7 +255,7 @@ function Shell({
     : null;
 
   const pages: CommandPage[] = [
-    ...readablePages(data.actor.permissions, named).map((item) => ({
+    ...readablePages(data.actor.permissions, [ASSISTANT_PAGE, ...named]).map((item) => ({
       label: item.label,
       icon: item.icon,
       open: () => void navigate({ to: item.to, params: { org: data.slug } }),
@@ -397,7 +397,6 @@ function Shell({
                 <span className="topbar__search-label">Search</span>
                 <Kbd>{modKey}K</Kbd>
               </button>
-              <AssistantToggle modKey={modKey} />
               <div className="topbar__actions" ref={setActionsSlot} data-reserve={actionsSlot || allowedTopbarLink ? undefined : actionsReserve}>
                 {allowedTopbarLink ? (
                   <Link
@@ -420,6 +419,7 @@ function Shell({
           </main>
           <TabBar slug={data.slug} />
         </SidebarInset>
+        <AssistantButton modKey={modKey} />
         <AssistantPanel />
       </div>
       <SettingsDialog />
@@ -456,6 +456,18 @@ function AppSidebar({
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
   const groups = sidebarGroups(data);
+  const assistant = assistantItem(data);
+  const entry = (item: NavItem) => (
+    <SidebarMenuItem key={item.key}>
+      <SidebarMenuButton
+        tooltip={item.label}
+        render={<NavLink slug={data.slug} item={item} exact={activeTo !== undefined || onAppPage} activeTo={activeTo} onClick={closeDrawer} />}
+      >
+        <Icon name={navIcon(item)} aria-hidden="true" focusable="false" />
+        <span className="nav-item__label">{item.label}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
 
   return (
     <Sidebar id="app-sidebar">
@@ -485,19 +497,14 @@ function AppSidebar({
         </button>
       </SidebarHeader>
       <SidebarContent aria-label="Staff pages">
+        {assistant ? (
+          <NavSection label={assistant.label} hideLabel>
+            {entry(assistant)}
+          </NavSection>
+        ) : null}
         {groups.map(({ label, hideLabel, items }, index) => (
           <NavSection key={`${index}:${label}`} label={label} hideLabel={hideLabel}>
-            {items.map((item) => (
-              <SidebarMenuItem key={item.key}>
-                <SidebarMenuButton
-                  tooltip={item.label}
-                  render={<NavLink slug={data.slug} item={item} exact={activeTo !== undefined || onAppPage} activeTo={activeTo} onClick={closeDrawer} />}
-                >
-                  <Icon name={navIcon(item)} aria-hidden="true" focusable="false" />
-                  <span className="nav-item__label">{item.label}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+            {items.map(entry)}
           </NavSection>
         ))}
       </SidebarContent>
