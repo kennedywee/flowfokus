@@ -93,12 +93,19 @@ const findShape = (manifest: StoredManifest, type: string) => {
   return object ? { fields: toStoredFields(object.fields), actions: object.actions ?? [] } : undefined
 }
 
+// WHY: Code gets each record as { id, name, values }, so an agent also sends its samples like that.
+const valuesOf = (fields: readonly StoredField[], sample: unknown) => {
+  if (!Predicate.isObject(sample) || !('values' in sample) || !Predicate.isObject(sample.values)) return sample
+  const named = 'name' in sample && fields.some(({ id }) => id === 'name')
+  return { ...(named && { name: sample.name }), ...sample.values }
+}
+
 const makeEntries = Effect.fnUntraced(function* (
   { fields, actions }: NonNullable<ReturnType<typeof findShape>>,
   samples: readonly unknown[],
   prefix: string,
 ) {
-  const checked = samples.map((values) => checkValues(fields.map((field) => ({ ...field, required: false })), values))
+  const checked = samples.map((sample) => checkValues(fields.map((field) => ({ ...field, required: false })), valuesOf(fields, sample)))
   const bad = checked.findIndex(({ errors }) => Object.keys(errors).length > 0)
   if (bad >= 0) return yield* apiError(422, 'answers_invalid', `Sample entry ${bad + 1} is not valid.`, checked[bad]?.errors)
   return checked.map(({ values }, index) => ({

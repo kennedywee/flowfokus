@@ -160,7 +160,7 @@ A tile is { title, text?, tone?, entry? }. entry is the id of the entry it opens
   defineTool({
     name: 'try_decision',
     description:
-      'Asks the code of one decision about values you make up, without saving. The function gets { member, program, session, price, today, records }. member and program are { id, name, values }, with the built-in fields and the record_fields of the app. session is { date, time, weekday }, where weekday 0 is Sunday. A booking has a program and a session. A sale has a price. It returns { allow: true } or { refuse: "reason" }.',
+      'Asks the code of one decision about values you make up, without saving. Send member and program as their values, such as { "name": "Hot stone massage", "level": "Advanced" }. The function gets { member, program, session, price, today, records }. There, member and program are { id, name, values }, with the built-in fields and the record_fields of the app. session is { date, time, weekday }, where weekday 0 is Sunday. A booking has a program and a session. A sale has a price. It returns { allow: true } or { refuse: "reason" }.',
     ...withManifest({
       decision: Schema.String,
       member: SampleValues,

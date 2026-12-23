@@ -273,5 +273,9 @@ describe('the tools of an agent', () => {
     expect(await attempt({ session: { date: '2026-12-13', time: '09:00' } })).toEqual({ refuse: 'Yoga is full.' })
     const records = { bookings: [{ date: '2026-12-14', session: 'session' }, { date: '2026-12-15' }] }
     expect(await attempt({ records })).toEqual({ refuse: 'Yoga is full.' })
+    const asRecords = { member: { id: 'm1', name: 'Mei', values: { level: 'High' } }, program: { id: 'p1', name: 'Yoga', values: {} } }
+    expect(await attempt({ ...asRecords, records: { bookings: records.bookings.map((values, index) => ({ id: `b${index}`, name: 'Mei', values })) } })).toEqual({ refuse: 'Yoga is full.' })
+    const problem = await attempt({ member: { name: 'Mei', values: { shoe: 40 } } }).catch((error: unknown) => error)
+    expect(problem).toMatchObject({ details: { shoe: ['is not a known field'] } })
   })
 })
