@@ -17,7 +17,7 @@ export const objectBody = ({ name, fields }: ObjectEdit) => ({ name: name.trim()
 
 export function objectProblems({ name, fields }: ObjectEdit): Record<string, string> {
   const problems = fieldProblems(fields, "Enter a field name");
-  if (!name.trim()) problems.name = "Enter a name, for example Coach profile";
+  if (!name.trim()) problems.name = "Enter a name, for example Supplier";
   const [first] = fields;
   if (first && !fields.some(({ kind }) => kind === "text")) problems[first.key] ??= "Add a short text field to name each entry";
   return problems;

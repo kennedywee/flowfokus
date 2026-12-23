@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs one read-only query on the local data. The first argument is a gym's slug, or "directory".
+// Runs one read-only query on the local data. The first argument is a business's slug, or "directory".
 // Prints one line per row, with | between values.
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'

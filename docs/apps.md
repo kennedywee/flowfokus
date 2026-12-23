@@ -1,6 +1,6 @@
 # Apps
 
-A gym builds its own apps on Flowfokus, such as locker rentals. An app is data. An action can also run [code](app-code.md), and code can describe a screen. It is behind the `apps` feature.
+A business builds its own apps on Flowfokus, such as locker rentals. An app is data. An action can also run [code](app-code.md), and code can describe a screen. It is behind the `apps` feature.
 
 ## What an app is
 
@@ -29,16 +29,16 @@ An object can hold two kinds of logic. Both are part of the manifest.
 
 - The rules are checked on every save, also when an action saves. Entries that existed before a rule stay as they are until their next save.
 - An action checks its condition, checks the rules, and saves in one transaction. When two staff rent the same locker, the second one gets `action_unavailable`.
-- An action can set a choice, a checkbox, or the date of today in the gym's time zone. It can empty a field that is not required. It cannot untick a required checkbox.
+- An action can set a choice, a checkbox, or the date of today in the business's time zone. It can empty a field that is not required. It cannot untick a required checkbox.
 - An action changes one entry. It cannot change another entry, a sale, or a booking.
 
 ## Public pages
 
-An app is private until a gym adds a public page to it and applies the draft. The page is at `/pages/<app>/<page>` on the public site, with a link in the menu.
+An app is private until a business adds a public page to it and applies the draft. The page is at `/pages/<app>/<page>` on the public site, with a link in the menu.
 
 | Who | What they see |
 | --- | --- |
-| Visitor | The fields that the gym chose, for the entries that fit the filter |
+| Visitor | The fields that the business chose, for the entries that fit the filter |
 | Signed-in member | Also the entries that point at them, with their own choice of fields. The filter does not apply. |
 
 - A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
@@ -51,7 +51,7 @@ An automation runs an action of the app without a person. It is part of the mani
 
 | Start | When it runs |
 | --- | --- |
-| `date` | Up to 365 days before or after a date field, at the start of that day in the gym's time zone |
+| `date` | Up to 365 days before or after a date field, at the start of that day in the business's time zone |
 | `added` | A person adds an entry, in the same save |
 | `changed` | A person changes the values of an entry, in the same save |
 
@@ -60,7 +60,7 @@ An automation runs an action of the app without a person. It is part of the mani
 - A change by an automation does not start an `added` or `changed` automation, so they cannot loop.
 - When a run fails, the entry stays as it is, and the save of the person is kept. A failed `date` run is tried again after the entry or the app changes.
 - Staff who manage the app see the latest 50 runs, with the reason of each failure. Runs of `added` and `changed` are kept for 90 days.
-- Archiving the app stops its automations. They also wait while the `apps` feature is off or the gym is deleted.
+- Archiving the app stops its automations. They also wait while the `apps` feature is off or the business is deleted.
 
 ## From draft to live
 
@@ -99,7 +99,7 @@ Staff build apps on the Apps page of the sidebar. The list, an app, and its edit
 
 ## Limits
 
-A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, 5 public pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
+A business has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, 5 public pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
 
 ## Agents
 

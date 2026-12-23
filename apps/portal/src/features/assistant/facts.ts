@@ -55,7 +55,7 @@ export const changeStateText = (state: string): string | null => CHANGE_STATE[st
 
 const PROBLEM: Record<string, string> = {
   stopped: "Stopped",
-  budget_spent: "Your gym used its assistant budget for this month",
+  budget_spent: "Your business used its assistant budget for this month",
   too_long: "The assistant took too many steps. Ask for a smaller change",
   failed: "The assistant did not finish. Send your message again",
 };

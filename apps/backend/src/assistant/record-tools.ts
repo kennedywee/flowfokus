@@ -71,7 +71,7 @@ const readInput = {
   where: Schema.optionalKey(WhereInput),
 }
 const READ_HELP =
-  'params holds the ids and filters that the action takes. where keeps the records that pass every test. field is a field of a record, with dots for a field inside it, such as member.name. from and to include the value. A date is a day of the gym, such as 2026-01-31. When the answer is one record that holds a list, list names that list.'
+  'params holds the ids and filters that the action takes. where keeps the records that pass every test. field is a field of a record, with dots for a field inside it, such as member.name. from and to include the value. A date is a day of the business, such as 2026-01-31. When the answer is one record that holds a list, list names that list.'
 
 const find = (actions: readonly StaffAction[], id: string) => actions.find((action) => action.id === id)
 
@@ -143,7 +143,7 @@ const CARD_NOTE =
 export const RECORD_TOOLS: readonly RecordTool[] = [
   defineRecordTool({
     name: 'read_records',
-    description: `Reads records of the gym. ${READ_HELP} A long list is cut: total counts every record that passes, and shown counts the ones you see.`,
+    description: `Reads records of the business. ${READ_HELP} A long list is cut: total counts every record that passes, and shown counts the ones you see.`,
     input: Schema.Struct(readInput),
     run: async (input, setting) => {
       const found = await loadRows(input, setting)
@@ -156,7 +156,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
   }),
   defineRecordTool({
     name: 'total_records',
-    description: `Counts and adds up records of the gym. Always use it for a total, a count, or a comparison; never add up numbers yourself. ${READ_HELP} count is the number of records. sum names number fields to add up. For money by payment method or by the day it came in, sum payments.amount_minor. group_by names a field, and gives a total for each of its values. A date is grouped by day, or by month when period is month.`,
+    description: `Counts and adds up records of the business. Always use it for a total, a count, or a comparison; never add up numbers yourself. ${READ_HELP} count is the number of records. sum names number fields to add up. For money by payment method or by the day it came in, sum payments.amount_minor. group_by names a field, and gives a total for each of its values. A date is grouped by day, or by month when period is month.`,
     input: Schema.Struct({
       ...readInput,
       sum: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -190,7 +190,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
   }),
   defineRecordTool({
     name: 'open_app_page',
-    description: 'Shows a page of a live app of the gym to the person, such as Lockers. page is its title. When it is not found, the answer names the pages there are.',
+    description: 'Shows a page of a live app of the business to the person, such as Lockers. page is its title. When it is not found, the answer names the pages there are.',
     input: Schema.Struct({ page: Schema.String }),
     run: async ({ page }, { ask }) => {
       const answer = await ask({ method: 'GET', path: '/staff/organization' })
@@ -220,7 +220,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
   defineRecordTool({
     name: 'propose_change',
     description:
-      'Prepares one change to the records of the gym, and shows it to the person with a Confirm button. Nothing changes until they confirm. Read every record that the change names first. Leave out what the person did not ask to change.',
+      'Prepares one change to the records of the business, and shows it to the person with a Confirm button. Nothing changes until they confirm. Read every record that the change names first. Leave out what the person did not ask to change.',
     input: Schema.Struct({ action: Schema.String, params: Schema.optionalKey(ParamsInput), body: Schema.optionalKey(Schema.Unknown) }),
     run: async ({ action: id, params = {}, body }, { ask, timezone, reads }) => {
       const action = find(CHANGES, id)

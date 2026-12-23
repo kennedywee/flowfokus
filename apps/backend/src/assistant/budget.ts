@@ -5,7 +5,7 @@ const MICROS_PER_USD = 1_000_000
 const MICROS_PER_CENT = 10_000
 const MONTHLY_LIMIT_USD = 10
 
-// WHY: A request holds its highest possible cost before it is sent. A crash leaves the hold, so the gym can never pass the limit unseen.
+// WHY: A request holds its highest possible cost before it is sent. A crash leaves the hold, so the business can never pass the limit unseen.
 const Ledger = defineDocFamily<{ spent: number; holds: Record<string, number> }, null>({
   family: true,
   kind: 'flowfokus.budget',

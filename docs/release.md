@@ -38,18 +38,18 @@ A PR with the `preview` label gets one [Boat](https://boat.dev) sandbox, `flowfo
 - A push updates a running preview. A `/preview` comment wakes a sleeping one.
 - Boat stops the sandbox 30 minutes after the last deploy or wake. Removing the label or closing the PR deletes it.
 - The workflow keeps one PR comment with the state and the portal link. The link holds an access token.
-- Previews cover the staff portal only. The public site needs a host name per gym.
+- Previews cover the staff portal only. The public site needs a host name per business.
 - `scripts/preview` holds the logic. A run limit and nightly clean-up are [#52](https://github.com/kennedywee/flowfokus/issues/52).
 
 ## Hosting
 
 | App | Runs on |
 | --- | --- |
-| `apps/backend` | Cloudflare Worker on `api.flowfokus.com`, with one Durable Object per gym and a D1 directory |
+| `apps/backend` | Cloudflare Worker on `api.flowfokus.com`, with one Durable Object per business and a D1 directory |
 | `apps/portal` | Cloudflare Worker on `portal.flowfokus.com` |
 | `apps/site` | Cloudflare Worker on `*.flowfokus.com/*`. The portal route takes precedence. |
 
-Use the Workers Paid plan in production. Custom gym domains are deferred. They need Cloudflare custom hostnames, a WorkOS redirect URI per domain, and a verified domain record.
+Use the Workers Paid plan in production. Custom domains are deferred. They need Cloudflare custom hostnames, a WorkOS redirect URI per domain, and a verified domain record.
 
 ## Staging
 
@@ -75,13 +75,13 @@ Then run `organizations:migrate`. Secrets stay in Cloudflare. Remove local envir
 1. A required reviewer approves.
 2. Apply directory migrations with `wrangler d1 migrations apply`. The Worker never migrates the directory.
 3. Deploy the backend Worker.
-4. Run `bun run organizations:migrate <slug>` for one gym, then for all of them.
+4. Run `bun run organizations:migrate <slug>` for one business, then for all of them.
 5. Check `/up`, `/ready`, and one public endpoint with `Flowfokus-Organization: <slug>`.
 6. Deploy the portal and site Workers.
 
 Set `BACKEND_URL` and `OPERATIONS_SECRET` for step 4. Backend secrets: `WORKER_SECRET`, `OPERATIONS_SECRET`, and the WorkOS settings. `ANTHROPIC_API_KEY` is optional and connects the [assistant](assistant.md). The web apps get the same `WORKER_SECRET`. Never deploy `src/dev.ts`, which holds demo records.
 
-**Each gym migrates on its own.** A gym migrates when it next wakes. Step 4 wakes them all and lists any that failed. The output has the Cloudflare restore point from before each gym's last migration. No command restores a gym from it yet. The [backend README](../apps/backend/README.md#change-the-schema) has the rules for migrations.
+**Each business migrates on its own.** A business migrates when it next wakes. Step 4 wakes them all and lists any that failed. The output has the Cloudflare restore point from before each business's last migration. No command restores a business from it yet. The [backend README](../apps/backend/README.md#change-the-schema) has the rules for migrations.
 
 **Rollback:** restore the previous Worker versions. Cloudflare refuses a rollback past a change to the Durable Object classes. A migration that changed data needs the restore point.
 

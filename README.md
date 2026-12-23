@@ -1,6 +1,6 @@
 # Flowfokus
 
-A membership platform for service businesses, starting with gyms. Everything runs on Cloudflare Workers. The backend owns business rules and keeps each gym in its own database. The staff portal and the public site use TanStack Start.
+A membership platform for businesses that work with bookings and members, such as gyms, studios, salons, and clinics. Everything runs on Cloudflare Workers. The backend owns business rules and keeps each business in its own database. The staff portal and the public site use TanStack Start.
 
 Flowfokus runs locally and on staging. Production is not deployed yet. Payments are records only; no money moves.
 

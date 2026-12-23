@@ -5,7 +5,7 @@ WorkOS decides **who a user is and which staff permissions they hold**. The back
 ## Identity
 
 - Every person has one WorkOS identity. The same person can be staff and a member, in one organization or several.
-- **Organization** is the tenant, not "Account". A gym branch is a **Location**. The organization's slug is its public site subdomain: `chainsaw` serves `chainsaw.flowfokus.com`.
+- **Organization** is the tenant, not "Account". A branch is a **Location**. The organization's slug is its public site subdomain: `chainsaw` serves `chainsaw.flowfokus.com`.
 - **Staff** are users with an active WorkOS organization membership. The backend keeps a synced copy for lists and associations. Never use the copy to authorize a request.
 - **Members** are customers of one organization. Staff can create a member without a login. Creating a member never creates a WorkOS membership.
 - A person opens their member account with an email that WorkOS verified (`POST /member/join`). The backend asks WorkOS for it and never trusts an email in the request. A member with that email and no sign-in gets linked. With no such member, the person gives a name and becomes a new one. One user links to at most one member per organization. One email belongs to one member per organization ([#34](https://github.com/kennedywee/flowfokus/issues/34)).
@@ -18,7 +18,7 @@ WorkOS decides **who a user is and which staff permissions they hold**. The back
 | --- | --- | --- |
 | `api.flowfokus.com` | API (`apps/backend`) | Web app servers, mobile app, WorkOS webhooks |
 | `portal.flowfokus.com/<slug>` | Staff portal (`apps/portal`) | Staff of every organization |
-| `<slug>.flowfokus.com` | Public site (`apps/site`) | The public and members of that gym |
+| `<slug>.flowfokus.com` | Public site (`apps/site`) | The public and members of that business |
 
 Each web app is a TanStack Start app on Cloudflare Workers and is the BFF (backend for frontend) for its browser session:
 
@@ -33,7 +33,7 @@ Each web app is a TanStack Start app on Cloudflare Workers and is the BFF (backe
 
 ## API areas
 
-The path names the area. The `Flowfokus-Organization` header names the gym by slug. The backend never reads host headers, and a slug never grants access by itself.
+The path names the area. The `Flowfokus-Organization` header names the business by slug. The backend never reads host headers, and a slug never grants access by itself.
 
 | Path | Caller | Rule |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ The path names the area. The `Flowfokus-Organization` header names the gym by sl
 - The Site Worker takes the slug from its host and forwards only `/member/*` and `/public/*`. The Portal Worker takes it from the URL and forwards only `/staff/*`.
 - Workers set the `Flowfokus-*` headers themselves. They never copy them from the browser.
 - Workers send `Flowfokus-Worker-Secret` and `Flowfokus-Client-IP`. The backend trusts the client IP only with a valid secret, and the secret never replaces the token. `WORKER_SECRET` needs at least 32 characters. To rotate it, set the old value as `WORKER_SECRET_PREVIOUS` for one deploy.
-- Reserved slugs, such as `api`, `portal`, `www`, and `admin`, cannot belong to a gym.
+- Reserved slugs, such as `api`, `portal`, `www`, and `admin`, cannot belong to a business.
 
 ## Authorization
 
@@ -54,12 +54,12 @@ Every staff request passes three separate checks:
 | Check | Question | Owner |
 | --- | --- | --- |
 | Permission | May this person try this action? | WorkOS RBAC, enforced by `requirePermission` |
-| Tenant scope | Does the record belong to the current organization? | The gym's own database, and queries that name the organization |
+| Tenant scope | Does the record belong to the current organization? | The business's own database, and queries that name the organization |
 | Business rule | Is the action valid now? | Rules in `src/organization/domain/` |
 
 - Member requests skip the permission check. They reach only the current member's records.
 - WorkOS defines roles and permissions. The backend has no role tables.
-- Scope every query on gym records to the caller's organization. Never link records from different organizations.
+- Scope every query on business records to the caller's organization. Never link records from different organizations.
 - A permission in one organization grants nothing in another.
 - A changed role takes effect when the Worker next refreshes the session. Until then the old token stays valid. How fast it must take effect is [#33](https://github.com/kennedywee/flowfokus/issues/33).
 
@@ -76,7 +76,7 @@ Every staff request passes three separate checks:
 | `memberships:revoke` | Revoke the access from one sale |
 | `programs:read`, `programs:manage` | See programs and rosters; add and change programs, times, and ticket prices |
 | `bookings:create`, `bookings:manage` | Book a member; cancel bookings and mark attendance |
-| `settings:manage` | Change gym settings, locations, metaobjects, and apps, turn Labs features on or off |
+| `settings:manage` | Change business settings, locations, metaobjects, and apps, turn Labs features on or off |
 | `staff:manage` | Invite staff, change roles, remove access |
 | `features:manage` | Set feature states |
 
@@ -111,8 +111,8 @@ Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays 
 The backend keeps local copies of WorkOS users and staff memberships, and the names of linked organizations. Sync matches records by WorkOS ID only, never by email.
 
 - Webhooks are verified, saved in the `workos_events` ledger before processing, idempotent, and safe with duplicate, late, and out-of-order events.
-- Older versions never overwrite newer records. Two events with the same version and different data record `version_conflict` and change nothing; reconcile the gym to fix it.
-- Sync never creates or links a gym. Events for unknown organizations are ignored.
+- Older versions never overwrite newer records. Two events with the same version and different data record `version_conflict` and change nothing; reconcile the business to fix it.
+- Sync never creates or links a business. Events for unknown organizations are ignored.
 - Deletions keep local rows and history. A deletion marker stops an old event from restoring the record.
-- Every five minutes the backend Worker retries lost and failed events, and syncs gyms whose last sync is more than six hours old. A sync reads everything from WorkOS first, so a failed read changes nothing.
+- Every five minutes the backend Worker retries lost and failed events, and syncs businesses whose last sync is more than six hours old. A sync reads everything from WorkOS first, so a failed read changes nothing.
 - A removed staff member keeps access until their token expires.

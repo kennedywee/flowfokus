@@ -22,7 +22,7 @@ export const usesCode = (action: StoredAction): action is CodeAction => action.c
 
 export const requireCodeFeature = Effect.fnUntraced(function* (organizationId: string) {
   if (yield* isFeatureInEffect(organizationId, 'app_code')) return
-  return yield* apiError(503, 'code_unavailable', 'App code is turned off for this gym.')
+  return yield* apiError(503, 'code_unavailable', 'App code is turned off for this business.')
 })
 
 export const loadLiveCode = Effect.fnUntraced(function* (organizationId: string, appId: string | null) {
@@ -91,11 +91,11 @@ export const requireRealRecords = Effect.fnUntraced(function* (
   { values }: Decision,
 ) {
   const missing = findMissingReferences(fields, values, yield* loadReferenceNames(organizationId, fields, [{ values }]))
-  if (Object.keys(missing).length > 0) return yield* failed(action, 'It chose a record that the gym does not have.', missing)
+  if (Object.keys(missing).length > 0) return yield* failed(action, 'It chose a record that the business does not have.', missing)
   const chosen = fields.flatMap(({ id, reference_target }) => {
     const price = values[id]
     return reference_target === 'price' && Predicate.isString(price) ? [price] : []
   })
   const offered = yield* loadOfferedPriceIds(organizationId, chosen)
-  if (chosen.some((id) => !offered.has(id))) return yield* failed(action, 'It chose a price that the gym does not offer.')
+  if (chosen.some((id) => !offered.has(id))) return yield* failed(action, 'It chose a price that the business does not offer.')
 })

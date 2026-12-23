@@ -90,7 +90,7 @@ describe('app actions', () => {
     expect((await act('rent', RENTAL)).status).toBe(404)
   })
 
-  it('fills in the date of today in the time zone of the gym', async () => {
+  it('fills in the date of today in the time zone of the business', async () => {
     const clock = { now: new Date('2026-12-14T18:00:00.000Z') }
     const gym = await createGym(clock)
     gym.directory.exec("UPDATE organizations SET timezone = 'Asia/Kuala_Lumpur'")

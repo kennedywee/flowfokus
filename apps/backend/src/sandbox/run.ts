@@ -20,7 +20,7 @@ export interface CodeLoader {
 
 export type CodeAnswer = { ok: true; value: unknown } | { ok: false; reason: string }
 
-// WHY: The answer comes back as a stream of text, so a huge one is cut off before it fills the memory of the gym's object.
+// WHY: The answer comes back as a stream of text, so a huge one is cut off before it fills the memory of the business's object.
 const HARNESS = `import app from './app.js'
 export default {
   async fetch(request) {

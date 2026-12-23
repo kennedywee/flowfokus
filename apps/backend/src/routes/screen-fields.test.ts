@@ -20,7 +20,7 @@ async function addFields({ staff }: Gym, screen = 'member', fields: object[] = [
   return data.fields
 }
 
-describe('fields that a gym adds to a built-in screen', () => {
+describe('fields that a business adds to a built-in screen', () => {
   it('starts without fields on the three screens', async () => {
     const gym = await createGym()
     const { data } = await gym.staff<Screen[]>('GET', PATH)
@@ -61,7 +61,7 @@ describe('fields that a gym adds to a built-in screen', () => {
     expect((await gym.staff<Fields>('GET', member)).data.fields).toEqual([belt!])
   })
 
-  it('refuses a record of another gym', async () => {
+  it('refuses a record of another business', async () => {
     const gym = await createGym()
     const [belt] = await addFields(gym)
     gym.gym.exec('PRAGMA foreign_keys = OFF')

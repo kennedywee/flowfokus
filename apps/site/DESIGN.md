@@ -5,9 +5,9 @@ description: Light aluminum surfaces with graphite offer boards and clear access
 
 ## Overview
 
-The public site serves public visitors and signed-in members. Lead with the gym
+The public site serves public visitors and signed-in members. Lead with the business
 name, schedule, offers, and account actions. Cut taglines, helper paragraphs,
-and duplicate status panels. The current site uses light aluminum surfaces. The gym name and offers come from the API. The staff
+and duplicate status panels. The current site uses light aluminum surfaces. The business name and offers come from the API. The staff
 portal has its own visual system. Read [the system guide](../../docs/design-system.md).
 
 ## Colors
@@ -60,21 +60,21 @@ portal's ui-sdk component wrappers. Keep that boundary until both apps need the 
 | Action | `.button`, `.button--quiet`, `.button--large` | Hover, press, focus, disabled and `aria-busy` are styled. The caller owns pending text. |
 | Outcome | `.status` plus labelled `.lamp` | Set `data-state` from the real result. Never rely on color alone. |
 | Feedback | `.notice` with title/body | Use error, warning or success tone with the response and recovery step. |
-| No records | `.empty` with `.empty__title` | Distinguish no offers from a failed gym load. |
+| No records | `.empty` with `.empty__title` | Distinguish no offers from a failed business load. |
 | Offer | `Offer` in `src/routes/index.tsx` | Lists API benefits, immutable prices, currency, and terms; parent owns empty offers. |
 | Member account | `src/routes/account.tsx` | Handles sign-in/linking and account results. Preserve server ownership of access rules. |
 | Page of an app | `Entries` in `src/routes/pages/$app.$page.tsx` | A table that scrolls inside its plate. Handles no entries, signed out, no account yet, and a failed load of the member's own entries. |
-| Host/load failure | `HostMessage` in `src/routes/__root.tsx` | Keeps unknown hosts and unavailable gym data distinct. |
+| Host/load failure | `HostMessage` in `src/routes/__root.tsx` | Keeps unknown hosts and unavailable business data distinct. |
 
 Good: the home page reads `organization.online_payments` to select payment
-copy. Bad: hard-coding “Pay online” for every gym regardless of configuration.
+copy. Bad: hard-coding “Pay online” for every business regardless of configuration.
 Good: use `formatMoney` and the returned currency. Bad: divide every amount by
 100 and prepend a fixed currency symbol.
 
 ## Do's and Don'ts
 
 - Use semantic roles in screen CSS. Keep raw colors in the primitive file.
-- Keep gym names, availability, prices and access facts tied to API responses.
+- Keep business names, availability, prices and access facts tied to API responses.
 - Preserve loading, empty, failure and pending states at the request owner.
 - Keep form labels, visible focus, keyboard navigation, and reduced motion.
 - Keep the public site and staff portal visually distinct.

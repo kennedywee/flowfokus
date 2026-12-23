@@ -106,7 +106,7 @@ export const PAGE_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'draft_metaobject',
     description:
-      'Fills in the New metaobject page: a plain list of records that staff keep, such as coach profiles. It has no pages, rules, or actions of its own; draft an app for those. It needs a text field first, to name each entry. The person adds the entries after they save it. A reference field links to a member, program, price, or sale.',
+      'Fills in the New metaobject page: a plain list of records that staff keep, such as supplier contacts. It has no pages, rules, or actions of its own; draft an app for those. It needs a text field first, to name each entry. The person adds the entries after they save it. A reference field links to a member, program, price, or sale.',
     input: Schema.Struct({ name: text(100), fields: list(ObjectField, 1, 20) }),
     needs: { feature: 'objects' },
     run: (_caller, { name, fields }) =>
@@ -119,7 +119,7 @@ export const PAGE_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'draft_product',
     description:
-      'Fills in the New product page. A membership gives access for a length of time. A pass gives a number of bookings. amount is a price in the currency of the gym, such as "120.50". Send it only when the person named it. Use one variant, or several with names, such as Monthly and Yearly. Each benefit is gym_access, or program_access for bookings. usage_limit is the number of uses; leave it out for unlimited. program_kind limits a program_access benefit to one kind of program.',
+      'Fills in the New product page. The benefit kind gym_access is general access, for any kind of business. A membership gives access for a length of time. A pass gives a number of bookings. amount is a price in the currency of the business, such as "120.50". Send it only when the person named it. Use one variant, or several with names, such as Monthly and Yearly. Each benefit is gym_access, or program_access for bookings. usage_limit is the number of uses; leave it out for unlimited. program_kind limits a program_access benefit to one kind of program.',
     input: Schema.Struct({
       name: text(100),
       kind: Schema.Literals(['membership', 'pass']),
@@ -156,7 +156,7 @@ export const PAGE_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'draft_program',
     description:
-      'Fills in the New program page: a group_class, an event, or an appointment that members book. schedule adds the first sessions. Leave it out when the person named no time. start_date is YYYY-MM-DD, and today when left out. weekdays are the days of each week, and the day of start_date when left out. weeks is how many weeks to repeat, and 1 when left out. tickets are what a visitor pays for one spot. amount is a price in the currency of the gym, such as "25.50". Send it only when the person named it. The person chooses the location and the coaches.',
+      'Fills in the New program page: a group_class, an event, or an appointment that members book. schedule adds the first sessions. Leave it out when the person named no time. start_date is YYYY-MM-DD, and today when left out. weekdays are the days of each week, and the day of start_date when left out. weeks is how many weeks to repeat, and 1 when left out. tickets are what a visitor pays for one spot. amount is a price in the currency of the business, such as "25.50". Send it only when the person named it. The person chooses the location and the coaches.',
     input: Schema.Struct({
       name: text(100),
       kind: programKind,

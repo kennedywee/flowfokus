@@ -123,10 +123,10 @@ function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
     return (
       <Message title="Open a site by its address">
         <p>
-          Put the gym's slug in front of <span className="code-line">localhost</span>.
+          Put the business's slug in front of <span className="code-line">localhost</span>.
         </p>
         <p>
-          For the seeded gym, open <a href={example}>{example}</a>.
+          For the seeded business, open <a href={example}>{example}</a>.
         </p>
       </Message>
     );
@@ -136,7 +136,7 @@ function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
       <Message title="No site at this address">
         <p>
           {page.reason === "reserved"
-            ? "This name is reserved by Flowfokus and cannot be a gym."
+            ? "This name is reserved by Flowfokus and cannot be a business."
             : "Sites use an address like chainsaw.flowfokus.com. Check the address and try again."}
         </p>
       </Message>
@@ -144,13 +144,13 @@ function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
   }
   if (page.kind === "not_found") {
     return (
-      <Message title="No gym at this address">
-        <p>There is no published gym with this name. Check the spelling, or ask the gym for its site address.</p>
+      <Message title="No site at this address">
+        <p>There is no published business with this name. Check the spelling, or ask the business for its site address.</p>
       </Message>
     );
   }
   return (
-    <Message title="Gym details cannot load right now">
+    <Message title="Business details cannot load right now">
       <p>The membership service did not answer. Try again in a few minutes.</p>
     </Message>
   );

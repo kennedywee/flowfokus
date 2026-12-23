@@ -57,7 +57,7 @@ const findStaleOrganizations = Effect.fn('WorkosSync.findStaleOrganizations')(fu
           or(isNull(organizations.workosSyncedAt), lt(organizations.workosSyncedAt, staleBefore)),
         ),
       )
-      // WHY: A random order keeps gyms that always fail from blocking the others.
+      // WHY: A random order keeps businesses that always fail from blocking the others.
       .orderBy(sql`random()`)
       .limit(ORGANIZATIONS_PER_RUN),
   )

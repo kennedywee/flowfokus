@@ -38,7 +38,7 @@ describe("metaobjects", () => {
   test("names what is missing", () => {
     const age = { ...newField(), label: "Age", kind: "number" as const };
     expect(objectProblems({ name: " ", fields: [age] })).toEqual({
-      name: "Enter a name, for example Coach profile",
+      name: "Enter a name, for example Supplier",
       [age.key]: "Add a short text field to name each entry",
     });
   });

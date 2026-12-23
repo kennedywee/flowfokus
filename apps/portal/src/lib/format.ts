@@ -111,7 +111,7 @@ export function failureMessage(error: Failure): string {
     case "assistant_change_closed":
       return "This change was already answered. Ask the assistant to prepare it again.";
     case "assistant_budget_spent":
-      return "Your gym used its assistant budget for this month.";
+      return "Your business used its assistant budget for this month.";
     case "assistant_unavailable":
       return "The assistant is not connected yet.";
     case "unauthenticated":

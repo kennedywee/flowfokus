@@ -59,7 +59,7 @@ describe('gym apps', () => {
     expect((await gym.staff('GET', `/staff/members/${PROGRAM_ID}/app-panels`)).status).toBe(404)
   })
 
-  it('refuses a reference to a record of another gym or another kind', async () => {
+  it('refuses a reference to a record of another business or another kind', async () => {
     const gym = await createGym()
     const { entries } = await openLockers(gym)
     gym

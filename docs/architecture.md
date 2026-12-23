@@ -5,7 +5,7 @@
 | Concern | Choice |
 | --- | --- |
 | API | Cloudflare Workers (`apps/backend`) with Hono, Effect, and Drizzle |
-| Database | One Durable Object with SQLite per gym, and a shared D1 directory |
+| Database | One Durable Object with SQLite per business, and a shared D1 directory |
 | Web apps | TanStack Start (React) on Cloudflare Workers. Each app is the BFF for its browser session. |
 | Staff portal UI | ui-sdk, pinned to an exact beta version, with Tailwind CSS v4 |
 | Identity and roles | WorkOS AuthKit and WorkOS RBAC. See [Identity and access](access.md). |
@@ -19,7 +19,7 @@ WorkOS owns identity and staff access. The backend owns business data and rules.
 
 ```text
 apps/
-  backend/  API, business rules, and gym data
+  backend/  API, business rules, and business data
   portal/   Staff portal
   site/     Public site: public pages, shop, member area
 packages/
@@ -36,19 +36,19 @@ flowchart LR
   portal & site -- "HTTPS, from server code" --> backend
 ```
 
-- One build of the public site serves every gym. The host decides which one.
+- One build of the public site serves every business. The host decides which one.
 - Clients hold no business rules. Client validation only helps people fill forms. The backend validates every write.
 - Add a shared package only when two apps need the same code. Add an app only when there is a need.
 - Each app owns its Dockerfiles and image.
 
 ## Backend
 
-- One D1 database, the directory, holds what gyms share: organizations, users, staff memberships, features, and WorkOS events.
-- Each organization has one Durable Object with its own SQLite database. It holds the gym's records and runs its business rules.
-- A gym that uses the [assistant](assistant.md) has a second Durable Object for its chats and budget. It reaches the gym's records through the app tools and the staff API, as the person who asked.
-- A schema change reaches a gym when its object next wakes. One failed gym does not stop the others.
+- One D1 database, the directory, holds what businesses share: organizations, users, staff memberships, features, and WorkOS events.
+- Each organization has one Durable Object with its own SQLite database. It holds the business's records and runs its business rules.
+- A business that uses the [assistant](assistant.md) has a second Durable Object for its chats and budget. It reaches the business's records through the app tools and the staff API, as the person who asked.
+- A schema change reaches a business when its object next wakes. One failed business does not stop the others.
 - Enforce the rules of sensitive writes inside one database transaction.
-- Every query on gym records names the current organization, although each gym has its own database.
+- Every query on business records names the current organization, although each business has its own database.
 - Sales, payments, and program writes take an `Idempotency-Key`, so a retry never makes a duplicate.
 - Money and capacity stay in the core tables. [Forms](domain.md#forms), [metaobjects](domain.md#metaobjects), and [apps](apps.md) can only add facts to them.
 

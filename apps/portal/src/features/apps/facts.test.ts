@@ -175,7 +175,7 @@ describe("app facts", () => {
 
   test("points at the part that the API refused", () => {
     expect(appErrorText({ "objects.0.fields.2.kind": ["was text before"] })).toBe("Object 1, field 3: was text before.");
-    expect(appErrorText({ objects: ["would give the gym more than 50 objects"] })).toBe("Would give the gym more than 50 objects.");
+    expect(appErrorText({ objects: ["would give the business more than 50 objects"] })).toBe("Would give the business more than 50 objects.");
     expect(appErrorText(undefined)).toBeUndefined();
   });
 

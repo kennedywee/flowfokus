@@ -7,7 +7,7 @@ Code in an [app](apps.md) does two things. It decides what an action does when t
 ```mermaid
 sequenceDiagram
   participant S as Staff
-  participant G as Gym's Durable Object
+  participant G as Business's Durable Object
   participant C as Sandbox
   S->>G: Rent A1
   G->>G: Check the permission, the condition, and the answers
@@ -37,8 +37,8 @@ export default {
 | --- | --- |
 | `entry` | The values of the entry, by field ID |
 | `answers` | What the person filled in |
-| `today` | The date in the gym's time zone |
-| `prices` | The prices the gym offers now: `id`, `product`, `variant`, `label`, `amount_minor`, `currency`, `duration_days`. Only when `reads` lists `prices`. |
+| `today` | The date in the business's time zone |
+| `prices` | The prices the business offers now: `id`, `product`, `variant`, `label`, `amount_minor`, `currency`, `duration_days`. Only when `reads` lists `prices`. |
 
 It returns `{ set: { field_id: value } }` or `{ refuse: "reason" }`. A field it leaves out stays the same. `null` empties a field. Staff see the reason of a refusal.
 
@@ -81,13 +81,13 @@ An entry has `id`, `name`, `values`, the `names` of linked records (each name is
 
 ## What it cannot do
 
-- It has no network, no storage, and no secrets. It cannot reach another gym.
+- It has no network, no storage, and no secrets. It cannot reach another business.
 - It gets 50 ms of CPU time and 3 seconds in total. Its answer can be 256 KB. The code can be 32 KB.
-- It can only set the fields the action lists. A price must be one that the gym offers now, so it cannot make up an amount.
+- It can only set the fields the action lists. A price must be one that the business offers now, so it cannot make up an amount.
 - It gets only what the person who runs the action may read. Reading prices needs `products:read`.
 - An automation cannot run it.
 - When it fails, takes too long, or refuses, nothing changes. When the entry changed while it ran, the person gets `version_conflict`.
-- Do not keep values between runs. The same sandbox can serve another person of the gym. Actions that read different facts never share one. A test run never shares one with a real run.
+- Do not keep values between runs. The same sandbox can serve another person of the business. Actions that read different facts never share one. A test run never shares one with a real run.
 
 ## Before it goes live
 

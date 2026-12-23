@@ -50,7 +50,7 @@ const checkOut = (gym: Gym, n: number, answers?: unknown) =>
 const options = async (gym: Gym, n: number) =>
   (await gym.member(n)<Schemas['MemberBookingOptions']>('GET', `/member/occurrences/${OCCURRENCE_ID}`)).data
 
-describe('forms a gym defines', () => {
+describe('forms a business defines', () => {
   it('creates, changes, and archives a form', async () => {
     const gym = await createGym()
     const form = await addForm(gym)

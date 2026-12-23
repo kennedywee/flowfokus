@@ -41,7 +41,7 @@ describe('what the assistant reads', () => {
     expect(seen[1]).toContain('Racer 0')
   })
 
-  it('leaves out a day of the gym, not of UTC', () => {
+  it('leaves out a day of the business, not of UTC', () => {
     const rows = [{ at: '2026-12-13T17:00:00.000Z' }, { at: '2026-12-14T17:00:00.000Z' }]
     const on = (test: 'is' | 'is_not') => filterRows(rows, [{ field: 'at', test, value: '2026-12-14' }], 'Asia/Kuala_Lumpur')
     expect([on('is'), on('is_not')]).toEqual([[rows[0]], [rows[1]]] as never)

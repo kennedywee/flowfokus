@@ -37,7 +37,7 @@ export function General() {
 
   return (
     <SettingsPage title="General">
-      <SettingsSection title="Gym">
+      <SettingsSection title="Business">
         <SettingsRow title="Name">
           <span className="settings-row__value">{organization.name}</span>
         </SettingsRow>

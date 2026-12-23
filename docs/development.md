@@ -18,8 +18,8 @@ docker compose up -d
 | WorkOS Emulate | `http://localhost:4100` |
 
 - Compose mounts the source, so Wrangler and Vite reload on edits. Rebuild with `docker compose up -d --build` after changing dependencies, Dockerfiles, or web configuration outside `src`.
-- `db:prepare:local` loads a small set of demo gyms and staff. Each demo gym loads its own records when it first wakes. Seeds never delete records. To start clean, run `docker compose down`, then `docker volume rm flowfokus_backend_data`, then prepare again.
-- Read stored rows with `docker compose exec backend node apps/backend/scripts/query.mjs chainsaw "select name from members"`. Use `directory` instead of a slug for gyms, staff, and features.
+- `db:prepare:local` loads a small set of demo businesses and staff. Each demo business loads its own records when it first wakes. Seeds never delete records. To start clean, run `docker compose down`, then `docker volume rm flowfokus_backend_data`, then prepare again.
+- Read stored rows with `docker compose exec backend node apps/backend/scripts/query.mjs chainsaw "select name from members"`. Use `directory` instead of a slug for businesses, staff, and features.
 - `*.localhost` names reach your machine without `/etc/hosts` entries.
 
 ## Run apps on the host
@@ -36,7 +36,7 @@ WorkOS Emulate still runs in Docker. Stop the Docker app containers first, becau
 
 Every fake user has the password `123123qwe`.
 
-| Email | Gym and role |
+| Email | Business and role |
 | --- | --- |
 | `kennedy@flowfokus.com` | Chainsaw Owner |
 | `rachel@flowfokus.com` | Irongate Owner, Chainsaw Manager. Use her to test switching. |
@@ -49,8 +49,8 @@ Change users and roles in `workos-emulate.config.yaml`, then run `docker compose
 
 ## Member sign-in
 
-1. Open `http://chainsaw.localhost:4002/sign-in` and sign in as `patrick@example.com`. The gym knows this email, so the account page opens.
-2. Sign in with an email the gym does not know, such as `ravi@flowfokus.com`, to see **Join Chainsaw**.
+1. Open `http://chainsaw.localhost:4002/sign-in` and sign in as `patrick@example.com`. The business knows this email, so the account page opens.
+2. Sign in with an email the business does not know, such as `ravi@flowfokus.com`, to see **Join Chainsaw**.
 
 ## Optional settings
 
@@ -69,8 +69,8 @@ Production refuses test payments, the practice assistant, demo mode, and emulato
 New emulator users sync through signed webhooks. The emulator does not send events for its seed file, so sync after changing the seed or restarting it. Local runs have no schedule, so these commands are the only sync besides webhooks:
 
 ```sh
-bun run workos:sync chainsaw   # one gym now
-bun run workos:sync            # retry due events, and sync gyms whose last sync is old
+bun run workos:sync chainsaw   # one business now
+bun run workos:sync            # retry due events, and sync businesses whose last sync is old
 bun run workos:webhook         # point the emulator back at Docker after host runs
 ```
 

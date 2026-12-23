@@ -144,7 +144,7 @@ icons the portal used before, and what replaced them:
 | Unpaid (circle-dashed) | `payments` |
 | Part paid | `partlyPaid` |
 | Archive price, hidden (archive, eye-off) | `visibility` |
-| Gym access benefit, log in (dumbbell, log-in); Sign out (log-out, flipped) | `checkIns` |
+| General access benefit, log in (dumbbell, log-in); Sign out (log-out, flipped) | `checkIns` |
 | Refund, undo (undo-2); renew (refresh-cw); swap (arrow-right-left) | `arrowDown` / `sort` / `sort` |
 | Notes, description (sticky-note, align-left) | `customItem` / `edit` |
 | Forms | `customItem` |
@@ -279,7 +279,7 @@ pages in `lib/pages.ts`.
   Automations also need `settings:manage`. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
-- The pages of the gym's live [apps](../../docs/apps.md) follow in a second list, under a
+- The pages of the business's live [apps](../../docs/apps.md) follow in a second list, under a
   thin line. A page of an app is `features/apps/AppPage.tsx`: a title, its
   counts, and one table per block. Each row ends with the actions it offers now.
   A draft shows a Draft tag and Apply draft.
@@ -338,7 +338,7 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   with the record count on its last line, then the filter bar, the list table,
   and `ListPager`. The New action and its N key sit in the top bar. Filters,
   search, and their "is not" flags live in the URL. Forms, Metaobjects, Apps, and Automations
-  have a title and a table only (`features/build/ListFrame.tsx`), since a gym has few. Archived
+  have a title and a table only (`features/build/ListFrame.tsx`), since a business has few. Archived
   apps come last.
 - **Detail pages**: `DetailLayout` with the record's pattern and hero. Sections
   use `Section`: a 32px header with a 12px title and View all, then flush rows.
@@ -358,7 +358,7 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   the old value struck through, Confirm, and Dismiss. Confirm is red when the change ends something.
 - **Page width.** The sidebar and the assistant both take room from the page. So page layouts use
   container queries (`@container page`, or a container on the section), not the window's width.
-- **Custom fields** that a gym adds to members, programs, and sales show as the last group of the
+- **Custom fields** that a business adds to members, programs, and sales show as the last group of the
   right panel, with Edit (`features/objects/RecordFields.tsx`). Without fields, the group is not
   there. Metaobjects lists the three records under Built-in for people who can change them.
 - **App sections** follow the built-in sections in the main column (`features/apps/RecordPanels.tsx`).

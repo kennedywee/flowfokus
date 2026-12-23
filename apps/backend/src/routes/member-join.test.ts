@@ -9,8 +9,8 @@ afterEach(closeGyms)
 
 const forget = (gym: Awaited<ReturnType<typeof createGym>>) => gym.gym.exec("DELETE FROM members WHERE name LIKE 'Racer%'")
 
-describe('joining a gym from the public site', () => {
-  it('opens the account of the member the gym already has, and keeps the name staff wrote', async () => {
+describe('joining a business from the public site', () => {
+  it('opens the account of the member the business already has, and keeps the name staff wrote', async () => {
     const gym = await createGym()
     const [racer] = addMembers(gym, 1, false)
     gym.gym.exec(`UPDATE members SET email = 'Racer0@Example.test' WHERE id = '${racer!.id}'`)

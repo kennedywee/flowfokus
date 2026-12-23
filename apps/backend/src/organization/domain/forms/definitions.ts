@@ -110,7 +110,7 @@ export const createForm = Effect.fn('Forms.createForm')(function* (
 ) {
   const input = yield* readFormInput(organizationId, body, null)
   if ((yield* loadLiveForms(organizationId)).length >= MAX_FORMS) {
-    return yield* apiError(422, 'validation_failed', `A gym can have at most ${MAX_FORMS} forms.`)
+    return yield* apiError(422, 'validation_failed', `A business can have at most ${MAX_FORMS} forms.`)
   }
   const row = {
     id: crypto.randomUUID(),

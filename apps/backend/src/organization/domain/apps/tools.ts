@@ -34,7 +34,7 @@ const requireManifest = (manifest: unknown) => {
   return read.ok ? Effect.succeed(read.manifest) : apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
 }
 
-// WHY: An agent works on designs only. Names of staff and counts of entries stay in the gym.
+// WHY: An agent works on designs only. Names of staff and counts of entries stay in the business.
 const summaryOf = ({ id, name, icon, revision, live_version, has_draft, archived_at }: Schemas['AppSummary']) => ({
   app_id: id,
   name,
@@ -61,7 +61,7 @@ const TOOLS: readonly AppTool[] = [
   ...PAGE_TOOLS,
   defineTool({
     name: 'inspect_workspace',
-    description: 'The metaobjects of the gym with their fields. Never returns entries.',
+    description: 'The metaobjects of the business with their fields. Never returns entries.',
     input: NoInput,
     run: ({ organizationId }) =>
       loadObjects(organizationId).pipe(
@@ -86,7 +86,7 @@ const TOOLS: readonly AppTool[] = [
   }),
   defineTool({
     name: 'list_apps',
-    description: 'The apps of the gym.',
+    description: 'The apps of the business.',
     input: NoInput,
     run: ({ organizationId }) => Effect.map(loadApps(organizationId), (apps) => apps.map(summaryOf)),
   }),
@@ -98,7 +98,7 @@ const TOOLS: readonly AppTool[] = [
   }),
   defineTool({
     name: 'check_manifest',
-    description: 'Says whether a manifest would work in this gym, without saving it. Send app_id for an app that exists.',
+    description: 'Says whether a manifest would work in this business, without saving it. Send app_id for an app that exists.',
     ...withManifest({ app_id: Schema.optionalKey(Schema.String) }),
     run: ({ organizationId }, { app_id, manifest }) =>
       Effect.gen(function* () {

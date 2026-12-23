@@ -62,7 +62,7 @@ export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
     ({ appId, purpose, archivedAt }) => purpose === 'object' && !archivedAt && !(appId && appId === current?.appId),
   )
   if (others.length + manifest.objects.length > MAX_OBJECTS) {
-    return yield* invalid({ objects: [`would give the gym more than ${MAX_OBJECTS} objects`] })
+    return yield* invalid({ objects: [`would give the business more than ${MAX_OBJECTS} objects`] })
   }
   return manifest
 })
@@ -76,6 +76,6 @@ export const checkRoomForApp = Effect.fnUntraced(function* (organizationId: stri
       .where(and(eq(apps.organizationId, organizationId), isNull(apps.archivedAt))),
   )
   if ((open?.total ?? 0) >= MAX_APPS) {
-    return yield* apiError(422, 'validation_failed', `A gym can have at most ${MAX_APPS} apps.`)
+    return yield* apiError(422, 'validation_failed', `A business can have at most ${MAX_APPS} apps.`)
   }
 })

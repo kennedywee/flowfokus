@@ -5,7 +5,7 @@ import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/e
 import type { EnvBindings } from '../env.ts'
 import type { Budget } from './budget.ts'
 
-export const BUDGET_SPENT = 'The gym spent its assistant budget.'
+export const BUDGET_SPENT = 'The business spent its assistant budget.'
 const DEFAULT_MODEL = 'claude-haiku-5-5'
 const MAX_OUTPUT_TOKENS = 16_000
 const MIN_OUTPUT_TOKENS = 4_000

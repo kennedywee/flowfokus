@@ -16,7 +16,7 @@ const PAGES: readonly (readonly [asked: RegExp, tool: string, input: Parameters<
     name: 'Yoga', kind: 'group_class', capacity: 12, duration_minutes: 60, schedule: { time: '18:30', weeks: 4, weekdays: ['monday', 'wednesday'] },
   }],
   [/membership|\bpass\b/i, 'draft_product', {
-    name: 'Unlimited', kind: 'membership', variants: [{ amount: '120', duration_days: 30, benefits: [{ kind: 'gym_access', name: 'Gym access' }] }],
+    name: 'Unlimited', kind: 'membership', variants: [{ amount: '120', duration_days: 30, benefits: [{ kind: 'gym_access', name: 'General access' }] }],
   }],
   [/metaobject/i, 'draft_metaobject', { name: 'Coach profile', fields: [{ label: 'Name', kind: 'text', required: true }] }],
   [/members/i, 'open_page', { page: 'members' }],
@@ -48,7 +48,7 @@ function renameMember(results: Map<string, unknown>): AssistantMessage {
   const members = results.get('read_records') as { records: Member[] } | undefined
   if (!members) return use('read_records', { action: 'listStaffMembers' })
   const [member] = members.records
-  if (!member) return fauxAssistantMessage(`${NOTE} The gym has no members.`)
+  if (!member) return fauxAssistantMessage(`${NOTE} The business has no members.`)
   if (results.has('propose_change')) return fauxAssistantMessage(`${NOTE} Here is the new name.`)
   const name = member.name.endsWith(' Tan') ? member.name.slice(0, -4) : `${member.name} Tan`
   return use('propose_change', { action: 'updateStaffMember', params: { id: member.id }, body: { name } })

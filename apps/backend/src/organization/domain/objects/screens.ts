@@ -36,7 +36,7 @@ interface Target {
 
 const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
-// WHY: A gym cannot name an object like this, so its own types never take the type of a screen.
+// WHY: A business cannot name an object like this, so its own types never take the type of a screen.
 const typeOf = (screen: ScreenName) => `$${screen}`
 
 const loadDefinitions = Effect.fnUntraced(function* (organizationId: string) {

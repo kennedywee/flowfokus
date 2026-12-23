@@ -104,7 +104,7 @@ describe("days and times", () => {
     expect(lengthLabel("2026-11-05T01:00:00Z", "2026-11-05T02:30:00Z")).toBe("1 h 30 min");
   });
 
-  test("short days count from the gym's today", () => {
+  test("short days count from the business's today", () => {
     const now = new Date("2026-11-05T02:00:00Z");
     expect(shortDay("2026-11-05T01:00:00Z", TZ, now)).toBe("Today");
     expect(shortDay("2026-11-04T01:00:00Z", TZ, now)).toBe("Yesterday");

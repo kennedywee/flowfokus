@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Published details of the gym named by the slug header. */
+        /** Published details of the business named by the slug header. */
         get: operations["getPublicOrganization"];
         put?: never;
         post?: never;
@@ -81,7 +81,7 @@ export interface paths {
         };
         /**
          * One public page of a live app.
-         * @description Shows only the fields the gym chose for the public. 404 `not_found` when no live app has this public page.
+         * @description Shows only the fields the business chose for the public. 404 `not_found` when no live app has this public page.
          */
         get: operations["getPublicPage"];
         put?: never;
@@ -101,7 +101,7 @@ export interface paths {
         };
         /**
          * Published programs and their times for the next days.
-         * @description Times start today in the gym's time zone. Cancelled times stay listed with `cancelled: true`.
+         * @description Times start today in the business's time zone. Cancelled times stay listed with `cancelled: true`.
          */
         get: operations["getPublicSchedule"];
         put?: never;
@@ -331,7 +331,7 @@ export interface paths {
          * The organizations the signed-in staff user can open.
          * @description Needs a Bearer token but no `Flowfokus-Organization` header. The list comes from the
          *     synced copy of WorkOS memberships and only helps navigation. Opening an organization
-         *     still needs a token issued for that organization. Removed memberships and gyms
+         *     still needs a token issued for that organization. Removed memberships and businesses
          *     deleted in WorkOS are not listed.
          */
         get: operations["listStaffMemberships"];
@@ -553,7 +553,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The prices that the gym offers now, of products and of program tickets. Needs products:read. */
+        /** The prices that the business offers now, of products and of program tickets. Needs products:read. */
         get: operations["listOfferedPrices"];
         put?: never;
         post?: never;
@@ -791,7 +791,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The gym's live forms, by name. Needs members:read.
+         * The business's live forms, by name. Needs members:read.
          * @description Returns 404 `not_found` while the `forms` feature is off.
          */
         get: operations["listStaffForms"];
@@ -852,7 +852,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The fields and app sections that the gym added to the member, program, and sale screens. Needs settings:manage. */
+        /** The fields and app sections that the business added to the member, program, and sale screens. Needs settings:manage. */
         get: operations["listStaffScreenFields"];
         put?: never;
         post?: never;
@@ -871,7 +871,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace the fields that the gym added to a screen, and order its app sections. Needs settings:manage.
+         * Replace the fields that the business added to a screen, and order its app sections. Needs settings:manage.
          * @description Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
          *     is hidden, and its values are kept. An empty list removes every field.
          *     Send the `updated_at` you read. An older one gets `version_conflict`.
@@ -917,7 +917,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The gym's live metaobjects, by name. Needs members:read.
+         * The business's live metaobjects, by name. Needs members:read.
          * @description Returns 404 `not_found` while the `objects` feature is off.
          */
         get: operations["listStaffObjects"];
@@ -1071,7 +1071,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The apps of the gym. Needs settings:manage.
+         * The apps of the business. Needs settings:manage.
          * @description An archived app is listed when it was live once, because it can be restored.
          */
         get: operations["listStaffApps"];
@@ -1402,7 +1402,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the apps of the gym show on a member. Needs members:read. */
+        /** What the apps of the business show on a member. Needs members:read. */
         get: operations["listStaffMemberAppPanels"];
         put?: never;
         post?: never;
@@ -1419,7 +1419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the apps of the gym show on a program. Needs members:read and programs:read. */
+        /** What the apps of the business show on a program. Needs members:read and programs:read. */
         get: operations["listStaffProgramAppPanels"];
         put?: never;
         post?: never;
@@ -1436,7 +1436,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the apps of the gym show on a sale. Needs members:read and purchases:read. */
+        /** What the apps of the business show on a sale. Needs members:read and purchases:read. */
         get: operations["listStaffSaleAppPanels"];
         put?: never;
         post?: never;
@@ -1516,7 +1516,7 @@ export interface paths {
         put?: never;
         /**
          * Add times to a program. Needs programs:manage.
-         * @description The date and time are in the gym's time zone. `weeks` repeats the time weekly. Times that already exist are skipped.
+         * @description The date and time are in the business's time zone. `weeks` repeats the time weekly. Times that already exist are skipped.
          *     A bad date, time, or week count returns 422 `schedule_invalid`. Returns the program.
          */
         post: operations["scheduleStaffProgram"];
@@ -1757,7 +1757,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Open the signed-in user's member account at this gym.
+         * Open the signed-in user's member account at this business.
          * @description Matches on the email that WorkOS verified, never on an email in the request. A member
          *     with that email and no sign-in gets linked. With no such member, a new one is created
          *     and `name` is required. Safe to repeat: a user with an account gets it back.
@@ -1959,7 +1959,7 @@ export interface components {
          *     - `code_unavailable` (503): app code is turned off, or cannot run here.
          *     - `assistant_busy` (409): the assistant is still answering in this chat.
          *     - `assistant_change_closed` (409): the change was confirmed, dismissed, or replaced already.
-         *     - `assistant_budget_spent` (422): the gym used its assistant budget of this month.
+         *     - `assistant_budget_spent` (422): the business used its assistant budget of this month.
          *     - `assistant_unavailable` (503): no AI provider is connected.
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
@@ -2075,9 +2075,9 @@ export interface components {
         /**
          * @description A feature flag. The list grows, so clients must accept a key they do not know.
          *     - `site`: the public site (public pages, shop, member area) and Settings, Public site.
-         *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
-         *     - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
-         *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
+         *     - `forms`: forms the business defines, such as a waiver, asked when a member books online.
+         *     - `objects`: metaobjects the business defines, such as coach profiles, and their entries.
+         *     - `apps`: apps the business puts together from its own objects and pages, such as locker rentals.
          *     - `app_code`: code that an app may hold, for the actions that need it.
          *     - `assistant`: a chat that drafts apps. It also needs `apps`.
          */
@@ -2298,7 +2298,7 @@ export interface components {
             occurrence_id: string | null;
         };
         /**
-         * @description `gym_access` is gym access that a product grants. `program_access` books spots in programs.
+         * @description `gym_access` is general access that a product grants. `program_access` books spots in programs.
          * @enum {string}
          */
         BenefitKind: "gym_access" | "program_access";
@@ -2459,7 +2459,7 @@ export interface components {
             /** @default 1 */
             quantity: number;
         };
-        /** @description A member of this gym, or a guest by name. */
+        /** @description A member of this business, or a guest by name. */
         AttendeeInput: {
             /** Format: uuid */
             member_id?: string;
@@ -2811,7 +2811,7 @@ export interface components {
             data: components["schemas"]["Team"];
         };
         JoinInput: {
-            /** @description Used only when the gym has no member with this email. */
+            /** @description Used only when the business has no member with this email. */
             name?: string;
         };
         MemberUpdateInput: {
@@ -2984,10 +2984,10 @@ export interface components {
         ScheduleInput: {
             /**
              * Format: date
-             * @description The first day, in the gym's time zone.
+             * @description The first day, in the business's time zone.
              */
             date: string;
-            /** @description Start time, HH:MM, in the gym's time zone. */
+            /** @description Start time, HH:MM, in the business's time zone. */
             time: string;
             /**
              * @description Repeat for this many weeks, counted from date.
@@ -3155,7 +3155,7 @@ export interface components {
          * @enum {string}
          */
         FormAsked: "never" | "once" | "every_booking";
-        /** @description An object definition of the gym, such as a waiver or an intake form. */
+        /** @description An object definition of the business, such as a waiver or an intake form. */
         Form: {
             /** Format: uuid */
             id: string;
@@ -3201,7 +3201,7 @@ export interface components {
             kind: components["schemas"]["FormFieldKind"];
             value: components["schemas"]["FormValue"];
         };
-        /** @description A built-in screen that a gym can add fields to. The list grows, so clients must accept one they do not know. */
+        /** @description A built-in screen that a business can add fields to. The list grows, so clients must accept one they do not know. */
         ScreenName: "member" | "program" | "sale";
         ScreenSection: {
             key: string;
@@ -3211,11 +3211,11 @@ export interface components {
         ScreenFields: {
             screen: components["schemas"]["ScreenName"];
             fields: components["schemas"]["FormField"][];
-            /** @description What the live apps show on the screen, in the order of the gym. Sections without a place come last, in the order their apps went live. */
+            /** @description What the live apps show on the screen, in the order of the business. Sections without a place come last, in the order their apps went live. */
             sections: components["schemas"]["ScreenSection"][];
             /**
              * Format: date-time
-             * @description Null when the gym never added a field.
+             * @description Null when the business never added a field.
              */
             updated_at: string | null;
         };
@@ -3255,11 +3255,11 @@ export interface components {
         };
         /** @description Lowercase letters and digits, with single `-` or `_` between them. */
         ObjectKey: string;
-        /** @description A metaobject of the gym, such as a coach profile. Forms are listed under `/staff/forms`. */
+        /** @description A metaobject of the business, such as a coach profile. Forms are listed under `/staff/forms`. */
         ObjectDefinition: {
             /** Format: uuid */
             id: string;
-            /** @description Names the object for software. Unique in the gym, also among forms. It never changes. */
+            /** @description Names the object for software. Unique in the business, also among forms. It never changes. */
             type: string;
             name: string;
             /** @description The first `text` field gives each entry its display name. */
@@ -3348,7 +3348,7 @@ export interface components {
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         AppObject: {
-            /** @description Unique in the gym, also among forms, metaobjects, and other apps. */
+            /** @description Unique in the business, also among forms, metaobjects, and other apps. */
             type: components["schemas"]["ObjectKey"];
             name: string;
             /** @description The first `text` field gives each entry its display name. */
@@ -3373,7 +3373,7 @@ export interface components {
         };
         AppStart: components["schemas"]["AppDateStart"] | components["schemas"]["AppAddedStart"] | components["schemas"]["AppChangedStart"];
         /**
-         * @description Starts at the beginning of a day in the time zone of the gym, once for each entry and date.
+         * @description Starts at the beginning of a day in the time zone of the business, once for each entry and date.
          *     A date that has passed already starts it too.
          */
         AppDateStart: {
@@ -3443,7 +3443,7 @@ export interface components {
          *     It can only receive what `reads` lists and only set the fields in `sets`. An automation cannot run it.
          */
         AppActionCode: {
-            /** @description The records of the gym that the function receives. */
+            /** @description The records of the business that the function receives. */
             reads: components["schemas"]["AppCodeFact"][];
             /** @description The fields the function may set. None of them is also in `asks` or in the action's `sets`. */
             sets: string[];
@@ -3461,7 +3461,7 @@ export interface components {
             /** @description Null for a price that does not expire by days, such as a program ticket. */
             duration_days: number | null;
         };
-        /** @description - `prices`: the prices the gym offers now. Running the action then also needs products:read. */
+        /** @description - `prices`: the prices the business offers now. Running the action then also needs products:read. */
         AppCodeFact: "prices";
         AppSet: {
             field: string;
@@ -3665,7 +3665,7 @@ export interface components {
         AssistantMessageCreate: {
             text: components["schemas"]["AssistantTextInput"];
         };
-        /** @description What the gym may spend on the assistant in a calendar month (UTC), in US cents. */
+        /** @description What the business may spend on the assistant in a calendar month (UTC), in US cents. */
         AssistantBudget: {
             limit_usd_minor: number;
             /** @description Includes the highest possible cost of an answer in progress. */
@@ -3713,7 +3713,7 @@ export interface components {
             product?: components["schemas"]["AssistantProductDraft"];
             program?: components["schemas"]["AssistantProgramDraft"];
         };
-        /** @description An amount in the currency of the gym, such as `120.50`. Null when nobody named a price. */
+        /** @description An amount in the currency of the business, such as `120.50`. Null when nobody named a price. */
         AssistantAmount: string | null;
         AssistantProductDraft: {
             name: string;
@@ -3741,7 +3741,7 @@ export interface components {
             schedule: {
                 /** Format: date */
                 start_date: string;
-                /** @description The local time of the gym, such as `18:30`. */
+                /** @description The local time of the business, such as `18:30`. */
                 time: string;
                 weeks: number;
                 /** @description 0 is Sunday and 6 is Saturday. */
@@ -3753,7 +3753,7 @@ export interface components {
             }[];
         };
         /**
-         * @description A change to the records of the gym that the assistant prepared. Nothing changes until a person
+         * @description A change to the records of the business that the assistant prepared. Nothing changes until a person
          *     confirms it. `facts` come from the request that a confirmation sends, not from the assistant's words.
          */
         AssistantChange: {
@@ -4344,7 +4344,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The gym. */
+            /** @description The business. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7050,7 +7050,7 @@ export interface operations {
     listStaffOccurrences: {
         parameters: {
             query?: {
-                /** @description First day, in the gym's time zone. Defaults to today. */
+                /** @description First day, in the business's time zone. Defaults to today. */
                 from?: string;
                 /** @description How many days to include. */
                 days?: number;
