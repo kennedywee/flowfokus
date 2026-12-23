@@ -983,6 +983,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/apps/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the automations of an app did. Needs settings:manage and members:read.
+         * @description The latest 50 runs, newest first.
+         */
+        get: operations["listStaffAppRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/apps/{id}/draft": {
         parameters: {
             query?: never;
@@ -2941,6 +2961,51 @@ export interface components {
             rules?: components["schemas"]["AppRule"][];
             /** @description The steps staff can take with an entry. */
             actions?: components["schemas"]["AppAction"][];
+            /** @description The actions that run without a person. */
+            automations?: components["schemas"]["AppAutomation"][];
+        };
+        /**
+         * @description Runs an action on an entry that offers it. It keeps to the rules, like a person.
+         *     A change made by an automation does not start another `added` or `changed` automation.
+         */
+        AppAutomation: {
+            /** @description Unique in the object. */
+            id: components["schemas"]["ObjectKey"];
+            start: components["schemas"]["AppStart"];
+            /** @description The `id` of an action of the object that asks for nothing. */
+            action: string;
+        };
+        AppStart: components["schemas"]["AppDateStart"] | components["schemas"]["AppAddedStart"] | components["schemas"]["AppChangedStart"];
+        /**
+         * @description Starts at the beginning of a day in the time zone of the gym, once for each entry and date.
+         *     A date that has passed already starts it too.
+         */
+        AppDateStart: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "date";
+            /** @description A `date` field of the object. */
+            field: string;
+            /** @description Days after the date. Zero is the day itself, and a negative number is before it. */
+            days: number;
+        };
+        /** @description Starts when a person adds an entry. */
+        AppAddedStart: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "added";
+        };
+        /** @description Starts when a person changes the values of an entry, also with an action. */
+        AppChangedStart: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "changed";
         };
         AppRule: components["schemas"]["AppUniqueRule"] | components["schemas"]["AppNeededRule"];
         /** @description No two entries have the same value. Empty values do not count. Upper and lower case are the same. */
@@ -3085,12 +3150,27 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "page" | "member_panel";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel";
             name: string;
-            /** @description The object a field, rule, or action belongs to. */
+            /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
             /** @description How many entries a removed object has. They are kept. */
             entry_count: number | null;
+        };
+        AppRun: {
+            /** Format: uuid */
+            id: string;
+            /** @description What ran and why, as the automation was then. */
+            automation: string;
+            object_name: string;
+            entry_name: string;
+            /** Format: date-time */
+            ran_at: string;
+            /** @description Why the entry did not change. Null when the action ran. */
+            error: string | null;
+        };
+        AppRunListResponse: {
+            data: components["schemas"]["AppRun"][];
         };
         AppDetail: {
             app: components["schemas"]["AppSummary"];
@@ -5234,6 +5314,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffAppRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppRunListResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

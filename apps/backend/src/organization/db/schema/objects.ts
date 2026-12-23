@@ -7,6 +7,7 @@ export type StoredField = Schemas['FormField']
 export type StoredValues = Schemas['FormValues']
 export type StoredRule = Schemas['AppRule']
 export type StoredAction = Schemas['AppAction']
+export type StoredAutomation = Schemas['AppAutomation']
 
 export const objectDefinitions = sqliteTable(
   'object_definitions',
@@ -24,6 +25,7 @@ export const objectDefinitions = sqliteTable(
     fields: text('fields', { mode: 'json' }).$type<StoredField[]>().notNull(),
     rules: text('rules', { mode: 'json' }).$type<StoredRule[]>().notNull().default([]),
     actions: text('actions', { mode: 'json' }).$type<StoredAction[]>().notNull().default([]),
+    automations: text('automations', { mode: 'json' }).$type<StoredAutomation[]>().notNull().default([]),
     archivedAt: text('archived_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -69,5 +71,25 @@ export const objectLinks = sqliteTable(
   ],
 )
 
+export const automationRuns = sqliteTable(
+  'automation_runs',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    definitionId: text('definition_id').notNull().references(() => objectDefinitions.id),
+    recordId: text('record_id').notNull().references(() => objectRecords.id),
+    automationId: text('automation_id').notNull(),
+    label: text('label').notNull(),
+    dueOn: text('due_on'),
+    error: text('error'),
+    ranAt: text('ran_at').notNull(),
+  },
+  (table) => [
+    unique('automation_runs_due_unique').on(table.recordId, table.automationId, table.dueOn),
+    index('index_automation_runs_definition').on(table.definitionId, table.ranAt),
+  ],
+)
+
+export type AutomationRunRow = typeof automationRuns.$inferSelect
 export type ObjectDefinitionRow = typeof objectDefinitions.$inferSelect
 export type ObjectRecordRow = typeof objectRecords.$inferSelect

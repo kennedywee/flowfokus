@@ -74,7 +74,7 @@ describe("the app editor", () => {
       { ...page!, title: "Écran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
       { ...page!, key: "second", title: "Ecran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
     ];
-    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, pages: {}, panels: {} });
+    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, automations: {}, pages: {}, panels: {} });
     expect(appManifest(named).pages.map(({ slug }) => slug)).toEqual(["ecran", "ecran-2"]);
   });
 
@@ -114,7 +114,7 @@ describe("app facts", () => {
   });
 
   test("names a change that a newer API adds", () => {
-    const change = JSON.parse('{"action":"added","subject":"automation","name":"Remind","parent":null,"entry_count":null}');
+    const change = JSON.parse('{"action":"added","subject":"widget","name":"Remind","parent":null,"entry_count":null}');
     expect(changeText(change)).toBe("Added part Remind");
   });
 

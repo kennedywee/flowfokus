@@ -40,6 +40,13 @@ export const getApp = createServerFn({ method: "GET" })
       callStaff(data.slug, (api) => api.GET("/staff/apps/{id}", { params: { path: { id: data.id } } })),
   );
 
+export const listAppRuns = createServerFn({ method: "GET" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["AppRun"][]>> =>
+      callStaff(data.slug, (api) => api.GET("/staff/apps/{id}/runs", { params: { path: { id: data.id } } })),
+  );
+
 export const startApp = createServerFn({ method: "POST" })
   .validator((input: AppStartInput) => appStartInput(input))
   .handler(async ({ data: { slug, ...body } }): Promise<Detail> => callStaff(slug, (api) => api.POST("/staff/apps", { body })));

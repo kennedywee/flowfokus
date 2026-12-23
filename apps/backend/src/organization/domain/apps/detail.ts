@@ -1,7 +1,7 @@
 import type { Schemas } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { loadUserNames } from '../../../directory/staff.ts'
-import { loadObjects } from '../objects/index.ts'
+import { loadObjects, loadRuns } from '../objects/index.ts'
 import { listChanges } from './changes.ts'
 import { draftOf, liveOf, loadOpenApps, type LoadedApp, requireApp, shownManifest } from './store.ts'
 
@@ -32,6 +32,12 @@ const loadChanges = Effect.fn('Apps.loadChanges')(function* (loaded: LoadedApp) 
   const objects = yield* loadObjects(loaded.app.organizationId)
   const counts = new Map(objects.map(({ definition, entries }) => [definition.type, entries]))
   return listChanges(liveOf(loaded)?.manifest, draft.manifest, counts)
+})
+
+export const loadAppRuns = Effect.fn('Apps.loadAppRuns')(function* (organizationId: string, appId: string) {
+  const { app } = yield* requireApp(organizationId, appId)
+  const runs: Schemas['AppRun'][] = yield* loadRuns(organizationId, app.id)
+  return runs
 })
 
 export const loadAppDetail = Effect.fn('Apps.loadAppDetail')(function* (organizationId: string, appId: string) {

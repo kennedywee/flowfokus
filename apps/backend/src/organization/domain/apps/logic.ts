@@ -21,6 +21,18 @@ export const AppAction = Schema.Struct({
   sets: list(AppSet, 0, 10),
 })
 
+const AppStart = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal('date'),
+    field: key,
+    days: Schema.Int.check(Schema.isBetween({ minimum: -365, maximum: 365 })),
+  }),
+  Schema.Struct({ kind: Schema.Literal('added') }),
+  Schema.Struct({ kind: Schema.Literal('changed') }),
+])
+
+export const AppAutomation = Schema.Struct({ id: key, start: AppStart, action: key })
+
 function setProblem(field: Field | undefined, value: Schemas['AppSet']['value']): string | null {
   if (!field) return 'is not a field of the object'
   if (value === null) return field.required ? 'cannot empty a required field' : null
@@ -74,7 +86,28 @@ function checkActions(fields: Fields, actions: readonly Schemas['AppAction'][], 
   }
 }
 
-export function checkLogic({ fields, rules = [], actions = [] }: Schemas['AppObject'], path: string, problems: Problems): void {
+function checkAutomations(
+  { fields, actions = [], automations = [] }: Schemas['AppObject'],
+  path: string,
+  problems: Problems,
+): void {
+  for (const index of findRepeats(automations.map(({ id }) => id))) add(problems, `${path}.${index}.id`, 'is used twice')
+  const uses = automations.map(({ start, action }) => JSON.stringify([start, action]))
+  for (const index of findRepeats(uses)) add(problems, `${path}.${index}`, 'is used twice')
+  for (const [index, { start, action: id }] of automations.entries()) {
+    const at = `${path}.${index}`
+    if (start.kind === 'date' && fields.find((field) => field.id === start.field)?.kind !== 'date') {
+      add(problems, `${at}.start.field`, 'is not a date field of the object')
+    }
+    const action = actions.find((candidate) => candidate.id === id)
+    if (!action) add(problems, `${at}.action`, 'is not an action of the object')
+    else if (action.asks.length > 0) add(problems, `${at}.action`, 'asks for an answer, so a person must run it')
+  }
+}
+
+export function checkLogic(object: Schemas['AppObject'], path: string, problems: Problems): void {
+  const { fields, rules = [], actions = [] } = object
   checkRules(fields, rules, `${path}.rules`, problems)
   checkActions(fields, actions, `${path}.actions`, problems)
+  checkAutomations(object, `${path}.automations`, problems)
 }

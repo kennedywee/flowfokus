@@ -8,5 +8,7 @@ export {
   updateObject,
 } from './definitions.ts'
 export { runEntryAction } from './actions.ts'
-export { describeRule, fitsFilter } from './logic.ts'
-export { archiveEntry, createEntry, loadEntries, loadLiveRows, serializeEntries, updateEntry } from './entries.ts'
+export { loadRuns, runDateAutomations, scheduleAutomations } from './automations.ts'
+export { describeAutomation, describeRule, fitsFilter } from './logic.ts'
+export { archiveEntry, createEntry, loadEntries, updateEntry } from './entries.ts'
+export { loadLiveRows, serializeEntries } from './rows.ts'

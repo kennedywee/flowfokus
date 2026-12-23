@@ -10,10 +10,11 @@ import { useToast } from "../../components/Toast";
 import { applyApp, archiveApp, discardAppDraft, getApp, restoreApp } from "../../lib/app.functions";
 import { failureMessage, formatWhen } from "../../lib/format";
 import { useAction, useLoaded } from "../../lib/hooks";
-import { useOrganization } from "../../lib/organization";
+import { useCan, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { SettingsPage, SettingsSection } from "../settings/SettingsPage";
 import { AppEditor } from "./AppEditor";
+import { AppRuns } from "./AppRuns";
 import { appErrorText, changeText } from "./facts";
 
 type Detail = Schemas["AppDetail"];
@@ -48,6 +49,7 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
   const router = useRouter();
   const toast = useToast();
   const act = useAction(runStep);
+  const can = useCan();
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<"archive" | "discard" | null>(null);
   const target = { slug, id: app.id, revision: app.revision };
@@ -130,6 +132,7 @@ function Loaded({ detail, back, reload }: { detail: Detail; back: { label: strin
           </ul>
         </SettingsSection>
       ) : null}
+      {can("members:read") ? <AppRuns id={app.id} /> : null}
       {live && !archived ? (
         <div>
           <Button type="button" variant="ghost" size="compact" disabled={act.pending} onClick={() => setAsking("archive")}>

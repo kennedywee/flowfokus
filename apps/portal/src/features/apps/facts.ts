@@ -2,6 +2,7 @@ import type { Schemas } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 import type { FieldDraft } from "../forms/facts";
 import { editFields, fieldProblems, newField, optionLines, hasOptions } from "../forms/facts";
+import { type AutomationEdit, automationProblem, editAutomations } from "./automations";
 import {
   type ActionEdit,
   actionProblem,
@@ -47,6 +48,7 @@ const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["su
   field: "field",
   rule: "rule",
   action: "action",
+  automation: "automation",
   page: "page",
   member_panel: "member panel",
 };
@@ -93,6 +95,7 @@ export interface ObjectEdit {
   fields: FieldDraft[];
   rules: RuleEdit[];
   actions: ActionEdit[];
+  automations: AutomationEdit[];
 }
 
 export interface AppEdit {
@@ -107,7 +110,7 @@ export const memberFields = (object: ObjectEdit | undefined) =>
   (object?.fields ?? []).filter(({ reference_target }) => reference_target === "member");
 
 export function newObject(): ObjectEdit {
-  return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [] };
+  return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [], automations: [] };
 }
 
 export function newBlock(object: ObjectEdit | undefined): BlockEdit {
@@ -148,10 +151,10 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
   return {
     name: manifest.name,
     icon: manifest.icon,
-    objects: manifest.objects.map(({ type, name, fields, rules, actions }) => ({
+    objects: manifest.objects.map(({ type, name, fields, rules, actions, automations }) => ({
       type,
       name,
-      ...editLogic({ rules, actions }),
+      ...editObjectLogic({ rules, actions, automations }),
       fields: editFields(fields.map((field) => ({ ...field, highlight: false }))).map(({ id, ...field }) =>
         id !== undefined && applied.has(`${type}/${id}`) ? { ...field, id } : field,
       ),
@@ -177,6 +180,11 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       columns: panel.columns,
     })),
   };
+}
+
+function editObjectLogic({ automations, ...logic }: Pick<Schemas["AppObject"], "rules" | "actions" | "automations">) {
+  const edit = editLogic(logic);
+  return { ...edit, automations: editAutomations(automations, edit.actions) };
 }
 
 export function fitUses(edit: AppEdit): AppEdit {
@@ -217,7 +225,7 @@ export function appManifest(edit: AppEdit): Manifest {
     schema_version: 1,
     name: edit.name.trim(),
     icon: edit.icon,
-    objects: edit.objects.map(({ type, name, fields, rules, actions }) => ({
+    objects: edit.objects.map(({ type, name, fields, rules, actions, automations }) => ({
       type,
       name: name.trim(),
       fields: fields.map(({ key, label, kind, required, options, reference_target }) => ({
@@ -228,7 +236,7 @@ export function appManifest(edit: AppEdit): Manifest {
         options: hasOptions(kind) ? optionLines(options) : [],
         ...(kind === "reference" && reference_target ? { reference_target } : {}),
       })),
-      ...logicManifest({ rules, actions }, (label, taken) => slugFor(label, "action", taken)),
+      ...logicManifest({ rules, actions, automations }, (label, taken) => slugFor(label, "action", taken)),
     })),
     pages: edit.pages.map(({ slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);
@@ -252,7 +260,7 @@ export function appManifest(edit: AppEdit): Manifest {
   };
 }
 
-export type EditorPart = "objects" | "rules" | "actions" | "pages" | "panels";
+export type EditorPart = "objects" | "rules" | "actions" | "automations" | "pages" | "panels";
 
 export const fieldProblemKey = (type: string, field: string) => `${type}/${field}`;
 
@@ -261,6 +269,7 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   const objects: Record<string, string> = {};
   const rules: Record<string, string> = {};
   const actions: Record<string, string> = {};
+  const automations: Record<string, string> = {};
   const pages: Record<string, string> = {};
   const panels: Record<string, string> = {};
   if (!edit.name.trim()) app.name = "Enter a name, for example Locker rentals";
@@ -277,6 +286,10 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     for (const action of object.actions) {
       const problem = actionProblem(object, action);
       if (problem) actions[action.key] = problem;
+    }
+    for (const automation of object.automations) {
+      const problem = automationProblem(object, automation);
+      if (problem) automations[automation.key] = problem;
     }
   }
   for (const page of edit.pages) {
@@ -295,7 +308,7 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (!memberFields(object).some(({ key }) => key === panel.referenceField)) panels[panel.key] = "Choose an object with a Member field";
     else if (panel.columns.length === 0) panels[panel.key] = "Choose at least one column";
   }
-  return { app, objects, rules, actions, pages, panels };
+  return { app, objects, rules, actions, automations, pages, panels };
 }
 
 const PART_NAME: Record<string, string> = {
@@ -303,6 +316,7 @@ const PART_NAME: Record<string, string> = {
   fields: "field",
   rules: "rule",
   actions: "action",
+  automations: "automation",
   pages: "page",
   blocks: "block",
   member_panels: "member panel",

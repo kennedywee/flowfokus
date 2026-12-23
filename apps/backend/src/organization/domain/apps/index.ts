@@ -1,6 +1,6 @@
 export { applyDraft, archiveApp, restoreVersion } from './apply.ts'
 export { BLUEPRINTS } from './blueprints.ts'
-export { loadAppDetail, loadApps } from './detail.ts'
+export { loadAppDetail, loadAppRuns, loadApps } from './detail.ts'
 export { createApp, discardDraft, saveDraft } from './draft.ts'
 export { loadAppNav, loadAppPage, loadAppPanels } from './pages.ts'
 export type { AppActor } from './store.ts'

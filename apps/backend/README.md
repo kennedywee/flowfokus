@@ -26,7 +26,7 @@ flowchart LR
 
 ## Scheduled work
 
-Work that must happen later is a row in `scheduled_jobs`. One alarm per gym wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. The only job now releases an unpaid checkout hold after 30 minutes.
+Work that must happen later is a row in `scheduled_jobs`. One alarm per gym wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. One job releases an unpaid checkout hold after 30 minutes. The other runs the [date automations](../../docs/apps.md#automations) of an app object, each day and after a save.
 
 A Cron Trigger runs `src/gateway/workos-sync/` every five minutes. It retries WorkOS events and syncs staff. See [WorkOS sync](../../docs/access.md#workos-sync).
 

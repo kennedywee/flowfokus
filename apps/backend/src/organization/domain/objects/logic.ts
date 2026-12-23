@@ -4,6 +4,7 @@ import type {
   ObjectDefinitionRow,
   ObjectRecordRow,
   StoredAction,
+  StoredAutomation,
   StoredField,
   StoredRule,
   StoredValues,
@@ -31,6 +32,19 @@ export const describeRule = (fields: readonly Pick<StoredField, 'id' | 'label'>[
   rule.kind === 'unique'
     ? `${labelOf(fields, rule.field)} is unique`
     : `${labelOf(fields, rule.field)} is needed when ${describeFilter(fields, rule.when)}`
+
+function describeStart(fields: readonly Pick<StoredField, 'id' | 'label'>[], start: StoredAutomation['start']): string {
+  if (start.kind !== 'date') return `when an entry is ${start.kind}`
+  const label = labelOf(fields, start.field)
+  if (start.days === 0) return `on ${label}`
+  const days = Math.abs(start.days)
+  return `${days} ${days === 1 ? 'day' : 'days'} ${start.days > 0 ? 'after' : 'before'} ${label}`
+}
+
+export const describeAutomation = (
+  { fields, actions }: { fields: readonly Pick<StoredField, 'id' | 'label'>[]; actions: readonly StoredAction[] },
+  { action, start }: StoredAutomation,
+): string => `${actions.find(({ id }) => id === action)?.label ?? action} ${describeStart(fields, start)}`
 
 const comparable = (value: StoredValues[string] | undefined) =>
   Predicate.isString(value) ? value.trim().toLowerCase() : value

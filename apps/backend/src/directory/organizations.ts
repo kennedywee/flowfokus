@@ -15,6 +15,14 @@ export const requireOrganization = Effect.fn('Directory.requireOrganization')(fu
   return organization ?? (yield* notFound())
 })
 
+export const findOrganization = Effect.fn('Directory.findOrganization')(function* (id: string) {
+  const directory = yield* Directory
+  const [organization] = yield* directory.query((db) =>
+    db.select().from(organizations).where(eq(organizations.id, id)).limit(1),
+  )
+  return organization ?? null
+})
+
 export const requireGymSiteOrganization = Effect.fn('Directory.requireGymSiteOrganization')(function* (
   slug: string,
   options: { published: boolean },

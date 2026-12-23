@@ -1,6 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
-import type { StoredAction, StoredManifest, StoredRule } from '../../db/schema.ts'
-import { describeRule } from '../objects/index.ts'
+import type { StoredAction, StoredAutomation, StoredManifest, StoredRule } from '../../db/schema.ts'
+import { describeAutomation, describeRule } from '../objects/index.ts'
 
 type Change = Schemas['AppChange']
 type Subject = Change['subject']
@@ -60,10 +60,19 @@ export function listChanges(
     const ruleName = (rule: StoredRule) => describeRule([...object.fields, ...old.fields], rule)
     const rule = { key: ruleName, name: ruleName }
     const action = { key: ({ id }: StoredAction) => id, name: ({ label }: StoredAction) => label }
+    const both = {
+      fields: [...object.fields, ...old.fields],
+      actions: [...(object.actions ?? []), ...(old.actions ?? [])],
+    }
+    const automation = {
+      key: ({ id }: StoredAutomation) => id,
+      name: (item: StoredAutomation) => describeAutomation(both, item),
+    }
     return [
       ...compare<Field>('field', old.fields, object.fields, read, parent),
       ...compare<StoredRule>('rule', old.rules ?? [], object.rules ?? [], rule, parent),
       ...compare<StoredAction>('action', old.actions ?? [], object.actions ?? [], action, parent),
+      ...compare<StoredAutomation>('automation', old.automations ?? [], object.automations ?? [], automation, parent),
     ]
   })
   return [

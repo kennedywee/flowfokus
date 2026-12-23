@@ -1,5 +1,6 @@
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
+import { dayInTimeZone } from '../../http/time.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import {
   archiveEntry,
@@ -19,6 +20,8 @@ import { requireEntryFeature, requireFeature } from './feature.ts'
 export const staffObjectRoutes = new Hono<AppContext>()
 
 const nowIso = Effect.map(DateTime.now, DateTime.formatIso)
+const readMoment = (timezone: string) =>
+  Effect.map(DateTime.now, (now) => ({ nowIso: DateTime.formatIso(now), today: dayInTimeZone(now, timezone) }))
 const canRead = requirePermission('members:read')
 const canManage = requirePermission('settings:manage')
 const canWrite = requirePermission('members:create')
@@ -90,7 +93,7 @@ staffObjectRoutes.post(
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const { organization, permissions, user } = yield* getStaff(c)
-      const options = { recordedByUserId: user.id, permissions, nowIso: yield* nowIso }
+      const options = { recordedByUserId: user.id, permissions, ...(yield* readMoment(organization.timezone)) }
       const entry = yield* createEntry(organization.id, c.req.param('id'), body, options)
       return c.json({ data: entry }, 201)
     }),
@@ -105,7 +108,7 @@ staffObjectRoutes.patch(
     Effect.gen(function* () {
       const { id, entryId } = c.req.param()
       const { organization, permissions } = yield* getStaff(c)
-      const options = { permissions, nowIso: yield* nowIso }
+      const options = { permissions, ...(yield* readMoment(organization.timezone)) }
       return c.json({ data: yield* updateEntry(organization.id, id, entryId, body, options) })
     }),
   ),
@@ -118,9 +121,7 @@ staffObjectRoutes.post(
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const { organization, permissions } = yield* getStaff(c)
-      const now = yield* DateTime.now
-      const today = DateTime.formatIsoDate(DateTime.setZoneNamedUnsafe(now, organization.timezone))
-      const options = { permissions, nowIso: DateTime.formatIso(now), today }
+      const options = { permissions, ...(yield* readMoment(organization.timezone)) }
       return c.json({ data: yield* runEntryAction(organization.id, c.req.param(), body, options) })
     }),
   ),

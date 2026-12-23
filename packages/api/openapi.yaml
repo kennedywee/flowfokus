@@ -2059,6 +2059,35 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/apps/{id}/runs:
+    get:
+      tags: [staff]
+      operationId: listStaffAppRuns
+      summary: What the automations of an app did. Needs settings:manage and members:read.
+      description: The latest 50 runs, newest first.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppRunListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/apps/{id}/draft:
     put:
       tags: [staff]
@@ -6348,6 +6377,82 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/AppAction"
+        automations:
+          type: array
+          description: The actions that run without a person.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppAutomation"
+
+    AppAutomation:
+      type: object
+      description: |
+        Runs an action on an entry that offers it. It keeps to the rules, like a person.
+        A change made by an automation does not start another `added` or `changed` automation.
+      additionalProperties: false
+      required: [id, start, action]
+      properties:
+        id:
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+          description: Unique in the object.
+        start:
+          $ref: "#/components/schemas/AppStart"
+        action:
+          type: string
+          description: The `id` of an action of the object that asks for nothing.
+
+    AppStart:
+      oneOf:
+        - $ref: "#/components/schemas/AppDateStart"
+        - $ref: "#/components/schemas/AppAddedStart"
+        - $ref: "#/components/schemas/AppChangedStart"
+      discriminator:
+        propertyName: kind
+        mapping:
+          date: "#/components/schemas/AppDateStart"
+          added: "#/components/schemas/AppAddedStart"
+          changed: "#/components/schemas/AppChangedStart"
+
+    AppDateStart:
+      type: object
+      description: |
+        Starts at the beginning of a day in the time zone of the gym, once for each entry and date.
+        A date that has passed already starts it too.
+      additionalProperties: false
+      required: [kind, field, days]
+      properties:
+        kind:
+          type: string
+          enum: [date]
+        field:
+          type: string
+          description: A `date` field of the object.
+        days:
+          type: integer
+          minimum: -365
+          maximum: 365
+          description: Days after the date. Zero is the day itself, and a negative number is before it.
+
+    AppAddedStart:
+      type: object
+      description: Starts when a person adds an entry.
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [added]
+
+    AppChangedStart:
+      type: object
+      description: Starts when a person changes the values of an entry, also with an action.
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [changed]
 
     AppRule:
       oneOf:
@@ -6676,17 +6781,50 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, page, member_panel]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel]
         name:
           type: string
         parent:
           type: string
           nullable: true
-          description: The object a field, rule, or action belongs to.
+          description: The object a field, rule, action, or automation belongs to.
         entry_count:
           type: integer
           nullable: true
           description: How many entries a removed object has. They are kept.
+
+    AppRun:
+      type: object
+      additionalProperties: false
+      required: [id, automation, object_name, entry_name, ran_at, error]
+      properties:
+        id:
+          type: string
+          format: uuid
+        automation:
+          type: string
+          description: What ran and why, as the automation was then.
+        object_name:
+          type: string
+        entry_name:
+          type: string
+        ran_at:
+          type: string
+          format: date-time
+        error:
+          type: string
+          nullable: true
+          description: Why the entry did not change. Null when the action ran.
+
+    AppRunListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppRun"
 
     AppDetail:
       type: object
