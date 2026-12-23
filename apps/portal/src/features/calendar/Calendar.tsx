@@ -141,7 +141,7 @@ export function Calendar({
         <NoMatch search={search} />
       ) : (
         <>
-          <CalendarList entries={shown} view={view} from={from} today={today} now={now} />
+          <CalendarList entries={shown} free={free} onBook={book} view={view} from={from} today={today} now={now} />
           {view === "week" ? (
             <WeekGrid entries={shown} free={free} onBook={book} from={from} today={today} group={group} now={now} />
           ) : (
@@ -554,16 +554,21 @@ function RowHead({ row }: { row: CalendarGroupData }) {
   );
 }
 
-function CalendarList({ entries, view, from, today, now }: { entries: Entry[]; view: "day" | "week"; from: string; today: string; now: Date }) {
+function CalendarList({ entries, free, onBook, view, from, today, now }: { entries: Entry[]; free: FreeTime[]; onBook: OnBook; view: "day" | "week"; from: string; today: string; now: Date }) {
   const organization = useOrganization();
   const tz = organization.timezone;
   const days = view === "week" ? weekDays(from) : [from];
   return (
     <div className="cal-list">
-      {entries.length ? null : <p className="list-state">No sessions</p>}
       {days.map((day) => {
         const sessions = onDay(entries, day, tz);
-        if (!sessions.length) return null;
+        const rows = [
+          ...sessions.map((entry) => ({ id: entry.id, starts: entry.starts_at, row: <ListRow entry={entry} now={now} /> })),
+          ...free
+            .filter((time) => dayKey(time.starts_at, tz) === day)
+            .map((time) => ({ id: `${time.host.id} ${time.starts_at}`, starts: time.starts_at, row: <FreeRow free={time} onBook={onBook} /> })),
+        ].sort((a, b) => Date.parse(a.starts) - Date.parse(b.starts));
+        if (!rows.length) return null;
         return (
           <section key={day} className="cal-list__day" aria-label={longDate(day)}>
             <h3 className="cal-list__title">
@@ -572,16 +577,28 @@ function CalendarList({ entries, view, from, today, now }: { entries: Entry[]; v
               <span className="cal-list__count">{sessionCount(sessions.length)}</span>
             </h3>
             <ul>
-              {sessions.map((entry) => (
-                <li key={entry.id}>
-                  <ListRow entry={entry} now={now} />
-                </li>
+              {rows.map(({ id, row }) => (
+                <li key={id}>{row}</li>
               ))}
             </ul>
           </section>
         );
       })}
     </div>
+  );
+}
+
+function FreeRow({ free, onBook }: { free: FreeTime; onBook: OnBook }) {
+  const { timezone } = useOrganization();
+  const range = clockRange(free.starts_at, free.ends_at, timezone);
+  return (
+    <button type="button" className="cal-list__row cal-list__free" aria-label={`Book ${free.host.name}, open ${range}`} onClick={() => onBook(free)}>
+      <span className="cal-list__time">{range}</span>
+      <span className="cal-list__text">
+        <span className="cal-list__name">Open</span>
+        <span className="cal-list__line">{free.host.name}</span>
+      </span>
+    </button>
   );
 }
 
