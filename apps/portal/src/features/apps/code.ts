@@ -74,3 +74,21 @@ export function startCode(edit: AppEdit): string {
   return `export default {\n${parts.join("\n\n")}\n};\n`;
 }
 
+// WHY: The starter code names each function, so a later change of a title cannot rename the function.
+export function addStarterCode(edit: AppEdit): Pick<AppEdit, "code" | "objects" | "pages"> {
+  const manifest = appManifest(edit);
+  return {
+    code: startCode(edit),
+    objects: edit.objects.map((object, o) => ({
+      ...object,
+      actions: object.actions.map((action, a) => ({ ...action, id: manifest.objects[o]?.actions?.[a]?.id ?? action.id })),
+    })),
+    pages: edit.pages.map((page, p) => ({
+      ...page,
+      blocks: page.blocks.map((block, b) => {
+        const saved = manifest.pages[p]?.blocks[b];
+        return saved?.kind === "screen" ? { ...block, draw: saved.draw } : block;
+      }),
+    })),
+  };
+}

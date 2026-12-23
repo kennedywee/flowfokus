@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { codeUses, MAX_CODE, startCode } from "./code";
+import { addStarterCode, codeUses, MAX_CODE } from "./code";
 import { type AppEdit, appManifest } from "./facts";
 
-export function CodeEditor({ edit, problem, onChange }: { edit: AppEdit; problem: string | undefined; onChange: (code: string) => void }) {
+export function CodeEditor({ edit, problem, onChange }: { edit: AppEdit; problem: string | undefined; onChange: (next: Partial<AppEdit>) => void }) {
   const uses = codeUses(appManifest(edit));
   return (
     <>
@@ -19,12 +19,12 @@ export function CodeEditor({ edit, problem, onChange }: { edit: AppEdit; problem
         value={edit.code}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? "app-code-error" : undefined}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChange({ code: event.target.value })}
       />
       <FieldError id="app-code-error">{problem}</FieldError>
       {uses.length > 0 && !edit.code.trim() ? (
         <div>
-          <Button type="button" variant="secondary" size="compact" onClick={() => onChange(startCode(edit))}>
+          <Button type="button" variant="secondary" size="compact" onClick={() => onChange(addStarterCode(edit))}>
             Add starter code
           </Button>
         </div>

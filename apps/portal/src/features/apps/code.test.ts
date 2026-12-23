@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
-import { codeUses, startCode } from "./code";
+import { addStarterCode, codeUses, startCode } from "./code";
 import { appManifest, appProblems, changeText, editApp, fitUses, newBlock } from "./facts";
 
 const field = { required: false, options: [] };
@@ -52,6 +52,27 @@ describe("code in the editor", () => {
     const { default: app } = (await import(`data:text/javascript;base64,${btoa(startCode(drawn))}`)) as { default: Record<string, (input: object) => unknown> };
     const entries = [{ id: "1", name: "A1", values: {}, names: {}, actions: [] }];
     expect(app["rent-2"]!({ entries })).toEqual([{ kind: "grid", columns: 4, items: [{ title: "A1", entry: "1" }] }]);
+  });
+
+  test("keeps the function names of the starter code when a title or a label changes", () => {
+    const edit = editApp(manifest, null);
+    const [object] = edit.objects;
+    const [page] = edit.pages;
+    const unsaved = {
+      ...edit,
+      objects: [{ ...object!, actions: object!.actions.map((action) => ({ ...action, id: null })) }],
+      pages: [{ ...page!, blocks: [{ ...page!.blocks[0]!, kind: "screen" as const, title: "Floor" }] }],
+    };
+    const started = { ...unsaved, ...addStarterCode(unsaved) };
+    const renamed = appManifest({
+      ...started,
+      objects: started.objects.map((item) => ({ ...item, actions: item.actions.map((action) => ({ ...action, label: "Hire" })) })),
+      pages: started.pages.map((item) => ({ ...item, blocks: item.blocks.map((block) => ({ ...block, title: "Map" })) })),
+    });
+    expect(renamed.objects[0]!.actions![0]).toMatchObject({ id: "rent", label: "Hire" });
+    expect(renamed.pages[0]!.blocks[0]).toMatchObject({ title: "Map", draw: "floor" });
+    expect(renamed.code).toContain('"floor"(');
+    expect(renamed.code).toContain('"rent"(');
   });
 
   test("keeps fields and actions with the same name apart", async () => {

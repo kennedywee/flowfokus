@@ -11,10 +11,14 @@ type Drawn = { ok: true; nodes: Node[] } | { ok: false; reason: string }
 
 const MAX_NODES = 50
 const MAX_TILES = 600
+const MAX_TITLE = 100
+
+// WHY: A name can be longer than a tile title, and one long name must not break the whole screen.
+const shorten = (name: string) => (name.length > MAX_TITLE ? `${name.slice(0, MAX_TITLE - 1).trimEnd()}…` : name)
 
 const tone = Schema.optionalKey(Schema.Literals(['neutral', 'good', 'warning', 'critical']))
 const Tile = Schema.Struct({
-  title: text(100),
+  title: text(MAX_TITLE),
   text: Schema.optionalKey(text(200)),
   tone,
   entry: Schema.optionalKey(Schema.String),
@@ -78,7 +82,7 @@ function readNodes(answer: unknown, entries: readonly Entry[]): Drawn {
 }
 
 export const listEntries = (entries: readonly Entry[]): Node[] => [
-  { kind: 'list', items: entries.map(({ id, display_name }) => ({ title: display_name.slice(0, 100), entry: id })) },
+  { kind: 'list', items: entries.map(({ id, display_name }) => ({ title: shorten(display_name), entry: id })) },
 ]
 
 export const drawScreen = Effect.fn('Apps.drawScreen')(function* (
@@ -90,9 +94,9 @@ export const drawScreen = Effect.fn('Apps.drawScreen')(function* (
     today: reader.today,
     entries: entries.map(({ id, display_name, values, references, available_actions }) => ({
       id,
-      name: display_name,
+      name: shorten(display_name),
       values,
-      names: Object.fromEntries(Object.entries(references).map(([field, { name }]) => [field, name])),
+      names: Object.fromEntries(Object.entries(references).map(([field, { name }]) => [field, shorten(name)])),
       actions: available_actions,
     })),
   }

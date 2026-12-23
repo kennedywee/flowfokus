@@ -104,6 +104,12 @@ describe('screens that code describes', () => {
     expect((await gym.staffWith(['programs:read'])('GET', '/staff/app-pages/locker-rentals/floor')).status).toBe(403)
   })
 
+  it('draws an entry with a long name', async () => {
+    const { show, add } = await openFloor('export default { floor: ({ entries }) => [{ kind: "list", items: entries.map(({ id, name }) => ({ title: name, entry: id })) }] }')
+    const { id } = await add({ number: 'A'.repeat(150), status: 'Free' })
+    expect(await show()).toMatchObject({ problem: null, nodes: [{ items: [{ title: `${'A'.repeat(99)}…`, entry: id }] }] })
+  })
+
   it('lists the entries when the code does not work', async () => {
     const { release, show, add, gym } = await openFloor()
     const { id } = await add({ number: 'A1', status: 'Free' })

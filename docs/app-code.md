@@ -62,7 +62,7 @@ export default {
 };
 ```
 
-An entry has `id`, `name`, `values`, the `names` of linked records, and the IDs of the `actions` it offers now.
+An entry has `id`, `name`, `values`, the `names` of linked records (each name is cut at 100 characters), and the IDs of the `actions` it offers now.
 
 | Node | What it holds |
 | --- | --- |
