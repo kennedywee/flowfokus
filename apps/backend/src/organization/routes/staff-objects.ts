@@ -1,7 +1,7 @@
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
 import { readJsonObject } from '../../http/idempotency.ts'
-import { dayInTimeZone } from '../../http/time.ts'
+import { readMoment } from '../../http/time.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import {
   archiveEntry,
@@ -20,8 +20,6 @@ import { type AppContext, effectHandler, jsonTransactionHandler, transactionHand
 export const staffObjectRoutes = new Hono<AppContext>()
 
 const nowIso = Effect.map(DateTime.now, DateTime.formatIso)
-const readMoment = (timezone: string) =>
-  Effect.map(DateTime.now, (now) => ({ nowIso: DateTime.formatIso(now), today: dayInTimeZone(now, timezone) }))
 const canRead = requirePermission('members:read')
 const canManage = requirePermission('settings:manage')
 const canWrite = requirePermission('members:create')

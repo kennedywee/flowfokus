@@ -56,3 +56,6 @@ export function clockLayer(now: () => Date): Layer.Layer<never> {
     }),
   )
 }
+
+export const readMoment = (timeZone: string) =>
+  Effect.map(DateTime.now, (now) => ({ nowIso: DateTime.formatIso(now), today: dayInTimeZone(now, timeZone) }))

@@ -4,7 +4,7 @@ import { AppField, checkFields } from './app-field.ts'
 import { isSiteField } from './fields.ts'
 import { RECORD_KINDS, RECORD_TYPES } from '../records/fields.ts'
 import { checkDecisions, checkRecordFields, Decisions, RecordFields, Sidebar, checkSidebar } from './business.ts'
-import { AppAction, AppAutomation, AppRule, checkLogic, checkUpdates } from './logic.ts'
+import { AppAction, AppAutomation, AppRequest, AppRule, checkLogic, checkRequest, checkUpdates } from './logic.ts'
 import { AppReads, checkReads } from './reads.ts'
 import { listPanels } from './panels.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
@@ -56,15 +56,21 @@ const AppPanels = list(
   5,
 )
 
-const siteColumns = list(key, 1, 6)
 
 const AppSitePage = Schema.Struct({
   slug: key,
   title: text(100),
   object_type: key,
-  columns: siteColumns,
+  columns: list(key, 0, 6),
   filter: Schema.optionalKey(AppFilter),
-  own_entries: Schema.optionalKey(Schema.Struct({ member_field: key, columns: siteColumns, actions: Schema.optionalKey(list(key, 0, 10)) })),
+  own_entries: Schema.optionalKey(
+    Schema.Struct({
+      member_field: key,
+      columns: list(key, 1, 6),
+      actions: Schema.optionalKey(list(key, 0, 10)),
+      request: Schema.optionalKey(AppRequest),
+    }),
+  ),
 })
 
 export const ManifestSchema = Schema.Struct({
@@ -203,13 +209,20 @@ function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems:
     }
     checkPublic(page.columns, `${path}.columns`)
     if (page.filter) checkFilter(fields, page.filter, `${path}.filter`, problems)
-    if (!page.own_entries) continue
-    const { member_field, columns } = page.own_entries
+    if (!page.own_entries) {
+      if (page.columns.length === 0) add(problems, `${path}.columns`, 'needs at least one column, or a part for members')
+      continue
+    }
+    const { member_field, columns, request } = page.own_entries
     if (fields.find(({ id }) => id === member_field)?.reference_target !== 'member') {
       add(problems, `${path}.own_entries.member_field`, 'is not a field that points at a member')
     }
     checkPublic(columns, `${path}.own_entries.columns`)
     checkMemberActions({ object, pages, ids: page.own_entries.actions ?? [] }, `${path}.own_entries.actions`, problems)
+    if (!request) continue
+    checkRequest(object, { ...request, member_field }, `${path}.own_entries.request`, problems)
+    const problem = findAskProblem(object, pages, request.asks)
+    if (problem) add(problems, `${path}.own_entries.request.asks`, problem)
   }
 }
 

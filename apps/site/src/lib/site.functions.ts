@@ -14,6 +14,7 @@ import {
   loadSitePage,
   payTestCheckout,
   runPageAction,
+  sendPageRequest,
   startCheckout,
   type AccountPage,
   type AppPage,
@@ -91,6 +92,13 @@ export const submitPageAction = createServerFn({ method: "POST" })
     return { ...pageName(value), entryId: uuid(value.entryId, "entry"), actionId: value.actionId, values: formValues(value.values) };
   })
   .handler(async ({ data }) => runPageAction(data));
+
+export const submitPageRequest = createServerFn({ method: "POST" })
+  .validator((input: PageName & { values: Schemas["FormValues"] }) => {
+    const value = object(input);
+    return { ...pageName(value), values: formValues(value.values) };
+  })
+  .handler(async ({ data }) => sendPageRequest(data));
 
 function answers(value: unknown): Answers | undefined {
   if (value === undefined) return undefined;

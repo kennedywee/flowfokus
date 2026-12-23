@@ -11,7 +11,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
 | Pages | Counts, tables, and [screens](app-code.md#screens) of those objects or of the [built-in records](#built-in-records). Staff open them from the sidebar. |
 | Sections | The entries that point at a member, a program, or a sale, shown on the page of that record. The manifest calls them `member_panels`, `program_panels`, and `sale_panels`. |
-| Public pages | The entries that anyone can see on the [public site](#public-pages). The manifest calls them `site_pages`. |
+| Public pages | [Pages on the public site](public-pages.md), for visitors and for signed-in members. The manifest calls them `site_pages`. |
 | Record fields | Fields on every member, program, or sale, such as a belt or a handicap |
 | Decisions | Code that Flowfokus [asks before it books or sells](app-code.md#decisions) |
 | Sidebar | The pages that staff see, their order, names, and groups. The first page is the start page. |
@@ -46,27 +46,6 @@ An object can hold two kinds of logic. Both are part of the manifest.
 - An action changes one entry. It cannot change another entry, an existing sale, or a booking.
 - With `updates`, an action also copies a field of the entry into a field of the app on the linked member, program, or sale. Passing a grading sets the belt.
 - With `sale`, an action also records a desk sale of the price on the entry, and links it. The person needs `purchases:create`. The sale and the entry save together, or not at all. A later void or refund does not change the entry.
-
-## Public pages
-
-An app is private until a business adds a public page to it and applies the draft. The page is at `/pages/<app>/<page>` on the public site, with a link in the menu.
-
-| Who | What they see |
-| --- | --- |
-| Visitor | The fields that the business chose, for the entries that fit the filter |
-| Signed-in member | Also the entries that point at them, with their own choice of fields. The filter does not apply. They can run the [actions](#actions-for-members) that the page offers. |
-
-- A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
-- The name of a program shows only while the program is published.
-- A public column cannot be a field that an automation fills with the name of a member or a program, now or in an earlier version.
-- Screens stay in the portal.
-
-### Actions for members
-
-- A page can offer `actions` on the member's own entries, such as Extend. Nothing is offered until the business chooses it.
-- The entry must point at the signed-in member. This is checked again in the same save. Rules and automations work as they do for staff.
-- An action that makes a sale, runs code, or updates another record is for staff only.
-- It cannot ask for a member, a program, a price, or a sale. It also cannot ask for text that is a public column, because everyone would read what a member writes.
 
 ## Automations
 

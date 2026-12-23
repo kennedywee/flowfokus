@@ -1818,6 +1818,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/pages/{app}/{page}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an entry for the member, when the page takes requests.
+         * @description The member fills in only what the request asks for. The server adds the member and the fixed values. The rules and
+         *     automations of the app apply. A member can add 5 entries to one object in 24 hours, then gets 429 `rate_limited`.
+         *     An object that is full returns 409 `action_unavailable`. Returns the member's entries after it.
+         */
+        post: operations["sendMemberRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/pages/{app}/{page}/entries/{entryId}/actions/{actionId}": {
         parameters: {
             query?: never;
@@ -3799,7 +3821,7 @@ export interface components {
             slug: components["schemas"]["ObjectKey"];
             title: string;
             object_type: string;
-            /** @description Field ids, in order. Everyone sees these. */
+            /** @description Field ids, in order. Everyone sees these. Only a page with `own_entries` can leave this empty, so visitors see no entries. */
             columns: string[];
             filter?: components["schemas"]["AppFilter"];
             own_entries?: components["schemas"]["AppOwnEntries"];
@@ -3815,6 +3837,22 @@ export interface components {
              *     updates another record, or asks for a record or for text that everyone can see.
              */
             actions?: components["schemas"]["ObjectKey"][];
+            request?: components["schemas"]["AppRequest"];
+        };
+        /**
+         * @description Lets a signed-in member add an entry that points at them. Every required field of the object needs to be the
+         *     member field, asked for, or set.
+         */
+        AppRequest: {
+            /** @description The name of the button, such as Request a locker. */
+            label: string;
+            /**
+             * @description Field ids, in order. The member fills these in. Not a field that points at another record, and not text that
+             *     is a public column.
+             */
+            asks: string[];
+            /** @description What the server fills in, such as the first status. */
+            sets: components["schemas"]["AppSet"][];
         };
         PublicPageLink: {
             app: string;
@@ -3849,6 +3887,7 @@ export interface components {
             rows: components["schemas"]["FormValues"][];
             /** @description What the member can do with their own entries. */
             actions: components["schemas"]["MemberAction"][];
+            request: components["schemas"]["MemberRequest"];
             /** @description The entry of each row, in the same order. */
             entries: {
                 /** Format: uuid */
@@ -3857,6 +3896,12 @@ export interface components {
                 available_actions: string[];
             }[];
         };
+        /** @description What the member can send. Null when the page takes no requests. */
+        MemberRequest: {
+            label: string;
+            /** @description What the member fills in. */
+            asks: components["schemas"]["FormField"][];
+        } | null;
         MemberEntryInput: {
             values?: components["schemas"]["FormValues"];
         };
@@ -7856,6 +7901,43 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendMemberRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberEntryInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

@@ -1,13 +1,14 @@
 import type { Permission } from '@flowfokus/api'
-import { Effect } from 'effect'
+import { and, eq, gt } from 'drizzle-orm'
+import { DateTime, Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { objectRecords } from '../../db/schema.ts'
+import { type ObjectDefinitionRow, objectRecords, type StoredAction } from '../../db/schema.ts'
 import { runSavedAutomations } from './automations.ts'
 import { requireObject } from './definitions.ts'
-import { checkHandle, insertEntry, loadHandles, readEntryValues } from './insert.ts'
+import { checkHandle, insertEntry, loadHandles, MAX_ENTRIES, readEntryValues } from './insert.ts'
 import { isEntry, loadLiveRows, requireEntry, requireRules, serializeEntries, serializeOne } from './rows.ts'
-import { type Moment, sameValues } from './step.ts'
+import { applySets, type Moment, pickFields, sameValues } from './step.ts'
 
 export const loadEntries = Effect.fn('Objects.loadEntries')(function* (
   organizationId: string,
@@ -30,6 +31,45 @@ export const createEntry = Effect.fn('Objects.createEntry')(function* (
   const last = yield* runSavedAutomations(definition, row, 'added', options)
   return yield* serializeOne(definition, last, options.permissions)
 }, transact)
+
+const MAX_REQUESTS_A_DAY = 5
+
+const countRequests = Effect.fnUntraced(function* ({ organizationId, id }: ObjectDefinitionRow, { userId, memberField, memberId }: Requester, since: string) {
+  const database = yield* Database
+  const mine = and(
+    eq(objectRecords.organizationId, organizationId),
+    eq(objectRecords.definitionId, id),
+    eq(objectRecords.recordedByUserId, userId),
+    gt(objectRecords.createdAt, since),
+  )
+  const rows = yield* database.query((db) => db.select({ values: objectRecords.values }).from(objectRecords).where(mine))
+  return rows.filter(({ values }) => values[memberField] === memberId).length
+})
+
+interface Requester {
+  userId: string
+  memberId: string
+  memberField: string
+}
+
+export const addMemberEntry = Effect.fn('Objects.addMemberEntry')(function* (
+  { organizationId, id }: Pick<ObjectDefinitionRow, 'organizationId' | 'id'>,
+  requester: Requester,
+  { asks, sets, body }: Pick<StoredAction, 'asks' | 'sets'> & { body: Record<string, unknown> },
+  moment: Moment,
+) {
+  const object = yield* requireObject(organizationId, id)
+  const { definition, entries } = object
+  if (entries >= MAX_ENTRIES) return yield* apiError(409, 'action_unavailable', 'This page takes no more requests now.')
+  const dayAgo = DateTime.formatIso(DateTime.subtract(DateTime.makeUnsafe(moment.nowIso), { hours: 24 }))
+  if ((yield* countRequests(definition, requester, dayAgo)) >= MAX_REQUESTS_A_DAY) {
+    return yield* apiError(429, 'rate_limited', `You can send ${MAX_REQUESTS_A_DAY} requests a day here. Try again tomorrow.`)
+  }
+  const answers = yield* readEntryValues({ organizationId, fields: pickFields(definition.fields, asks) }, body.values)
+  const values = applySets({ ...answers, [requester.memberField]: requester.memberId }, definition.fields, { sets }, moment.today)
+  const row = yield* insertEntry(object, { values }, { nowIso: moment.nowIso, recordedByUserId: requester.userId })
+  yield* runSavedAutomations(definition, row, 'added', moment)
+})
 
 export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   organizationId: string,

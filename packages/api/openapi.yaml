@@ -3713,6 +3713,51 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /member/pages/{app}/{page}/entries:
+    post:
+      tags: [member]
+      operationId: sendMemberRequest
+      summary: Add an entry for the member, when the page takes requests.
+      description: |
+        The member fills in only what the request asks for. The server adds the member and the fixed values. The rules and
+        automations of the app apply. A member can add 5 entries to one object in 24 hours, then gets 429 `rate_limited`.
+        An object that is full returns 409 `action_unavailable`. Returns the member's entries after it.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AppSlugPath"
+        - $ref: "#/components/parameters/PageSlugPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberEntryInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /member/pages/{app}/{page}/entries/{entryId}/actions/{actionId}:
     post:
       tags: [member]
@@ -8076,8 +8121,7 @@ components:
           type: string
         columns:
           type: array
-          description: Field ids, in order. Everyone sees these.
-          minItems: 1
+          description: Field ids, in order. Everyone sees these. Only a page with `own_entries` can leave this empty, so visitors see no entries.
           maxItems: 6
           items:
             type: string
@@ -8110,6 +8154,36 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/ObjectKey"
+        request:
+          $ref: "#/components/schemas/AppRequest"
+
+    AppRequest:
+      type: object
+      description: |
+        Lets a signed-in member add an entry that points at them. Every required field of the object needs to be the
+        member field, asked for, or set.
+      additionalProperties: false
+      required: [label, asks, sets]
+      properties:
+        label:
+          type: string
+          description: The name of the button, such as Request a locker.
+          minLength: 1
+          maxLength: 40
+        asks:
+          type: array
+          description: |
+            Field ids, in order. The member fills these in. Not a field that points at another record, and not text that
+            is a public column.
+          maxItems: 20
+          items:
+            type: string
+        sets:
+          type: array
+          description: What the server fills in, such as the first status.
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AppSet"
 
     PublicPageLink:
       type: object
@@ -8171,7 +8245,7 @@ components:
     MemberPage:
       type: object
       additionalProperties: false
-      required: [columns, rows, actions, entries]
+      required: [columns, rows, actions, entries, request]
       properties:
         columns:
           type: array
@@ -8196,6 +8270,8 @@ components:
           description: What the member can do with their own entries.
           items:
             $ref: "#/components/schemas/MemberAction"
+        request:
+          $ref: "#/components/schemas/MemberRequest"
         entries:
           type: array
           description: The entry of each row, in the same order.
@@ -8212,6 +8288,21 @@ components:
                 description: The `id` of each action that the entry offers now.
                 items:
                   type: string
+
+    MemberRequest:
+      type: object
+      description: What the member can send. Null when the page takes no requests.
+      nullable: true
+      additionalProperties: false
+      required: [label, asks]
+      properties:
+        label:
+          type: string
+        asks:
+          type: array
+          description: What the member fills in.
+          items:
+            $ref: "#/components/schemas/FormField"
 
     MemberEntryInput:
       type: object

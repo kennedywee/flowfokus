@@ -11,6 +11,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 | [Domain](domain.md) | The Benefit Delivery Cycle and its business rules |
 | [Assistant](assistant.md) | The AI chat, on its own page and beside every other page: what it can read, prepare, and change, its budget, and its key |
 | [Apps](apps.md) | Apps that a business builds: drafts, preview, apply, undo, and the tools for an agent |
+| [Public pages](public-pages.md) | Pages of an app on the public site, and what members can do there |
 | [Code in apps](app-code.md) | Code that decides an action: how it runs, its limits, and how to write it |
 | [Architecture](architecture.md) | System diagram, stack, layout, API contract, testing |
 | [Identity and access](access.md) | Identity, sign-in, API areas, permissions, WorkOS sync |

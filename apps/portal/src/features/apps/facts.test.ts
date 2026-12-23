@@ -14,6 +14,7 @@ import {
   newPanel,
   memberActions, newSitePage,
   siteFields,
+  type SitePageEdit,
 } from "./facts";
 import { filterOptions } from "./logic";
 
@@ -191,6 +192,34 @@ describe("what members can do on a public page", () => {
     const added = { ...object!.actions[0]!, key: "new", id: null, label: "Swap" };
     const next = { ...edit, objects: [{ ...object!, actions: [...object!.actions, added] }], sitePages: [{ ...edit.sitePages[0]!, memberActions: ["new"] }] };
     expect(appManifest(next).site_pages?.[0]?.own_entries?.actions).toEqual(["swap"]);
+  });
+});
+
+describe("a request on a public page", () => {
+  const request = { label: "Request a locker", asks: ["number"], sets: [{ field: "status", value: "Free" }] };
+  const page = { slug: "lockers", title: "Lockers", object_type: "locker", columns: ["status"], own_entries: { member_field: "member", columns: ["number"], request } };
+  const taking = { ...manifest, site_pages: [page] };
+  const problemWith = (change: Partial<SitePageEdit["request"]>, columns = ["status"]) => {
+    const edit = editApp(taking, taking);
+    const [first] = edit.sitePages;
+    return appProblems({ ...edit, sitePages: [{ ...first!, columns, request: { ...first!.request, ...change } }] }).site.lockers;
+  };
+
+  test("is saved as it was, and leaves with its name", () => {
+    const edit = editApp(taking, taking);
+    expect(appManifest(edit)).toEqual(taking);
+    const [first] = edit.sitePages;
+    const without = appManifest({ ...edit, sitePages: [{ ...first!, request: { ...first!.request, label: " " } }] });
+    expect(without.site_pages?.[0]?.own_entries).toEqual({ member_field: "member", columns: ["number"] });
+  });
+
+  test("names what is not finished, and lets a page show visitors nothing", () => {
+    expect(problemWith({})).toBeUndefined();
+    expect(problemWith({}, [])).toBeUndefined();
+    expect(problemWith({ asks: [] })).toBe("The request needs a value for Number");
+    expect(problemWith({ asks: ["number", "status"] })).toBe("Choose Status once in the request");
+    expect(problemWith({ asks: ["number", "member"] })).toBe("Members cannot fill in Member");
+    expect(problemWith({}, ["number"])).toBe("Members cannot fill in Number");
   });
 });
 

@@ -20,7 +20,7 @@ import { fitsFilter } from './logic.ts'
 import { invalidValues, requireEntry, serializeOne } from './rows.ts'
 import { setRecordValues } from './screens.ts'
 import { listSales, requireUnsold, sell } from './sell.ts'
-import { applySets, type Moment, sameValues, saveValues } from './step.ts'
+import { applySets, type Moment, pickFields, sameValues, saveValues } from './step.ts'
 
 interface Target {
   id: string
@@ -30,10 +30,7 @@ interface Target {
 type Options = Moment & { permissions: readonly Permission[]; organization: OrganizationRow; userId: string }
 
 export function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
-  return asks.flatMap((id) => {
-    const field = fields.find((candidate) => candidate.id === id)
-    return field ? [{ ...field, required: field.required || field.kind !== 'checkbox' }] : []
-  })
+  return pickFields(fields, asks).map((field) => ({ ...field, required: field.required || field.kind !== 'checkbox' }))
 }
 
 const readStep = Effect.fnUntraced(function* (organizationId: string, target: Target, body: Record<string, unknown>) {

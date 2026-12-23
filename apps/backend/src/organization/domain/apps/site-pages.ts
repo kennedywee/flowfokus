@@ -4,7 +4,7 @@ import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type ObjectRecordRow, programs, type StoredField, type StoredManifest, type StoredValues } from '../../db/schema.ts'
-import { askedFields, fitsFilter, listAvailable, loadLiveRows, type Moment, nameOf, runMemberAction } from '../objects/index.ts'
+import { addMemberEntry, askedFields, fitsFilter, listAvailable, loadLiveRows, type Moment, nameOf, pickFields, runMemberAction } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { isSiteField, toStoredFields } from './fields.ts'
 import { liveOf, loadOpenApps } from './store.ts'
@@ -89,9 +89,10 @@ const fitsPage = ({ filter }: NonNullable<StoredManifest['site_pages']>[number])
 
 export const loadPublicPage = Effect.fn('Apps.loadPublicPage')(function* (organizationId: string, name: PageName) {
   const { page, fields, rows } = yield* loadSitePage(organizationId, name)
+  const open = page.columns.length ? rows.filter(fitsPage(page)) : []
   const shown: Schemas['PublicPage'] = {
     title: page.title,
-    table: yield* buildTable(organizationId, fields, page.columns, sortByName(fields, rows.filter(fitsPage(page)))),
+    table: yield* buildTable(organizationId, fields, page.columns, sortByName(fields, open)),
     has_own_entries: page.own_entries !== undefined,
   }
   return shown
@@ -100,12 +101,13 @@ export const loadPublicPage = Effect.fn('Apps.loadPublicPage')(function* (organi
 export const loadMemberPage = Effect.fn('Apps.loadMemberPage')(function* (organizationId: string, memberId: string, name: PageName) {
   const { page, definition, fields, rows } = yield* loadSitePage(organizationId, name)
   if (!page.own_entries) return yield* notFound()
-  const { member_field, columns, actions: ids = [] } = page.own_entries
+  const { member_field, columns, actions: ids = [], request } = page.own_entries
   const own = sortByName(fields, rows.filter(({ values }) => values[member_field] === memberId))
   const actions = definition.actions.filter(({ id }) => ids.includes(id))
   const shown: Schemas['MemberPage'] = {
     ...(yield* buildTable(organizationId, fields, columns, own)),
     actions: actions.map((action) => ({ id: action.id, label: action.label, asks: askedFields(definition.fields, action) })),
+    request: request ? { label: request.label, asks: pickFields(definition.fields, request.asks) } : null,
     entries: own.map(({ id, values }) => ({ id, available_actions: listAvailable(actions, values) })),
   }
   return shown
@@ -123,4 +125,18 @@ export const runMemberPageAction = Effect.fn('Apps.runMemberPageAction')(functio
   const target = { id: definition.id, entryId, actionId, memberId, memberField: page.own_entries.member_field }
   yield* runMemberAction(organizationId, target, body, options)
   return yield* loadMemberPage(organizationId, memberId, name)
+}, transact)
+
+export const sendMemberRequest = Effect.fn('Apps.sendMemberRequest')(function* (
+  organizationId: string,
+  member: { id: string; userId: string },
+  name: PageName,
+  body: Record<string, unknown>,
+  moment: Moment,
+) {
+  const { page, definition } = yield* loadSitePage(organizationId, name)
+  if (!page.own_entries?.request) return yield* notFound()
+  const { member_field: memberField, request } = page.own_entries
+  yield* addMemberEntry(definition, { memberField, memberId: member.id, userId: member.userId }, { ...request, body }, moment)
+  return yield* loadMemberPage(organizationId, member.id, name)
 }, transact)
