@@ -275,8 +275,8 @@ pages in `lib/pages.ts`.
   list of pages, and the account control at the foot. Items are 30px; the
   selected item has `--color-selected`.
 - Pages, in order: Calendar, Members, Sales, Programs, Products, Forms,
-  Metaobjects, Apps, Automations. The last four need their feature. Apps and
-  Automations also need `settings:manage`. A role sees
+  Metaobjects, Apps, Automations. Apps and
+  Automations need `settings:manage`. A role sees
   only the pages it can read, in the sidebar and in ⌘K. `/<org>` and the URLs
   of removed pages open the first page the role can read (`startPage`).
 - The pages of the business's live [apps](../../docs/apps.md) follow in a second list, under a

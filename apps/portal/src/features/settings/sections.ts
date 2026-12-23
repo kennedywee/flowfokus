@@ -34,10 +34,10 @@ export function readSettingsSearch(search: Record<string, unknown>): { settings?
   return isSettingsSlug(settings) ? { settings } : {};
 }
 
-export function matchSettingsPages(query: string, pages: readonly SettingsPageInfo[] = SETTINGS_PAGES): SettingsPageInfo[] {
+export function matchSettingsPages(query: string): SettingsPageInfo[] {
   const words = query.trim().toLowerCase();
-  if (!words) return [...pages];
-  return pages.filter(
+  if (!words) return [...SETTINGS_PAGES];
+  return SETTINGS_PAGES.filter(
     (page) => page.label.toLowerCase().includes(words) || page.keywords.some((keyword) => keyword.includes(words)),
   );
 }

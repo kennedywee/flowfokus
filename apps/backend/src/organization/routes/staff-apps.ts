@@ -1,7 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
-import type { Directory, DirectoryError } from '../../directory/client.ts'
 import type { ApiError } from '../../http/errors.ts'
 import { readJsonObject } from '../../http/idempotency.ts'
 import { dayInTimeZone } from '../../http/time.ts'
@@ -36,7 +35,7 @@ type Write = (
   body: Record<string, unknown>,
   actor: AppActor,
   nowIso: string,
-) => Effect.Effect<void, ApiError | DatabaseError | DirectoryError, AppCode | Database | Directory>
+) => Effect.Effect<void, ApiError | DatabaseError, AppCode | Database>
 
 const writeHandler = (write: Write) =>
   effectHandler<'/apps/:id'>((c) =>

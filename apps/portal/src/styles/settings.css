@@ -290,10 +290,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.settings-row__value--code {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
 .settings-control-stack {
   display: grid;
   justify-items: end;

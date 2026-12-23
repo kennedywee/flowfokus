@@ -47,7 +47,7 @@ flowchart LR
 
 ## Backend
 
-- One D1 database, the directory, holds what businesses share: organizations, users, staff memberships, features, and WorkOS events.
+- One D1 database, the directory, holds what businesses share: organizations, users, staff memberships, and WorkOS events.
 - Each organization has one Durable Object with its own SQLite database. It holds the business's records and runs its business rules.
 - A business that uses the [assistant](assistant.md) has a second Durable Object for its chats and budget. It reaches the business's records through the app tools and the staff API, as the person who asked.
 - A schema change reaches a business when its object next wakes. One failed business does not stop the others.
