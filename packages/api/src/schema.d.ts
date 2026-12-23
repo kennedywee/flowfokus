@@ -3151,7 +3151,7 @@ export interface components {
             title: string;
             object_type: string;
             filter?: components["schemas"]["AppFilter"];
-            /** @description The function in `code`. It cannot have the id of an action with code. */
+            /** @description The function in `code`. It cannot have the id of an action. */
             draw: components["schemas"]["ObjectKey"];
         };
         AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"] | components["schemas"]["AppScreenBlock"];

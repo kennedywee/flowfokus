@@ -147,8 +147,9 @@ function checkCode({ objects, pages, code }: Manifest, problems: Problems): void
     for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
     for (const { path } of screens) add(problems, path, 'needs the code of the app')
   } else if (uses.length + screens.length === 0) add(problems, 'code', 'is not used by an action or a screen')
+  const actionIds = new Set(objects.flatMap(({ actions = [] }) => actions.map(({ id }) => id)))
   for (const { draw, path } of screens) {
-    if (uses.some(({ id }) => id === draw)) add(problems, path, 'is the name of an action with code')
+    if (actionIds.has(draw)) add(problems, path, 'is the id of an action')
   }
   for (const index of findRepeats(uses.map(({ id }) => id))) {
     add(problems, `${uses[index]?.path}.id`, 'is the name of another action with code')

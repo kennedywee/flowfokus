@@ -60,11 +60,7 @@ const Nodes = list(
 
 const decode = Schema.decodeUnknownExit(Nodes, { errors: 'first', onExcessProperty: 'error' })
 
-const listTiles = (nodes: readonly Node[]): Schemas['AppScreenTile'][] =>
-  nodes.flatMap((node) => {
-    if (node.kind === 'group') return listTiles(node.items)
-    return node.kind === 'grid' || node.kind === 'list' ? node.items.flatMap((tile) => tile ?? []) : []
-  })
+const listParts = (nodes: readonly Node[]) => nodes.flatMap((node) => (node.kind === 'group' ? [node, ...node.items] : [node]))
 
 function readNodes(answer: unknown, entries: readonly Entry[]): Drawn {
   if (!Array.isArray(answer)) return { ok: false, reason: 'It must return a list of what to draw.' }
@@ -73,10 +69,12 @@ function readNodes(answer: unknown, entries: readonly Entry[]): Drawn {
     const [problem] = Object.entries(shapeProblems(decoded.cause, 'screen'))
     return { ok: false, reason: problem ? `${problem[0]}: ${problem[1].join(', ')}` : 'It returned something that cannot be drawn.' }
   }
-  const tiles = listTiles(decoded.value)
-  if (tiles.length > MAX_TILES) return { ok: false, reason: `It returned more than ${MAX_TILES} tiles.` }
+  const parts = listParts(decoded.value)
+  if (parts.length > MAX_NODES) return { ok: false, reason: `It returned more than ${MAX_NODES} nodes.` }
+  const cells = parts.flatMap((node) => (node.kind === 'grid' || node.kind === 'list' ? node.items : []))
+  if (cells.length > MAX_TILES) return { ok: false, reason: `It returned more than ${MAX_TILES} tiles.` }
   const ids = new Set(entries.map(({ id }) => id))
-  const stranger = tiles.find(({ entry }) => entry !== undefined && !ids.has(entry))
+  const stranger = cells.find((tile) => tile?.entry !== undefined && !ids.has(tile.entry))
   if (stranger) return { ok: false, reason: `The tile ${stranger.title} opens an entry that the screen does not have.` }
   return { ok: true, nodes: decoded.value }
 }
@@ -86,7 +84,7 @@ export const listEntries = (entries: readonly Entry[]): Node[] => [
 ]
 
 export const drawScreen = Effect.fn('Apps.drawScreen')(function* (
-  reader: { organizationId: string; permissions: readonly Permission[]; today: string },
+  reader: { scope: string; permissions: readonly Permission[]; today: string },
   { source, draw }: { source: string; draw: string },
   entries: readonly Entry[],
 ) {
@@ -101,6 +99,6 @@ export const drawScreen = Effect.fn('Apps.drawScreen')(function* (
     })),
   }
   const reads = ['screen', ...readableTargets(reader.permissions)]
-  const answer = yield* (yield* AppCode).run({ scope: reader.organizationId, reads, source, action: draw, input })
+  const answer = yield* (yield* AppCode).run({ scope: reader.scope, reads, source, action: draw, input })
   return answer.ok ? readNodes(answer.value, entries) : { ok: false as const, reason: answer.reason }
 })

@@ -53,7 +53,7 @@ const showScreen = Effect.fnUntraced(function* (
 ) {
   // WHY: Staff keep working with the entries when the code of a screen breaks or is turned off.
   const drawn = yield* requireCodeFeature(reader.organizationId).pipe(
-    Effect.andThen(drawScreen(reader, { source: manifest.code ?? '', draw }, table.entries)),
+    Effect.andThen(drawScreen({ ...reader, scope: reader.organizationId }, { source: manifest.code ?? '', draw }, table.entries)),
     Effect.catchTag('ApiError', ({ message }) => Effect.succeed({ ok: false as const, reason: message })),
   )
   if (drawn.ok) return { table, nodes: drawn.nodes, problem: null }

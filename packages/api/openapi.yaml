@@ -6733,7 +6733,7 @@ components:
         filter:
           $ref: "#/components/schemas/AppFilter"
         draw:
-          description: The function in `code`. It cannot have the id of an action with code.
+          description: The function in `code`. It cannot have the id of an action.
           allOf:
             - $ref: "#/components/schemas/ObjectKey"
 
@@ -7267,6 +7267,7 @@ components:
         nodes:
           type: array
           description: What to draw. When the code did not work, a plain list of the entries.
+          maxItems: 50
           items:
             $ref: "#/components/schemas/AppScreenNode"
         problem:

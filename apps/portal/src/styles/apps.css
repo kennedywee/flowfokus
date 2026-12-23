@@ -294,6 +294,7 @@ textarea.app-code {
   min-width: 0;
 }
 .app-screen__group h3 {
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
 }
@@ -303,6 +304,9 @@ textarea.app-code {
 }
 .app-screen .hero__stat {
   align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .app-screen__text {
   overflow-wrap: anywhere;
@@ -389,7 +393,7 @@ button.app-tile:focus-visible {
   font-size: var(--text-xs);
 }
 .app-tiles[data-list] .app-tile {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(80px, 1fr) fit-content(60%);
   align-items: center;
   align-content: center;
   gap: var(--space-3);
@@ -397,12 +401,13 @@ button.app-tile:focus-visible {
 }
 .app-bars {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
 }
 .app-bars__row {
   display: grid;
-  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr);
+  grid-template-columns: minmax(80px, 1fr) minmax(0, 6fr);
   align-items: center;
   gap: var(--space-3);
 }
@@ -411,10 +416,11 @@ button.app-tile:focus-visible {
 }
 .app-bars__row dd {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(48px, max-content);
+  grid-template-columns: minmax(0, 7fr) minmax(48px, 3fr);
   align-items: center;
   gap: var(--space-3);
   margin: 0;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .app-bars__track {

@@ -106,7 +106,10 @@ function BlockRow({
         value={block.kind}
         options={choices(BLOCK_LABEL).filter(({ value }) => hasCode || value !== "screen")}
         searchable={false}
-        onValueChange={(value) => onChange({ kind: keyOf(BLOCK_LABEL, value) ?? block.kind })}
+        onValueChange={(value) => {
+          const kind = keyOf(BLOCK_LABEL, value) ?? block.kind;
+          onChange({ kind, ...(kind === "table" && block.columns.length === 0 ? { columns: newBlock(object).columns } : {}) });
+        }}
       />
       <Select
         className="settings-select"

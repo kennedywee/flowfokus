@@ -123,6 +123,8 @@ describe('screens that code describes', () => {
       ['return [{ kind: "list", items: [{ title: "A1", tone: "good" }] }]', 'needs a text'],
       ['return [{ kind: "list", items: [{ title: "A9", entry: "00000000-0000-4000-9000-000000000999" }] }]', 'A9'],
       ['return [{ kind: "bars", items: [{ label: "A", value: -1 }] }]', 'value'],
+      ['return [{ kind: "grid", columns: 4, items: Array(400).fill(null) }, { kind: "grid", columns: 4, items: Array(400).fill(null) }]', '600'],
+      ['return Array(10).fill({ kind: "group", title: "A", items: Array(20).fill({ kind: "text", text: "B" }) })', '50 nodes'],
       ['const items = Array(400).fill({ title: "A1" }); return [{ kind: "list", items }, { kind: "group", title: "B", items: [{ kind: "list", items }] }]', '600'],
     ]
     for (const [body, reason] of broken) {
@@ -159,14 +161,41 @@ describe('screens that code describes', () => {
     for (const [code, block] of bad) expect(await draft(code, block)).toMatchObject({ status: 422, code: 'validation_failed' })
   })
 
-  it('keeps the name of a screen apart from the actions with code', async () => {
+  it('keeps test runs out of the sandbox that has seen real entries', async () => {
+    const { show, add, gym, manifest, asked } = await openFloor()
+    await add({ number: 'A1', status: 'Free' })
+    await show()
+    const live = asked.at(-1)!.id
+    const permissions: Permission[] = ['settings:manage', 'members:read', 'members:create', 'programs:read', 'products:read']
+    const { storage } = createTestStorage()
+    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
+    const input = { manifest: withScreen(manifest, FLOOR), object_type: 'locker', draw: 'floor', entries: [] }
+    const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
+    await runtime.runPromise(runAppTool(caller, 'try_screen', input))
+    const scopeOf = (id: string) => id.slice(0, id.lastIndexOf(':'))
+    expect(scopeOf(live)).toStartWith(`${CHAINSAW_ID}:`)
+    expect(scopeOf(asked.at(-1)!.id)).toStartWith(`${CHAINSAW_ID}:test:`)
+    const objects = manifest.objects.map((object) => ({
+      ...object,
+      actions: object.actions!.map((action) => (action.id === 'rent' ? { ...action, code: { reads: [], sets: ['notes'] } } : action)),
+    }))
+    const code = 'export default { rent: () => ({ set: {} }) }'
+    const sample = { manifest: { ...manifest, objects, code }, object_type: 'locker', action: 'rent', values: {}, answers: {} }
+    await runtime.runPromise(runAppTool(caller, 'try_action', sample))
+    expect(scopeOf(asked.at(-1)!.id)).toStartWith(`${CHAINSAW_ID}:test:`)
+  })
+
+  it('keeps the name of a screen apart from the actions', async () => {
     const { gym, path, manifest } = await openFloor()
     const objects = manifest.objects.map((object) => ({
       ...object,
       actions: object.actions!.map((action) => (action.id === 'rent' ? { ...action, code: { reads: [], sets: ['notes'] } } : action)),
     }))
-    const body = { revision: 3, manifest: withScreen({ ...manifest, objects }, 'export default { rent: () => [] }', { draw: 'rent' }) }
-    expect(await gym.staff('PUT', `${path}/draft`, body)).toMatchObject({ status: 422, code: 'validation_failed' })
+    for (const app of [manifest, { ...manifest, objects }]) {
+      const body = { revision: 3, manifest: withScreen(app, 'export default { rent: () => [] }', { draw: 'rent' }) }
+      expect(await gym.staff('PUT', `${path}/draft`, body)).toMatchObject({ status: 422, code: 'validation_failed' })
+    }
   })
 
   it('lets an agent try a screen without saving', async () => {

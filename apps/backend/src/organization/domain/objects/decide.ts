@@ -74,11 +74,11 @@ function readDecision(fields: readonly StoredField[], action: CodeAction, answer
 }
 
 export const decide = Effect.fn('Objects.decide')(function* (
-  organizationId: string,
+  scope: string,
   { source, fields, action }: { source: string; fields: readonly StoredField[]; action: CodeAction },
   input: { entry: StoredValues; answers: StoredValues; today: string; prices?: unknown },
 ) {
-  const answer = yield* (yield* AppCode).run({ scope: organizationId, reads: action.code.reads, source, action: action.id, input })
+  const answer = yield* (yield* AppCode).run({ scope, reads: action.code.reads, source, action: action.id, input })
   if (!answer.ok) return yield* failed(action, answer.reason)
   const decision = readDecision(fields, action, answer.value)
   return 'values' in decision ? decision : yield* decision

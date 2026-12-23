@@ -77,7 +77,7 @@ An entry has `id`, `name`, `values`, the `names` of linked records (each name is
 - A tone is `neutral`, `good`, `warning`, or `critical`. A tile with a tone needs a `text`, so the color never stands alone.
 - The code gets only the entries of its block, and only the names that the viewer may read. People with different permissions never share a sandbox.
 - When the code fails, staff see a plain list of the entries. People who manage apps also see the reason.
-- A screen has at most 50 nodes and 600 tiles.
+- A screen has at most 50 nodes and 600 tiles. Nodes inside a group and gaps in a grid count too.
 
 ## What it cannot do
 
@@ -87,7 +87,7 @@ An entry has `id`, `name`, `values`, the `names` of linked records (each name is
 - It gets only what the person who runs the action may read. Reading prices needs `products:read`.
 - An automation cannot run it.
 - When it fails, takes too long, or refuses, nothing changes. When the entry changed while it ran, the person gets `version_conflict`.
-- Do not keep values between runs. The same sandbox can serve another person of the gym. Actions that read different facts never share one.
+- Do not keep values between runs. The same sandbox can serve another person of the gym. Actions that read different facts never share one. A test run never shares one with a real run.
 
 ## Before it goes live
 

@@ -234,7 +234,7 @@ export function appManifest(edit: AppEdit): Manifest {
   // WHY: The code has one function per action and per screen, so their names are unique in the whole app.
   const names = new Set([
     ...edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])),
-    ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ draw }) => draw ?? [])),
+    ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, draw }) => (kind === "screen" && draw ? [draw] : []))),
   ]);
   const newName = (label: string, fallback: string, taken: ReadonlySet<string> = new Set()) => {
     const name = slugFor(label, fallback, new Set([...names, ...taken]));

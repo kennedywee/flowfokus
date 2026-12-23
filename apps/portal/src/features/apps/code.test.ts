@@ -54,6 +54,13 @@ describe("code in the editor", () => {
     expect(app["rent-2"]!({ entries })).toEqual([{ kind: "grid", columns: 4, items: [{ title: "A1", entry: "1" }] }]);
   });
 
+  test("frees the function name of a block that is no longer a screen", () => {
+    const edit = editApp(manifest, manifest);
+    const block = edit.pages[0]!.blocks[0]!;
+    const blocks = [{ ...block, draw: "floor" }, { ...block, kind: "screen" as const, title: "Floor", draw: null }];
+    expect(appManifest({ ...edit, pages: [{ ...edit.pages[0]!, blocks }] }).pages[0]!.blocks[1]).toMatchObject({ draw: "floor" });
+  });
+
   test("keeps the function names of the starter code when a title or a label changes", () => {
     const edit = editApp(manifest, null);
     const [object] = edit.objects;

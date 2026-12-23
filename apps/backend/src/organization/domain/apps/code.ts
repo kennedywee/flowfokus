@@ -10,6 +10,9 @@ import { toStoredFields } from './fields.ts'
 import { readManifest } from './manifest.ts'
 import { drawScreen } from './screens.ts'
 
+// WHY: Code can keep values between runs. A test run in a sandbox of its own never sees the entries of a real one.
+const testScope = (organizationId: string) => `${organizationId}:test`
+
 const codeActions = ({ objects }: StoredManifest) => objects.flatMap(({ actions = [] }) => actions.filter(usesCode))
 
 const screensOf = ({ pages }: StoredManifest) =>
@@ -22,7 +25,7 @@ export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function*
   const read = readManifest(raw)
   if (!read.ok || read.manifest.code === undefined) return
   yield* requireCodeFeature(organizationId)
-  const answer = yield* (yield* AppCode).run({ scope: organizationId, reads: [], source: read.manifest.code, action: null, input: null })
+  const answer = yield* (yield* AppCode).run({ scope: testScope(organizationId), reads: [], source: read.manifest.code, action: null, input: null })
   if (!answer.ok) return yield* wrong('code', `does not run: ${answer.reason}`)
   const known = Array.isArray(answer.value) ? answer.value : []
   const missing = codeActions(read.manifest).find(({ id }) => !known.includes(id))
@@ -31,7 +34,7 @@ export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function*
   const today = dayInTimeZone(yield* DateTime.now, 'UTC')
   for (const draw of screensOf(read.manifest)) {
     if (!known.includes(draw)) return yield* wrong('code', `has no function for the screen ${draw}`)
-    const screen = yield* drawScreen({ organizationId, permissions: [], today }, { source: read.manifest.code, draw }, [])
+    const screen = yield* drawScreen({ scope: testScope(organizationId), permissions: [], today }, { source: read.manifest.code, draw }, [])
     if (!screen.ok) return yield* wrong('code', `does not draw ${draw} without entries: ${screen.reason}`)
   }
 })
@@ -53,7 +56,7 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
   yield* requireCodeFeature(organizationId)
   const facts = yield* loadFacts(organizationId, action, permissions)
   const input = { entry: entry.values, answers: answers.values, today, ...facts }
-  const decision = yield* decide(organizationId, { source: manifest.code, fields, action }, input).pipe(
+  const decision = yield* decide(testScope(organizationId), { source: manifest.code, fields, action }, input).pipe(
     Effect.catchIf(
       (error) => Predicate.isTagged(error, 'ApiError') && error.code === 'action_refused',
       (error) => Effect.succeed({ refused: 'message' in error ? error.message : '' }),
@@ -86,6 +89,6 @@ export const tryScreen = Effect.fn('Apps.tryScreen')(function* (
     references: {},
     available_actions: listAvailable(object.actions ?? [], values),
   }))
-  const screen = yield* drawScreen(caller, { source: manifest.code, draw: sample.draw }, entries)
+  const screen = yield* drawScreen({ ...caller, scope: testScope(caller.organizationId) }, { source: manifest.code, draw: sample.draw }, entries)
   return screen.ok ? { nodes: screen.nodes } : { problem: screen.reason }
 })
