@@ -116,7 +116,7 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
         {part === "actions" ? <ActionsEditor hasCode={hasCode} objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
         {part === "automations" ? <AutomationsEditor objects={edit.objects} problems={problems.automations} onChange={(objects) => change({ objects })} /> : null}
         {part === "code" ? <CodeEditor edit={edit} problem={problems.code.code} onChange={(code) => change({ code })} /> : null}
-        {part === "pages" ? <PagesEditor edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
+        {part === "pages" ? <PagesEditor hasCode={hasCode} edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
       </fieldset>
     </EditorPage>

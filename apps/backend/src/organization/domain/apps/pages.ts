@@ -4,14 +4,19 @@ import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { members, type StoredManifest } from '../../db/schema.ts'
-import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
+import { fitsFilter, loadLiveRows, requireCodeFeature, serializeEntries } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
+import { drawScreen, listEntries } from './screens.ts'
 import { draftOf, liveOf, loadOpenApps, type LoadedApp } from './store.ts'
 
 interface Reader {
   organizationId: string
   permissions: readonly Permission[]
+}
+
+interface PageReader extends Reader {
+  today: string
 }
 
 type TableData = Omit<Schemas['AppTable'], 'title' | 'columns'>
@@ -40,17 +45,40 @@ const loadTables = Effect.fnUntraced(function* (
   return tables
 })
 
-function buildBlock(block: Schemas['AppBlock'], tables: ReadonlyMap<string, TableData>): Schemas['AppPageBlock'] {
+const showScreen = Effect.fnUntraced(function* (
+  reader: PageReader,
+  manifest: StoredManifest,
+  { draw }: Extract<Schemas['AppBlock'], { kind: 'screen' }>,
+  table: Schemas['AppTable'],
+) {
+  // WHY: Staff keep working with the entries when the code of a screen breaks or is turned off.
+  const drawn = yield* requireCodeFeature(reader.organizationId).pipe(
+    Effect.andThen(drawScreen(reader, { source: manifest.code ?? '', draw }, table.entries)),
+    Effect.catchTag('ApiError', ({ message }) => Effect.succeed({ ok: false as const, reason: message })),
+  )
+  if (drawn.ok) return { table, nodes: drawn.nodes, problem: null }
+  const problem = reader.permissions.includes('settings:manage') ? drawn.reason : 'Ask someone who manages apps to look at it.'
+  return { table, nodes: listEntries(table.entries), problem }
+})
+
+const buildBlock = Effect.fnUntraced(function* (
+  reader: PageReader,
+  manifest: StoredManifest,
+  block: Schemas['AppBlock'],
+  tables: ReadonlyMap<string, TableData>,
+) {
   const table = tables.get(block.object_type)
   if (!table) throw new Error('A block shows an object that the app does not have.')
   const entries = table.entries.filter(({ values }) => fitsFilter(block.filter, values))
-  return block.kind === 'metric'
-    ? { metric: { title: block.title, value: entries.length }, table: null }
-    : { metric: null, table: { ...table, title: block.title, columns: block.columns, entries } }
-}
+  const view: Schemas['AppPageBlock'] = { metric: null, table: null, screen: null }
+  if (block.kind === 'metric') return { ...view, metric: { title: block.title, value: entries.length } }
+  const shown = { ...table, title: block.title, columns: block.kind === 'table' ? block.columns : [], entries }
+  if (block.kind === 'table') return { ...view, table: shown }
+  return { ...view, screen: yield* showScreen(reader, manifest, block, shown) }
+})
 
 export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
-  reader: Reader,
+  reader: PageReader,
   names: { app: string; page: string },
   options: { draft: boolean },
 ) {
@@ -71,7 +99,7 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
     app_revision: loaded.app.revision,
     draft: options.draft,
     title: page.title,
-    blocks: page.blocks.map((block) => buildBlock(block, tables)),
+    blocks: yield* Effect.forEach(page.blocks, (block) => buildBlock(reader, manifest, block, tables), { concurrency: 'unbounded' }),
   }
   return view
 })

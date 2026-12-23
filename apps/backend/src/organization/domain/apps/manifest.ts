@@ -41,6 +41,13 @@ const AppBlock = Schema.Union([
     columns: list(key, 1, 6),
     filter: Schema.optionalKey(AppFilter),
   }),
+  Schema.Struct({
+    kind: Schema.Literal('screen'),
+    title: text(100),
+    object_type: key,
+    filter: Schema.optionalKey(AppFilter),
+    draw: key,
+  }),
 ])
 
 export const ManifestSchema = Schema.Struct({
@@ -129,12 +136,20 @@ function checkUses({ objects, pages, member_panels }: Manifest, problems: Proble
   }
 }
 
-function checkCode({ objects, code }: Manifest, problems: Problems): void {
+function checkCode({ objects, pages, code }: Manifest, problems: Problems): void {
   const uses = objects.flatMap(({ actions = [] }, o) =>
     actions.flatMap(({ id, code: used }, a) => (used ? [{ id, path: `objects.${o}.actions.${a}` }] : [])),
   )
-  if (code === undefined) for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
-  else if (uses.length === 0) add(problems, 'code', 'is not used by an action')
+  const screens = pages.flatMap(({ blocks }, p) =>
+    blocks.flatMap((block, b) => (block.kind === 'screen' ? [{ draw: block.draw, path: `pages.${p}.blocks.${b}.draw` }] : [])),
+  )
+  if (code === undefined) {
+    for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
+    for (const { path } of screens) add(problems, path, 'needs the code of the app')
+  } else if (uses.length + screens.length === 0) add(problems, 'code', 'is not used by an action or a screen')
+  for (const { draw, path } of screens) {
+    if (uses.some(({ id }) => id === draw)) add(problems, path, 'is the name of an action with code')
+  }
   for (const index of findRepeats(uses.map(({ id }) => id))) {
     add(problems, `${uses[index]?.path}.id`, 'is the name of another action with code')
   }

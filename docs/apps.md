@@ -1,6 +1,6 @@
 # Apps
 
-A gym builds its own apps on Flowfokus, such as locker rentals. An app is data. An action can also run [code](app-code.md). It is behind the `apps` feature.
+A gym builds its own apps on Flowfokus, such as locker rentals. An app is data. An action can also run [code](app-code.md), and code can describe a screen. It is behind the `apps` feature.
 
 ## What an app is
 
@@ -9,7 +9,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Part | What it holds |
 | --- | --- |
 | Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
-| Pages | Counts and tables of those objects. Staff open them from the sidebar. |
+| Pages | Counts, tables, and [screens](app-code.md#screens) of those objects. Staff open them from the sidebar. |
 | Member panels | The entries that point at a member, shown on the page of that member |
 
 - An app shows only its own objects. Its fields can point at members, programs, and prices.
@@ -92,7 +92,7 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 `domain/apps/tools.ts` holds the tools for an agent. Each has a name, a description, and a JSON Schema for its input. No agent, model, or AI provider is connected.
 
 - An agent acts for a signed-in member of staff and has the permissions of that person.
-- An agent can read the objects, read the apps, check a manifest, try the code of an action, and save a draft. It never receives entries.
+- An agent can read the objects, read the apps, check a manifest, try the code of an action or a screen, and save a draft. It never receives entries.
 - An agent cannot apply, restore, or archive. There is no tool for it, and the rules refuse it. It has no tool to run an action yet.
 
 ## Where it lives

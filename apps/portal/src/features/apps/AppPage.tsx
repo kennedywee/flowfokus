@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { HeroStats } from "@/components/parts/DetailLayout";
@@ -12,6 +12,7 @@ import { applyApp } from "../../lib/app.functions";
 import { useAction } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
 import { EntryDialog } from "../objects/EntryDialog";
+import { AppScreen } from "./AppScreen";
 import { AppTable } from "./AppTable";
 import { appErrorText } from "./facts";
 
@@ -20,7 +21,6 @@ const sendApply = (input: Parameters<typeof applyApp>[0]["data"]) => applyApp({ 
 
 export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
   const stats = view.blocks.flatMap(({ metric }) => (metric ? [{ value: metric.value, label: metric.title }] : []));
-  const tables = view.blocks.flatMap(({ table }) => table ?? []);
   return (
     <div className="page app-page">
       <header className="app-page__head">
@@ -29,9 +29,14 @@ export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
         {stats.length ? <HeroStats stats={stats} /> : null}
       </header>
       {view.draft ? <ApplyDraft view={view} /> : null}
-      {tables.map((table, index) => (
-        <TableBlock key={index} table={table} draft={view.draft} />
-      ))}
+      {view.blocks.map(({ table, screen }, index) => {
+        const shown = screen?.table ?? table;
+        return shown ? (
+          <EntriesBlock key={index} table={shown} draft={view.draft}>
+            {(uses) => (screen ? <AppScreen screen={screen} {...uses} /> : <AppTable table={shown} {...uses} />)}
+          </EntriesBlock>
+        ) : null;
+      })}
     </div>
   );
 }
@@ -66,7 +71,12 @@ function ApplyDraft({ view }: { view: Schemas["AppPageView"] }) {
   );
 }
 
-function TableBlock({ table, draft }: { table: Table; draft: boolean }) {
+interface EntryUses {
+  onOpen: ((entry: Schemas["ObjectEntry"]) => void) | undefined;
+  onChanged: () => Promise<void>;
+}
+
+function EntriesBlock({ table, draft, children }: { table: Table; draft: boolean; children: (uses: EntryUses) => ReactNode }) {
   const router = useRouter();
   const canWrite = useCan()("members:create");
   const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
@@ -82,7 +92,7 @@ function TableBlock({ table, draft }: { table: Table; draft: boolean }) {
           </Button>
         ) : null}
       </div>
-      <AppTable table={table} onOpen={object ? setEditing : undefined} onChanged={() => router.invalidate({ sync: true })} />
+      {children({ onOpen: object ? setEditing : undefined, onChanged: () => router.invalidate({ sync: true }) })}
       {object && editing ? (
         <EntryDialog
           object={object}

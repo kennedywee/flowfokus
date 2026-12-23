@@ -1,8 +1,8 @@
 # Code in apps
 
-An action of an [app](apps.md) can run code to decide what the manifest cannot say, such as which price to use. It is behind the `app_code` feature. The assistant or a developer writes the code, and a person applies it.
+Code in an [app](apps.md) does two things. It decides what an action does when the manifest cannot say it, such as which price to use. It also describes [screens](#screens), such as a floor plan. It is behind the `app_code` feature. The assistant or a developer writes the code, and a person applies it.
 
-## How it runs
+## How an action runs
 
 ```mermaid
 sequenceDiagram
@@ -19,7 +19,7 @@ sequenceDiagram
 
 **The code decides. Flowfokus checks and saves.** The code never writes to the database.
 
-## Write it
+## Write an action
 
 The manifest holds one ES module in `code`. Its default export has one function for each action that has `code`, named after the action's `id`.
 
@@ -44,10 +44,45 @@ It returns `{ set: { field_id: value } }` or `{ refuse: "reason" }`. A field it 
 
 The action says what the code may do: `code: { reads: ["prices"], sets: ["price"] }`. A field in `sets` cannot also be in the `asks` or `sets` of the action.
 
+## Screens
+
+A page can have a `screen` block: `{ kind: "screen", title, object_type, filter, draw: "floor" }`. `draw` names a function in the same module. The function returns a description, and the portal draws it with its own components. **The code never runs in the browser, and it cannot send HTML.**
+
+```js
+export default {
+  floor({ entries, today }) {
+    const items = entries.map(({ id, name, values, names }) => ({
+      title: name,
+      text: names.member ?? values.status ?? "No status",
+      tone: values.status === "Free" ? "good" : "warning",
+      entry: id,
+    }));
+    return [{ kind: "grid", columns: 6, items: [...items.slice(0, 2), null, ...items.slice(2)] }];
+  },
+};
+```
+
+An entry has `id`, `name`, `values`, the `names` of linked records, and the IDs of the `actions` it offers now.
+
+| Node | What it holds |
+| --- | --- |
+| `text` | `text`, `tone` |
+| `stats` | Up to 8 `items` of `{ label, value }` |
+| `grid` | 1 to 12 `columns` and `items` of tiles. `null` is a gap, such as an aisle. |
+| `list` | `items` of tiles |
+| `bars` | Up to 40 `items` of `{ label, value, text }` |
+| `group` | A `title` and `items` of the nodes above |
+
+- A tile is `{ title, text, tone, entry }`. A tile with an `entry` opens a menu with the actions of that entry. The actions keep their own rules and permissions.
+- A tone is `neutral`, `good`, `warning`, or `critical`. A tile with a tone needs a `text`, so the color never stands alone.
+- The code gets only the entries of its block, and only the names that the viewer may read. People with different permissions never share a sandbox.
+- When the code fails, staff see a plain list of the entries. People who manage apps also see the reason.
+- A screen has at most 50 nodes and 600 tiles.
+
 ## What it cannot do
 
 - It has no network, no storage, and no secrets. It cannot reach another gym.
-- It gets 50 ms of CPU time and 3 seconds in total. Its answer can be 64 KB. The code can be 32 KB.
+- It gets 50 ms of CPU time and 3 seconds in total. Its answer can be 256 KB. The code can be 32 KB.
 - It can only set the fields the action lists. A price must be one that the gym offers now, so it cannot make up an amount.
 - It gets only what the person who runs the action may read. Reading prices needs `products:read`.
 - An automation cannot run it.
@@ -56,9 +91,9 @@ The action says what the code may do: `code: { reads: ["prices"], sets: ["price"
 
 ## Before it goes live
 
-- Saving a draft loads the code and checks that each action has its function. Code that does not load is refused.
-- The page of the app shows in words what each action reads and sets, for people who do not read code. The backend enforces the same lists.
-- An agent can run an action on made-up values with the `try_action` tool. Nothing is saved.
+- Saving a draft loads the code and checks that each action and screen has its function. It draws each screen once without entries. Code that does not work is refused.
+- The page of the app shows in words what each action reads and sets, and what each screen reads, for people who do not read code. The backend enforces the same lists.
+- An agent can run an action on made-up values with the `try_action` tool, and draw a screen with `try_screen`. Nothing is saved.
 
 ## Where it runs
 
@@ -69,5 +104,5 @@ The sandbox is a Cloudflare [Dynamic Worker](https://developers.cloudflare.com/d
 | Part | Place |
 | --- | --- |
 | Sandbox | `apps/backend/src/sandbox/` |
-| Rules | `apps/backend/src/organization/domain/objects/decide.ts`, `domain/apps/code.ts` |
-| Screens | `apps/portal/src/features/apps/CodeEditor.tsx`, `AppCode.tsx` |
+| Rules | `apps/backend/src/organization/domain/objects/decide.ts`, `domain/apps/code.ts`, `domain/apps/screens.ts` |
+| Screens | `apps/portal/src/features/apps/CodeEditor.tsx`, `AppCode.tsx`, `AppScreen.tsx` |

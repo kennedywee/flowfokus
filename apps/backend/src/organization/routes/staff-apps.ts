@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { Directory, DirectoryError } from '../../directory/client.ts'
 import type { ApiError } from '../../http/errors.ts'
 import { readJsonObject } from '../../http/idempotency.ts'
+import { dayInTimeZone } from '../../http/time.ts'
 import type { AppCode } from '../../sandbox/service.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import type { Database, DatabaseError } from '../db/client.ts'
@@ -114,7 +115,8 @@ staffAppRoutes.get(
   effectHandler((c) =>
     Effect.gen(function* () {
       const { organization, permissions } = yield* getStaff(c)
-      const reader = { organizationId: organization.id, permissions }
+      const today = dayInTimeZone(yield* DateTime.now, organization.timezone)
+      const reader = { organizationId: organization.id, permissions, today }
       const draft = c.req.query('draft') === 'true'
       return c.json({ data: yield* loadAppPage(reader, c.req.param(), { draft }) })
     }),

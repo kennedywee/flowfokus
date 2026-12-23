@@ -25,7 +25,7 @@ export function CodeEditor({ edit, problem, onChange }: { edit: AppEdit; problem
       {uses.length > 0 && !edit.code.trim() ? (
         <div>
           <Button type="button" variant="secondary" size="compact" onClick={() => onChange(startCode(edit))}>
-            Start from the actions
+            Add starter code
           </Button>
         </div>
       ) : null}

@@ -9,13 +9,17 @@ export function AppCode({ manifest }: { manifest: Schemas["AppManifest"] }) {
   return (
     <Section id="app-code" title="Code" more={{ open, onToggle: () => setOpen(!open) }}>
       <ul className="app-outline">
-        {codeUses(manifest).map(({ id, action, reads, sets }) => (
-          <li key={id} className="app-outline__line">
-            <span className="app-outline__label">{action}</span>
+        {codeUses(manifest).map(({ id, name, reads, sets }, index) => (
+          <li key={`${index}/${id}`} className="app-outline__line">
+            <span className="app-outline__label">{name}</span>
             <span>
               Reads: {reads}
-              <br />
-              Sets: {sets}
+              {sets === null ? null : (
+                <>
+                  <br />
+                  Sets: {sets}
+                </>
+              )}
             </span>
           </li>
         ))}

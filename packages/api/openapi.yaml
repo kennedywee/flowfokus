@@ -6712,15 +6712,42 @@ components:
         filter:
           $ref: "#/components/schemas/AppFilter"
 
+    AppScreenBlock:
+      type: object
+      description: |
+        A screen that the code of the app describes, such as a floor plan. The function `draw` gets
+        `{ entries, today }` and returns a list of `AppScreenNode`. Each entry has `id`, `name`, `values`,
+        `names` of the records it points at, and the ids of the `actions` it offers now.
+      additionalProperties: false
+      required: [kind, title, object_type, draw]
+      properties:
+        kind:
+          type: string
+          enum: [screen]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        object_type:
+          type: string
+        filter:
+          $ref: "#/components/schemas/AppFilter"
+        draw:
+          description: The function in `code`. It cannot have the id of an action with code.
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+
     AppBlock:
       oneOf:
         - $ref: "#/components/schemas/AppMetricBlock"
         - $ref: "#/components/schemas/AppTableBlock"
+        - $ref: "#/components/schemas/AppScreenBlock"
       discriminator:
         propertyName: kind
         mapping:
           metric: "#/components/schemas/AppMetricBlock"
           table: "#/components/schemas/AppTableBlock"
+          screen: "#/components/schemas/AppScreenBlock"
 
     AppPage:
       type: object
@@ -6798,9 +6825,10 @@ components:
         code:
           type: string
           description: |
-            JavaScript for the actions that have `code`, as an ES module. The default export has one function for each.
-            A function gets `{ entry, answers, today, prices }` and returns `{ set: { field: value } }`, or
-            `{ refuse: "reason" }` to stop the action. It has no network, no storage, and little time.
+            JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default
+            export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
+            returns `{ set: { field: value } }`, or `{ refuse: "reason" }` to stop the action. `AppScreenBlock` says
+            what the function of a screen gets. Code has no network, no storage, and little time.
           minLength: 1
           maxLength: 32768
 
@@ -7057,11 +7085,200 @@ components:
         value:
           type: integer
 
+    AppScreenTone:
+      type: string
+      enum: [neutral, good, warning, critical]
+
+    AppScreenTile:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200
+        tone:
+          description: A tile with a tone other than `neutral` has a `text`, so the color never stands alone.
+          allOf:
+            - $ref: "#/components/schemas/AppScreenTone"
+        entry:
+          type: string
+          description: The id of the entry that the tile opens, with its actions.
+
+    AppScreenText:
+      type: object
+      additionalProperties: false
+      required: [kind, text]
+      properties:
+        kind:
+          type: string
+          enum: [text]
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        tone:
+          $ref: "#/components/schemas/AppScreenTone"
+
+    AppScreenStats:
+      type: object
+      additionalProperties: false
+      required: [kind, items]
+      properties:
+        kind:
+          type: string
+          enum: [stats]
+        items:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, value]
+            properties:
+              label:
+                type: string
+                minLength: 1
+                maxLength: 60
+              value:
+                oneOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 60
+                  - type: number
+
+    AppScreenGrid:
+      type: object
+      description: Tiles in rows of `columns`. Null leaves a gap, such as the aisle of a floor plan.
+      additionalProperties: false
+      required: [kind, columns, items]
+      properties:
+        kind:
+          type: string
+          enum: [grid]
+        columns:
+          type: integer
+          minimum: 1
+          maximum: 12
+        items:
+          type: array
+          maxItems: 600
+          items:
+            nullable: true
+            allOf:
+              - $ref: "#/components/schemas/AppScreenTile"
+
+    AppScreenList:
+      type: object
+      additionalProperties: false
+      required: [kind, items]
+      properties:
+        kind:
+          type: string
+          enum: [list]
+        items:
+          type: array
+          maxItems: 600
+          items:
+            $ref: "#/components/schemas/AppScreenTile"
+
+    AppScreenBars:
+      type: object
+      additionalProperties: false
+      required: [kind, items]
+      properties:
+        kind:
+          type: string
+          enum: [bars]
+        items:
+          type: array
+          maxItems: 40
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, value]
+            properties:
+              label:
+                type: string
+                minLength: 1
+                maxLength: 60
+              value:
+                type: number
+                minimum: 0
+              text:
+                type: string
+                description: Shown in place of the value.
+                minLength: 1
+                maxLength: 60
+
+    AppScreenPart:
+      oneOf:
+        - $ref: "#/components/schemas/AppScreenText"
+        - $ref: "#/components/schemas/AppScreenStats"
+        - $ref: "#/components/schemas/AppScreenGrid"
+        - $ref: "#/components/schemas/AppScreenList"
+        - $ref: "#/components/schemas/AppScreenBars"
+      discriminator:
+        propertyName: kind
+        mapping:
+          text: "#/components/schemas/AppScreenText"
+          stats: "#/components/schemas/AppScreenStats"
+          grid: "#/components/schemas/AppScreenGrid"
+          list: "#/components/schemas/AppScreenList"
+          bars: "#/components/schemas/AppScreenBars"
+
+    AppScreenGroup:
+      type: object
+      additionalProperties: false
+      required: [kind, title, items]
+      properties:
+        kind:
+          type: string
+          enum: [group]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AppScreenPart"
+
+    AppScreenNode:
+      oneOf:
+        - $ref: "#/components/schemas/AppScreenPart"
+        - $ref: "#/components/schemas/AppScreenGroup"
+
+    AppScreen:
+      type: object
+      additionalProperties: false
+      required: [table, nodes, problem]
+      properties:
+        table:
+          description: The entries and the actions that the screen uses. It has no columns.
+          allOf:
+            - $ref: "#/components/schemas/AppTable"
+        nodes:
+          type: array
+          description: What to draw. When the code did not work, a plain list of the entries.
+          items:
+            $ref: "#/components/schemas/AppScreenNode"
+        problem:
+          type: string
+          nullable: true
+          description: Why the code did not work. Only people who manage apps get the exact reason.
+
     AppPageBlock:
       type: object
-      description: One of the two is set.
+      description: One of the three is set.
       additionalProperties: false
-      required: [metric, table]
+      required: [metric, table, screen]
       properties:
         metric:
           nullable: true
@@ -7071,6 +7288,10 @@ components:
           nullable: true
           allOf:
             - $ref: "#/components/schemas/AppTable"
+        screen:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AppScreen"
 
     AppPageView:
       type: object
