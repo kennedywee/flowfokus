@@ -1056,6 +1056,10 @@ a:hover {
 .entries tr:has(.actions) td {
   vertical-align: middle;
 }
+.entries .button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .entry-action .schema-form {
   padding: 0;
   border: 0;
