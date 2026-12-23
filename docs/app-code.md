@@ -52,7 +52,7 @@ The action says what the code may do: `code: { reads: ["prices"], sets: ["price"
 - It gets only what the person who runs the action may read. Reading prices needs `products:read`.
 - An automation cannot run it.
 - When it fails, takes too long, or refuses, nothing changes. When the entry changed while it ran, the person gets `version_conflict`.
-- Do not keep values between runs. The same sandbox can serve another person of the gym.
+- Do not keep values between runs. The same sandbox can serve another person of the gym. Actions that read different facts never share one.
 
 ## Before it goes live
 
@@ -62,9 +62,9 @@ The action says what the code may do: `code: { reads: ["prices"], sets: ["price"
 
 ## Where it runs
 
-The sandbox is a Cloudflare [Dynamic Worker](https://developers.cloudflare.com/dynamic-workers/), through the `APP_CODE` binding. It needs the Workers Paid plan. Where the binding is missing, saving or running code answers `code_unavailable`, and the rest of the app works. Staging does not have the binding yet.
+The sandbox is a Cloudflare [Dynamic Worker](https://developers.cloudflare.com/dynamic-workers/), through the `APP_CODE` binding. It needs the Workers Paid plan. Where the binding is missing, saving or running code answers `code_unavailable`, and the rest of the app works.
 
-`apps/backend/scripts/sandbox.mjs` runs hostile code in the real runtime. **The local runtime does not enforce the CPU or memory limit.** An endless loop stops the local backend until you restart it.
+`apps/backend/scripts/sandbox.mjs` runs hostile code in the real runtime. **The local runtime does not enforce the CPU or memory limit.** An endless loop stops the local backend until you restart it. Cloudflare's servers do stop it.
 
 | Part | Place |
 | --- | --- |

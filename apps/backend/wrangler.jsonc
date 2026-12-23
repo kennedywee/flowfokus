@@ -33,6 +33,7 @@
     "staging": {
       "name": "flowfokus-backend",
       "routes": [{ "pattern": "staging-api.sewabro.com", "custom_domain": true }],
+      "worker_loaders": [{ "binding": "APP_CODE" }],
       "durable_objects": {
         "bindings": [{ "name": "ORGANIZATIONS", "class_name": "OrganizationObject" }]
       },
