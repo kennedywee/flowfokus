@@ -253,6 +253,9 @@
   gap: 0 6px;
   padding-block: 4px;
 }
+.cal-cell .cal-free .cal-block__time {
+  white-space: normal;
+}
 
 /* A short block says its name and count on one line. */
 .cal-block[data-density="tight"] {
