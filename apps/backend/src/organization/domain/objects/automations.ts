@@ -52,7 +52,8 @@ export const tryAction = (definition: Definition, automation: StoredAutomation, 
   const action = findAction(definition, automation, row)
   const values = action ? applySets(row.values, definition.fields, action, moment.today) : row.values
   if (sameValues(values, row.values)) return Effect.succeed<Outcome>({ row, error: null })
-  return saveValues(definition, row, values, moment.nowIso).pipe(
+  const save = { actor: { type: 'automation', id: automation.id }, nowIso: moment.nowIso } as const
+  return saveValues(definition, row, values, save).pipe(
     transact,
     Effect.map((saved): Outcome => ({ row: saved, error: null })),
     Effect.catchTag('ApiError', (error) => Effect.succeed<Outcome>({ row, error: explain(definition, error) })),

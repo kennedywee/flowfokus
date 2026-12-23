@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull, lte } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Database } from '../db/client.ts'
 import { type JobKind, type ScheduledJobRow, scheduledJobs } from '../db/schema.ts'
@@ -6,9 +6,15 @@ import { type JobKind, type ScheduledJobRow, scheduledJobs } from '../db/schema.
 const MAX_ATTEMPTS = 8
 const DUE_LIMIT = 50
 
+interface NewJob {
+  kind: JobKind
+  subjectId: string
+  runAt: string
+}
+
 export const enqueueJob = Effect.fn('Jobs.enqueueJob')(function* (
   organizationId: string,
-  job: { kind: JobKind; subjectId: string; runAt: string },
+  job: NewJob,
   nowIso: string,
 ) {
   const database = yield* Database
@@ -19,6 +25,21 @@ export const enqueueJob = Effect.fn('Jobs.enqueueJob')(function* (
       .onConflictDoUpdate({
         target: [scheduledJobs.kind, scheduledJobs.subjectId],
         set: { runAt: job.runAt, attempts: 0, lastError: null, failedAt: null, updatedAt: nowIso },
+      }),
+  )
+})
+
+// WHY: A waiting job keeps its time. Only a job that gave up starts again.
+export const ensureJob = Effect.fn('Jobs.ensureJob')(function* (organizationId: string, job: NewJob, nowIso: string) {
+  const database = yield* Database
+  yield* database.query((db) =>
+    db
+      .insert(scheduledJobs)
+      .values({ id: crypto.randomUUID(), organizationId, ...job, createdAt: nowIso, updatedAt: nowIso })
+      .onConflictDoUpdate({
+        target: [scheduledJobs.kind, scheduledJobs.subjectId],
+        set: { runAt: nowIso, attempts: 0, lastError: null, failedAt: null, updatedAt: nowIso },
+        setWhere: isNotNull(scheduledJobs.failedAt),
       }),
   )
 })

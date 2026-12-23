@@ -5,6 +5,7 @@ import { apiError } from '../../../http/errors.ts'
 import { transact } from '../../db/client.ts'
 import type { StoredAction, StoredField, StoredValues } from '../../db/schema.ts'
 import { decideThen } from '../decisions/index.ts'
+import { byMember, byStaff } from '../events/index.ts'
 import { runSavedAutomations } from './automations.ts'
 import {
   decide,
@@ -68,7 +69,7 @@ const saveStep = Effect.fnUntraced(function* (step: Step, decision: Decision | n
   const { permissions, organization, userId, ...moment } = options
   const seller = { organization, userId, locationId, nowIso: moment.nowIso }
   const { values, paidSaleId } = yield* sell(action, decideValues(step, decision, moment.today), seller)
-  const saved = yield* saveValues(definition, row, values, moment.nowIso)
+  const saved = yield* saveValues(definition, row, values, { actor: byStaff(userId), nowIso: moment.nowIso })
   yield* updateRecords(step, values, options)
   const last = sameValues(values, row.values) ? saved : yield* runSavedAutomations(definition, saved, 'changed', moment)
   if (paidSaleId === null) return yield* serializeOne(definition, last, permissions)
@@ -111,7 +112,8 @@ export const runMemberAction = Effect.fn('Objects.runMemberAction')(function* (
   const { row } = yield* requireEntry(organizationId, target.id, target.entryId)
   if (row.values[memberField] !== memberId) return yield* apiError(404, 'not_found', 'The record was not found.')
   const step = yield* readStep(organizationId, target, body)
-  const saved = yield* saveValues(step.definition, step.row, decideValues(step, null, options.today), options.nowIso)
+  const save = { actor: byMember(memberId), nowIso: options.nowIso }
+  const saved = yield* saveValues(step.definition, step.row, decideValues(step, null, options.today), save)
   if (!sameValues(saved.values, step.row.values)) yield* runSavedAutomations(step.definition, saved, 'changed', options)
 })
 

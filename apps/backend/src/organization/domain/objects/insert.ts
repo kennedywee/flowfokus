@@ -3,6 +3,7 @@ import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { type ObjectDefinitionRow, type ObjectRecordRow, objectRecords } from '../../db/schema.ts'
+import { recordEntryEvent, type Save } from '../events/index.ts'
 import { checkValues } from '../forms/values.ts'
 import { freeKey, isKey } from './keys.ts'
 import { findMissingReferences, loadReferenceNames } from './references.ts'
@@ -50,7 +51,7 @@ export const checkHandle = Effect.fnUntraced(function* (raw: unknown, taken: Rea
 export const insertEntry = Effect.fn('Objects.insertEntry')(function* (
   { definition, entries }: { definition: ObjectDefinitionRow; entries: number },
   raw: { values?: unknown; handle?: unknown },
-  { nowIso, recordedByUserId }: { nowIso: string; recordedByUserId: string | null },
+  { nowIso, actor, recordedByUserId }: Save & { recordedByUserId: string | null },
 ) {
   if (entries >= MAX_ENTRIES) {
     return yield* apiError(422, 'validation_failed', `An object can have at most ${MAX_ENTRIES} entries.`)
@@ -78,5 +79,6 @@ export const insertEntry = Effect.fn('Objects.insertEntry')(function* (
   }
   const database = yield* Database
   yield* database.query((db) => db.insert(objectRecords).values(row))
+  yield* recordEntryEvent(definition, row.id, { type: 'entry.created' }, { nowIso, actor })
   return row
 })

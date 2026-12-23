@@ -14,6 +14,7 @@ import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { requestFingerprint } from '../../../http/idempotency.ts'
 import { removeJob } from '../../jobs/queue.ts'
+import { byMember, recordEvents, recordSaleEvent, type Save } from '../events/index.ts'
 import { runEventAutomations } from '../objects/events.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { fulfillSaleItems, snapshotPriceLine, takeSaleNumber } from '../sales/index.ts'
@@ -82,6 +83,7 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
     checkout.quantity,
   )
   const saleId = crypto.randomUUID()
+  const paymentId = crypto.randomUUID()
   const saleNumber = yield* takeSaleNumber(organizationId, nowIso)
   const saleFp = requestFingerprint({ checkout_id: checkout.id })
   const payFp =
@@ -131,7 +133,7 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
     ...(checkout.amountMinor > 0 && payFp
       ? [
           db.insert(payments).values({
-            id: crypto.randomUUID(),
+            id: paymentId,
             organizationId,
             saleId,
             recordedByUserId: null,
@@ -154,8 +156,22 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
       .where(eq(checkouts.id, checkout.id)),
   ])
 
+  const save: Save = { actor: byMember(checkout.memberId), nowIso }
+  yield* recordSaleEvent(organizationId, 'sale.created', saleId, save)
+  if (checkout.amountMinor > 0) {
+    const payload = {
+      sale_id: saleId,
+      member_id: checkout.memberId,
+      amount_minor: checkout.amountMinor,
+      currency: checkout.currency,
+      payment_method: 'online',
+    } as const
+    yield* recordEvents(organizationId, [{ type: 'payment.created', subjectId: paymentId, payload }], save)
+  }
+  yield* recordSaleEvent(organizationId, 'sale.paid', saleId, save)
   yield* removeJob('release_checkout_hold', checkout.id)
   yield* fulfillSaleItems(organization, saleId, fulfillOptions(nowIso))
+  // WHY: These automations can match entries that the automations of the bookings added, so they run after delivery.
   yield* runEventAutomations(organization, { kind: 'sale.paid', saleId }, nowIso)
 }, transact)
 

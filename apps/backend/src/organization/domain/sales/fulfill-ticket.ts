@@ -4,7 +4,8 @@ import { type AppBatchItem, Database } from '../../db/client.ts'
 import { benefitGrants, bookings, checkouts, entitlements, entitlementUsages, occurrences } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from '../bookings/index.ts'
-import { runEventAutomations } from '../objects/events.ts'
+import { byStaffOrMember } from '../events/index.ts'
+import { reportEvent } from '../objects/events.ts'
 import { buildFulfillmentStatement, type FulfillmentContext } from './fulfill-shared.ts'
 
 export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* (ctx: FulfillmentContext) {
@@ -172,5 +173,6 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
   })
   const bookingIds = [...heldBookings.map(({ id }) => id), ...added.map(({ bookingId }) => bookingId)]
   const { organizationId: id, timezone, nowIso } = ctx
-  yield* runEventAutomations({ id, timezone }, { kind: 'booking.confirmed', bookingIds }, nowIso)
+  const actor = byStaffOrMember(ctx.actorUserId, ctx.sale.memberId)
+  yield* reportEvent({ id, timezone }, { kind: 'booking.confirmed', bookingIds }, { actor, nowIso })
 })

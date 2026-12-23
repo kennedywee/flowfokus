@@ -21,7 +21,9 @@ async function openCheckout() {
   })
   const { server, alarm } = gym.organization(CHAINSAW_ID)
   const job = () =>
-    gym.gym.query('SELECT attempts, run_at AS runAt, failed_at AS failedAt FROM scheduled_jobs').get() as {
+    gym.gym
+      .query("SELECT attempts, run_at AS runAt, failed_at AS failedAt FROM scheduled_jobs WHERE kind = 'release_checkout_hold'")
+      .get() as {
       attempts: number
       runAt: string
       failedAt: string | null

@@ -11,6 +11,7 @@ import m0008 from './0008_section_order.sql';
 import m0009 from './0009_member_sign_in_block.sql';
 import m0010 from './0010_host_availability.sql';
 import m0011 from './0011_automation_failures.sql';
+import m0012 from './0012_events.sql';
 
   export default {
     journal,
@@ -26,7 +27,8 @@ m0007,
 m0008,
 m0009,
 m0010,
-m0011
+m0011,
+m0012
     }
   }
   

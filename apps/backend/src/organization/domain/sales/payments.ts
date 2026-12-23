@@ -5,7 +5,8 @@ import { payments, refunds, sales } from '../../db/schema.ts'
 import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
-import { runEventAutomations } from '../objects/events.ts'
+import { byStaff, recordEvents } from '../events/index.ts'
+import { reportEvent } from '../objects/events.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* (
@@ -64,9 +65,10 @@ export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* 
     return yield* apiError(422, 'overpayment', `Payment of ${validAmount} exceeds the balance of ${balance}.`)
   }
 
+  const paymentId = crypto.randomUUID()
   yield* database.batch((db) => [
     db.insert(payments).values({
-      id: crypto.randomUUID(),
+      id: paymentId,
       organizationId,
       saleId: sale.id,
       recordedByUserId: actorUserId,
@@ -86,7 +88,16 @@ export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* 
       .where(eq(sales.id, sale.id)),
   ])
 
-  if (validAmount === balance) yield* runEventAutomations(organization, { kind: 'sale.paid', saleId: sale.id }, nowIso)
+  const save = { actor: byStaff(actorUserId), nowIso }
+  const payload = {
+    sale_id: sale.id,
+    member_id: sale.memberId,
+    amount_minor: validAmount,
+    currency: sale.currency,
+    payment_method: validMethod,
+  }
+  yield* recordEvents(organizationId, [{ type: 'payment.created', subjectId: paymentId, payload }], save)
+  if (validAmount === balance) yield* reportEvent(organization, { kind: 'sale.paid', saleId: sale.id }, save)
   return { created: true }
 }, transact)
 
@@ -168,9 +179,10 @@ export const recordSaleRefund = Effect.fn('Sales.recordSaleRefund')(function* (
     )
   }
 
+  const refundId = crypto.randomUUID()
   yield* database.batch((db) => [
     db.insert(refunds).values({
-      id: crypto.randomUUID(),
+      id: refundId,
       organizationId,
       saleId: sale.id,
       paymentId: validPayment.id,
@@ -189,6 +201,21 @@ export const recordSaleRefund = Effect.fn('Sales.recordSaleRefund')(function* (
       .set({ refundedMinor: sql`${sales.refundedMinor} + ${validAmount}`, updatedAt: nowIso })
       .where(eq(sales.id, sale.id)),
   ])
+
+  const save = { actor: byStaff(actorUserId), nowIso }
+  const refund = {
+    sale_id: sale.id,
+    payment_id: validPayment.id,
+    member_id: sale.memberId,
+    amount_minor: validAmount,
+    currency: sale.currency,
+  }
+  yield* recordEvents(organizationId, [{ type: 'refund.created', subjectId: refundId, payload: refund }], save)
+  const refundedMinor = sale.refundedMinor + validAmount
+  if (refundedMinor === sale.totalMinor) {
+    const whole = { member_id: sale.memberId, refunded_minor: refundedMinor, currency: sale.currency }
+    yield* recordEvents(organizationId, [{ type: 'sale.refunded', subjectId: sale.id, payload: whole }], save)
+  }
 
   return { created: true }
 }, transact)

@@ -8,6 +8,7 @@ import {
   type StoredField,
   type StoredValues,
 } from '../../db/schema.ts'
+import { recordEntryEvent, type Save } from '../events/index.ts'
 import { isEntry, requireRules } from './rows.ts'
 
 export interface Moment {
@@ -33,18 +34,22 @@ export function applySets(
   return next
 }
 
-export const sameValues = (a: StoredValues, b: StoredValues): boolean =>
-  [...new Set([...Object.keys(a), ...Object.keys(b)])].every((id) => JSON.stringify(a[id]) === JSON.stringify(b[id]))
+export const listChanged = (a: StoredValues, b: StoredValues): string[] =>
+  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => JSON.stringify(a[id]) !== JSON.stringify(b[id]))
+
+export const sameValues = (a: StoredValues, b: StoredValues): boolean => listChanged(a, b).length === 0
 
 export const saveValues = Effect.fn('Objects.saveValues')(function* (
   definition: ObjectDefinitionRow,
   row: ObjectRecordRow,
   values: StoredValues,
-  nowIso: string,
+  save: Save,
 ) {
   yield* requireRules(definition, values, row.id)
-  const change = { values, name: definition.name, fields: definition.fields, updatedAt: nowIso }
+  const change = { values, name: definition.name, fields: definition.fields, updatedAt: save.nowIso }
   const database = yield* Database
   yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
+  const changedFields = listChanged(row.values, values)
+  if (changedFields.length > 0) yield* recordEntryEvent(definition, row.id, { type: 'entry.updated', changedFields }, save)
   return { ...row, ...change }
 })

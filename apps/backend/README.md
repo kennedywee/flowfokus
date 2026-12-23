@@ -27,9 +27,25 @@ flowchart LR
 | `src/assistant/` | A second Durable Object per business: its [assistant](../../docs/assistant.md) chats and budget |
 | `src/organization/` | The Durable Object: schema, rules in `domain/`, routes, jobs |
 
+## Events
+
+An event says what happened, such as `sale.paid` or `entry.created`. It is a row in `events`, saved in the transaction of the record that it is about. When that save fails, no event stays.
+
+- The code that saves a record also records its event, with `recordEvents` in `src/organization/domain/events/`. `reportEvent` also starts the [automations](../../docs/apps.md#automations) of a booking or a paid sale.
+- One save can record several events. They share a `group_id`, which is the ID of the outermost transaction.
+- `EVENT_TYPES` lists the types, and `EventPayloads` holds the facts of each one. Add payload fields, but do not rename or remove them.
+- A payload has IDs, amounts, and times. It has no names, emails, reasons, or entry values.
+- Only the cleanup job deletes events, after 90 days. Nothing changes one.
+
+[#236](https://github.com/kennedywee/flowfokus/issues/236) has the design and the reasons.
+
 ## Scheduled work
 
-Work that must happen later is a row in `scheduled_jobs`. One alarm per business wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. One job releases an unpaid checkout hold after 30 minutes. The other runs the [date automations](../../docs/apps.md#automations) of an app object, each day and after a save.
+Work that must happen later is a row in `scheduled_jobs`. One alarm per business wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. The jobs are:
+
+- `release_checkout_hold` releases an unpaid checkout hold after 30 minutes.
+- `run_automations` runs the [date automations](../../docs/apps.md#automations) of an app object, each day and after a save.
+- `delete_old_events` deletes [events](#events) older than 90 days. It waits until a business has one.
 
 A Cron Trigger runs `src/gateway/workos-sync/` every five minutes. It retries WorkOS events and syncs staff. See [WorkOS sync](../../docs/access.md#workos-sync).
 
