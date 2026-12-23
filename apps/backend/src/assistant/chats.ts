@@ -16,6 +16,7 @@ import { BUDGET_SPENT } from './model.ts'
 
 const MAX_LISTED = 20
 const MAX_TITLE = 80
+const LIVE = 'live'
 
 type Message = Schemas['AssistantMessage']
 
@@ -79,9 +80,10 @@ function readAnswer(id: string, { content, timestamp }: AssistantMessage, failur
     if (block.type !== 'toolCall') return []
     const failed = failures.get(block.id)
     const state = failed === undefined ? (running ? 'running' : 'failed') : failed ? 'failed' : 'done'
-    return [{ id: `${id}-${block.id}`, kind: 'step', text: '', tool: block.name, state, created_at }]
+    return [{ id: block.id, kind: 'step', text: '', tool: block.name, state, created_at }]
   })
-  return text ? [{ id, kind: 'assistant', text, tool: null, state: 'done', created_at }, ...steps] : steps
+  const state = id === LIVE ? 'running' : 'done'
+  return text ? [{ id, kind: 'assistant', text, tool: null, state, created_at }, ...steps] : steps
 }
 
 export function readMessages(entries: readonly EntryRecord[], live: Readonly<LiveState> | undefined): Message[] {
@@ -104,9 +106,7 @@ export function readMessages(entries: readonly EntryRecord[], live: Readonly<Liv
     return AssistantEntry.is(entry) && message?.role === 'assistant' ? readAnswer(String(entry.id), message, failures, running) : []
   })
   const partial = live?.generation?.message
-  const text = partial ? textOf(partial.content as AssistantMessage['content']) : ''
-  if (!partial || !text) return messages
-  return [...messages, { id: 'live', kind: 'assistant', text, tool: null, state: 'running', created_at: isoOf(partial.timestamp) }]
+  return partial ? [...messages, ...readAnswer(LIVE, partial as AssistantMessage, failures, true)] : messages
 }
 
 export function readProblem(live: Readonly<LiveState> | undefined): Schemas['AssistantChat']['problem'] {
