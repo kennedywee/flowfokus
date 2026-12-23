@@ -1,65 +1,19 @@
 import type { Permission, Schemas } from '@flowfokus/api'
-import { DateTime, Effect, Exit, Schema } from 'effect'
-import { type ApiError, apiError } from '../../../http/errors.ts'
-import { dayInTimeZone } from '../../../http/time.ts'
-import type { Directory, DirectoryError } from '../../../directory/client.ts'
+import { Effect, Schema } from 'effect'
 import { isFeatureInEffect } from '../../../directory/features.ts'
-import type { AppCode } from '../../../sandbox/service.ts'
-import type { Database, DatabaseError } from '../../db/client.ts'
+import { apiError } from '../../../http/errors.ts'
 import { loadObjects } from '../objects/index.ts'
 import { BLUEPRINTS } from './blueprints.ts'
 import { requireWorkingCode, tryAction, tryScreen } from './code.ts'
 import { checkManifest } from './check.ts'
 import { loadAppDetail, loadApps } from './detail.ts'
+import { type AppTool, defineTool, NoInput, todayOf, type ToolCaller } from './define-tool.ts'
 import { createApp, saveDraft } from './draft.ts'
-import { ManifestSchema, readManifest, shapeProblems } from './manifest.ts'
+import { ManifestSchema, readManifest } from './manifest.ts'
+import { PAGE_TOOLS } from './page-tools.ts'
 import { requireApp } from './store.ts'
 
-export interface ToolCaller {
-  organizationId: string
-  userId: string
-  permissions: readonly Permission[]
-  nowIso: string
-  timezone: string
-}
-
-type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryError, Database | Directory | AppCode>
-
-interface AppTool {
-  name: string
-  description: string
-  input_schema: object
-  run(caller: ToolCaller, input: unknown): ToolResult
-}
-
 const REQUIRED: Permission = 'settings:manage'
-const NoInput = Schema.Struct({})
-// WHY: Effect describes an empty struct as "not null". Model providers only accept an object schema.
-const objectSchema = (input: Schema.Top) => {
-  const { schema } = Schema.toJsonSchemaDocument(input)
-  return schema.type === 'object' ? schema : { type: 'object', properties: {}, additionalProperties: false }
-}
-
-function defineTool<S extends Schema.Decoder<object>>(tool: {
-  name: string
-  description: string
-  input: S
-  documented?: Schema.Top
-  run(caller: ToolCaller, input: S['Type']): ToolResult
-}): AppTool {
-  const decode = Schema.decodeUnknownExit(tool.input, { errors: 'all', onExcessProperty: 'error' })
-  return {
-    name: tool.name,
-    description: tool.description,
-    input_schema: objectSchema(tool.documented ?? tool.input),
-    run: (caller, input) => {
-      const decoded = decode(input)
-      return Exit.isSuccess(decoded)
-        ? tool.run(caller, decoded.value)
-        : Effect.fail(apiError(422, 'validation_failed', `The input of ${tool.name} is invalid.`, shapeProblems(decoded.cause, 'input')))
-    },
-  }
-}
 
 // WHY: checkManifest names the path of each problem from the manifest down, so the tools hand it over unread.
 const withManifest = <F extends Schema.Struct.Fields>(fields: F) => ({
@@ -75,7 +29,6 @@ const SamplePrice = Schema.Struct({
   currency: Schema.String,
   duration_days: Schema.NullOr(Schema.Int),
 })
-const todayOf = ({ nowIso, timezone }: ToolCaller) => dayInTimeZone(DateTime.makeUnsafe(nowIso), timezone)
 const requireManifest = (manifest: unknown) => {
   const read = readManifest(manifest)
   return read.ok ? Effect.succeed(read.manifest) : apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
@@ -105,6 +58,7 @@ const loadSaved = (organizationId: string, appId: string) =>
 const agent = ({ userId }: ToolCaller) => ({ userId, source: 'agent' as const })
 
 const TOOLS: readonly AppTool[] = [
+  ...PAGE_TOOLS,
   defineTool({
     name: 'inspect_workspace',
     description: 'The metaobjects of the gym with their fields. Never returns entries.',
@@ -218,5 +172,12 @@ export const runAppTool = Effect.fn('Apps.runAppTool')(function* (caller: ToolCa
   const tool = TOOLS.find((candidate) => candidate.name === name)
   const inEffect = (yield* isFeatureInEffect(caller.organizationId, 'apps')) && (yield* isFeatureInEffect(caller.organizationId, 'assistant'))
   if (!tool || !inEffect) return yield* apiError(404, 'not_found', 'The record was not found.')
+  const { permission, feature } = tool.needs ?? {}
+  if (permission && !caller.permissions.includes(permission)) {
+    return yield* apiError(403, 'forbidden', `This action needs the ${permission} permission.`)
+  }
+  if (feature && !(yield* isFeatureInEffect(caller.organizationId, feature))) {
+    return yield* apiError(404, 'not_found', `The gym does not use ${feature}.`)
+  }
   return yield* tool.run(caller, input)
 })

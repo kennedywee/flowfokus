@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
-import { runAppTool, type ToolCaller } from '../organization/domain/apps/tools.ts'
+import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
+import { runAppTool } from '../organization/domain/apps/tools.ts'
 import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { startLockers } from '../test/apps.ts'

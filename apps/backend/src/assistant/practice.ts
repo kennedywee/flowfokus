@@ -10,6 +10,18 @@ type Design = { app_id: string; revision: number; live: Schemas['AppManifest'] |
 const NOTE = 'Practice answer, without an AI model.'
 const [BLUEPRINT] = BLUEPRINTS
 
+const PAGES: readonly (readonly [asked: RegExp, tool: string, input: Parameters<typeof fauxToolCall>[1]])[] = [
+  [/\bform\b|waiver/i, 'draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'I accept the risk', kind: 'checkbox', required: true }] }],
+  [/\bclass\b|program/i, 'draft_program', {
+    name: 'Yoga', kind: 'group_class', capacity: 12, duration_minutes: 60, schedule: { time: '18:30', weeks: 4, weekdays: ['monday', 'wednesday'] },
+  }],
+  [/membership|\bpass\b/i, 'draft_product', {
+    name: 'Unlimited', kind: 'membership', variants: [{ amount: '120', duration_days: 30, benefits: [{ kind: 'gym_access', name: 'Gym access' }] }],
+  }],
+  [/metaobject/i, 'draft_metaobject', { name: 'Coach profile', fields: [{ label: 'Name', kind: 'text', required: true }] }],
+  [/members/i, 'open_page', { page: 'members' }],
+]
+
 const use = (name: string, input: Parameters<typeof fauxToolCall>[1] = {}) =>
   fauxAssistantMessage([fauxToolCall(name, input)], { stopReason: 'toolUse' })
 
@@ -24,8 +36,16 @@ function resultsOf({ messages }: TranscriptContext): Map<string, unknown> {
   )
 }
 
+function askedOf({ messages }: TranscriptContext): string {
+  const content = messages.filter(({ role }) => role === 'user').at(-1)?.content
+  const last = Array.isArray(content) ? content.at(-1) : content
+  return typeof last === 'string' ? last : last?.type === 'text' ? last.text : ''
+}
+
 function answer(context: TranscriptContext): AssistantMessage {
   const results = resultsOf(context)
+  const page = PAGES.find(([asked]) => asked.test(askedOf(context)))
+  if (page) return results.has(page[1]) ? fauxAssistantMessage(`${NOTE} The page is open. Check it, then save it.`) : use(page[1], page[2])
   const apps = results.get('list_apps') as Summary[] | undefined
   if (!apps || !BLUEPRINT) return use('list_apps')
   if (results.has('create_app_draft') || results.has('save_app_draft')) {
