@@ -6,6 +6,7 @@ docker compose up -d --wait workos
 export FLOWFOKUS_DEMO_MODE="${FLOWFOKUS_DEMO_MODE:-false}"
 export FLOWFOKUS_DEMO_TOKEN="${FLOWFOKUS_DEMO_TOKEN:-flowfokus-local-demo-token}"
 export FLOWFOKUS_TEST_PAYMENTS="${FLOWFOKUS_TEST_PAYMENTS:-false}"
+export FLOWFOKUS_TEST_ASSISTANT="${FLOWFOKUS_TEST_ASSISTANT:-false}"
 export WORKOS_CLIENT_ID="${WORKOS_CLIENT_ID:-client_flowfokus_local}"
 export WORKOS_API_KEY="${WORKOS_API_KEY:-sk_test_default}"
 export WORKER_SECRET="${WORKER_SECRET:-local-host-worker-secret-not-for-production}"
@@ -26,7 +27,8 @@ trap cleanup EXIT INT TERM
 bun run --cwd apps/backend dev \
   --var "FLOWFOKUS_DEMO_MODE:$FLOWFOKUS_DEMO_MODE" \
   --var "FLOWFOKUS_DEMO_TOKEN:$FLOWFOKUS_DEMO_TOKEN" \
-  --var "FLOWFOKUS_TEST_PAYMENTS:$FLOWFOKUS_TEST_PAYMENTS" &
+  --var "FLOWFOKUS_TEST_PAYMENTS:$FLOWFOKUS_TEST_PAYMENTS" \
+  --var "FLOWFOKUS_TEST_ASSISTANT:$FLOWFOKUS_TEST_ASSISTANT" &
 pids+=("$!")
 bun run --cwd apps/portal dev &
 pids+=("$!")

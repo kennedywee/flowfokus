@@ -1,4 +1,5 @@
 import type { Permission, Schemas } from '@flowfokus/api'
+import type { Provider } from '@earendil-works/pi-ai/models'
 import type { EnvBindings } from '../env.ts'
 import { ORGANIZATION_HEADER } from '../gateway/claims.ts'
 import { signInMembers } from './identity.ts'
@@ -32,11 +33,12 @@ export function closeGyms(): void {
   closeTestPlatforms()
 }
 
-export async function createGym(clock: { now: Date } = { now: NOW }, env: Partial<EnvBindings> = {}) {
+export async function createGym(clock: { now: Date } = { now: NOW }, env: Partial<EnvBindings> = {}, model?: Provider) {
   const members = await signInMembers(NOW)
   openGyms.push(members.restore)
   const platform = createTestPlatform({
     now: () => clock.now,
+    model,
     env: {
       ...members.env,
       FLOWFOKUS_DEMO_MODE: 'true',

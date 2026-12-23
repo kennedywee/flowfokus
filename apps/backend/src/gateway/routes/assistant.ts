@@ -1,0 +1,124 @@
+import type { Schemas } from '@flowfokus/api'
+import { Effect, Exit, Schema } from 'effect'
+import { type Context, Hono } from 'hono'
+import type { AssistantRefusal, AssistantStub, ChatAnswer } from '../../assistant/stub.ts'
+import { isFeatureInEffect } from '../../directory/features.ts'
+import { isAssistantConnected } from '../../env.ts'
+import { type ApiError, apiError } from '../../http/errors.ts'
+import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
+import type { AgentCaller, StaffCaller } from '../../organization/caller.ts'
+import { getStaff, requirePermission } from '../auth.ts'
+import { effectHandler, effectMiddleware, type GatewayContext } from '../runtime.ts'
+
+const MAX_TEXT = 4000
+const CHAT_ID = /^[1-9][0-9]{0,14}$/
+
+const REFUSALS: Record<AssistantRefusal, () => ApiError> = {
+  busy: () => apiError(409, 'assistant_busy', 'The assistant is still answering. Wait for it, or stop it.'),
+  budget_spent: () => apiError(422, 'assistant_budget_spent', 'The assistant budget of this month is used up.'),
+  not_found: () => apiError(404, 'not_found', 'The record was not found.'),
+}
+const unavailable = () => apiError(503, 'assistant_unavailable', 'The assistant is not connected yet.')
+
+const TextInput = Schema.String.check(Schema.isTrimmed(), Schema.isMinLength(1), Schema.isMaxLength(MAX_TEXT))
+const decodeText = Schema.decodeUnknownExit(TextInput)
+const decodeAppId = Schema.decodeUnknownExit(Schema.optional(Schema.String.check(Schema.isUUID())))
+
+const agentCaller = ({ organization, user, permissions }: StaffCaller): AgentCaller => ({
+  organizationId: organization.id,
+  userId: user.id,
+  permissions,
+  timezone: organization.timezone,
+})
+
+const readInput = Effect.fnUntraced(function* (c: Context<GatewayContext>) {
+  const requestId = yield* requireIdempotencyKey(c)
+  const body = yield* readJsonObject(c)
+  const text = decodeText(typeof body.text === 'string' ? body.text.trim() : body.text)
+  const appId = decodeAppId(body.app_id)
+  if (Exit.isFailure(text) || Exit.isFailure(appId)) {
+    return yield* apiError(422, 'validation_failed', 'The message is invalid.', {
+      ...(Exit.isFailure(text) && { text: [`must have 1 to ${MAX_TEXT} characters`] }),
+      ...(Exit.isFailure(appId) && { app_id: ['is not an app'] }),
+    })
+  }
+  return { text: text.value, appId: appId.value ?? null, requestId }
+})
+
+const chatHandler = <P extends string>(
+  status: 200 | 201,
+  ask: (
+    assistant: AssistantStub,
+    c: Context<GatewayContext, P>,
+    staff: StaffCaller,
+  ) => Effect.Effect<Promise<ChatAnswer>, ApiError>,
+) =>
+  effectHandler<P>((c) =>
+    Effect.gen(function* () {
+      if (!isAssistantConnected(c.env)) return yield* unavailable()
+      const staff = yield* getStaff(c)
+      const pending = yield* ask(c.env.ASSISTANTS.getByName(staff.organization.id), c, staff)
+      const answer = yield* Effect.promise(() => pending)
+      if (!answer.ok) return yield* REFUSALS[answer.reason]()
+      const response: Schemas['AssistantChatResponse'] = { data: answer.data }
+      return c.json(response, status)
+    }),
+  )
+
+const requireChatId = (id: string) => (CHAT_ID.test(id) ? Effect.succeed(id) : Effect.fail(REFUSALS.not_found()))
+
+const requireAssistant = effectMiddleware((c) =>
+  Effect.gen(function* () {
+    const { organization } = yield* getStaff(c)
+    for (const key of ['apps', 'assistant'] as const) {
+      if (!(yield* isFeatureInEffect(organization.id, key))) return yield* REFUSALS.not_found()
+    }
+  }),
+)
+
+export const assistantRoutes = new Hono<GatewayContext>()
+
+assistantRoutes.use('/assistant', requirePermission('settings:manage'), requireAssistant)
+assistantRoutes.use('/assistant/*', requirePermission('settings:manage'), requireAssistant)
+
+assistantRoutes.get(
+  '/assistant',
+  effectHandler((c) =>
+    Effect.gen(function* () {
+      const { organization, user } = yield* getStaff(c)
+      const overview = yield* Effect.promise(() => c.env.ASSISTANTS.getByName(organization.id).overview(user.id))
+      const response: Schemas['AssistantResponse'] = { data: { available: isAssistantConnected(c.env), ...overview } }
+      return c.json(response)
+    }),
+  ),
+)
+
+assistantRoutes.post(
+  '/assistant/chats',
+  chatHandler(201, (assistant, c, staff) => Effect.map(readInput(c), (input) => assistant.start(agentCaller(staff), input))),
+)
+
+assistantRoutes.get(
+  '/assistant/chats/:chatId',
+  chatHandler<'/assistant/chats/:chatId'>(200, (assistant, c, { user }) =>
+    Effect.map(requireChatId(c.req.param('chatId')), (id) => assistant.read(user.id, id)),
+  ),
+)
+
+assistantRoutes.post(
+  '/assistant/chats/:chatId/messages',
+  chatHandler<'/assistant/chats/:chatId/messages'>(201, (assistant, c, staff) =>
+    Effect.gen(function* () {
+      const id = yield* requireChatId(c.req.param('chatId'))
+      const input = yield* readInput(c)
+      return assistant.send(agentCaller(staff), id, input)
+    }),
+  ),
+)
+
+assistantRoutes.post(
+  '/assistant/chats/:chatId/stop',
+  chatHandler<'/assistant/chats/:chatId/stop'>(200, (assistant, c, { user }) =>
+    Effect.map(requireChatId(c.req.param('chatId')), (id) => assistant.stop(user.id, id)),
+  ),
+)

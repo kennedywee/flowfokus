@@ -1,7 +1,9 @@
 import type { Database } from 'bun:sqlite'
+import type { Provider } from '@earendil-works/pi-ai/models'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createApp } from '../app.ts'
+import { AssistantServer } from '../assistant/server.ts'
 import type { EnvBindings } from '../env.ts'
 import type { OrganizationMigrations } from '../organization/db/migrator.ts'
 import { OrganizationServer } from '../organization/server.ts'
@@ -30,6 +32,12 @@ export function loadOrganizationMigrations(): OrganizationMigrations {
 
 const migrations = loadOrganizationMigrations()
 
+interface TestAssistant {
+  sqlite: Database
+  server: Promise<AssistantServer>
+  alarm: () => number | null
+}
+
 interface TestOrganization {
   sqlite: Database
   server: OrganizationServer
@@ -42,6 +50,7 @@ export interface TestPlatform {
   directory: Database
   directoryStats: TestD1['stats']
   organization: (id: string) => TestOrganization
+  assistant: (id: string) => TestAssistant
   gym: Database
 }
 
@@ -53,10 +62,11 @@ export function closeTestPlatforms(): void {
 }
 
 export function createTestPlatform(
-  options: { now?: () => Date; env?: Partial<EnvBindings>; seed?: boolean } = {},
+  options: { now?: () => Date; env?: Partial<EnvBindings>; seed?: boolean; model?: Provider } = {},
 ): TestPlatform {
   const d1 = createTestD1()
   const organizations = new Map<string, TestOrganization>()
+  const assistants = new Map<string, TestAssistant>()
   const env: EnvBindings = {
     DB: d1.d1,
     ORGANIZATIONS: {
@@ -64,7 +74,21 @@ export function createTestPlatform(
         const { server } = organization(id)
         return {
           handle: (request, caller) => server.handle(request, structuredClone(caller)),
+          runAgentTool: async (caller, name, input) =>
+            structuredClone(await server.runAgentTool(structuredClone(caller), name, structuredClone(input))),
           status: () => Promise.resolve(server.status()),
+        }
+      },
+    },
+    ASSISTANTS: {
+      getByName: (id) => {
+        const { server } = assistant(id)
+        return {
+          overview: async (userId) => (await server).overview(userId),
+          start: async (caller, input) => structuredClone(await (await server).start(structuredClone(caller), input)),
+          read: async (userId, chatId) => structuredClone(await (await server).read(userId, chatId)),
+          send: async (caller, chatId, input) => structuredClone(await (await server).send(structuredClone(caller), chatId, input)),
+          stop: async (userId, chatId) => structuredClone(await (await server).stop(userId, chatId)),
         }
       },
     },
@@ -83,6 +107,16 @@ export function createTestPlatform(
     return created
   }
 
+  function assistant(id: string): TestAssistant {
+    const existing = assistants.get(id)
+    if (existing) return existing
+    const { sqlite, storage, alarm } = createTestStorage()
+    const server = new AssistantServer({ storage, env, onFailure: () => undefined, now: options.now, provider: options.model })
+    const created = { sqlite, server: server.open().then(() => server), alarm }
+    assistants.set(id, created)
+    return created
+  }
+
   if (options.seed !== false) {
     d1.sqlite.exec(read('seeds/directory.sql'))
     organization(CHAINSAW_ID).sqlite.exec(read('seeds/organizations/chainsaw.sql'))
@@ -92,6 +126,7 @@ export function createTestPlatform(
   openPlatforms.push(() => {
     d1.close()
     for (const { sqlite } of organizations.values()) sqlite.close()
+    for (const { server } of assistants.values()) void server.then((open) => open.close())
   })
 
   return {
@@ -100,6 +135,7 @@ export function createTestPlatform(
     directory: d1.sqlite,
     directoryStats: d1.stats,
     organization,
+    assistant,
     get gym() {
       return organization(CHAINSAW_ID).sqlite
     },

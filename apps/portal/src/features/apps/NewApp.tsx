@@ -8,12 +8,13 @@ import { startApp } from "../../lib/app.functions";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
+import { PastChats, StartChat } from "../assistant/StartChat";
 import { APP_ICON, appErrorText } from "./facts";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 const sendStart = (input: Parameters<typeof startApp>[0]["data"]) => startApp({ data: input });
 
-export function NewApp({ blueprints }: { blueprints: Result<Schemas["AppBlueprint"][]> }) {
+export function NewApp({ blueprints, assistant }: { blueprints: Result<Schemas["AppBlueprint"][]>; assistant: Schemas["Assistant"] | null }) {
   const { slug } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
@@ -27,6 +28,7 @@ export function NewApp({ blueprints }: { blueprints: Result<Schemas["AppBlueprin
   return (
     <DetailLayout record="app">
       <DetailHero title="New app" />
+      {assistant ? <StartChat /> : null}
       {start.error ? <FormNotice title="The app was not started" error={start.error} text={appErrorText(start.error.details)} /> : null}
       {blueprints.ok ? null : <FailureNotice error={blueprints.error} title="The blueprints did not load" />}
       <ul className="app-starts" aria-label="Start from" aria-busy={start.pending || undefined}>
@@ -46,6 +48,7 @@ export function NewApp({ blueprints }: { blueprints: Result<Schemas["AppBlueprin
           </Link>
         </li>
       </ul>
+      {assistant ? <PastChats assistant={assistant} /> : null}
     </DetailLayout>
   );
 }

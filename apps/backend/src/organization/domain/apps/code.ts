@@ -5,7 +5,7 @@ import { dayInTimeZone } from '../../../http/time.ts'
 import { AppCode } from '../../../sandbox/service.ts'
 import type { StoredManifest } from '../../db/schema.ts'
 import { checkValues } from '../forms/values.ts'
-import { decide, listAvailable, loadFacts, nameOf, requireCodeFeature, requireRealRecords, usesCode } from '../objects/index.ts'
+import { decide, listAvailable, nameOf, requireCodeFeature, requireRealRecords, usesCode } from '../objects/index.ts'
 import { toStoredFields } from './fields.ts'
 import { readManifest } from './manifest.ts'
 import { drawScreen } from './screens.ts'
@@ -40,9 +40,9 @@ export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function*
 })
 
 export const tryAction = Effect.fn('Apps.tryAction')(function* (
-  { organizationId, permissions, today }: { organizationId: string; permissions: readonly Permission[]; today: string },
+  { organizationId, today }: { organizationId: string; today: string },
   manifest: StoredManifest,
-  sample: { object_type: string; action: string; values: unknown; answers: unknown },
+  sample: { object_type: string; action: string; values: unknown; answers: unknown; prices?: readonly { id: string }[] },
 ) {
   const object = manifest.objects.find(({ type }) => type === sample.object_type)
   const action = object?.actions?.filter(usesCode).find(({ id }) => id === sample.action)
@@ -54,8 +54,8 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
   const problems = { ...entry.errors, ...answers.errors }
   if (Object.keys(problems).length > 0) return yield* apiError(422, 'answers_invalid', 'The sample is not valid.', problems)
   yield* requireCodeFeature(organizationId)
-  const facts = yield* loadFacts(organizationId, action, permissions)
-  const input = { entry: entry.values, answers: answers.values, today, ...facts }
+  const prices = action.code.reads.includes('prices') ? (sample.prices ?? []) : undefined
+  const input = { entry: entry.values, answers: answers.values, today, ...(prices && { prices }) }
   const decision = yield* decide(testScope(organizationId), { source: manifest.code, fields, action }, input).pipe(
     Effect.catchIf(
       (error) => Predicate.isTagged(error, 'ApiError') && error.code === 'action_refused',
@@ -63,7 +63,9 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
     ),
   )
   if ('refused' in decision) return decision
-  yield* requireRealRecords(organizationId, fields, action, decision)
+  const samples = new Set<unknown>(prices?.map(({ id }) => id))
+  const real = Object.fromEntries(Object.entries(decision.values).filter(([, value]) => !samples.has(value)))
+  yield* requireRealRecords(organizationId, fields, action, { ...decision, values: real })
   return { set: decision.values, emptied: decision.emptied }
 })
 

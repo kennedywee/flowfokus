@@ -1,9 +1,10 @@
-import { Effect } from 'effect'
+import { Cause, Effect, Exit, Option } from 'effect'
 import type { Hono } from 'hono'
 import type { EnvBindings } from '../env.ts'
+import { ApiError } from '../http/errors.ts'
 import type { EffectRuntime } from '../http/runtime.ts'
 import { createOrganizationApp } from './app.ts'
-import type { Caller } from './caller.ts'
+import type { AgentCaller, AgentToolAnswer, Caller } from './caller.ts'
 import {
   applyMigrations,
   type OrganizationMigrations,
@@ -11,6 +12,7 @@ import {
   type SchemaStatus,
   schemaStatus,
 } from './db/migrator.ts'
+import { runAppTool } from './domain/apps/tools.ts'
 import { nextJobRunAt } from './jobs/queue.ts'
 import { runDueJobs } from './jobs/run.ts'
 import { type AppContext, type AppServices, createOrganizationRuntime } from './runtime.ts'
@@ -50,6 +52,20 @@ export class OrganizationServer {
     const response = await this.#app.fetch(request, { caller })
     await this.#scheduleAlarm()
     return response
+  }
+
+  async runAgentTool(caller: AgentCaller, name: string, input: unknown): Promise<AgentToolAnswer> {
+    const exit = await this.#runtime.runPromiseExit(
+      runAppTool({ ...caller, nowIso: this.#now().toISOString() }, name, input),
+    )
+    if (Exit.isSuccess(exit)) return { ok: true, data: exit.value }
+    const error = Cause.findErrorOption(exit.cause)
+    if (Option.isSome(error) && error.value instanceof ApiError) {
+      const { message, details = {} } = error.value
+      return { ok: false, message, details: Object.fromEntries(Object.entries(details).map(([key, texts]) => [key, [...texts]])) }
+    }
+    console.error(Cause.pretty(exit.cause))
+    return { ok: false, message: 'Something went wrong.', details: {} }
   }
 
   async alarm(): Promise<void> {

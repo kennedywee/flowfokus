@@ -45,6 +45,7 @@ flowchart LR
 
 - One D1 database, the directory, holds what gyms share: organizations, users, staff memberships, features, and WorkOS events.
 - Each organization has one Durable Object with its own SQLite database. It holds the gym's records and runs its business rules.
+- A gym that uses the [assistant](assistant.md) has a second Durable Object for its chats and budget. It reaches the gym's records only through the app tools.
 - A schema change reaches a gym when its object next wakes. One failed gym does not stop the others.
 - Enforce the rules of sensitive writes inside one database transaction.
 - Every query on gym records names the current organization, although each gym has its own database.

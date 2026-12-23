@@ -33,7 +33,7 @@ const VERSION_STATE: Record<Schemas["AppVersionStatus"], string> = { draft: "Dra
 
 export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Schemas["AppRun"][]> | null }) {
   const { app, draft, live, versions } = detail;
-  const { slug } = useOrganization();
+  const { slug, features } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
   const toast = useToast();
@@ -73,6 +73,16 @@ export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Sche
           >
             Apply draft
           </Button>
+        ) : null}
+        {canEdit && features.includes("assistant") ? (
+          <Link
+            to="/$org/assistant"
+            params={{ org: slug }}
+            search={{ app: app.id }}
+            className={buttonVariants({ variant: "secondary", size: "compact" })}
+          >
+            Ask the assistant
+          </Link>
         ) : null}
         {canEdit ? (
           <Link

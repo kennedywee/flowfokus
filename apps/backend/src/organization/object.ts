@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import migrations from '../../migrations/organization/migrations.js'
 import type { EnvBindings } from '../env.ts'
-import type { Caller, OrganizationStub } from './caller.ts'
+import type { AgentCaller, AgentToolAnswer, Caller, OrganizationStub } from './caller.ts'
 import type { SchemaStatus } from './db/migrator.ts'
 import { OrganizationServer } from './server.ts'
 
@@ -16,6 +16,10 @@ export class OrganizationObject extends DurableObject<EnvBindings> implements Or
 
   async handle(request: Request, caller: Caller): Promise<Response> {
     return this.#server.handle(request, caller)
+  }
+
+  async runAgentTool(caller: AgentCaller, name: string, input: unknown): Promise<AgentToolAnswer> {
+    return this.#server.runAgentTool(caller, name, input)
   }
 
   async status(): Promise<SchemaStatus> {

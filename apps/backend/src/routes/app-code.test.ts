@@ -204,8 +204,8 @@ describe('app code', () => {
     const permissions: Permission[] = ['settings:manage', 'products:read']
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     const code = 'export default { rent: ({ answers }) => answers.rented_until ? { set: { notes: answers.rented_until } } : { refuse: "Choose a day." } }'
-    const attempt = (answers: object, source = code, from = caller) => {
-      const input = { manifest: withCode(manifest, source), object_type: 'locker', action: 'rent', values: { number: 'A1' }, answers }
+    const attempt = (answers: object, source = code, from = caller, sample: object = {}) => {
+      const input = { manifest: withCode(manifest, source), object_type: 'locker', action: 'rent', values: { number: 'A1' }, answers, ...sample }
       return runtime.runPromise(runAppTool(from, 'try_action', input)).catch((error: unknown) => error)
     }
     expect(await attempt({ rented_until: '2027-03-01' })).toEqual({ set: { notes: '2027-03-01' }, emptied: [] })
@@ -213,6 +213,10 @@ describe('app code', () => {
     expect(await attempt({ number: 'A2' })).toMatchObject({ code: 'answers_invalid' })
     const madeUp = 'export default { rent: () => ({ set: { price: "00000000-0000-4000-9000-000000000999" } }) }'
     expect(await attempt({}, madeUp)).toMatchObject({ code: 'code_failed' })
+    const listPrices = 'export default { rent: ({ prices }) => ({ set: { notes: `${prices.length} prices` } }) }'
+    expect(await attempt({}, listPrices)).toEqual({ set: { notes: '0 prices' }, emptied: [] })
+    const price = { id: '00000000-0000-4000-9000-000000000999', product: 'Locker', variant: 'Small', label: 'Month', amount_minor: 900, currency: 'MYR', duration_days: 30 }
+    expect(await attempt({}, madeUp, caller, { prices: [price] })).toEqual({ set: { price: price.id }, emptied: [] })
     const today = 'export default { rent: ({ today }) => ({ set: { notes: today } }) }'
     const late = { ...caller, nowIso: '2026-12-14T20:00:00.000Z' }
     expect(await attempt({}, today, late)).toEqual({ set: { notes: '2026-12-15' }, emptied: [] })

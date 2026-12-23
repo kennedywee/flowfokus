@@ -24,8 +24,20 @@ export interface StaffCaller {
 
 export type Caller = PublicCaller | MemberCaller | StaffCaller
 
+export type AgentCaller = {
+  organizationId: string
+  userId: string
+  permissions: Permission[]
+  timezone: string
+}
+
+export type AgentToolAnswer =
+  | { ok: true; data: unknown }
+  | { ok: false; message: string; details: Record<string, string[]> }
+
 export interface OrganizationStub {
   handle(request: Request, caller: Caller): Promise<Response>
+  runAgentTool(caller: AgentCaller, name: string, input: unknown): Promise<AgentToolAnswer>
   status(): Promise<SchemaStatus>
 }
 

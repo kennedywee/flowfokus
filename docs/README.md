@@ -9,6 +9,7 @@ Flowfokus is a membership platform for service businesses, starting with gyms. I
 | Document | Covers |
 | --- | --- |
 | [Domain](domain.md) | The Benefit Delivery Cycle and its business rules |
+| [Assistant](assistant.md) | The AI chat that drafts apps: what it can see, its budget, and its key |
 | [Apps](apps.md) | Apps that a gym builds: drafts, preview, apply, undo, and the tools for an agent |
 | [Code in apps](app-code.md) | Code that decides an action: how it runs, its limits, and how to write it |
 | [Architecture](architecture.md) | Stack, layout, API contract, testing |

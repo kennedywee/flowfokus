@@ -57,11 +57,12 @@ Change users and roles in `workos-emulate.config.yaml`, then run `docker compose
 | Setting | Effect |
 | --- | --- |
 | `FLOWFOKUS_TEST_PAYMENTS=true docker compose up -d backend` | The public site sells online through a test provider. No money moves. |
+| `FLOWFOKUS_TEST_ASSISTANT=true docker compose up -d backend` | The [assistant](assistant.md) gives scripted practice answers. It calls no AI model. |
 | `FLOWFOKUS_DEMO_MODE=true docker compose up -d backend portal` | Skips sign-in with a fixed demo actor. |
 | `FLOWFOKUS_DEV_AUTH_HOSTS` and `FLOWFOKUS_WORKOS_BIND_IP=0.0.0.0` in `.env` | Sign in from another device, for example over Tailscale. Keep `localhost` in the host list. Recreate `workos portal` after a change. |
 | `scripts/links` | On a Boat machine, prints HTTPS links for the portal and the emulator. The portal link holds an access token: treat it like a password. |
 
-Production refuses test payments, demo mode, and emulator settings.
+Production refuses test payments, the practice assistant, demo mode, and emulator settings.
 
 ## WorkOS sync commands
 

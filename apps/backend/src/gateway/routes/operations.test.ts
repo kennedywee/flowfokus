@@ -16,6 +16,7 @@ async function migrate(query = '', secret = SECRET, configured: string | undefin
       id === IRONGATE_ID
         ? {
             handle: () => Promise.reject(new Error('Migration 0001_x failed: disk trouble')),
+            runAgentTool: () => Promise.reject(new Error('Migration 0001_x failed: disk trouble')),
             status: (): Promise<SchemaStatus> => Promise.reject(new Error('Migration 0001_x failed: disk trouble')),
           }
         : ORGANIZATIONS.getByName(id),

@@ -1,0 +1,73 @@
+import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Textarea } from "@/components/ui/textarea";
+import { useIdempotencyKey } from "../../lib/hooks";
+import type { Result } from "../../lib/result";
+
+const MAX_TEXT = 4000;
+
+export function Composer({
+  label,
+  placeholder,
+  disabled = false,
+  onSend,
+  onStop,
+}: {
+  label: string;
+  placeholder: string;
+  disabled?: boolean;
+  onSend: (text: string, idempotencyKey: string) => Promise<Result<unknown>>;
+  onStop?: () => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [key, renewKey] = useIdempotencyKey();
+  const ready = text.trim().length > 0 && !disabled && !onStop;
+  async function send() {
+    if (!ready) return;
+    const result = await onSend(text.trim(), key);
+    if (!result.ok) return;
+    setText("");
+    renewKey();
+  }
+  return (
+    <form
+      className="composer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+    >
+      <label htmlFor={id} className="visually-hidden">
+        {label}
+      </label>
+      <Textarea
+        id={id}
+        className="composer__text"
+        rows={2}
+        maxLength={MAX_TEXT}
+        placeholder={placeholder}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          renewKey();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          void send();
+        }}
+      />
+      {onStop ? (
+        <Button type="button" variant="secondary" size="compact" onClick={onStop}>
+          Stop
+        </Button>
+      ) : (
+        <Button type="submit" size="icon-compact" aria-label="Send" disabled={!ready}>
+          <Icon name="send" aria-hidden="true" focusable="false" />
+        </Button>
+      )}
+    </form>
+  );
+}

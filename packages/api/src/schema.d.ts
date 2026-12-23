@@ -1246,6 +1246,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The assistant, its budget, and the chats of the caller. Needs settings:manage. */
+        get: operations["getStaffAssistant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a chat with a first message. Needs settings:manage.
+         * @description The answer is `working`. Read the chat again until it is `idle`. The assistant only writes drafts.
+         */
+        post: operations["startStaffAssistantChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One chat of the caller. Needs settings:manage. */
+        get: operations["getStaffAssistantChat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats/{chatId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a message in a chat. Needs settings:manage. */
+        post: operations["sendStaffAssistantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats/{chatId}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the answer in progress. Needs settings:manage. */
+        post: operations["stopStaffAssistantChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/members/{id}/app-panels": {
         parameters: {
             query?: never;
@@ -1808,6 +1896,9 @@ export interface components {
          *     - `action_refused` (422): the code of an app stopped the action. `message` is its reason for staff.
          *     - `code_failed` (422): the code of an app did not work. `details.code` says why.
          *     - `code_unavailable` (503): app code is turned off, or cannot run here.
+         *     - `assistant_busy` (409): the assistant is still answering in this chat.
+         *     - `assistant_budget_spent` (422): the gym used its assistant budget of this month.
+         *     - `assistant_unavailable` (503): no AI provider is connected.
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
          *       `sale_voided`, `sale_not_voidable`, `sale_not_delivered`, `refund_exceeds_payment`,
          *       `staff_change_refused`, `workos_rejected`, `email_not_verified`, `join_refused`,
@@ -1819,7 +1910,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "assistant_busy" | "assistant_budget_spent" | "assistant_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -1926,8 +2017,9 @@ export interface components {
          *     - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
          *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
          *     - `app_code`: code that an app may hold, for the actions that need it.
+         *     - `assistant`: a chat that drafts apps. It also needs `apps`.
          */
-        FeatureKey: "site" | "forms" | "objects" | "apps" | "app_code";
+        FeatureKey: "site" | "forms" | "objects" | "apps" | "app_code" | "assistant";
         /**
          * @description - `off`: the organization does not have the feature.
          *     - `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.
@@ -3499,6 +3591,70 @@ export interface components {
             /** @description How many entries a removed object has. They are kept. */
             entry_count: number | null;
         };
+        AssistantTextInput: string;
+        AssistantChatCreate: {
+            text: components["schemas"]["AssistantTextInput"];
+            /**
+             * Format: uuid
+             * @description The app that the chat is about.
+             */
+            app_id?: string;
+        };
+        AssistantMessageCreate: {
+            text: components["schemas"]["AssistantTextInput"];
+        };
+        /** @description What the gym may spend on the assistant in a calendar month (UTC), in US cents. */
+        AssistantBudget: {
+            limit_usd_minor: number;
+            /** @description Includes the highest possible cost of an answer in progress. */
+            spent_usd_minor: number;
+        };
+        AssistantChatSummary: {
+            id: string;
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Assistant: {
+            /** @description False while no AI provider is connected. */
+            available: boolean;
+            budget: components["schemas"]["AssistantBudget"];
+            /** @description The latest chats that the caller started, newest first. */
+            chats: components["schemas"]["AssistantChatSummary"][];
+        };
+        AssistantMessage: {
+            id: string;
+            /** @description A `person` or the `assistant` wrote it. A `step` is a tool that the assistant used. */
+            kind: "person" | "assistant" | "step";
+            /** @description Plain text. Empty for a step. */
+            text: string;
+            /** @description The name of the tool of a step, such as `create_app_draft`. The list can grow. */
+            tool: string | null;
+            state: "running" | "done" | "failed";
+            /** Format: date-time */
+            created_at: string;
+        };
+        AssistantChat: {
+            id: string;
+            title: string;
+            state: "idle" | "working";
+            /** @description Why the latest message has no complete answer. */
+            problem: "stopped" | "budget_spent" | "too_long" | "failed" | null;
+            /** @description The app that the assistant saved a draft of last in this chat. */
+            app: {
+                /** Format: uuid */
+                id: string;
+                revision: number;
+            } | null;
+            /** @description The latest messages, oldest first. */
+            messages: components["schemas"]["AssistantMessage"][];
+        };
+        AssistantResponse: {
+            data: components["schemas"]["Assistant"];
+        };
+        AssistantChatResponse: {
+            data: components["schemas"]["AssistantChat"];
+        };
         AppRun: {
             /** Format: uuid */
             id: string;
@@ -3962,6 +4118,7 @@ export interface components {
     parameters: {
         /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
         IdempotencyKey: string;
+        AssistantChatPath: string;
         EntryIdPath: string;
         /** @description A feature key, such as `site`. */
         FeatureKeyPath: string;
@@ -6172,6 +6329,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startStaffAssistantChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantChatCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffAssistantChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendStaffAssistantMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    stopStaffAssistantChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];
