@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { changeText, type Schemas } from "@flowfokus/api";
+import { arrangeSections, changeText, type Schemas } from "@flowfokus/api";
 import { codeUses, startCode } from "./code";
 import { newField } from "../forms/facts";
 import { addItem, chooseReads, newCheck, startSidebar, unusedPages } from "./business";
@@ -94,6 +94,7 @@ describe("an app that shapes the whole business, in the editor", () => {
         ...edit,
         pages,
         business: {
+          ...edit.business,
           recordFields: { ...edit.business.recordFields, program: [belt] },
           checks: [...edit.business.checks, check],
           sidebar: [main!, { ...shop!, label: "", items: addItem(shop!.items, unusedPages(edit.business.sidebar, pages)) }],
@@ -115,6 +116,26 @@ describe("an app that shapes the whole business, in the editor", () => {
     expect(groups.map(({ items }) => items.length)).toEqual([5, 2, 4]);
     expect(unusedPages(groups, edit.pages)).toEqual([]);
     expect(appManifest({ ...edit, business: { ...edit.business, sidebar: [] } })).not.toHaveProperty("sidebar");
+  });
+
+  test("arranges the page of a record, and keeps only what differs from the usual order", () => {
+    expect(appManifest(edit)).not.toHaveProperty("record_pages");
+    const { recordPages } = edit.business;
+    const [timeline, holds, ...others] = recordPages.member;
+    const member = [holds!, { ...timeline!, hidden: true }, ...others];
+    const arranged = { ...edit, business: { ...edit.business, recordPages: { ...recordPages, member } } };
+    const saved = appManifest(arranged);
+    expect(Object.keys(saved.record_pages ?? {})).toEqual(["member"]);
+    expect(saved.record_pages?.member?.slice(0, 3)).toEqual([{ section: "holds" }, { section: "timeline", hidden: true }, { section: "sales" }]);
+    expect(appManifest(editApp(saved, saved))).toEqual(saved);
+    expect(businessOutline(saved, () => "page").at(-1)).toEqual({ part: "sidebar", label: "Arranged", text: "Member page" });
+    expect(appManifest({ ...arranged, business: { ...arranged.business, sidebar: [] } })).not.toHaveProperty("record_pages");
+    expect(changeText({ action: "changed", subject: "record_page", name: "member page", parent: null, entry_count: null })).toBe("Changed layout of the member page");
+  });
+
+  test("shows a section that the layout does not name after the others, and never hides a kept one", () => {
+    const sections = arrangeSections("sale", { sale: [{ section: "activity" }, { section: "payments", hidden: true }] });
+    expect(sections.map(({ id, hidden }) => [id, hidden])).toEqual([["activity", false], ["payments", false], ["items", false], ["apps", false]]);
   });
 
   test("loses the columns and updates of a removed field, and what a check reads of a removed object", () => {

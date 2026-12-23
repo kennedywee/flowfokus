@@ -4639,6 +4639,10 @@ components:
           description: The sidebar of the business. Left out when no live app sets one.
           allOf:
             - $ref: "#/components/schemas/AppLiveSidebar"
+        record_pages:
+          description: How the app with the sidebar arranges the pages of a record. Left out when it leaves them as they are.
+          allOf:
+            - $ref: "#/components/schemas/AppRecordPages"
         actor:
           $ref: "#/components/schemas/Actor"
 
@@ -8390,6 +8394,8 @@ components:
             $ref: "#/components/schemas/AppDecision"
         sidebar:
           $ref: "#/components/schemas/AppSidebar"
+        record_pages:
+          $ref: "#/components/schemas/AppRecordPages"
         code:
           type: string
           description: |
@@ -8463,6 +8469,66 @@ components:
           maxItems: 5
           items:
             $ref: "#/components/schemas/AppRead"
+
+    AppRecordPages:
+      type: object
+      description: |
+        The order of the sections on the page of a member, a program, or a sale. Only an app with a `sidebar` can have it.
+        A section that a list leaves out follows after the named ones. The sections `holds`, `sales`, `sessions`,
+        `items`, `payments`, and `apps` can move, but cannot be hidden.
+      additionalProperties: false
+      properties:
+        member:
+          type: array
+          maxItems: 7
+          items:
+            $ref: "#/components/schemas/AppMemberSection"
+        program:
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/AppProgramSection"
+        sale:
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/AppSaleSection"
+
+    AppMemberSection:
+      type: object
+      additionalProperties: false
+      required: [section]
+      properties:
+        section:
+          type: string
+          description: "`timeline` is last week and the next 30 days. `apps` is every section that apps add."
+          enum: [timeline, holds, sales, bookings, apps, forms, activity]
+        hidden:
+          type: boolean
+
+    AppProgramSection:
+      type: object
+      additionalProperties: false
+      required: [section]
+      properties:
+        section:
+          type: string
+          description: "`timeline` is last week and the next 30 days. `ways` is Ways to book. `apps` is every section that apps add."
+          enum: [timeline, sessions, ways, apps]
+        hidden:
+          type: boolean
+
+    AppSaleSection:
+      type: object
+      additionalProperties: false
+      required: [section]
+      properties:
+        section:
+          type: string
+          description: "`apps` is every section that apps add."
+          enum: [items, payments, apps, activity]
+        hidden:
+          type: boolean
 
     AppSidebar:
       type: object
@@ -8627,7 +8693,7 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code, record_field, decision, sidebar]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code, record_field, decision, sidebar, record_page]
         name:
           type: string
         parent:

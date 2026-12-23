@@ -2184,6 +2184,8 @@ export interface components {
             apps?: components["schemas"]["AppNav"][];
             /** @description The sidebar of the business. Left out when no live app sets one. */
             sidebar?: components["schemas"]["AppLiveSidebar"];
+            /** @description How the app with the sidebar arranges the pages of a record. Left out when it leaves them as they are. */
+            record_pages?: components["schemas"]["AppRecordPages"];
             actor: components["schemas"]["Actor"];
         };
         StaffMembership: {
@@ -3931,6 +3933,7 @@ export interface components {
             /** @description What the code of the app decides about a booking or a sale of the business. */
             decisions?: components["schemas"]["AppDecision"][];
             sidebar?: components["schemas"]["AppSidebar"];
+            record_pages?: components["schemas"]["AppRecordPages"];
             /**
              * @description JavaScript for the actions that have `code`, the `screen` blocks, and the `decisions`, as an ES module.
              *     The default export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
@@ -3967,6 +3970,40 @@ export interface components {
             label: string;
             asked: "booking" | "sale";
             reads: components["schemas"]["AppRead"][];
+        };
+        /**
+         * @description The order of the sections on the page of a member, a program, or a sale. Only an app with a `sidebar` can have it.
+         *     A section that a list leaves out follows after the named ones. The sections `holds`, `sales`, `sessions`,
+         *     `items`, `payments`, and `apps` can move, but cannot be hidden.
+         */
+        AppRecordPages: {
+            member?: components["schemas"]["AppMemberSection"][];
+            program?: components["schemas"]["AppProgramSection"][];
+            sale?: components["schemas"]["AppSaleSection"][];
+        };
+        AppMemberSection: {
+            /**
+             * @description `timeline` is last week and the next 30 days. `apps` is every section that apps add.
+             * @enum {string}
+             */
+            section: "timeline" | "holds" | "sales" | "bookings" | "apps" | "forms" | "activity";
+            hidden?: boolean;
+        };
+        AppProgramSection: {
+            /**
+             * @description `timeline` is last week and the next 30 days. `ways` is Ways to book. `apps` is every section that apps add.
+             * @enum {string}
+             */
+            section: "timeline" | "sessions" | "ways" | "apps";
+            hidden?: boolean;
+        };
+        AppSaleSection: {
+            /**
+             * @description `apps` is every section that apps add.
+             * @enum {string}
+             */
+            section: "items" | "payments" | "apps" | "activity";
+            hidden?: boolean;
         };
         /**
          * @description What the sidebar shows, in order. A page that is left out stays at its address and in the search.
@@ -4039,7 +4076,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "record_field" | "decision" | "sidebar";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "record_field" | "decision" | "sidebar" | "record_page";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;

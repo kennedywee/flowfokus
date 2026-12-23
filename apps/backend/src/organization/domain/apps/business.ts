@@ -1,4 +1,4 @@
-import type { Schemas } from '@flowfokus/api'
+import { RECORD_PAGE_NAMES, RECORD_PAGES, type RecordPageName, type Schemas } from '@flowfokus/api'
 import { Schema } from 'effect'
 import { findRecordKind } from '../records/fields.ts'
 import { AppField, checkFields } from './app-field.ts'
@@ -30,6 +30,35 @@ const SidebarItem = Schema.Struct({
 export const Sidebar = Schema.Struct({
   groups: list(Schema.Struct({ label: Schema.optionalKey(text(40)), items: list(SidebarItem, 1, 15) }), 1, 6),
 })
+
+const pageSections = <const Id extends string>(sections: readonly { id: Id }[]) =>
+  Schema.optionalKey(
+    list(
+      Schema.Struct({ section: Schema.Literals(sections.map(({ id }) => id)), hidden: Schema.optionalKey(Schema.Boolean) }),
+      0,
+      sections.length,
+    ),
+  )
+
+export const RecordPages = Schema.Struct({
+  member: pageSections(RECORD_PAGES.member),
+  program: pageSections(RECORD_PAGES.program),
+  sale: pageSections(RECORD_PAGES.sale),
+})
+
+const isKept = (page: RecordPageName, section: string) => RECORD_PAGES[page].some(({ id, kept }) => id === section && kept)
+
+export function checkRecordPages({ sidebar, record_pages: pages }: Manifest, problems: Problems): void {
+  if (!pages) return
+  if (!sidebar) add(problems, 'record_pages', 'needs a sidebar in the same app')
+  for (const page of RECORD_PAGE_NAMES) {
+    const sections = pages[page] ?? []
+    for (const index of findRepeats(sections.map(({ section }) => section))) add(problems, `record_pages.${page}.${index}`, 'is used twice')
+    for (const [index, { section, hidden }] of sections.entries()) {
+      if (hidden && isKept(page, section)) add(problems, `record_pages.${page}.${index}.hidden`, 'can move, but cannot be hidden')
+    }
+  }
+}
 
 export function checkRecordFields({ record_fields: added = {} }: Manifest, problems: Problems): void {
   for (const record of RECORD_NAMES) {

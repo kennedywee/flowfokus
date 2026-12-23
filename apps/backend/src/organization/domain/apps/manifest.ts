@@ -3,7 +3,7 @@ import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
 import { AppField, checkFields } from './app-field.ts'
 import { isSiteField } from './fields.ts'
 import { RECORD_KINDS, RECORD_TYPES } from '../records/fields.ts'
-import { checkDecisions, checkRecordFields, Decisions, RecordFields, Sidebar, checkSidebar } from './business.ts'
+import { checkDecisions, checkRecordFields, Decisions, RecordFields, RecordPages, Sidebar, checkRecordPages, checkSidebar } from './business.ts'
 import { AppAction, AppAutomation, AppRequest, AppRule, checkLogic, checkRequest, checkUpdates } from './logic.ts'
 import { AppReads, checkReads } from './reads.ts'
 import { listPanels } from './panels.ts'
@@ -86,6 +86,7 @@ export const ManifestSchema = Schema.Struct({
   record_fields: Schema.optionalKey(RecordFields),
   decisions: Schema.optionalKey(Decisions),
   sidebar: Schema.optionalKey(Sidebar),
+  record_pages: Schema.optionalKey(RecordPages),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 
@@ -272,6 +273,7 @@ export function readManifest(raw: unknown): Read {
   checkUpdates(manifest, problems)
   checkDecisions(manifest, problems)
   checkSidebar(manifest, problems)
+  checkRecordPages(manifest, problems)
   checkCode(manifest, problems)
   return Object.keys(problems).length > 0 ? { ok: false, problems } : { ok: true, manifest }
 }

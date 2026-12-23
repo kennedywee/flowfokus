@@ -48,9 +48,10 @@ const readStart = Effect.fnUntraced(function* (organizationId: string, body: Rec
   if (!blueprint || body.manifest !== undefined) {
     return yield* apiError(422, 'validation_failed', 'App is invalid.', { blueprint: ['is not included in the list'] })
   }
-  const { sidebar, ...manifest } = fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId))
+  const { sidebar, record_pages: pages, ...manifest } = fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId))
   const taken = (yield* loadLiveApps(organizationId)).some((app) => app.manifest.sidebar)
-  return { manifest: sidebar && !taken ? { ...manifest, sidebar } : manifest, fromBlueprint: true }
+  const layout = { ...(sidebar ? { sidebar } : {}), ...(pages ? { record_pages: pages } : {}) }
+  return { manifest: taken ? manifest : { ...manifest, ...layout }, fromBlueprint: true }
 })
 
 const readNewApp = Effect.fnUntraced(function* (organizationId: string, body: Record<string, unknown>) {

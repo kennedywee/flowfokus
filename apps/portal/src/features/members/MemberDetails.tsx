@@ -55,6 +55,7 @@ import {
   ListTableRow,
   type ListColumn,
 } from "@/components/parts/ListTable";
+import { RecordSections } from "@/components/parts/RecordSections";
 import { CreditRing, StatusMark, TimeMark } from "@/components/parts/marks";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -81,13 +82,18 @@ export function MemberDetails({ record, loadedAt }: { record: MemberRecord;  loa
     <DetailLayout record="member" className="member-details" panel={<><Contact member={member} /><Highlights member={member} /><RecordFields screen="member" id={member.id} /></>}>
       <MemberHero record={record} />
       <MemberActions key={member.id} record={record} />
-      <HorizonSection member={member} sales={sales} now={now} />
-      <Holds member={member} sales={sales} now={now} />
-      <RecentSales sales={sales} memberId={member.id} now={now} />
-      <Bookings bookings={member.bookings} now={now} />
-      <RecordPanels screen="member" id={member.id} name={member.name} />
-      <MemberForms key={`forms-${member.id}`} memberId={member.id} onRecorded={() => void router.invalidate()} />
-      <Activity record={record} now={now} />
+      <RecordSections
+        page="member"
+        sections={{
+          timeline: <HorizonSection member={member} sales={sales} now={now} />,
+          holds: <Holds member={member} sales={sales} now={now} />,
+          sales: <RecentSales sales={sales} memberId={member.id} now={now} />,
+          bookings: <Bookings bookings={member.bookings} now={now} />,
+          apps: <RecordPanels screen="member" id={member.id} name={member.name} />,
+          forms: <MemberForms key={`forms-${member.id}`} memberId={member.id} onRecorded={() => void router.invalidate()} />,
+          activity: <Activity record={record} now={now} />,
+        }}
+      />
     </DetailLayout>
   );
 }

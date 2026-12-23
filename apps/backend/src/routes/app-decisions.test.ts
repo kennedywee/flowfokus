@@ -234,6 +234,18 @@ describe('what an app adds to the records and the sidebar', () => {
     expect(golf.data.draft!.sidebar).toBeUndefined()
   })
 
+  it('arranges the page of a record, and says so among the changes', async () => {
+    const { gym, path } = await openRules(rule('return { allow: true }'))
+    const load = async () => (await gym.staff<Organization>('GET', '/staff/organization')).data.record_pages
+    expect(await load()).toBeUndefined()
+    const record_pages: Manifest['record_pages'] = { member: [{ section: 'forms' }, { section: 'timeline', hidden: true }], sale: [{ section: 'items' }] }
+    const manifest = { ...manifestOf(rule('return { allow: true }')), record_pages }
+    const draft = await gym.staff<Detail>('PUT', `${path}/draft`, { revision: 2, manifest })
+    expect(draft.data.changes).toEqual([{ action: 'changed', subject: 'record_page', name: 'member page', parent: null, entry_count: null }])
+    expect((await gym.staff('POST', `${path}/apply`, { revision: 3 })).status).toBe(200)
+    expect(await load()).toEqual(record_pages)
+  })
+
   it('refuses parts that do not fit together', async () => {
     const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
     const good = manifestOf(rule('return { allow: true }'))
@@ -249,6 +261,10 @@ describe('what an app adds to the records and the sidebar', () => {
       { record_fields: { member: [{ ...LEVEL, id: nickname }] } },
       { sidebar: { groups: [{ items: [{ app_page: 'nowhere' }] }] } },
       { sidebar: { groups: [{ items: [{ page: 'members' }, { page: 'members' }] }] } },
+      { sidebar: undefined, record_pages: { member: [{ section: 'forms' }] } },
+      { record_pages: { member: [{ section: 'holds', hidden: true }] } },
+      { record_pages: { sale: [{ section: 'payments', hidden: true }] } },
+      { record_pages: { sale: [{ section: 'activity' }, { section: 'activity' }] } },
     ]
     for (const change of bad) {
       expect(await gym.staff('POST', '/staff/apps', { manifest: { ...good, ...change } })).toMatchObject({ status: 422, code: 'validation_failed' })
