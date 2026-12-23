@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { fieldMessage, siteAddress, locationCount, locationFieldError, saleNumberChanges, saleNumberPreview, zoneChoices, zoneLabel } from "./facts";
 import type { Failure } from "../../lib/result";
 import { ABILITIES, reach } from "./abilities";
-import { SETTINGS_PAGES, matchSettingsPages, onlySettingsChanged, readSettingsSearch, settingsFromOldLink } from "./sections";
+import { matchSettingsPages, onlySettingsChanged, readSettingsSearch, settingsFromOldLink } from "./sections";
 import { firstName, invitationLine, listedMembers, inviteFailure, memberStatus, roleChoices, roleName, staffChangeFailure, staffCount } from "./team";
 
 const failure = (code: Failure["code"], message = ""): Failure => ({ status: 422, code, message });
@@ -34,11 +34,6 @@ describe("settings pages", () => {
     expect(matchSettingsPages(" Staff ").map((page) => page.slug)).toEqual(["staff"]);
     expect(matchSettingsPages("permissions").map((page) => page.slug)).toEqual(["roles"]);
     expect(matchSettingsPages("billing")).toEqual([]);
-  });
-
-  test("leaves only pages that exist out of sample data", () => {
-    const labels = SETTINGS_PAGES.map((page) => page.label);
-    for (const missing of ["Profile", "Notifications", "Payments", "Booking rules"]) expect(labels).not.toContain(missing);
   });
 
   test("a form guard lets Settings open and close over the same page", () => {

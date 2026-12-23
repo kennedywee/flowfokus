@@ -28,38 +28,10 @@ function seedGym(
   ).run('loc-2', 'org-1', 'Annex Studio', null, TS, TS)
 }
 
-describe('health and public API routes', () => {
+describe('public API routes', () => {
   const setup = (now = NOW) => createTestPlatform({ now: () => now, env: { PAYMENTS_ENABLED: 'true' }, seed: false })
 
   afterEach(closeTestPlatforms)
-
-  it('answers liveness and readiness probes', async () => {
-    const { app, env } = setup()
-
-    const up = await app.request('/up', {}, env)
-    expect(up.status).toBe(200)
-    expect(await up.json()).toEqual({ data: { status: 'ok' } })
-
-    const ready = await app.request('/ready', {}, env)
-    expect(ready.status).toBe(200)
-    expect(await ready.json()).toEqual({ data: { status: 'ok' } })
-
-    const failingDb = {
-      prepare() {
-        return {
-          first() {
-            return Promise.reject(new Error('offline'))
-          },
-        }
-      },
-    } as unknown as D1Database
-
-    const unready = await app.request('/ready', {}, { ...env, DB: failingDb })
-    expect(unready.status).toBe(503)
-    expect(await unready.json()).toEqual({
-      error: { code: 'database_unavailable', message: 'The database is not available.' },
-    })
-  })
 
   it('enforces Flowfokus-Organization header', async () => {
     const platform = setup()

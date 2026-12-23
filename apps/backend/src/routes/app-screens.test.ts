@@ -2,13 +2,11 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import type { Permission, Schemas } from '@flowfokus/api'
 import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
 import { runAppTool } from '../organization/domain/apps/tools.ts'
-import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { startLockers } from '../test/apps.ts'
 import { openCodeLoader } from '../test/code.ts'
 import { closeGyms, createGym, KENNEDY_ID, MEMBER_ID, NOW, NOW_ISO } from '../test/gym.ts'
-import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
-import { createTestStorage } from '../test/storage.ts'
+import { CHAINSAW_ID, createMigratedStorage } from '../test/platform.ts'
 
 afterEach(closeGyms)
 
@@ -167,8 +165,7 @@ describe('screens that code describes', () => {
     await show()
     const live = asked.at(-1)!.id
     const permissions: Permission[] = ['settings:manage', 'members:read', 'members:create', 'programs:read', 'products:read']
-    const { storage } = createTestStorage()
-    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const { storage } = createMigratedStorage()
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     const input = { manifest: withScreen(manifest, FLOOR), object_type: 'locker', draw: 'floor', entries: [] }
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
@@ -200,8 +197,7 @@ describe('screens that code describes', () => {
 
   it('lets an agent try a screen without saving', async () => {
     const { gym, manifest } = await openFloor()
-    const { storage } = createTestStorage()
-    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const { storage } = createMigratedStorage()
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
     const permissions: Permission[] = ['settings:manage']
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }

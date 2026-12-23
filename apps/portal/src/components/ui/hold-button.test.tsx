@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
@@ -10,7 +10,7 @@ const { HOLD_MS, HoldButton, isAssistiveClick } = await import("./hold-button");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 
 let root: ReturnType<typeof createRoot> | undefined;
 let host: HTMLElement | undefined;
@@ -46,10 +46,13 @@ function key(el: Element, type: "keydown" | "keyup", init: KeyboardEventInit = {
 
 const hint = () => document.querySelector(".tooltip");
 
+beforeEach(() => void jest.useFakeTimers());
+
 afterEach(async () => {
   await act(async () => root?.unmount());
   host?.remove();
   root = undefined;
+  jest.useRealTimers();
 });
 
 afterAll(() => GlobalRegistrator.unregister());

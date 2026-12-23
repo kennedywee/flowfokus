@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { fauxAssistantMessage, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux'
-import { Harness } from '@earendil-works/pi-durable'
+import { Harness, LiveDoc } from '@earendil-works/pi-durable'
 import type { Schemas } from '@flowfokus/api'
 import { destinationOf } from '../assistant/chats.ts'
 import { AssistantServer } from '../assistant/server.ts'
@@ -58,7 +58,7 @@ describe('the assistant', () => {
         return replace(conversation, 'entries', async (...query) => {
           const early = await conversation.entries(...query)
           if (!slow) return early
-          await Bun.sleep(1000)
+          while ((await harness.snapshot(LiveDoc, id, inner))?.run) await Bun.sleep(1)
           return moment === 'after' ? early : conversation.entries(...query)
         })
       })

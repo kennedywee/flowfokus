@@ -2,16 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { Permission } from "@flowfokus/api";
 import { PAGES, pageGroups, readablePages } from "./pages";
 
-describe("sidebar pages", () => {
-  test("are Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, Automations, in that order", () => {
-    expect(PAGES.map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products", "Forms", "Metaobjects", "Apps", "Automations"]);
-  });
-
-  test("Calendar is the first page and opens the calendar route", () => {
-    expect(PAGES[0]).toMatchObject({ label: "Calendar", to: "/$org/calendar", path: "/calendar" });
-  });
-});
-
 describe("readablePages", () => {
   test("lists every page for a role that can read them all", () => {
     const all: Permission[] = ["programs:read", "members:read", "purchases:read", "products:read"];

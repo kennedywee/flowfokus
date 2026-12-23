@@ -3,12 +3,10 @@ import type { Permission, Schemas } from '@flowfokus/api'
 import type { ToolCaller } from '../organization/domain/apps/define-tool.ts'
 import { listAppTools, runAppTool } from '../organization/domain/apps/tools.ts'
 import { archiveApp, applyDraft, restoreVersion } from '../organization/domain/apps/index.ts'
-import { applyMigrations } from '../organization/db/migrator.ts'
 import { createOrganizationRuntime } from '../organization/runtime.ts'
 import { openLockers, startLockers } from '../test/apps.ts'
 import { closeGyms, createGym, KENNEDY_ID, MEMBER_ID, NOW, NOW_ISO, PROGRAM_ID } from '../test/gym.ts'
-import { CHAINSAW_ID, loadOrganizationMigrations } from '../test/platform.ts'
-import { createTestStorage } from '../test/storage.ts'
+import { CHAINSAW_ID, createMigratedStorage } from '../test/platform.ts'
 
 afterEach(closeGyms)
 
@@ -261,8 +259,7 @@ const failureOf = (promise: Promise<unknown>) => promise.then(() => null, (error
 describe('app tools for an agent', () => {
   async function createAgent(permissions: Permission[] = ['settings:manage', 'members:read']) {
     const gym = await createGym()
-    const { sqlite, storage } = createTestStorage()
-    applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
+    const { sqlite, storage } = createMigratedStorage()
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
     const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     return { gym, sqlite, runtime, caller, call: (name: string, input: unknown) => runtime.runPromise(runAppTool(caller, name, input)) }
