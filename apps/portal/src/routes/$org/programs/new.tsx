@@ -29,7 +29,7 @@ function NewProgramPage() {
     <NewProgram
       key={key}
       step={step}
-      onStep={(next) => void navigate({ search: (current) => ({ ...current, step: next }) })}
+      onStep={(next, replace) => void navigate({ search: (current) => ({ ...current, step: next }), replace })}
       staff={staff}
       draft={draft}
     />

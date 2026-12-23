@@ -145,7 +145,7 @@ export function NewProgram({
 }: {
   step?: WizardStep;
   draft?: Schemas["AssistantProgramDraft"];
-  onStep: (step: WizardStep) => void;
+  onStep: (step: WizardStep, replace?: boolean) => void;
   staff: readonly Schemas["ProgramHost"][];
 }) {
   const can = useCan();
@@ -170,7 +170,7 @@ function Wizard({
 }: {
   requested?: WizardStep;
   drafted?: Schemas["AssistantProgramDraft"];
-  onStep: (step: WizardStep) => void;
+  onStep: (step: WizardStep, replace?: boolean) => void;
   staff: readonly Schemas["ProgramHost"][];
 }) {
   const organization = useOrganization();
@@ -242,25 +242,31 @@ function Wizard({
     onStep(next);
   }
 
+  // WHY: The address can ask for a later step than the draft allows. Without this, the first digit of a missing price would leave the step.
+  function edited() {
+    setTouched(true);
+    if (requested && requested !== reachable) onStep(reachable, true);
+  }
+
   function setProgram<K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) {
     setDraft((current) => ({ ...current, program: { ...current.program, [key]: value } }));
-    setTouched(true);
+    edited();
   }
 
   function setSchedule(change: Partial<SchedulePlan>) {
     setDraft((current) => ({ ...current, schedule: { ...current.schedule, ...change } }));
     setScheduleTouched(true);
-    setTouched(true);
+    edited();
   }
 
   function setRows(change: (rows: TicketRow[]) => TicketRow[]) {
     setDraft((current) => ({ ...current, ticket: { ...current.ticket, rows: change(current.ticket.rows) } }));
-    setTouched(true);
+    edited();
   }
 
   function setTicket(change: Partial<TicketPlan>) {
     setDraft((current) => ({ ...current, ticket: { ...current.ticket, ...change } }));
-    setTouched(true);
+    edited();
   }
 
   function chooseKind(kind: Kind) {
@@ -269,7 +275,7 @@ function Wizard({
       program: { ...current.program, kind, capacity: kindCapacity(kind, current.program.kind === "appointment" ? "12" : current.program.capacity) },
       schedule: scheduleTouched ? current.schedule : { ...current.schedule, weeks: WEEKS_FOR_KIND[kind] },
     }));
-    setTouched(true);
+    edited();
   }
 
   function advance() {
