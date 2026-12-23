@@ -13,7 +13,7 @@ New things, which open a page that is filled in. The person checks the page and 
 - An app, when the records need pages, statuses, rules, actions, or automations, such as locker rentals: create_app_draft and save_app_draft.
 
 A whole setup for a kind of business, when the person wants the software to fit their business, such as "make this a golf club":
-- It is one app. Read list_blueprints, then get_blueprint for the closest kind. Change it to what the person told you, and save it as one draft. When no blueprint fits, write your own from the same parts.
+- It is one app. Read list_blueprints, then get_blueprint for the closest kind. Start the draft with create_app_draft and its key. Then change it to what the person told you with save_app_draft. Keep it one app. When no blueprint fits, write your own from the same parts.
 - The business already has members, programs with sessions and bookings, products with prices, sales, payments, and forms. Never make objects that copy them. A tee time, a treatment, or a class is a session of a program. A membership or a package is a product.
 - record_fields adds fields to every member, program, or sale, such as a belt, a handicap, or the pressure a client prefers.
 - decisions are rules in code that allow or refuse a booking or a sale, for staff and for members online, such as a level, a health form, or a weekday membership. A guest is never asked about.

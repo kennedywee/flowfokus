@@ -274,6 +274,8 @@ describe('app tools for an agent', () => {
     const blueprint = (await call('get_blueprint', { key: listed!.key })) as Schemas['AppBlueprint']
     expect(await call('check_manifest', { manifest: blueprint.manifest })).toEqual({ ok: true })
     const { app_id } = (await call('create_app_draft', { manifest: blueprint.manifest })) as { app_id: string }
+    expect(await call('create_app_draft', { blueprint: 'equipment-care' })).toMatchObject({ name: 'Equipment care', revision: 1 })
+    expect(await failureOf(call('create_app_draft', {}))).toMatchObject({ status: 422 })
     expect(await call('get_app', { app_id })).toMatchObject({ live: null, versions: [{ status: 'draft', source: 'agent' }] })
     const saved = await call('save_app_draft', { app_id, revision: 1, manifest: { ...blueprint.manifest, name: 'Lockers' } })
     expect(saved).toMatchObject({ app_id, name: 'Lockers', revision: 2 })

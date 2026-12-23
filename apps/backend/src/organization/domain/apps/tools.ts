@@ -174,8 +174,10 @@ A tile is { title, text?, tone?, entry? }. entry is the id of the entry it opens
   }),
   defineTool({
     name: 'create_app_draft',
-    description: 'Starts a new app as a draft. A person reviews it and makes it live.',
-    ...withManifest({}),
+    description:
+      'Starts a new app as a draft, from a whole manifest or from the key of a blueprint. To change a blueprint, start from its key, then save the changed draft. A person reviews it and makes it live.',
+    input: Schema.Union([Schema.Struct({ blueprint: Schema.String }), Schema.Struct({ manifest: Schema.Unknown })]),
+    documented: Schema.Struct({ blueprint: Schema.optionalKey(Schema.String), manifest: Schema.optionalKey(ManifestObject) }),
     run: (caller, input) =>
       createApp(caller.organizationId, input, agent(caller), caller.nowIso).pipe(
         Effect.flatMap((id) => loadSaved(caller.organizationId, id)),
