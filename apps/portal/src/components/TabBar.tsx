@@ -6,8 +6,8 @@ import { PAGES } from "../lib/pages";
 
 const TABS = PAGES.slice(0, 3);
 
-const CREATE_FORMS = ["/members/new", "/sales/new", "/programs/new", "/products/new"];
-const EDIT_FORM = /^\/(programs|products)\/[^/]+\/edit$/;
+const CREATE_FORMS = ["/members/new", "/sales/new", "/programs/new", "/products/new", "/apps/new"];
+const EDIT_FORM = /^\/((programs|products)\/[^/]+\/edit|apps\/[^/]+\/draft\/edit)$/;
 
 export function ownerTab(pathname: string, slug: string): string {
   const base = `/${slug}`;

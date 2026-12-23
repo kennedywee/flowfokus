@@ -50,7 +50,7 @@ function ApplyDraft({ view }: { view: Schemas["AppPageView"] }) {
     await navigate(
       canRead
         ? { to: ".", search: {}, replace: true }
-        : { to: "/$org", params: { org: slug }, search: { settings: "apps" }, replace: true },
+        : { to: "/$org/apps/$appId", params: { org: slug, appId: view.app_id }, replace: true },
     );
     await router.invalidate();
   }

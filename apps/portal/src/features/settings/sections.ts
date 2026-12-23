@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/icon";
 
-const SETTINGS_SLUGS = ["appearance", "general", "sales", "gym-site", "locations", "forms", "objects", "apps", "labs", "staff", "roles", "features"] as const;
+const SETTINGS_SLUGS = ["appearance", "general", "sales", "gym-site", "locations", "forms", "objects", "labs", "staff", "roles", "features"] as const;
 export type SettingsSlug = (typeof SETTINGS_SLUGS)[number];
 
 export type SettingsGroup = "You" | "Gym" | "Team" | "Developer";
@@ -21,7 +21,6 @@ export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { slug: "locations", label: "Locations", icon: "location", group: "Gym", keywords: ["address", "branch"] },
   { slug: "forms", label: "Forms", icon: "customItem", group: "Gym", keywords: ["waiver", "intake", "questions", "terms"] },
   { slug: "objects", label: "Custom objects", icon: "display", group: "Gym", keywords: ["metaobjects", "custom data", "fields", "entries"] },
-  { slug: "apps", label: "Apps", icon: "programs", group: "Gym", keywords: ["build", "pages", "blueprints", "custom app"] },
   { slug: "labs", label: "Labs", icon: "labs", group: "Gym", keywords: ["beta", "try", "early", "preview"] },
   { slug: "staff", label: "Staff", icon: "staff", group: "Team", keywords: ["invite", "team", "people", "access"] },
   { slug: "roles", label: "Roles", icon: "roles", group: "Team", keywords: ["permissions", "access"] },
@@ -45,8 +44,6 @@ export function settingsPagesFor(reach: SettingsReach): SettingsPageInfo[] {
         return reach.features.includes("forms");
       case "objects":
         return reach.features.includes("objects");
-      case "apps":
-        return reach.features.includes("apps");
       case "labs":
         return reach.labs.length > 0;
       case "features":

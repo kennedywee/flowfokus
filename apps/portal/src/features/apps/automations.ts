@@ -28,7 +28,7 @@ export const startOptions = ({ fields }: Fields): { value: string; label: string
 export const isDated = (object: Fields, { start }: Pick<AutomationEdit, "start">) =>
   !isSave(start) && startOptions(object).some(({ value }) => value === start);
 
-function dayText(days: number): string {
+export function dayText(days: number): string {
   if (days === 0) return "On the day";
   const count = Math.abs(days);
   return `${count} ${count === 1 ? "day" : "days"} ${days > 0 ? "after" : "before"}`;

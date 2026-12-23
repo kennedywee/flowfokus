@@ -14,7 +14,6 @@ import { Features } from "./Features";
 import { GymSite } from "./GymSite";
 import { Forms } from "./Forms";
 import { Objects } from "./Objects";
-import { Apps } from "../apps/Apps";
 import { Labs } from "./Labs";
 import { Locations } from "./Locations";
 import { Roles } from "./Roles";
@@ -122,8 +121,6 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
       return <Forms />;
     case "objects":
       return <Objects />;
-    case "apps":
-      return <Apps />;
     case "labs":
       return <Labs />;
     case "features":

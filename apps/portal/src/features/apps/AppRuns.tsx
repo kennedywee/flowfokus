@@ -1,33 +1,22 @@
-import { useCallback } from "react";
 import type { Schemas } from "@flowfokus/api";
 import { TagChip } from "@/components/parts/marks";
-import { listAppRuns } from "../../lib/app.functions";
-import { failureMessage, formatWhen } from "../../lib/format";
-import { useLoaded } from "../../lib/hooks";
+import { FailureNotice } from "../../components/ui";
+import { formatWhen } from "../../lib/format";
 import { useOrganization } from "../../lib/organization";
-import { SettingsSection } from "../settings/SettingsPage";
+import type { Result } from "../../lib/result";
+import { Section } from "../members/Section";
 
-export function AppRuns({ id }: { id: string }) {
-  const { slug } = useOrganization();
-  const load = useCallback(() => listAppRuns({ data: { slug, id } }), [slug, id]);
-  const { data, loaderRef } = useLoaded(load);
+export function AppRuns({ runs }: { runs: Result<Schemas["AppRun"][]> }) {
+  if (!runs.ok) return <FailureNotice error={runs.error} title="The automation history did not load" />;
+  if (!runs.data.length) return null;
   return (
-    <div className="app-runs" ref={loaderRef}>
-      {data && !data.ok ? (
-        <p className="settings-empty" role="alert">
-          The automation history did not load. {failureMessage(data.error)}
-        </p>
-      ) : null}
-      {data?.ok && data.data.length ? (
-        <SettingsSection title="Automation history">
-          <ul className="settings-rows">
-            {data.data.map((run) => (
-              <RunRow key={run.id} run={run} />
-            ))}
-          </ul>
-        </SettingsSection>
-      ) : null}
-    </div>
+    <Section id="app-runs" title="Automation history">
+      <ul className="settings-rows">
+        {runs.data.map((run) => (
+          <RunRow key={run.id} run={run} />
+        ))}
+      </ul>
+    </Section>
   );
 }
 

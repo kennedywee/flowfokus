@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export type RecordKind = "member" | "sale" | "program" | "session" | "product";
+export type RecordKind = "member" | "sale" | "program" | "session" | "product" | "app";
 
 export function RecordBackdrop({ record }: { record: RecordKind }) {
   const id = useId();
@@ -12,6 +12,7 @@ export function RecordBackdrop({ record }: { record: RecordKind }) {
         {record === "program" ? <OrbitDots /> : null}
         {record === "session" ? <ClockTicks /> : null}
         {record === "product" ? <PlusGrid id={id} /> : null}
+        {record === "app" ? <BlockGrid id={id} /> : null}
       </svg>
     </div>
   );
@@ -100,6 +101,16 @@ function PlusGrid({ id }: { id: string }) {
     <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" data-id={id}>
       {cornerGrid().map((mark) => (
         <path key={`${mark.x}-${mark.y}`} d={`M${mark.x - 3} ${mark.y}H${mark.x + 3}M${mark.x} ${mark.y - 3}V${mark.y + 3}`} strokeOpacity={mark.o.toFixed(2)} />
+      ))}
+    </g>
+  );
+}
+
+function BlockGrid({ id }: { id: string }) {
+  return (
+    <g fill="none" stroke="currentColor" strokeWidth="1" data-id={id}>
+      {cornerGrid().map((mark) => (
+        <rect key={`${mark.x}-${mark.y}`} x={mark.x - 2.5} y={mark.y - 2.5} width="5" height="5" rx="1" strokeOpacity={mark.o.toFixed(2)} />
       ))}
     </g>
   );

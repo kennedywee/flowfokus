@@ -1,0 +1,39 @@
+import type { Schemas } from "@flowfokus/api";
+import { getApp, listAppRuns, listApps } from "../../lib/app.functions";
+import type { Result } from "../../lib/result";
+import { isUuid } from "../../lib/validate";
+import { appAutomations, latestRuns, type LoadedAutomations } from "./automationList";
+
+export async function loadApp(slug: string, id: string): Promise<Result<Schemas["AppDetail"]>> {
+  return isUuid(id) ? getApp({ data: { slug, id } }) : { ok: false, error: { status: 404, code: "not_found", message: "App not found" } };
+}
+
+function together<T>(results: readonly Result<T>[]): Result<T[]> {
+  const data: T[] = [];
+  for (const result of results) {
+    if (!result.ok) return result;
+    data.push(result.data);
+  }
+  return { ok: true, data };
+}
+
+export async function loadAutomations(slug: string): Promise<Result<LoadedAutomations>> {
+  const found = await listApps({ data: { slug } });
+  if (!found.ok) return found;
+  const apps = found.data.filter(({ archived_at }) => archived_at === null);
+  const [details, runs] = await Promise.all([
+    Promise.all(apps.map(({ id }) => getApp({ data: { slug, id } }))),
+    Promise.all(apps.map(({ id }) => listAppRuns({ data: { slug, id } }))),
+  ]);
+  const loaded = together(details);
+  if (!loaded.ok) return loaded;
+  const history = together(runs);
+  return {
+    ok: true,
+    data: {
+      apps,
+      automations: loaded.data.flatMap(appAutomations),
+      runs: history.ok ? { ok: true, data: latestRuns(history.data) } : history,
+    },
+  };
+}

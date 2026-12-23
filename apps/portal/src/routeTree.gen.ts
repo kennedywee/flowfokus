@@ -19,6 +19,10 @@ import { Route as OrgIndexRouteImport } from './routes/$org/index'
 import { Route as OrgSplatRouteImport } from './routes/$org/$'
 import { Route as ComponentsIndexRouteImport } from './routes/components/index'
 import { Route as ComponentsNameRouteImport } from './routes/components/$name'
+import { Route as OrgAppsIndexRouteImport } from './routes/$org/apps/index'
+import { Route as OrgAppsAppIdRouteImport } from './routes/$org/apps/$appId'
+import { Route as OrgAppsNewRouteImport } from './routes/$org/apps/new'
+import { Route as OrgAutomationsIndexRouteImport } from './routes/$org/automations/index'
 import { Route as OrgCalendarIndexRouteImport } from './routes/$org/calendar/index'
 import { Route as OrgCalendarOccurrenceIdRouteImport } from './routes/$org/calendar/$occurrenceId'
 import { Route as OrgMembersIndexRouteImport } from './routes/$org/members/index'
@@ -40,6 +44,7 @@ import { Route as OrgSettingsPageRouteImport } from './routes/$org/settings/$pag
 import { Route as OrgAppsAppSlugPageSlugRouteImport } from './routes/$org/apps/$appSlug/$pageSlug'
 import { Route as OrgProductsProductIdEditRouteImport } from './routes/$org/products/$productId_.edit'
 import { Route as OrgProgramsProgramIdEditRouteImport } from './routes/$org/programs/$programId_.edit'
+import { Route as OrgAppsAppIdDraftEditRouteImport } from './routes/$org/apps/$appId_.draft.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +95,26 @@ const ComponentsNameRoute = ComponentsNameRouteImport.update({
   id: '/$name',
   path: '/$name',
   getParentRoute: () => ComponentsRouteRoute,
+} as any)
+const OrgAppsIndexRoute = OrgAppsIndexRouteImport.update({
+  id: '/apps/',
+  path: '/apps/',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
+const OrgAppsAppIdRoute = OrgAppsAppIdRouteImport.update({
+  id: '/apps/$appId',
+  path: '/apps/$appId',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
+const OrgAppsNewRoute = OrgAppsNewRouteImport.update({
+  id: '/apps/new',
+  path: '/apps/new',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
+const OrgAutomationsIndexRoute = OrgAutomationsIndexRouteImport.update({
+  id: '/automations/',
+  path: '/automations/',
+  getParentRoute: () => OrgRouteRoute,
 } as any)
 const OrgCalendarIndexRoute = OrgCalendarIndexRouteImport.update({
   id: '/calendar/',
@@ -198,6 +223,11 @@ const OrgProgramsProgramIdEditRoute =
     path: '/programs/$programId/edit',
     getParentRoute: () => OrgRouteRoute,
   } as any)
+const OrgAppsAppIdDraftEditRoute = OrgAppsAppIdDraftEditRouteImport.update({
+  id: '/apps/$appId_/draft/edit',
+  path: '/apps/$appId/draft/edit',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -210,6 +240,8 @@ export interface FileRoutesByFullPath {
   '/components/$name': typeof ComponentsNameRoute
   '/$org/': typeof OrgIndexRoute
   '/components/': typeof ComponentsIndexRoute
+  '/$org/apps/$appId': typeof OrgAppsAppIdRoute
+  '/$org/apps/new': typeof OrgAppsNewRoute
   '/$org/calendar/$occurrenceId': typeof OrgCalendarOccurrenceIdRoute
   '/$org/members/$memberId': typeof OrgMembersMemberIdRoute
   '/$org/members/new': typeof OrgMembersNewRoute
@@ -221,6 +253,8 @@ export interface FileRoutesByFullPath {
   '/$org/sales/new': typeof OrgSalesNewRoute
   '/$org/schedule/$occurrenceId': typeof OrgScheduleOccurrenceIdRoute
   '/$org/settings/$page': typeof OrgSettingsPageRoute
+  '/$org/apps/': typeof OrgAppsIndexRoute
+  '/$org/automations/': typeof OrgAutomationsIndexRoute
   '/$org/calendar/': typeof OrgCalendarIndexRoute
   '/$org/members/': typeof OrgMembersIndexRoute
   '/$org/products/': typeof OrgProductsIndexRoute
@@ -231,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/$org/apps/$appSlug/$pageSlug': typeof OrgAppsAppSlugPageSlugRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/apps/$appId/draft/edit': typeof OrgAppsAppIdDraftEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -241,6 +276,8 @@ export interface FileRoutesByTo {
   '/components/$name': typeof ComponentsNameRoute
   '/$org': typeof OrgIndexRoute
   '/components': typeof ComponentsIndexRoute
+  '/$org/apps/$appId': typeof OrgAppsAppIdRoute
+  '/$org/apps/new': typeof OrgAppsNewRoute
   '/$org/calendar/$occurrenceId': typeof OrgCalendarOccurrenceIdRoute
   '/$org/members/$memberId': typeof OrgMembersMemberIdRoute
   '/$org/members/new': typeof OrgMembersNewRoute
@@ -252,6 +289,8 @@ export interface FileRoutesByTo {
   '/$org/sales/new': typeof OrgSalesNewRoute
   '/$org/schedule/$occurrenceId': typeof OrgScheduleOccurrenceIdRoute
   '/$org/settings/$page': typeof OrgSettingsPageRoute
+  '/$org/apps': typeof OrgAppsIndexRoute
+  '/$org/automations': typeof OrgAutomationsIndexRoute
   '/$org/calendar': typeof OrgCalendarIndexRoute
   '/$org/members': typeof OrgMembersIndexRoute
   '/$org/products': typeof OrgProductsIndexRoute
@@ -262,6 +301,7 @@ export interface FileRoutesByTo {
   '/$org/apps/$appSlug/$pageSlug': typeof OrgAppsAppSlugPageSlugRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/apps/$appId/draft/edit': typeof OrgAppsAppIdDraftEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -275,6 +315,8 @@ export interface FileRoutesById {
   '/components/$name': typeof ComponentsNameRoute
   '/$org/': typeof OrgIndexRoute
   '/components/': typeof ComponentsIndexRoute
+  '/$org/apps/$appId': typeof OrgAppsAppIdRoute
+  '/$org/apps/new': typeof OrgAppsNewRoute
   '/$org/calendar/$occurrenceId': typeof OrgCalendarOccurrenceIdRoute
   '/$org/members/$memberId': typeof OrgMembersMemberIdRoute
   '/$org/members/new': typeof OrgMembersNewRoute
@@ -286,6 +328,8 @@ export interface FileRoutesById {
   '/$org/sales/new': typeof OrgSalesNewRoute
   '/$org/schedule/$occurrenceId': typeof OrgScheduleOccurrenceIdRoute
   '/$org/settings/$page': typeof OrgSettingsPageRoute
+  '/$org/apps/': typeof OrgAppsIndexRoute
+  '/$org/automations/': typeof OrgAutomationsIndexRoute
   '/$org/calendar/': typeof OrgCalendarIndexRoute
   '/$org/members/': typeof OrgMembersIndexRoute
   '/$org/products/': typeof OrgProductsIndexRoute
@@ -296,6 +340,7 @@ export interface FileRoutesById {
   '/$org/apps/$appSlug/$pageSlug': typeof OrgAppsAppSlugPageSlugRoute
   '/$org/products/$productId_/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId_/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/apps/$appId_/draft/edit': typeof OrgAppsAppIdDraftEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -310,6 +355,8 @@ export interface FileRouteTypes {
     | '/components/$name'
     | '/$org/'
     | '/components/'
+    | '/$org/apps/$appId'
+    | '/$org/apps/new'
     | '/$org/calendar/$occurrenceId'
     | '/$org/members/$memberId'
     | '/$org/members/new'
@@ -321,6 +368,8 @@ export interface FileRouteTypes {
     | '/$org/sales/new'
     | '/$org/schedule/$occurrenceId'
     | '/$org/settings/$page'
+    | '/$org/apps/'
+    | '/$org/automations/'
     | '/$org/calendar/'
     | '/$org/members/'
     | '/$org/products/'
@@ -331,6 +380,7 @@ export interface FileRouteTypes {
     | '/$org/apps/$appSlug/$pageSlug'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
+    | '/$org/apps/$appId/draft/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -341,6 +391,8 @@ export interface FileRouteTypes {
     | '/components/$name'
     | '/$org'
     | '/components'
+    | '/$org/apps/$appId'
+    | '/$org/apps/new'
     | '/$org/calendar/$occurrenceId'
     | '/$org/members/$memberId'
     | '/$org/members/new'
@@ -352,6 +404,8 @@ export interface FileRouteTypes {
     | '/$org/sales/new'
     | '/$org/schedule/$occurrenceId'
     | '/$org/settings/$page'
+    | '/$org/apps'
+    | '/$org/automations'
     | '/$org/calendar'
     | '/$org/members'
     | '/$org/products'
@@ -362,6 +416,7 @@ export interface FileRouteTypes {
     | '/$org/apps/$appSlug/$pageSlug'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
+    | '/$org/apps/$appId/draft/edit'
   id:
     | '__root__'
     | '/'
@@ -374,6 +429,8 @@ export interface FileRouteTypes {
     | '/components/$name'
     | '/$org/'
     | '/components/'
+    | '/$org/apps/$appId'
+    | '/$org/apps/new'
     | '/$org/calendar/$occurrenceId'
     | '/$org/members/$memberId'
     | '/$org/members/new'
@@ -385,6 +442,8 @@ export interface FileRouteTypes {
     | '/$org/sales/new'
     | '/$org/schedule/$occurrenceId'
     | '/$org/settings/$page'
+    | '/$org/apps/'
+    | '/$org/automations/'
     | '/$org/calendar/'
     | '/$org/members/'
     | '/$org/products/'
@@ -395,6 +454,7 @@ export interface FileRouteTypes {
     | '/$org/apps/$appSlug/$pageSlug'
     | '/$org/products/$productId_/edit'
     | '/$org/programs/$programId_/edit'
+    | '/$org/apps/$appId_/draft/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -477,6 +537,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/components/$name'
       preLoaderRoute: typeof ComponentsNameRouteImport
       parentRoute: typeof ComponentsRouteRoute
+    }
+    '/$org/apps/': {
+      id: '/$org/apps/'
+      path: '/apps'
+      fullPath: '/$org/apps/'
+      preLoaderRoute: typeof OrgAppsIndexRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
+    '/$org/apps/$appId': {
+      id: '/$org/apps/$appId'
+      path: '/apps/$appId'
+      fullPath: '/$org/apps/$appId'
+      preLoaderRoute: typeof OrgAppsAppIdRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
+    '/$org/apps/new': {
+      id: '/$org/apps/new'
+      path: '/apps/new'
+      fullPath: '/$org/apps/new'
+      preLoaderRoute: typeof OrgAppsNewRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
+    '/$org/automations/': {
+      id: '/$org/automations/'
+      path: '/automations'
+      fullPath: '/$org/automations/'
+      preLoaderRoute: typeof OrgAutomationsIndexRouteImport
+      parentRoute: typeof OrgRouteRoute
     }
     '/$org/calendar/': {
       id: '/$org/calendar/'
@@ -625,12 +713,21 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgProgramsProgramIdEditRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/$org/apps/$appId_/draft/edit': {
+      id: '/$org/apps/$appId_/draft/edit'
+      path: '/apps/$appId/draft/edit'
+      fullPath: '/$org/apps/$appId/draft/edit'
+      preLoaderRoute: typeof OrgAppsAppIdDraftEditRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
   }
 }
 
 interface OrgRouteRouteChildren {
   OrgSplatRoute: typeof OrgSplatRoute
   OrgIndexRoute: typeof OrgIndexRoute
+  OrgAppsAppIdRoute: typeof OrgAppsAppIdRoute
+  OrgAppsNewRoute: typeof OrgAppsNewRoute
   OrgCalendarOccurrenceIdRoute: typeof OrgCalendarOccurrenceIdRoute
   OrgMembersMemberIdRoute: typeof OrgMembersMemberIdRoute
   OrgMembersNewRoute: typeof OrgMembersNewRoute
@@ -642,6 +739,8 @@ interface OrgRouteRouteChildren {
   OrgSalesNewRoute: typeof OrgSalesNewRoute
   OrgScheduleOccurrenceIdRoute: typeof OrgScheduleOccurrenceIdRoute
   OrgSettingsPageRoute: typeof OrgSettingsPageRoute
+  OrgAppsIndexRoute: typeof OrgAppsIndexRoute
+  OrgAutomationsIndexRoute: typeof OrgAutomationsIndexRoute
   OrgCalendarIndexRoute: typeof OrgCalendarIndexRoute
   OrgMembersIndexRoute: typeof OrgMembersIndexRoute
   OrgProductsIndexRoute: typeof OrgProductsIndexRoute
@@ -652,11 +751,14 @@ interface OrgRouteRouteChildren {
   OrgAppsAppSlugPageSlugRoute: typeof OrgAppsAppSlugPageSlugRoute
   OrgProductsProductIdEditRoute: typeof OrgProductsProductIdEditRoute
   OrgProgramsProgramIdEditRoute: typeof OrgProgramsProgramIdEditRoute
+  OrgAppsAppIdDraftEditRoute: typeof OrgAppsAppIdDraftEditRoute
 }
 
 const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgSplatRoute: OrgSplatRoute,
   OrgIndexRoute: OrgIndexRoute,
+  OrgAppsAppIdRoute: OrgAppsAppIdRoute,
+  OrgAppsNewRoute: OrgAppsNewRoute,
   OrgCalendarOccurrenceIdRoute: OrgCalendarOccurrenceIdRoute,
   OrgMembersMemberIdRoute: OrgMembersMemberIdRoute,
   OrgMembersNewRoute: OrgMembersNewRoute,
@@ -668,6 +770,8 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgSalesNewRoute: OrgSalesNewRoute,
   OrgScheduleOccurrenceIdRoute: OrgScheduleOccurrenceIdRoute,
   OrgSettingsPageRoute: OrgSettingsPageRoute,
+  OrgAppsIndexRoute: OrgAppsIndexRoute,
+  OrgAutomationsIndexRoute: OrgAutomationsIndexRoute,
   OrgCalendarIndexRoute: OrgCalendarIndexRoute,
   OrgMembersIndexRoute: OrgMembersIndexRoute,
   OrgProductsIndexRoute: OrgProductsIndexRoute,
@@ -678,6 +782,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgAppsAppSlugPageSlugRoute: OrgAppsAppSlugPageSlugRoute,
   OrgProductsProductIdEditRoute: OrgProductsProductIdEditRoute,
   OrgProgramsProgramIdEditRoute: OrgProgramsProgramIdEditRoute,
+  OrgAppsAppIdDraftEditRoute: OrgAppsAppIdDraftEditRoute,
 }
 
 const OrgRouteRouteWithChildren = OrgRouteRoute._addFileChildren(
