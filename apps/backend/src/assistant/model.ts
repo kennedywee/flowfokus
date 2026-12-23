@@ -78,6 +78,7 @@ function withinBudget(provider: Provider, budget: Budget): Provider {
       const settled = answer.result().then((message) => hold.settle(costOf(model, message, held)))
       for await (const event of answer) {
         if (event.type === 'done' || event.type === 'error') await settled
+        if (event.type === 'error' && event.reason === 'error') console.error('Assistant model error:', event.error.errorMessage)
         events.push(event)
       }
     }
