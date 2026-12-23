@@ -29,7 +29,7 @@ declare module "@tanstack/react-router" {
     actionsReserve?: ActionsReserve;
     topbarLink?: TopbarLink;
     crumb?: (loaderData: unknown) => string | undefined;
-    section?: "/$org/programs";
+    section?: "/$org/programs" | "/$org/apps";
     trail?: (loaderData: unknown, timeZone: string) => { label: string; program?: string }[];
   }
 }

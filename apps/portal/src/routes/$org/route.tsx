@@ -97,6 +97,8 @@ export const Route = createFileRoute("/$org")({
 
 type RoutedPath = PagePath;
 
+const APP_PAGE = "/$org/apps/$appSlug/$pageSlug";
+
 function OrganizationLayout() {
   const { access, email, organization, organizations } = Route.useLoaderData();
   const { org } = Route.useParams();
@@ -151,7 +153,9 @@ function Shell({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const base = `/${data.slug}`;
   const trimmed = pathname.replace(/\/$/, "");
-  const routed = PAGES.find((item) => pathname.startsWith(`${base}${item.path}`));
+  const matches = useMatches();
+  const onAppPage = matches.some((match) => match.routeId === APP_PAGE);
+  const routed = onAppPage ? undefined : PAGES.find((item) => pathname.startsWith(`${base}${item.path}`));
   const atSectionRoot = routed !== undefined && trimmed === `${base}${routed.path}`;
 
   const router = useRouter();
@@ -205,7 +209,6 @@ function Shell({
     }
   }
 
-  const matches = useMatches();
   const pageCrumb = matches.reduce<string | undefined>(
     (found, match) => match.staticData.crumb?.(match.loaderData) ?? found,
     undefined,
@@ -243,7 +246,7 @@ function Shell({
     : null;
 
   const pages: CommandPage[] = [
-    ...readablePages(data.actor.permissions).map((item) => ({
+    ...readablePages(data.actor.permissions, data.features).map((item) => ({
       label: item.label,
       icon: item.icon,
       open: () => void navigate({ to: item.to, params: { org: data.slug } }),
@@ -251,7 +254,7 @@ function Shell({
     ...appPages(data).map(({ app, page }) => ({
       label: page.title,
       icon: APP_ICON[app.icon],
-      open: () => void navigate({ to: "/$org/apps/$appSlug/$pageSlug", params: { org: data.slug, appSlug: app.slug, pageSlug: page.slug } }),
+      open: () => void navigate({ to: APP_PAGE, params: { org: data.slug, appSlug: app.slug, pageSlug: page.slug } }),
     })),
     { label: "Settings", icon: "general", open: () => settings.open("general") },
   ];
@@ -262,7 +265,7 @@ function Shell({
         Skip to content
       </a>
       <div className="window">
-        <AppSidebar data={data} canSignOut={canSignOut} activeTo={owner?.to} onShortcuts={() => setShortcuts(true)} />
+        <AppSidebar data={data} canSignOut={canSignOut} activeTo={owner?.to} onAppPage={onAppPage} onShortcuts={() => setShortcuts(true)} />
         <SidebarInset data-scroll-restoration-id="main">
           <header className="topbar">
             <div className="topbar__start">
@@ -427,12 +430,14 @@ function AppSidebar({
   data,
   canSignOut,
   activeTo,
+  onAppPage,
   onShortcuts,
 }: {
   data: OrganizationData;
   onShortcuts: () => void;
   canSignOut: boolean;
   activeTo?: RoutedPath;
+  onAppPage: boolean;
 }) {
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
@@ -467,7 +472,7 @@ function AppSidebar({
       </SidebarHeader>
       <SidebarContent aria-label="Staff pages">
           <SidebarMenu>
-          {readablePages(data.actor.permissions).map((item) => (
+          {readablePages(data.actor.permissions, data.features).map((item) => (
             <SidebarMenuItem key={item.label}>
               <SidebarMenuButton
                 tooltip={item.label}
@@ -475,7 +480,7 @@ function AppSidebar({
                   <Link
                     to={item.to}
                     params={{ org: data.slug }}
-                    activeOptions={{ exact: activeTo !== undefined }}
+                    activeOptions={{ exact: activeTo !== undefined || onAppPage }}
                     inactiveProps={activeTo === item.to ? { "aria-current": "page" } : undefined}
                     onClick={closeDrawer}
                   />
@@ -495,7 +500,7 @@ function AppSidebar({
                     tooltip={page.title}
                     render={
                       <Link
-                        to="/$org/apps/$appSlug/$pageSlug"
+                        to={APP_PAGE}
                         params={{ org: data.slug, appSlug: app.slug, pageSlug: page.slug }}
                         onClick={closeDrawer}
                       />

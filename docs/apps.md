@@ -71,6 +71,8 @@ flowchart LR
 
 An object that belongs to an app changes only through the app. `/staff/objects` does not list it. Its entries use the same entry routes as every custom object.
 
+Staff build apps on the Apps page of the sidebar. The list, an app, and its editor each have an address under `/<org>/apps`.
+
 ## Who can do what
 
 | Action | Needs |

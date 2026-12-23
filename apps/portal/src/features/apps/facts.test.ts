@@ -9,6 +9,7 @@ import {
   changeText,
   editApp,
   fitUses,
+  openFirst,
   memberFields,
   newPanel,
 } from "./facts";
@@ -129,5 +130,11 @@ describe("app facts", () => {
     expect(appState(app)).toBe("Live · Draft changes");
     expect(appState({ ...app, live_version: null })).toBe("Draft");
     expect(appState({ ...app, archived_at: "2026-12-23T00:00:00Z" })).toBe("Archived");
+  });
+
+  test("lists archived apps last", () => {
+    const app = { id: "a", slug: "a", name: "A", icon: "item", revision: 1, live_version: 1, has_draft: false, archived_at: null, updated_at: "" } as const;
+    const archived = { ...app, id: "b", archived_at: "2026-12-23T00:00:00Z" };
+    expect(openFirst([archived, app, { ...app, id: "c" }]).map(({ id }) => id)).toEqual(["a", "c", "b"]);
   });
 });

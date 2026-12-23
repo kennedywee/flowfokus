@@ -6,6 +6,7 @@ const RECORDS: { record: RecordKind; label: string }[] = [
   { record: "program", label: "Program: orbit dots" },
   { record: "session", label: "Session: clock ticks" },
   { record: "product", label: "Product: plus grid" },
+  { record: "app", label: "App: block grid" },
 ];
 
 export default function Example() {

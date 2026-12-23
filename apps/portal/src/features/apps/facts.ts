@@ -65,6 +65,10 @@ export function appState({ archived_at, live_version, has_draft }: Schemas["AppS
   return has_draft ? "Live · Draft changes" : "Live";
 }
 
+export function openFirst(apps: readonly Schemas["AppSummary"][]): Schemas["AppSummary"][] {
+  return [...apps].sort((a, b) => Number(a.archived_at !== null) - Number(b.archived_at !== null));
+}
+
 export interface BlockEdit {
   key: string;
   kind: Schemas["AppBlock"]["kind"];
