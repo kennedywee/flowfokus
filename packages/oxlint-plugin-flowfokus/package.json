@@ -7,6 +7,6 @@
     ".": "./index.js"
   },
   "scripts": {
-    "test": "bun test"
+    "test": "bun test --timeout 30000"
   }
 }

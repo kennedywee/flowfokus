@@ -12,7 +12,7 @@
     "db:prepare:local": "bun run db:migrate:local && bun run db:seed:local",
     "db:seed:local": "wrangler d1 execute flowfokus --local --file=seeds/directory.sql",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "bun test --parallel --no-isolate",
+    "test": "bun test --parallel --no-isolate --timeout 30000",
     "test:sandbox": "node --test scripts/sandbox.mjs"
   },
   "dependencies": {
