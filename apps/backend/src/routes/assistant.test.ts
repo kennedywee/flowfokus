@@ -3,6 +3,7 @@ import type { AssistantMessage } from '@earendil-works/pi-ai'
 import { fauxAssistantMessage, type FauxContentBlock, fauxProvider, type FauxResponseStep, fauxToolCall } from '@earendil-works/pi-ai/providers/faux'
 import { Harness } from '@earendil-works/pi-durable'
 import type { Schemas } from '@flowfokus/api'
+import { destinationOf } from '../assistant/chats.ts'
 import { AssistantServer } from '../assistant/server.ts'
 import { BLUEPRINTS } from '../organization/domain/apps/index.ts'
 import { addMembers, closeGyms, createGym, KENNEDY_ID, NOW } from '../test/gym.ts'
@@ -180,12 +181,22 @@ describe('the assistant', () => {
     expect(seen[1]).toContain(problem)
   })
 
-  it('does not draft a page that the gym or the person cannot use', async () => {
-    const form = call('draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Name', kind: 'text' }] })
+  it.each([
+    ['draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Name', kind: 'text' }] }],
+    ['open_page', { page: 'forms' }],
+  ])('does not open a page that the gym does not use: %s', async (tool, input) => {
+    const form = call(tool, input)
     const { gym, seen, ask } = await openAssistant([use(form), fauxAssistantMessage('Sorry')])
     gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'forms'")
     expect((await ask('A waiver')).destination).toBeNull()
     expect(seen[1]).toContain('The gym does not use forms.')
+  })
+
+  it('still offers the app draft of a chat from before the assistant opened pages', () => {
+    const app = { id: 'locker-app', revision: 1 }
+    expect(destinationOf({ app })).toEqual({ id: 0, page: 'app', app_id: app.id })
+    expect(destinationOf({ app, destination: { id: 2, page: 'members' } })).toEqual({ id: 2, page: 'members' })
+    expect(destinationOf({ app: null })).toBeNull()
   })
 
   it('says why a step failed, and lets the model correct it', async () => {

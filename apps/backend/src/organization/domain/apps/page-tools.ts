@@ -2,13 +2,24 @@ import type { Schemas } from '@flowfokus/api'
 import { Effect, Schema } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { readFields } from '../forms/fields.ts'
-import { type AppTool, defineTool, todayOf } from './define-tool.ts'
+import { type AppTool, defineTool, requireNeeds, todayOf, type ToolNeeds } from './define-tool.ts'
 import { add, findRepeats, list, type Problems, text } from './parts.ts'
 
 export type OpenedPage = Omit<Schemas['AssistantDestination'], 'id'>
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 const LIST_PAGES = ['calendar', 'members', 'sales', 'programs', 'products', 'forms', 'metaobjects', 'apps', 'automations'] as const
+const PAGE_NEEDS: Record<(typeof LIST_PAGES)[number], ToolNeeds> = {
+  calendar: { permission: 'programs:read' },
+  members: { permission: 'members:read' },
+  sales: { permission: 'purchases:read' },
+  programs: { permission: 'programs:read' },
+  products: { permission: 'products:read' },
+  forms: { permission: 'members:read', feature: 'forms' },
+  metaobjects: { permission: 'members:read', feature: 'objects' },
+  apps: { permission: 'settings:manage', feature: 'apps' },
+  automations: { permission: 'settings:manage', feature: 'apps' },
+}
 const FIELD_KINDS = ['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox'] as const
 
 const wholeNumber = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }))
@@ -75,7 +86,7 @@ export const PAGE_TOOLS: readonly AppTool[] = [
     name: 'open_page',
     description: 'Shows a page of the portal to the person. You do not see what is on it.',
     input: Schema.Struct({ page: Schema.Literals(LIST_PAGES) }),
-    run: (_caller, { page }) => opened({ page }),
+    run: (caller, { page }) => Effect.andThen(requireNeeds(caller, PAGE_NEEDS[page]), opened({ page })),
   }),
   defineTool({
     name: 'draft_form',

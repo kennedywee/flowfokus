@@ -7,7 +7,7 @@ import { BLUEPRINTS } from './blueprints.ts'
 import { requireWorkingCode, tryAction, tryScreen } from './code.ts'
 import { checkManifest } from './check.ts'
 import { loadAppDetail, loadApps } from './detail.ts'
-import { type AppTool, defineTool, NoInput, todayOf, type ToolCaller } from './define-tool.ts'
+import { type AppTool, defineTool, NoInput, requireNeeds, todayOf, type ToolCaller } from './define-tool.ts'
 import { createApp, saveDraft } from './draft.ts'
 import { ManifestSchema, readManifest } from './manifest.ts'
 import { PAGE_TOOLS } from './page-tools.ts'
@@ -172,12 +172,6 @@ export const runAppTool = Effect.fn('Apps.runAppTool')(function* (caller: ToolCa
   const tool = TOOLS.find((candidate) => candidate.name === name)
   const inEffect = (yield* isFeatureInEffect(caller.organizationId, 'apps')) && (yield* isFeatureInEffect(caller.organizationId, 'assistant'))
   if (!tool || !inEffect) return yield* apiError(404, 'not_found', 'The record was not found.')
-  const { permission, feature } = tool.needs ?? {}
-  if (permission && !caller.permissions.includes(permission)) {
-    return yield* apiError(403, 'forbidden', `This action needs the ${permission} permission.`)
-  }
-  if (feature && !(yield* isFeatureInEffect(caller.organizationId, feature))) {
-    return yield* apiError(404, 'not_found', `The gym does not use ${feature}.`)
-  }
+  yield* requireNeeds(caller, tool.needs)
   return yield* tool.run(caller, input)
 })

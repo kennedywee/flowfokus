@@ -17,7 +17,7 @@ import { openDurableObjectSqliteStorage } from '@earendil-works/pi-durable/stora
 import type { EnvBindings } from '../env.ts'
 import type { AgentCaller } from '../organization/caller.ts'
 import { Budget } from './budget.ts'
-import { ChatDoc, ChatList, ChatRequest, readMessages, readProblem, recordTurn, titleOf } from './chats.ts'
+import { ChatDoc, ChatList, ChatRequest, destinationOf, readMessages, readProblem, recordTurn, titleOf } from './chats.ts'
 import { INSTRUCTIONS } from './instructions.ts'
 import { createAssistantModels, modelRef } from './model.ts'
 import type { AssistantStub, ChatAnswer, ChatInput } from './stub.ts'
@@ -191,7 +191,7 @@ export class AssistantServer implements AssistantStub {
         state: live?.run ? 'working' : 'idle',
         problem: readProblem(live),
         app: chat?.app ? { ...chat.app } : null,
-        destination: chat?.destination ? structuredClone(chat.destination) : null,
+        destination: chat ? destinationOf(chat) : null,
         messages: readMessages([...page.items].reverse(), live),
       },
     }
