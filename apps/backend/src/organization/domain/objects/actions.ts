@@ -96,7 +96,7 @@ const decideStep = Effect.fnUntraced(function* (step: Step, options: Options) {
   if (loaded.source === null) return yield* apiError(404, 'not_found', 'The record was not found.')
   const entry = Object.fromEntries(Object.entries(row.values).filter(([id]) => fields.some((field) => field.id === id)))
   const input = { entry, answers, today: options.today, ...loaded.facts }
-  return yield* decide(definition.organizationId, { source: loaded.source, fields, action }, input)
+  return yield* decide(definition.organizationId, { source: loaded.source, fields, action, permissions: options.permissions }, input)
 })
 
 export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (

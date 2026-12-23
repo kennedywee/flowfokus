@@ -3,7 +3,7 @@ import { DateTime, Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { dayInTimeZone } from '../../../http/time.ts'
 import { AppCode } from '../../../sandbox/service.ts'
-import type { StoredManifest } from '../../db/schema.ts'
+import type { StoredField, StoredManifest } from '../../db/schema.ts'
 import { askCode, weekdayOf } from '../decisions/index.ts'
 import { checkValues } from '../forms/values.ts'
 import { decide, listAvailable, nameOf, requireRealRecords, usesCode } from '../objects/index.ts'
@@ -80,11 +80,14 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
   return { set: decision.values, emptied: decision.emptied }
 })
 
+const SESSION_OF_BOOKING: StoredField = { id: 'session', label: 'Session', kind: 'text', required: false, highlight: false, options: [] }
+
 const findShape = (manifest: StoredManifest, type: string) => {
   const kind = findRecordKind(type)
   if (kind) {
     const added = kind.record === 'session' || kind.record === 'booking' ? [] : (manifest.record_fields?.[kind.record] ?? [])
-    return { fields: [...kind.fields, ...toStoredFields(added)], actions: [] }
+    const session = kind.record === 'booking' ? [SESSION_OF_BOOKING] : []
+    return { fields: [...kind.fields, ...session, ...toStoredFields(added)], actions: [] }
   }
   const object = manifest.objects.find((candidate) => candidate.type === type)
   return object ? { fields: toStoredFields(object.fields), actions: object.actions ?? [] } : undefined

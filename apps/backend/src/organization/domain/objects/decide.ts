@@ -1,3 +1,4 @@
+import type { Permission } from '@flowfokus/api'
 import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { type ApiError, apiError } from '../../../http/errors.ts'
@@ -10,6 +11,7 @@ import { loadRecords } from '../records/load.ts'
 import type { RecordReader } from '../records/reader.ts'
 import { loadOfferedPrices, loadOfferedPriceIds } from './prices.ts'
 import { findMissingReferences, loadReferenceNames } from './references.ts'
+import { readableTargets } from './rows.ts'
 
 const MAX_REFUSAL = 200
 
@@ -96,10 +98,11 @@ function readDecision(fields: readonly StoredField[], action: CodeAction, answer
 
 export const decide = Effect.fn('Objects.decide')(function* (
   scope: string,
-  { source, fields, action }: { source: string; fields: readonly StoredField[]; action: CodeAction },
+  { source, fields, action, permissions = [] }: { source: string; fields: readonly StoredField[]; action: CodeAction; permissions?: readonly Permission[] },
   input: { entry: StoredValues; answers: StoredValues; today: string } & Facts,
 ) {
-  const answer = yield* (yield* AppCode).run({ scope, reads: action.code.reads, source, action: action.id, input })
+  const seen = action.code.reads.includes('members') ? readableTargets(permissions) : []
+  const answer = yield* (yield* AppCode).run({ scope, reads: [...action.code.reads, ...seen], source, action: action.id, input })
   if (!answer.ok) return yield* failed(action, answer.reason)
   const decision = readDecision(fields, action, answer.value)
   return 'values' in decision ? decision : yield* decision

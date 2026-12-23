@@ -4,10 +4,12 @@ import { DateTime, Effect, Predicate } from 'effect'
 import { type Context, Hono } from 'hono'
 import { Database, type DatabaseError } from '../db/client.ts'
 import { type MemberRow, members } from '../db/schema.ts'
-import { getActor, requirePermission } from '../auth.ts'
+import { getActor, getStaff, requirePermission } from '../auth.ts'
 import { type ApiError, apiError } from '../../http/errors.ts'
+import { dayInTimeZone } from '../../http/time.ts'
 import { readOffset } from '../../http/paging.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
+import { askRenewal, decideThen } from '../domain/decisions/index.ts'
 import { loadMemberHighlights, recordNewMemberAnswers } from '../domain/forms/index.ts'
 import { allowSignIn, createMember, unlinkMember, updateMember } from '../domain/member-links/index.ts'
 import { loadMemberDetail, loadSales } from '../domain/serializers/index.ts'
@@ -155,15 +157,19 @@ staffMemberRoutes.post(
       const idempotencyKey = yield* requireIdempotencyKey(c)
       const body = yield* readJsonObject(c)
       const locationId = Predicate.isString(body.location_id) ? body.location_id : ''
-      const nowIso = DateTime.formatIso(yield* DateTime.now)
+      const memberId = c.req.param('member_id')
+      const now = yield* DateTime.now
+      const nowIso = DateTime.formatIso(now)
+      const { permissions } = yield* getStaff(c)
 
-      const { saleId, created } = yield* recordRenewalSale(
-        organization,
-        actor.id,
-        idempotencyKey,
-        c.req.param('member_id'),
-        locationId,
-        nowIso,
+      const { saleId, created } = yield* decideThen(
+        {
+          organization,
+          moment: { nowIso, today: dayInTimeZone(now, organization.timezone) },
+          showCause: permissions.includes('settings:manage'),
+          asked: askRenewal(organization.id, memberId, idempotencyKey),
+        },
+        recordRenewalSale(organization, actor.id, idempotencyKey, memberId, locationId, nowIso),
       )
       const { staff } = yield* loadSales(organization.id, { saleId })
       const sale = staff[0]

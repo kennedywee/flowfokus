@@ -13,13 +13,13 @@ function writeModule(source: string): string {
 }
 
 // WHY: Bun has no Dynamic Workers. This runs the same modules without the sandbox. apps/backend/scripts/sandbox.mjs checks the sandbox itself.
-export const openCodeLoader = (onRun: () => void = () => {}): CodeLoader => ({
-  get: (_id, load) => {
+export const openCodeLoader = (onRun: (id: string | null) => void = () => {}): CodeLoader => ({
+  get: (id, load) => {
     const { modules } = load()
     return {
       getEntrypoint: () => ({
         async fetch(url, init) {
-          onRun()
+          onRun(id)
           const main = modules['main.js']!.replace("'./app.js'", JSON.stringify(writeModule(modules['app.js']!)))
           const { default: worker } = (await import(writeModule(main))) as { default: { fetch(request: Request): Promise<Response> } }
           return worker.fetch(new Request(url, init))

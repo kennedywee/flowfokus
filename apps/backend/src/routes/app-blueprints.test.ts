@@ -12,8 +12,8 @@ type Page = Schemas['AppPageView']
 type Organization = Schemas['StaffOrganization']
 type Fields = Schemas['RecordFields']
 
-async function setUp(blueprint: string) {
-  const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
+async function setUp(blueprint: string, onRun?: (id: string | null) => void) {
+  const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader(onRun) })
   const started = await gym.staff<Detail>('POST', '/staff/apps', { blueprint })
   expect(started.status).toBe(201)
   const { slug, id } = started.data.app
@@ -100,6 +100,19 @@ describe('ready-made setups', () => {
     const entered = await gym.staff<Entry>('POST', `${scores}/${score.id}/actions/enter_score`, { values: { gross: 85 } })
     expect(entered.data.values).toMatchObject({ gross: 85, net: 73, played_handicap: 12.4 })
     expect(nodesOf(await page('competitions'))).toContain('Net 73, gross 85')
+  })
+
+  it('never runs an action that reads members in one sandbox for people who see different things', async () => {
+    const ids: (string | null)[] = []
+    const { gym, page, describeRecord, objectOf } = await setUp('golf-club', (id) => ids.push(id))
+    await describeRecord('member', MEMBER_ID, { handicap: 12 })
+    const scores = `/staff/objects/${objectOf(await page('competitions'), 'Score')}/entries`
+    const { data: score } = await gym.staff<Entry>('POST', scores, { values: { competition: 'Medal', member: MEMBER_ID, played_on: '2026-12-14' } })
+    ids.length = 0
+    for (const send of [gym.staff, gym.staffWith(['members:read', 'members:create'])]) {
+      expect((await send('POST', `${scores}/${score.id}/actions/enter_score`, { values: { gross: 85 } })).status).toBe(200)
+    }
+    expect(new Set(ids).size).toBe(2)
   })
 
   it('turns the shell into a spa', async () => {

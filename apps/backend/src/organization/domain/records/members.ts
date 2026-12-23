@@ -16,9 +16,9 @@ const loadPeriods = Effect.fnUntraced(function* (organizationId: string, memberI
         variant: saleLineItems.variantName,
       })
       .from(membershipPeriods)
-      .innerJoin(memberships, eq(memberships.id, membershipPeriods.membershipId))
-      .innerJoin(fulfillments, eq(fulfillments.id, membershipPeriods.fulfillmentId))
-      .innerJoin(saleLineItems, eq(saleLineItems.id, fulfillments.saleLineItemId))
+      .innerJoin(memberships, and(eq(memberships.id, membershipPeriods.membershipId), eq(memberships.organizationId, organizationId)))
+      .innerJoin(fulfillments, and(eq(fulfillments.id, membershipPeriods.fulfillmentId), eq(fulfillments.organizationId, organizationId)))
+      .innerJoin(saleLineItems, and(eq(saleLineItems.id, fulfillments.saleLineItemId), eq(saleLineItems.organizationId, organizationId)))
       .where(
         and(
           eq(membershipPeriods.organizationId, organizationId),

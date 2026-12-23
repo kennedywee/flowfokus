@@ -33,7 +33,7 @@ const loadPrograms = Effect.fnUntraced(function* ({ organization }: RecordReader
     db
       .select({ program: programs, location: locations.name })
       .from(programs)
-      .innerJoin(locations, eq(locations.id, programs.locationId))
+      .innerJoin(locations, and(eq(locations.id, programs.locationId), eq(locations.organizationId, organization.id)))
       .where(and(eq(programs.organizationId, organization.id), ids && inArray(programs.id, [...ids])))
       .orderBy(asc(sql`lower(${programs.name})`), asc(programs.id))
       .limit(MAX_ROWS),
@@ -64,8 +64,8 @@ const loadSessions = Effect.fnUntraced(function* (reader: RecordReader, { ids }:
     db
       .select({ session: occurrences, program: programs.name, location: locations.name })
       .from(occurrences)
-      .innerJoin(programs, eq(programs.id, occurrences.programId))
-      .innerJoin(locations, eq(locations.id, programs.locationId))
+      .innerJoin(programs, and(eq(programs.id, occurrences.programId), eq(programs.organizationId, organizationId)))
+      .innerJoin(locations, and(eq(locations.id, programs.locationId), eq(locations.organizationId, organizationId)))
       .where(
         and(
           eq(occurrences.organizationId, organizationId),
@@ -80,7 +80,7 @@ const loadSessions = Effect.fnUntraced(function* (reader: RecordReader, { ids }:
     db
       .select({ id: bookings.occurrenceId, taken: sql<number>`count(*)` })
       .from(bookings)
-      .innerJoin(occurrences, eq(occurrences.id, bookings.occurrenceId))
+      .innerJoin(occurrences, and(eq(occurrences.id, bookings.occurrenceId), eq(occurrences.organizationId, organizationId)))
       .where(and(fillingBookingCondition(organizationId, reader.nowIso), gte(occurrences.startsAt, startOfToday(reader))))
       .groupBy(bookings.occurrenceId),
   )
@@ -112,8 +112,8 @@ const loadBookings = Effect.fnUntraced(function* (reader: RecordReader, { member
     db
       .select({ booking: bookings, startsAt: occurrences.startsAt, programId: occurrences.programId, member: members.name })
       .from(bookings)
-      .innerJoin(occurrences, eq(occurrences.id, bookings.occurrenceId))
-      .leftJoin(members, eq(members.id, bookings.memberId))
+      .innerJoin(occurrences, and(eq(occurrences.id, bookings.occurrenceId), eq(occurrences.organizationId, organizationId)))
+      .leftJoin(members, and(eq(members.id, bookings.memberId), eq(members.organizationId, organizationId)))
       .where(
         and(
           eq(bookings.organizationId, organizationId),
@@ -155,8 +155,8 @@ const loadSaleRows = Effect.fnUntraced(function* (reader: RecordReader, { ids, m
         open: sql<number>`sum(${fulfillments.id} is null or ${fulfillments.revokedAt} is not null)`,
       })
       .from(sales)
-      .innerJoin(saleLineItems, eq(saleLineItems.saleId, sales.id))
-      .leftJoin(fulfillments, eq(fulfillments.saleLineItemId, saleLineItems.id))
+      .innerJoin(saleLineItems, and(eq(saleLineItems.saleId, sales.id), eq(saleLineItems.organizationId, organizationId)))
+      .leftJoin(fulfillments, and(eq(fulfillments.saleLineItemId, saleLineItems.id), eq(fulfillments.organizationId, organizationId)))
       .where(
         and(
           eq(sales.organizationId, organizationId),

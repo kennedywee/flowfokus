@@ -24,6 +24,8 @@ import { createTestStorage } from '../test/storage.ts'
 
 afterEach(closeGyms)
 
+const HOST_ID = '00000000-0000-4000-8000-000000000034'
+
 type Detail = Schemas['AppDetail']
 type Fields = Schemas['RecordFields']
 type Manifest = Schemas['AppManifest']
@@ -111,6 +113,56 @@ describe('decisions of an app', () => {
     expect((await checkOut()).code).toBe('booking_not_allowed')
   })
 
+  it('tells a member on the site nothing about another member or about what is not published', async () => {
+    let runs = 0
+    const { gym, setLevel } = await openRules(rule(ONLY_HIGH, "return { refuse: price.product + ' is closed.' }"), () => (runs += 1))
+    const [buyer, other] = addMembers(gym, 2)
+    await setLevel(buyer!.id, 'High')
+    runs = 0
+    const ticket = { price_id: TICKET_PRICE_ID, occurrence_id: OCCURRENCE_ID, quantity: 1 }
+    const spy = await gym.member(0)('POST', '/member/checkouts', { ...ticket, attendees: [{ member_id: other!.id }] })
+    expect(spy.code).toBe('sale_not_allowed')
+    expect(runs).toBe(1)
+    runs = 0
+    gym.gym.exec('UPDATE programs SET published = 0')
+    expect((await gym.member(0)('POST', '/member/checkouts', ticket)).status).toBe(404)
+    gym.gym.exec('UPDATE programs SET published = 1')
+    gym.gym.exec('UPDATE products SET published = 0')
+    expect((await gym.member(0)('POST', '/member/checkouts', ticket)).status).toBe(404)
+    expect(runs).toBe(0)
+  })
+
+  it('asks about a renewal', async () => {
+    const { gym, sell, release } = await openRules(rule('return { allow: true }'))
+    await sellMembership(gym)
+    expect((await release(manifestOf(rule('return { allow: true }', "return { refuse: price.product + ' is closed.' }")))).status).toBe(200)
+    const renew = () => gym.staff('POST', `/staff/members/${MEMBER_ID}/renewals`, { location_id: LOCATION_ID }, 'renewal-one')
+    expect((await renew()).code).toBe('sale_not_allowed')
+    expect((await sell()).code).toBe('sale_not_allowed')
+    expect(gym.count('sales')).toBe(1)
+    expect((await release(manifestOf(rule('return { allow: true }')))).status).toBe(200)
+    expect((await renew()).status).toBe(201)
+    expect((await release(manifestOf(rule('return { allow: true }', "return { refuse: 'Closed.' }")))).status).toBe(200)
+    expect((await renew()).status).toBe(200)
+  })
+
+  it('returns the booking of an open time again without asking', async () => {
+    const { gym } = await openRules(rule("return records.bookings.length === 0 ? { allow: true } : { refuse: 'One booking for each member.' }"))
+    const { entitlementId } = await sellMembership(gym)
+    gym.gym.query("UPDATE entitlements SET program_ids = '[]', program_kind = NULL WHERE id = ?").run(entitlementId)
+    const input = { name: 'Massage', kind: 'appointment', location_id: LOCATION_ID, capacity: 1, duration_minutes: 60, host_ids: [HOST_ID] }
+    const program = await gym.staff<Schemas['ProgramDetail']>('POST', '/staff/programs', input)
+    const hours = [{ location_id: LOCATION_ID, weekday: 2, starts_at: '09:00', ends_at: '12:00' }]
+    expect((await gym.staff('PUT', `/staff/hosts/${HOST_ID}/hours`, { hours })).status).toBe(200)
+    const book = (clock: string) => {
+      const open_time = { program_id: program.data.id, host_id: HOST_ID, starts_at: `2026-12-15T${clock}:00+08:00` }
+      return gym.staff('POST', '/staff/bookings', { member_id: MEMBER_ID, entitlement_id: entitlementId, open_time })
+    }
+    expect((await book('09:00')).status).toBe(201)
+    expect((await book('09:00')).status).toBe(200)
+    expect((await book('10:00')).code).toBe('booking_not_allowed')
+  })
+
   it('asks about a sale, but not when the same request comes again', async () => {
     const once = "return records.sales.length === 0 ? { allow: true } : { refuse: 'One sale for each member.' }"
     const { gym, sell } = await openRules(rule('return { allow: true }', once))
@@ -184,11 +236,16 @@ describe('what an app adds to the records and the sidebar', () => {
   it('refuses parts that do not fit together', async () => {
     const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
     const good = manifestOf(rule('return { allow: true }'))
+    const { data: screens } = await gym.staff<Schemas['ScreenFields'][]>('GET', '/staff/screen-fields')
+    const { updated_at } = screens.find(({ screen }) => screen === 'member')!
+    const own = await gym.staff<Schemas['ScreenFields']>('PUT', '/staff/screen-fields/member', { updated_at, fields: [{ label: 'Nickname', kind: 'text' }] })
+    const nickname = own.data.fields[0]!.id
     const bad: Partial<Manifest>[] = [
       { code: undefined },
       { code: 'export default { book: () => ({ allow: true }) }' },
       { decisions: [{ id: 'book', label: 'Level check', asked: 'booking', reads: [{ as: 'lockers', object_type: 'locker' }] }] },
       { record_fields: { member: [{ ...LEVEL, id: 'membership' }] } },
+      { record_fields: { member: [{ ...LEVEL, id: nickname }] } },
       { sidebar: { groups: [{ items: [{ app_page: 'nowhere' }] }] } },
       { sidebar: { groups: [{ items: [{ page: 'members' }, { page: 'members' }] }] } },
     ]
@@ -211,7 +268,7 @@ describe('the tools of an agent', () => {
       runtime.runPromise(runAppTool(caller, 'try_decision', { manifest: manifestOf(rule(check)), decision: 'book', member: { name: 'Mei', level: 'High' }, program: { name: 'Yoga' }, ...sample }))
     expect(await attempt({ session: { date: '2026-12-14', time: '09:00' } })).toEqual({ allow: true })
     expect(await attempt({ session: { date: '2026-12-13', time: '09:00' } })).toEqual({ refuse: 'Yoga is full.' })
-    const records = { bookings: [{ date: '2026-12-14' }, { date: '2026-12-15' }] }
+    const records = { bookings: [{ date: '2026-12-14', session: 'session' }, { date: '2026-12-15' }] }
     expect(await attempt({ records })).toEqual({ refuse: 'Yoga is full.' })
   })
 })

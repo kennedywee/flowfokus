@@ -17,7 +17,7 @@ export interface Moment {
 }
 
 export type Asked =
-  | { on: 'booking'; memberId: string; session: { id: string } | { programId: string; startsAt: string } }
+  | { on: 'booking'; memberId: string; session: { id: string } | { programId: string; hostId: string; startsAt: string } }
   | { on: 'sale'; memberId: string; priceId: string }
 
 type Decision = Schemas['AppDecision']

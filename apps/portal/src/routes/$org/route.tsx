@@ -485,8 +485,8 @@ function AppSidebar({
         </button>
       </SidebarHeader>
       <SidebarContent aria-label="Staff pages">
-        {groups.map(({ label, hideLabel, items }) => (
-          <NavSection key={label} label={label} hideLabel={hideLabel}>
+        {groups.map(({ label, hideLabel, items }, index) => (
+          <NavSection key={`${index}:${label}`} label={label} hideLabel={hideLabel}>
             {items.map((item) => (
               <SidebarMenuItem key={item.key}>
                 <SidebarMenuButton

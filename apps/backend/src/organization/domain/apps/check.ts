@@ -85,13 +85,13 @@ const checkShared = Effect.fnUntraced(function* (
   for (const record of RECORD_NAMES) {
     const added = manifest.record_fields?.[record] ?? []
     if (added.length === 0) continue
-    const taken = new Set(others.flatMap((app) => (app.manifest.record_fields?.[record] ?? []).map(({ id }) => id)))
+    const current = definitions.find(({ type }) => type === `$${record}`)?.fields ?? []
+    const own = ((yield* loadOwnFields(organizationId, appId))?.[record] ?? []).map(({ id }) => id)
+    const taken = new Set(current.map(({ id }) => id).filter((id) => !own.includes(id)))
     for (const [index, { id }] of added.entries()) {
-      if (taken.has(id)) problems[`record_fields.${record}.${index}.id`] = ['is already taken by another app']
+      if (taken.has(id)) problems[`record_fields.${record}.${index}.id`] = ['is already taken']
     }
-    const mine = new Set([...added, ...((yield* loadOwnFields(organizationId, appId))?.[record] ?? [])].map(({ id }) => id))
-    const kept = (definitions.find(({ type }) => type === `$${record}`)?.fields ?? []).filter(({ id }) => !mine.has(id))
-    if (kept.length + added.length > MAX_FIELDS) {
+    if (taken.size + added.length > MAX_FIELDS) {
       problems[`record_fields.${record}`] = [`would give a ${record} more than ${MAX_FIELDS} fields`]
     }
   }
