@@ -163,11 +163,12 @@ describe('app code', () => {
 
   it('takes any offered price, however many the gym has', async () => {
     const { gym, rent, release } = await openCode()
+    const names = gym.gym.query("SELECT name FROM pragma_table_info('prices')").all() as { name: string }[]
+    const changed: Record<string, string> = { id: "'many-' || i", amount_minor: 'i' }
+    const copied = names.map(({ name }) => changed[name] ?? `p.${name}`).join(', ')
     gym.gym.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 210)
-      INSERT INTO prices SELECT ${gym.gym.query("SELECT group_concat(CASE name WHEN 'id' THEN '''many-'' || i' WHEN 'amount_minor' THEN 'i' ELSE 'p.' || name END) AS c FROM pragma_table_info('prices')").get<{ c: string }>()!.c}
-      FROM n, prices p WHERE p.id = '${MEMBERSHIP_PRICE_ID}'`)
-    const last = (await gym.staff<Schemas['OfferedPrice'][]>('GET', '/staff/prices')).data
-    expect(last).toHaveLength(200)
+      INSERT INTO prices SELECT ${copied} FROM n, prices p WHERE p.id = '${MEMBERSHIP_PRICE_ID}'`)
+    expect((await gym.staff<Schemas['OfferedPrice'][]>('GET', '/staff/prices')).data).toHaveLength(200)
     await release(`export default { rent: () => ({ set: { price: 'many-210' } }) }`)
     expect((await rent()).status).toBe(200)
   })
