@@ -173,7 +173,7 @@ describe('a change that the assistant prepares', () => {
         const [variant] = product.variants
         const price = variant!.prices.find(({ archived_at }) => !archived_at)!
         const body = { variants: [{ id: variant!.id, price: { amount_minor: 42_000, duration_days: price.duration_days, label: price.label } }, { name: 'Yearly', price: { amount_minor: 90_000, duration_days: 365 } }] }
-        return use(call('read_records', { action: 'listStaffProducts' }), call('propose_change', { action: 'updateStaffProduct', params: { id: product.id }, body } as ToolInput))
+        return use(call('read_records', { action: 'listStaffProducts' }), call('propose_change', { action: 'updateStaffProduct', params: { id: product.id }, body } as unknown as ToolInput))
       },
       say(),
     ])
