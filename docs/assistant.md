@@ -41,7 +41,7 @@ flowchart LR
 - The card shows the real request, with names in place of ids and the values that it replaces. It does not come from what the model says about it. A change with an id that has no name is refused.
 - Confirm sends the request with the session of the person, so their permissions of that moment count. Its idempotency key stays the same, so a second try does not record a payment twice.
 - After the last open change is confirmed, the assistant hears the result and can go on with the next step.
-- A change waits for a day. A corrected version replaces the earlier one.
+- A change waits for a day. A change from a later message closes the ones that still wait, so an old version cannot be confirmed.
 - The chat keeps each change and its result.
 
 ## Who can use it

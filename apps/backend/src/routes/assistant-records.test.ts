@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
 import type { Schemas } from '@flowfokus/api'
-import { prune } from '../assistant/records.ts'
+import { filterRows, prune } from '../assistant/records.ts'
 import { call, type Chat, openAssistant, type ToolInput, use } from '../test/assistant.ts'
 import { addMembers, closeGyms, type Gym, KENNEDY_ID, MEMBER_ID, NOW, recordSale, testId } from '../test/gym.ts'
 import { CHAINSAW_ID } from '../test/platform.ts'
@@ -39,6 +39,12 @@ describe('what the assistant reads', () => {
     const { messages } = await settle(data.id)
     expect(messages.filter(({ kind }) => kind === 'step').map(({ state }) => state)).toEqual(['done', 'failed'])
     expect(seen[1]).toContain('Racer 0')
+  })
+
+  it('leaves out a day of the gym, not of UTC', () => {
+    const rows = [{ at: '2026-12-13T17:00:00.000Z' }, { at: '2026-12-14T17:00:00.000Z' }]
+    const on = (test: 'is' | 'is_not') => filterRows(rows, [{ field: 'at', test, value: '2026-12-14' }], 'Asia/Kuala_Lumpur')
+    expect([on('is'), on('is_not')]).toEqual([[rows[0]], [rows[1]]] as never)
   })
 
   it('never sends the link of an invitation or a file', () => {
@@ -173,12 +179,14 @@ describe('a change that the assistant prepares', () => {
     expect(seen[2]).toContain('The person dismissed this change.')
   })
 
-  it('takes the place of an earlier version', async () => {
-    const { gym, ask, settle, clock } = await openAssistant([rename('Ana'), say(), rename('Anna'), say()], { clock: { now: NOW } })
+  it('takes the place of an earlier one, also when it names another record', async () => {
+    const { gym, seen, ask, settle, clock } = await openAssistant([rename('Ana'), say(), rename('Ana', testId(100)), say()], { clock: { now: NOW } })
+    addMembers(gym, 1)
     const chat = await ask('Rename this member to Ana')
     clock.now = new Date(NOW.getTime() + 1000)
-    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/messages`, { text: 'With two n' })
+    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/messages`, { text: 'No, the other member' })
     expect(changesOf(await settle(chat.id)).map(({ state }) => state)).toEqual(['dismissed', 'waiting'])
+    expect(seen[3]).toContain('no_longer_waiting')
   })
 
   it('goes on when the last of several changes has an answer', async () => {

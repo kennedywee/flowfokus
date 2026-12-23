@@ -26,6 +26,7 @@ type Execute = NonNullable<ToolRegistration['execute']>
 type Api = Parameters<Execute>[1]
 type Context = Parameters<Execute>[2]
 
+const REPLACED = 'These earlier changes can no longer be confirmed. Prepare again the ones that the person still wants, and leave out what they corrected.'
 const TOO_LATE = answer({ error: 'This took too long. Ask the person to send another message.' }, true)
 
 async function readCaller(api: Api, context: Context) {
@@ -58,11 +59,12 @@ const recordTool = ({ name, description, parameters, run }: RecordTool, env: Env
       if (!outcome.ok) return answer({ error: outcome.message, details: outcome.details }, true)
       const { data, read, page, change } = outcome
       if (read || page || change) {
-        await api.commit(async (tx) => {
+        const replaced = await api.commit(async (tx) => {
           if (read) await recordRead(tx, api.conversationId, read)
           if (page) await openPage(tx, api.conversationId, page)
-          if (change) await offerChange(tx, api.conversationId, api.callId, change, api.now())
+          return change ? offerChange(tx, api.conversationId, api.callId, change, api.now()) : []
         }, context)
+        if (replaced.length > 0) return answer({ ...(data as object), no_longer_waiting: replaced, note: REPLACED })
       }
       return answer(data)
     },

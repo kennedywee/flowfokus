@@ -59,9 +59,10 @@ function compare(found: unknown, value: unknown, timezone: string): number {
 function passes(row: unknown, { field, test, value }: Filter, timezone: string): boolean {
   const found = at(row, field)
   if (test === 'missing') return found.length === 0
-  if (test === 'is_not') return !found.some((item) => same(item, value))
+  const equals = (item: unknown) => same(item, value) || (isMoment(item) && dayOf(item, timezone) === value)
+  if (test === 'is_not') return !found.some(equals)
   return found.some((item) => {
-    if (test === 'is') return same(item, value) || (isMoment(item) && dayOf(item, timezone) === value)
+    if (test === 'is') return equals(item)
     if (test === 'contains') return String(item).toLowerCase().includes(String(value).toLowerCase())
     const order = compare(item, value, timezone)
     return test === 'from' ? order >= 0 : order <= 0

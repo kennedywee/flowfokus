@@ -91,20 +91,19 @@ export async function recordRead(tx: Tx, id: ConversationId, path: string) {
   chat.reads = [path, ...(chat.reads ?? []).filter((other) => other !== path)].slice(0, MAX_READS)
 }
 
-export async function offerChange(tx: Tx, id: ConversationId, callId: string, prepared: Prepared, at: number) {
+export async function offerChange(tx: Tx, id: ConversationId, callId: string, prepared: Prepared, at: number): Promise<string[]> {
   const chat = await tx.doc(ChatDoc, id)
   const turn = chat.caller?.at ?? at
-  const { method, path } = prepared.request
   const others = (chat.changes ?? []).filter((change) => change.id !== callId)
-  for (const other of others) {
-    // WHY: A person who asked for a correction must not be able to confirm the earlier version as well.
-    if (other.state === 'waiting' && other.turn !== turn && other.request.method === method && other.request.path === path) {
-      other.state = 'dismissed'
-      other.told = true
-    }
+  // WHY: A correction can name another record, so no earlier card stays open beside a newer one.
+  const replaced = others.filter((other) => isWaiting(other, at) && other.turn !== turn)
+  for (const other of replaced) {
+    other.state = 'dismissed'
+    other.told = true
   }
   const change: StoredChange = { ...prepared, id: callId, state: 'waiting', problem: null, result: null, told: false, turn, at }
   chat.changes = [...others, change].slice(-MAX_CHANGES)
+  return replaced.map(({ title, facts }) => JSON.stringify({ title, facts }))
 }
 
 export const isWaiting = ({ state, at }: StoredChange, now: number) => state === 'waiting' && now - at < CHANGE_LASTS_MS
