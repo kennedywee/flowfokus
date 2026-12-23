@@ -3,7 +3,7 @@ import { and, asc, eq, gt, isNull } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
 import { Database } from '../../db/client.ts'
-import { occurrences, programs } from '../../db/schema.ts'
+import { occurrences, products, programs } from '../../db/schema.ts'
 import { loadProgramHostsMap } from '../../domain/bookings/index.ts'
 import { requirePermission } from '../../auth.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../../http/idempotency.ts'
@@ -21,7 +21,7 @@ staffProgramCrudRoutes.get(
       const organization = c.env.caller.organization
       const nowIso = DateTime.formatIso(yield* DateTime.now)
 
-      const [orgPrograms, hostsMap, upcomingOccurrences] = yield* Effect.all(
+      const [orgPrograms, hostsMap, upcomingOccurrences, ticketProducts] = yield* Effect.all(
         [
           database.query((db) =>
             db
@@ -43,8 +43,15 @@ staffProgramCrudRoutes.get(
                 ),
               ),
           ),
+          database.query((db) =>
+            db
+              .select({ id: products.id, programId: products.programId })
+              .from(products)
+              .where(and(eq(products.organizationId, organization.id), eq(products.kind, 'ticket'))),
+          ),
         ],
       )
+      const ticketOf = new Map(ticketProducts.map(({ id, programId }) => [programId, id]))
 
       const upcomingCount = new Map<string, number>()
       for (const occ of upcomingOccurrences) {
@@ -66,6 +73,7 @@ staffProgramCrudRoutes.get(
           published: program.published,
           created_at: program.createdAt,
           upcoming_count: upcomingCount.get(program.id) ?? 0,
+          ticket_product_id: ticketOf.get(program.id) ?? null,
         }
       })
 

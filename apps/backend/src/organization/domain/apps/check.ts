@@ -62,6 +62,27 @@ function historyProblems(manifest: StoredManifest, versions: readonly AppVersion
   return problems
 }
 
+const PRIVATE_FACTS: ReadonlySet<string> = new Set(['member_name', 'program_name'])
+
+const privateFills = ({ objects }: StoredManifest) =>
+  objects.flatMap(({ type, automations = [] }) =>
+    automations.flatMap(({ adds = [] }) => adds.flatMap((fill) => ('from' in fill && PRIVATE_FACTS.has(fill.from) ? [`${type}/${fill.field}`] : []))),
+  )
+
+// WHY: An automation copies these names into plain text, and the text stays in the entries after the automation is gone.
+function publicNameProblems(manifest: StoredManifest, versions: readonly AppVersionRow[]): Problems {
+  const named = new Set([manifest, ...versions.filter(isApplied).map((version) => version.manifest)].flatMap(privateFills))
+  const problems: Problems = {}
+  for (const [p, { object_type, columns }] of (manifest.site_pages ?? []).entries()) {
+    for (const [index, column] of columns.entries()) {
+      if (named.has(`${object_type}/${column}`)) {
+        problems[`site_pages.${p}.columns.${index}`] = ['holds names that an automation filled in, so it cannot be public']
+      }
+    }
+  }
+  return problems
+}
+
 export const loadDefinitions = Effect.fn('Apps.loadDefinitions')(function* (organizationId: string) {
   const database = yield* Database
   return yield* database.query((db) =>
@@ -127,7 +148,8 @@ export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
   const read = readManifest(raw)
   if (!read.ok) return yield* invalid(read.problems)
   const { manifest } = read
-  const problems = historyProblems(manifest, current?.versions ?? [])
+  const versions = current?.versions ?? []
+  const problems = { ...historyProblems(manifest, versions), ...publicNameProblems(manifest, versions) }
   const definitions = yield* loadDefinitions(organizationId)
   const elsewhere = new Set(definitions.flatMap(({ appId, type }) => (appId && appId === current?.appId ? [] : [type])))
   for (const [index, { type }] of manifest.objects.entries()) {

@@ -6212,6 +6212,11 @@ components:
             upcoming_count:
               type: integer
               description: Times that have not ended and are not cancelled.
+            ticket_product_id:
+              type: string
+              format: uuid
+              nullable: true
+              description: The product that a ticket for this program sells. Null until staff add a ticket price.
 
     ProgramSummary:
       type: object

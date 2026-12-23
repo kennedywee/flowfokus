@@ -283,6 +283,17 @@ describe('an automation that fails', () => {
     expect(await gym.runs()).toMatchObject([{ error: 'It can change at most 50 entries at once, so nothing changed.' }])
   })
 
+  it('does not count entries that a rule refuses towards the limit', async () => {
+    const rules: AppObject['rules'] = [{ kind: 'needed_when', field: 'seen', when: { field: 'status', value: 'Stopped' } }]
+    const gym = await openGym([ON_CANCELLED], { rules })
+    for (let n = 0; n < 51; n += 1) await gym.add({ name: `E${n}`, status: 'New', member: MEMBER_ID })
+    await gym.add({ name: 'Good', status: 'New', member: MEMBER_ID, seen: '2026-12-14' })
+    expect((await gym.cancel(await gym.book(MEMBER_ID))).status).toBe(200)
+    const stopped = (await gym.entries()).filter(({ values }) => values.status === 'Stopped')
+    expect(stopped.map(({ display_name }) => display_name)).toEqual(['Good'])
+    expect((await gym.runs()).find(({ error }) => error)?.error).toBe('Seen is needed when Status is Stopped.')
+  })
+
   it('keeps the payment when the database refuses the entry or the whole history', async () => {
     const consoleError = spyOn(console, 'error').mockImplementation(() => undefined)
     const consoleLog = spyOn(console, 'log').mockImplementation(() => undefined)
@@ -344,5 +355,31 @@ describe('a manifest with these automations', () => {
       expect({ automation, status: (await save(automation, change)).status }).toEqual({ automation, status: 422 })
     }
     expect((await save({ ...ON_BOOKED, start: { kind: 'booked', programs: [PROGRAM_ID], first: true } })).status).toBe(200)
+  })
+
+  it('never shows a name that an automation filled in on a public page, also after the automation is gone', async () => {
+    const gym = await openGym([ON_BOOKED])
+    const live = (await gym.staff<Detail>('GET', gym.path)).data
+    const save = async (automations: Automation[], columns: string[]) => {
+      const site_pages = [{ slug: 'list', title: 'List', object_type: 'intake', columns }]
+      const manifest = { ...live.live!, objects: [{ ...INTAKE, automations }], site_pages }
+      return (await gym.staff('PUT', `${gym.path}/draft`, { revision: live.app.revision, manifest })).status
+    }
+    const programName: Automation = { ...ON_BOOKED, adds: [{ field: 'name', from: 'program_name' }, { field: 'status', value: 'New' }] }
+    expect(await save([ON_BOOKED], ['name'])).toBe(422)
+    expect(await save([programName], ['name'])).toBe(422)
+    expect(await save([], ['name'])).toBe(422)
+    expect(await save([ON_BOOKED], ['status'])).toBe(200)
+  })
+})
+
+describe('the ticket of a program in the program list', () => {
+  it('names the product, so staff can choose ticket sales', async () => {
+    const gym = await createGym()
+    const { data } = await gym.staff<Schemas['ProgramListItem'][]>('GET', '/staff/programs')
+    const { product_id } = gym.gym
+      .query('SELECT v.product_id FROM prices p JOIN product_variants v ON v.id = p.variant_id WHERE p.id = ?')
+      .get(TICKET_PRICE_ID) as { product_id: string }
+    expect(data.find(({ id }) => id === PROGRAM_ID)?.ticket_product_id).toBe(product_id)
   })
 })

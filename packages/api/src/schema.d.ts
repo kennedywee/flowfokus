@@ -2930,6 +2930,11 @@ export interface components {
         ProgramListItem: components["schemas"]["Program"] & {
             /** @description Times that have not ended and are not cancelled. */
             upcoming_count: number;
+            /**
+             * Format: uuid
+             * @description The product that a ticket for this program sells. Null until staff add a ticket price.
+             */
+            ticket_product_id?: string | null;
         };
         ProgramSummary: {
             /** Format: uuid */

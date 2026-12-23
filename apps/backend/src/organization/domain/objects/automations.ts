@@ -20,7 +20,7 @@ import { loadLiveRows, nameOf } from './rows.ts'
 import { applySets, type Moment, sameValues, saveValues } from './step.ts'
 
 const MAX_RUNS_AT_ONCE = 50
-const SHOWN_RUNS = 50
+export const SHOWN_RUNS = 50
 const KEEP_RUNS_DAYS = 90
 
 type Definition = ObjectDefinitionRow

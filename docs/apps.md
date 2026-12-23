@@ -58,6 +58,7 @@ An app is private until a business adds a public page to it and applies the draf
 
 - A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
 - The name of a program shows only while the program is published.
+- A public column cannot be a field that an automation fills with the name of a member or a program, now or in an earlier version.
 - Nobody can run an action or change an entry there. Screens stay in the portal.
 
 ## Automations

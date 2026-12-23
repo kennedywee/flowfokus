@@ -17,7 +17,7 @@ import {
   sales,
   type StoredAutomation,
 } from '../../db/schema.ts'
-import { dropOldRuns, explain, recordFailure, recordRun, scheduleAutomations, tryAction } from './automations.ts'
+import { dropOldRuns, explain, recordFailure, recordRun, scheduleAutomations, SHOWN_RUNS, tryAction } from './automations.ts'
 import { loadObjects } from './definitions.ts'
 import { insertEntry } from './insert.ts'
 import { isEventStart } from './logic.ts'
@@ -163,16 +163,19 @@ const changeEntries = Effect.fnUntraced(function* (
   const elsewhere = bookingId ? yield* loadOtherBookings(definition, bookingId) : new Set<string>()
   const rows = (yield* loadLiveRows(definition)).filter(({ id, values }) => values[field] === wanted && !elsewhere.has(id))
   let changed = 0
+  let failed = 0
   for (const row of rows) {
     const outcome = yield* tryAction(definition, automation, row, moment)
     if (outcome.row === row && !outcome.error) continue
-    changed += 1
+    if (outcome.error) failed += 1
+    else changed += 1
     if (changed > MAX_CHANGED_ENTRIES) {
       return yield* apiError(422, 'validation_failed', `It can change at most ${MAX_CHANGED_ENTRIES} entries at once, so nothing changed.`)
     }
+    if (outcome.error && failed > SHOWN_RUNS) continue
     yield* recordRun(definition, automation, outcome, { dueOn: null, nowIso: moment.nowIso })
   }
-  if (changed > 0) yield* dropOldRuns(definition, moment.nowIso)
+  if (changed + failed > 0) yield* dropOldRuns(definition, moment.nowIso)
 })
 
 const addEntry = Effect.fnUntraced(function* (
