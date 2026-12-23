@@ -10,20 +10,23 @@ import {
   saleLineItems,
   sales,
 } from '../../db/schema.ts'
+import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { requestFingerprint } from '../../../http/idempotency.ts'
 import { removeJob } from '../../jobs/queue.ts'
+import { runEventAutomations } from '../objects/events.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { fulfillSaleItems, snapshotPriceLine, takeSaleNumber } from '../sales/index.ts'
 
 export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecord')(function* (
-  organizationId: string,
+  organization: Pick<OrganizationRow, 'id' | 'timezone'>,
   checkout: CheckoutRow,
   nowIso: string,
 ) {
+  const { id: organizationId } = organization
   const database = yield* Database
   if (checkout.status === 'paid') {
-    if (checkout.saleId) yield* fulfillSaleItems(organizationId, checkout.saleId, fulfillOptions(nowIso))
+    if (checkout.saleId) yield* fulfillSaleItems(organization, checkout.saleId, fulfillOptions(nowIso))
     return
   }
   if (checkout.status === 'cancelled') {
@@ -152,7 +155,8 @@ export const completeCheckoutRecord = Effect.fn('Checkouts.completeCheckoutRecor
   ])
 
   yield* removeJob('release_checkout_hold', checkout.id)
-  yield* fulfillSaleItems(organizationId, saleId, fulfillOptions(nowIso))
+  yield* fulfillSaleItems(organization, saleId, fulfillOptions(nowIso))
+  yield* runEventAutomations(organization, { kind: 'sale.paid', saleId }, nowIso)
 }, transact)
 
 function fulfillOptions(nowIso: string) {

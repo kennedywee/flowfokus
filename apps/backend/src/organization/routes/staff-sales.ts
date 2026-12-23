@@ -123,7 +123,7 @@ staffSalesRoutes.post(
       const nowIso = DateTime.formatIso(yield* DateTime.now)
 
       const { created } = yield* recordSalePayment(
-        organization.id,
+        organization,
         saleId,
         actor.id,
         idempotencyKey,
@@ -202,7 +202,7 @@ staffSalesRoutes.post(
       }
 
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const { created } = yield* fulfillSaleItems(organization.id, saleId, {
+      const { created } = yield* fulfillSaleItems(organization, saleId, {
         actorUserId: actor.id,
         earlyReason,
         lineItemIds,
@@ -254,7 +254,7 @@ staffSalesRoutes.post(
       const nowIso = DateTime.formatIso(yield* DateTime.now)
 
       yield* revokeSaleFulfillments(
-        organization.id,
+        organization,
         saleId,
         actor.id,
         Predicate.isString(body.reason) ? body.reason : '',

@@ -7,6 +7,7 @@ import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
 import { claimOpenTime, type OpenTime } from '../availability/index.ts'
 import { countTakenSpots } from '../bookings/index.ts'
+import { runEventAutomations } from '../objects/events.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { takeSaleNumber } from './numbering.ts'
 import {
@@ -19,7 +20,9 @@ import {
 
 const MAX_LINES = 20
 
-export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
+type DeskSale = Parameters<typeof addDeskSale>
+
+export const addDeskSale = Effect.fn('Sales.addDeskSale')(function* (
   organization: OrganizationRow,
   actorUserId: string,
   idempotencyKey: string,
@@ -60,7 +63,7 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
   )
   if (existing[0]) {
     yield* assertSameFingerprint(existing[0].requestFingerprint, fp)
-    return { saleId: existing[0].id, created: false }
+    return { saleId: existing[0].id, created: false, paid: false }
   }
 
   const [memberRows, locationRows] = yield* Effect.all(
@@ -233,5 +236,12 @@ export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (
     ),
   ])
 
-  return { saleId, created: true }
+  return { saleId, created: true, paid: totalMinor === 0 }
+}, transact)
+
+export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (...sale: DeskSale) {
+  const added = yield* addDeskSale(...sale)
+  const [organization, , , , now] = sale
+  if (added.paid) yield* runEventAutomations(organization, { kind: 'sale.paid', saleId: added.saleId }, DateTime.formatIso(now))
+  return added
 }, transact)

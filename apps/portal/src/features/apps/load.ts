@@ -1,11 +1,22 @@
 import type { Schemas } from "@flowfokus/api";
 import { getApp, listAppRuns, listApps } from "../../lib/app.functions";
 import type { Result } from "../../lib/result";
+import { listPrograms, listProducts } from "../../lib/staff.functions";
 import { isUuid } from "../../lib/validate";
+import type { Picks } from "./automations";
 import { appAutomations, latestRuns, type LoadedAutomations } from "./automationList";
 
 export async function loadApp(slug: string, id: string): Promise<Result<Schemas["AppDetail"]>> {
   return isUuid(id) ? getApp({ data: { slug, id } }) : { ok: false, error: { status: 404, code: "not_found", message: "App not found" } };
+}
+
+export async function loadPicks(slug: string): Promise<Picks> {
+  const [programs, products] = await Promise.all([listPrograms({ data: { slug } }), listProducts({ data: { slug } })]);
+  const named = (found: Result<{ id: string; name: string }[]>) => (found.ok ? found.data.map(({ id, name }) => ({ value: id, label: name })) : []);
+  const tickets = programs.ok
+    ? programs.data.flatMap(({ name, ticket_product_id: id }) => (id ? [{ value: id, label: `Ticket for ${name}` }] : []))
+    : [];
+  return { programs: named(programs), products: [...named(products), ...tickets] };
 }
 
 function together<T>(results: readonly Result<T>[]): Result<T[]> {

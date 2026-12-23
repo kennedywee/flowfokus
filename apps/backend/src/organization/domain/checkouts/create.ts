@@ -178,7 +178,7 @@ export const createMemberCheckout = Effect.fn('Checkouts.createMemberCheckout')(
     const inserted = yield* database.query((db) =>
       db.select().from(checkouts).where(eq(checkouts.id, checkoutId)).limit(1),
     )
-    if (inserted[0]) yield* completeCheckoutRecord(organization.id, inserted[0], nowIso)
+    if (inserted[0]) yield* completeCheckoutRecord(organization, inserted[0], nowIso)
   }
 
   const data = yield* loadCheckout(organization.id, checkoutId, nowIso)

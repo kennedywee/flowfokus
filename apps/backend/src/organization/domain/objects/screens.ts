@@ -6,7 +6,7 @@ import { Database, transact } from '../../db/client.ts'
 import { members, type ObjectDefinitionRow, objectDefinitions, type ObjectRecordRow, objectRecords, programs, sales, type StoredField, type StoredValues } from '../../db/schema.ts'
 import { readFields } from '../forms/fields.ts'
 import { loadLiveApps } from '../live-apps.ts'
-import { readEntryValues } from './entries.ts'
+import { readEntryValues } from './insert.ts'
 import { loadReferenceNames, serializeReferences } from './references.ts'
 import { readableTargets } from './rows.ts'
 

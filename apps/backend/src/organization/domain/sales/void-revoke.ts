@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { type AppDb, Database, transact } from '../../db/client.ts'
 import {
@@ -11,8 +11,10 @@ import {
   saleLineItems,
   sales,
 } from '../../db/schema.ts'
+import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { releaseOpenTimes } from '../availability/index.ts'
+import { runEventAutomations } from '../objects/events.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
@@ -66,12 +68,13 @@ export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
 }, transact)
 
 export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(function* (
-  organizationId: string,
+  organization: Pick<OrganizationRow, 'id' | 'timezone'>,
   saleId: string,
   actorUserId: string,
   reason: string,
   nowIso: string,
 ) {
+  const { id: organizationId } = organization
   const database = yield* Database
   yield* requireSaleById(organizationId, saleId)
 
@@ -99,8 +102,8 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
   }
 
   const cancelReason = `Access revoked: ${trimmed}`
-  yield* database.batch((db) => {
-    const saleEntitlementIds = db
+  const saleEntitlementIds = (db: AppDb) =>
+    db
       .select({ id: entitlements.id })
       .from(entitlements)
       .innerJoin(
@@ -114,26 +117,32 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
           isNull(entitlements.revokedAt),
         ),
       )
-    const futureOccurrenceIds = db
-      .select({ id: occurrences.id })
-      .from(occurrences)
-      .where(and(eq(occurrences.organizationId, organizationId), gt(occurrences.startsAt, nowIso)))
+  const futureBookings = (db: AppDb) =>
+    and(
+      eq(bookings.organizationId, organizationId),
+      inArray(bookings.entitlementId, saleEntitlementIds(db)),
+      inArray(
+        bookings.occurrenceId,
+        db
+          .select({ id: occurrences.id })
+          .from(occurrences)
+          .where(and(eq(occurrences.organizationId, organizationId), gt(occurrences.startsAt, nowIso))),
+      ),
+      isNull(bookings.cancelledAt),
+    )
+  const confirmed = yield* database.query((db) =>
+    db.select({ id: bookings.id }).from(bookings).where(and(futureBookings(db), isNotNull(bookings.confirmedAt))),
+  )
+  yield* database.batch((db) => {
     return [
       db
         .update(bookings)
         .set({ cancelledAt: nowIso, cancelReason, cancelledByUserId: actorUserId, updatedAt: nowIso })
-        .where(
-          and(
-            eq(bookings.organizationId, organizationId),
-            inArray(bookings.entitlementId, saleEntitlementIds),
-            inArray(bookings.occurrenceId, futureOccurrenceIds),
-            isNull(bookings.cancelledAt),
-          ),
-        ),
+        .where(futureBookings(db)),
       db
         .update(entitlements)
         .set({ revokedAt: nowIso, updatedAt: nowIso })
-        .where(inArray(entitlements.id, saleEntitlementIds)),
+        .where(inArray(entitlements.id, saleEntitlementIds(db))),
       db
         .update(membershipPeriods)
         .set({ revokedAt: nowIso, updatedAt: nowIso })
@@ -151,4 +160,5 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
     ]
   })
   yield* releaseOpenTimes(organizationId, nowIso)
+  yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
 }, transact)

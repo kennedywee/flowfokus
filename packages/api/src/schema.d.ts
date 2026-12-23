@@ -2930,6 +2930,11 @@ export interface components {
         ProgramListItem: components["schemas"]["Program"] & {
             /** @description Times that have not ended and are not cancelled. */
             upcoming_count: number;
+            /**
+             * Format: uuid
+             * @description The product that a ticket for this program sells. Null until staff add a ticket price.
+             */
+            ticket_product_id?: string | null;
         };
         ProgramSummary: {
             /** Format: uuid */
@@ -3495,17 +3500,81 @@ export interface components {
             automations?: components["schemas"]["AppAutomation"][];
         };
         /**
-         * @description Runs an action on an entry that offers it. It keeps to the rules, like a person.
-         *     A change made by an automation does not start another `added` or `changed` automation.
+         * @description Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.
+         *     It has either `action` or `adds`. Only `booking.confirmed`, `booking.cancelled`, and `sale.paid` starts can use `adds`.
+         *     A change made by an automation does not start another automation.
          */
         AppAutomation: {
             /** @description Unique in the object. */
             id: components["schemas"]["ObjectKey"];
             start: components["schemas"]["AppStart"];
             /** @description The `id` of an action of the object that asks for nothing. */
-            action: string;
+            action?: string;
+            /**
+             * @description Needed with `action` for a `booking.confirmed`, `booking.cancelled`, or `sale.paid` start. A `reference` field of the object.
+             *     The action runs on the entries whose field points at the member or program of the booking, or at the member or sale that was paid.
+             *     An entry that was added for another booking is left alone.
+             */
+            match?: string;
+            /** @description The values of the entry to add. Every required field needs one. */
+            adds?: components["schemas"]["AppFill"][];
         };
-        AppStart: components["schemas"]["AppDateStart"] | components["schemas"]["AppAddedStart"] | components["schemas"]["AppChangedStart"];
+        AppFill: components["schemas"]["AppFixedFill"] | components["schemas"]["AppFactFill"];
+        AppFixedFill: {
+            /** @description A field of the object. */
+            field: string;
+            /** @description An option of a `choice`, true or false for a `checkbox`, `today` for a `date`, or the text or number itself. */
+            value: string | number | boolean;
+        };
+        AppFactFill: {
+            /** @description A field of the object that fits the fact. */
+            field: string;
+            /**
+             * @description `member`, `program`, and `sale` fill a `reference` field, the names fill a text field, and `session_date` fills a `date` field.
+             *     A `booking.confirmed` or `booking.cancelled` start has every fact except `sale`. A `sale.paid` start has `member`, `sale`, and `member_name`.
+             * @enum {string}
+             */
+            from: "member" | "program" | "sale" | "member_name" | "program_name" | "session_date";
+        };
+        AppStart: components["schemas"]["AppDateStart"] | components["schemas"]["AppAddedStart"] | components["schemas"]["AppChangedStart"] | components["schemas"]["AppBookedStart"] | components["schemas"]["AppCancelledStart"] | components["schemas"]["AppPaidStart"];
+        /**
+         * @description Starts when a member has a confirmed booking. A held spot and a guest without a member start nothing.
+         *     It runs in the same save as the booking. A failure keeps the booking.
+         */
+        AppBookedStart: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "booking.confirmed";
+            /** @description Only bookings of these programs. Left out, every program counts. */
+            programs?: string[];
+            /**
+             * @description Only the first booking of a member, in `programs` when it is there. A cancelled booking counts as a booking.
+             * @enum {boolean}
+             */
+            first?: true;
+        };
+        /** @description Starts when the confirmed booking of a member is cancelled. A cancelled session starts it once for each booking. */
+        AppCancelledStart: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "booking.cancelled";
+            /** @description Only bookings of these programs. Left out, every program counts. */
+            programs?: string[];
+        };
+        /** @description Starts once, when a sale is paid in full. A void or a refund starts nothing. */
+        AppPaidStart: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sale.paid";
+            /** @description Only sales with one of these products. Left out, every sale counts. */
+            products?: string[];
+        };
         /**
          * @description Starts at the beginning of a day in the time zone of the business, once for each entry and date.
          *     A date that has passed already starts it too.
@@ -4038,6 +4107,7 @@ export interface components {
             /** @description What ran and why, as the automation was then. */
             automation: string;
             object_name: string;
+            /** @description The entry, or the member when no entry was added. */
             entry_name: string;
             /** Format: date-time */
             ran_at: string;

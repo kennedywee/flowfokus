@@ -58,23 +58,30 @@ An app is private until a business adds a public page to it and applies the draf
 
 - A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
 - The name of a program shows only while the program is published.
+- A public column cannot be a field that an automation fills with the name of a member or a program, now or in an earlier version.
 - Nobody can run an action or change an entry there. Screens stay in the portal.
 
 ## Automations
 
-An automation runs an action of the app without a person. It is part of the manifest.
+An automation runs an action of the app without a person, or adds an entry. It is part of the manifest.
 
 | Start | When it runs |
 | --- | --- |
 | `date` | Up to 365 days before or after a date field, at the start of that day in the business's time zone |
 | `added` | A person adds an entry, in the same save |
 | `changed` | A person changes the values of an entry, in the same save |
+| `booking.confirmed` | A member has a confirmed booking. It can count only the first booking of a member, or only some programs. |
+| `booking.cancelled` | The confirmed booking of a member is cancelled. A cancelled session starts it once for each booking. |
+| `sale.paid` | A sale is paid in full. It can count only some products. A void or a refund starts nothing. |
 
 - It only runs on an entry that offers the action, and it keeps to the rules. It cannot run an action that asks for an answer or runs code.
 - A `date` automation runs once for each entry and date. A date that has passed when the automation goes live counts too.
-- A change by an automation does not start an `added` or `changed` automation, so they cannot loop.
+- A change by an automation does not start another automation, so they cannot loop.
+- `booking.confirmed`, `booking.cancelled`, and `sale.paid` run in the same save as the booking or the payment, and never change it. When one fails, the booking or the payment stays. A held spot and a guest without a member start nothing.
+- Only these three can add an entry. The manifest names a fixed value or a fact, such as the member, for each field. A draft that leaves a required field empty is refused.
+- To run an action, these three need `match`: a field that points at the same member, program, or sale. They skip an entry that was added for another booking, and change at most 50 entries at once.
 - When a run fails, the entry stays as it is, and the save of the person is kept. A failed `date` run is tried again after the entry or the app changes.
-- Staff who manage the app see the latest 50 runs, with the reason of each failure. Runs of `added` and `changed` are kept for 90 days.
+- Staff who manage the app see the latest 50 runs, with the reason of each failure. Runs without a date are kept for 90 days.
 - Archiving the app stops its automations. They also wait while the business is deleted.
 
 ## From draft to live
@@ -130,7 +137,7 @@ The assistant drafts apps in a chat, beside a preview of the draft. See [Assista
 | Part | Place |
 | --- | --- |
 | Rules | `apps/backend/src/organization/domain/apps/` |
-| Tables | `apps`, `app_versions`, `automation_runs`, and `object_definitions.app_id` |
+| Tables | `apps`, `app_versions`, `automation_runs`, `automation_failures`, and `object_definitions.app_id` |
 | Blueprints | `domain/apps/blueprints/`: gym, fighting gym, golf club, Pilates studio, spa, locker rentals, and equipment care |
 | Built-in records | `domain/records/` |
 | Screens | `apps/portal/src/features/apps/`, and `apps/site/src/routes/pages/` for the public site |

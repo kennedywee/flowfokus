@@ -87,7 +87,7 @@ memberCheckoutRoutes.post(
       const organization = c.env.caller.organization
       const member = yield* getMember(c)
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const data = yield* cancelMemberCheckout(organization.id, member.id, c.req.param('id'), nowIso)
+      const data = yield* cancelMemberCheckout(organization, member.id, c.req.param('id'), nowIso)
       return c.json({ data })
     }),
   ),
@@ -109,7 +109,7 @@ memberCheckoutRoutes.post(
       }
 
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      yield* completeCheckoutRecord(organization.id, checkout, nowIso)
+      yield* completeCheckoutRecord(organization, checkout, nowIso)
       const data = yield* loadCheckout(organization.id, checkout.id, nowIso)
       return c.json({ data })
     }),

@@ -4,6 +4,7 @@ import type { ApiError } from '../../../http/errors.ts'
 import { dayInTimeZone, dayRangeInTimeZone } from '../../../http/time.ts'
 import { Database, transact } from '../../db/client.ts'
 import {
+  automationFailures,
   type AutomationRunRow,
   automationRuns,
   type ObjectDefinitionRow,
@@ -19,7 +20,7 @@ import { loadLiveRows, nameOf } from './rows.ts'
 import { applySets, type Moment, sameValues, saveValues } from './step.ts'
 
 const MAX_RUNS_AT_ONCE = 50
-const SHOWN_RUNS = 50
+export const SHOWN_RUNS = 50
 const KEEP_RUNS_DAYS = 90
 
 type Definition = ObjectDefinitionRow
@@ -36,7 +37,7 @@ export const scheduleAutomations = Effect.fn('Objects.scheduleAutomations')(func
   yield* enqueueJob(definition.organizationId, job, nowIso)
 })
 
-function explain({ fields }: Definition, { message, details }: ApiError): string {
+export function explain({ fields }: Definition, { message, details }: ApiError): string {
   const problems = Object.entries(details ?? {}).map(([id, [problem]]) => {
     const label = fields.find((field) => field.id === id)?.label ?? id
     return `${label} ${problem ?? 'is not valid'}.`
@@ -47,7 +48,7 @@ function explain({ fields }: Definition, { message, details }: ApiError): string
 const findAction = ({ actions }: Definition, { action }: StoredAutomation, row: ObjectRecordRow) =>
   actions.find(({ id, when }) => id === action && fitsFilter(when, row.values))
 
-const tryAction = (definition: Definition, automation: StoredAutomation, row: ObjectRecordRow, moment: Moment) => {
+export const tryAction = (definition: Definition, automation: StoredAutomation, row: ObjectRecordRow, moment: Moment) => {
   const action = findAction(definition, automation, row)
   const values = action ? applySets(row.values, definition.fields, action, moment.today) : row.values
   if (sameValues(values, row.values)) return Effect.succeed<Outcome>({ row, error: null })
@@ -58,7 +59,7 @@ const tryAction = (definition: Definition, automation: StoredAutomation, row: Ob
   )
 }
 
-const recordRun = Effect.fnUntraced(function* (
+export const recordRun = Effect.fnUntraced(function* (
   definition: Definition,
   automation: StoredAutomation,
   { row, error }: Outcome,
@@ -79,10 +80,10 @@ const recordRun = Effect.fnUntraced(function* (
   )
 })
 
-const dropOldRuns = Effect.fnUntraced(function* ({ id, organizationId }: Definition, nowIso: string) {
+export const dropOldRuns = Effect.fnUntraced(function* ({ id, organizationId }: Definition, nowIso: string) {
   const before = DateTime.formatIso(DateTime.subtract(DateTime.makeUnsafe(nowIso), { days: KEEP_RUNS_DAYS }))
   const database = yield* Database
-  yield* database.query((db) =>
+  yield* database.batch((db) => [
     db
       .delete(automationRuns)
       .where(
@@ -93,6 +94,37 @@ const dropOldRuns = Effect.fnUntraced(function* ({ id, organizationId }: Definit
           lt(automationRuns.ranAt, before),
         ),
       ),
+    db
+      .delete(automationFailures)
+      .where(
+        and(
+          eq(automationFailures.organizationId, organizationId),
+          eq(automationFailures.definitionId, id),
+          lt(automationFailures.ranAt, before),
+        ),
+      ),
+  ])
+})
+
+export const recordFailure = Effect.fnUntraced(function* (
+  definition: Definition,
+  automation: StoredAutomation,
+  { memberName, error, nowIso }: { memberName: string; error: string; nowIso: string },
+) {
+  const { id: definitionId, organizationId } = definition
+  const label = describeAutomation(definition, automation)
+  const database = yield* Database
+  yield* database.query((db) =>
+    db.insert(automationFailures).values({
+      id: crypto.randomUUID(),
+      organizationId,
+      definitionId,
+      automationId: automation.id,
+      label,
+      memberName,
+      error,
+      ranAt: nowIso,
+    }),
   )
 })
 
@@ -197,12 +229,35 @@ export const loadRuns = Effect.fn('Objects.loadRuns')(function* (organizationId:
       .orderBy(desc(automationRuns.ranAt), desc(automationRuns.id))
       .limit(SHOWN_RUNS),
   )
-  return rows.map(({ run, record, definition }) => ({
-    id: run.id,
-    automation: run.label,
-    object_name: definition.name,
-    entry_name: nameOf(definition, record.values, record.handle ?? record.id),
-    ran_at: run.ranAt,
-    error: run.error,
-  }))
+  const failures = yield* database.query((db) =>
+    db
+      .select({ failure: automationFailures, objectName: objectDefinitions.name })
+      .from(automationFailures)
+      .innerJoin(
+        objectDefinitions,
+        and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, automationFailures.definitionId)),
+      )
+      .where(and(eq(automationFailures.organizationId, organizationId), eq(objectDefinitions.appId, appId)))
+      .orderBy(desc(automationFailures.ranAt), desc(automationFailures.id))
+      .limit(SHOWN_RUNS),
+  )
+  const runs = [
+    ...rows.map(({ run, record, definition }) => ({
+      id: run.id,
+      automation: run.label,
+      object_name: definition.name,
+      entry_name: nameOf(definition, record.values, record.handle ?? record.id),
+      ran_at: run.ranAt,
+      error: run.error,
+    })),
+    ...failures.map(({ failure, objectName }) => ({
+      id: failure.id,
+      automation: failure.label,
+      object_name: objectName,
+      entry_name: failure.memberName,
+      ran_at: failure.ranAt,
+      error: failure.error,
+    })),
+  ]
+  return runs.sort((a, b) => b.ran_at.localeCompare(a.ran_at)).slice(0, SHOWN_RUNS)
 })

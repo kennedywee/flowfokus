@@ -14,6 +14,7 @@ import { EditorPage } from "../build/EditorPage";
 import { choices, keyOf } from "../forms/FieldRow";
 import { ActionsEditor, RulesEditor } from "./LogicEditor";
 import { AutomationsEditor } from "./AutomationsEditor";
+import type { Picks } from "./automations";
 import { CodeEditor } from "./CodeEditor";
 import { ObjectsEditor } from "./ObjectsEditor";
 import { PagesEditor, PanelsEditor } from "./PagesEditor";
@@ -31,7 +32,7 @@ const sendApp = ({ slug, manifest, app }: Save) =>
     ? saveAppDraft({ data: { slug, id: app.id, revision: app.revision, manifest } })
     : startApp({ data: { slug, manifest } });
 
-export function AppEditor({ detail, first = "objects" }: { detail?: Detail; first?: EditorPart }) {
+export function AppEditor({ detail, first = "objects", picks }: { detail?: Detail; first?: EditorPart; picks: Picks }) {
   const { slug } = useOrganization();
   const navigate = useNavigate();
   const router = useRouter();
@@ -114,7 +115,7 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
         {part === "objects" ? <ObjectsEditor objects={edit.objects} problems={problems.objects} onChange={(objects) => change({ objects })} /> : null}
         {part === "rules" ? <RulesEditor objects={edit.objects} problems={problems.rules} onChange={(objects) => change({ objects })} /> : null}
         {part === "actions" ? <ActionsEditor objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
-        {part === "automations" ? <AutomationsEditor objects={edit.objects} problems={problems.automations} onChange={(objects) => change({ objects })} /> : null}
+        {part === "automations" ? <AutomationsEditor picks={picks} objects={edit.objects} problems={problems.automations} onChange={(objects) => change({ objects })} /> : null}
         {part === "code" ? <CodeEditor edit={edit} problem={problems.code.code} onChange={change} /> : null}
         {part === "pages" ? <PagesEditor edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
