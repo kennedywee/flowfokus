@@ -18,12 +18,15 @@ const isSave = (start: string): start is keyof typeof SAVES => start in SAVES;
 const DAYS = [-30, -14, -7, -3, -1, 0, 1, 3, 7, 14, 30, 90, 180, 365];
 const dateKey = (field: string) => `date/${field}`;
 
-export const isDated = ({ start }: Pick<AutomationEdit, "start">) => start !== "" && !isSave(start);
-
 export const startOptions = ({ fields }: Fields): { value: string; label: string }[] => [
-  ...fields.filter(({ kind }) => kind === "date").map(({ key, label }) => ({ value: dateKey(key), label })),
+  ...fields.flatMap(({ key, kind, label }, index) =>
+    kind === "date" ? { value: dateKey(key), label: label.trim() || `Field ${index + 1}` } : [],
+  ),
   ...Object.entries(SAVES).map(([value, label]) => ({ value, label })),
 ];
+
+export const isDated = (object: Fields, { start }: Pick<AutomationEdit, "start">) =>
+  !isSave(start) && startOptions(object).some(({ value }) => value === start);
 
 function dayText(days: number): string {
   if (days === 0) return "On the day";
@@ -78,7 +81,7 @@ export function automationProblem(object: ObjectEdit, { key, start, days, action
   if (!startOptions(object).some(({ value }) => value === start)) return "Choose when it runs";
   if (!automaticActions(object).some(({ value }) => value === action)) return "Choose an action that asks for nothing";
   const same = object.automations.find(
-    (other) => other.start === start && other.action === action && (!isDated(other) || other.days === days),
+    (other) => other.start === start && other.action === action && (!isDated(object, other) || other.days === days),
   );
   return same && same.key !== key ? "Another automation does the same" : null;
 }

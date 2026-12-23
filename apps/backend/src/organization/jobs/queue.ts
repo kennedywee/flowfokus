@@ -30,6 +30,17 @@ export const removeJob = Effect.fn('Jobs.removeJob')(function* (kind: JobKind, s
   )
 })
 
+// WHY: A save can change a job while the job reads the directory. The changed job is newer, so it runs on its own turn.
+const unchanged = (job: ScheduledJobRow) => and(eq(scheduledJobs.id, job.id), eq(scheduledJobs.updatedAt, job.updatedAt))
+
+export const claimJob = Effect.fn('Jobs.claimJob')(function* (job: ScheduledJobRow) {
+  const database = yield* Database
+  const claimed = yield* database.query((db) =>
+    db.delete(scheduledJobs).where(unchanged(job)).returning({ id: scheduledJobs.id }),
+  )
+  return claimed.length > 0
+})
+
 export const loadDueJobs = Effect.fn('Jobs.loadDueJobs')(function* (nowIso: string) {
   const database = yield* Database
   return yield* database.query((db) =>
@@ -60,7 +71,7 @@ export const recordJobFailure = Effect.fn('Jobs.recordJobFailure')(function* (
         runAt: DateTime.formatIso(DateTime.add(now, { minutes: 2 ** job.attempts })),
         updatedAt: nowIso,
       })
-      .where(eq(scheduledJobs.id, job.id)),
+      .where(unchanged(job)),
   )
 })
 

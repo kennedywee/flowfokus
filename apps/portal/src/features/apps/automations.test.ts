@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
-import { automaticActions, dayOptions, newAutomation, startOptions } from "./automations";
+import { automaticActions, dayOptions, isDated, newAutomation, startOptions } from "./automations";
 import { appManifest, appProblems, editApp } from "./facts";
 
 const field = { required: false, options: [] };
@@ -56,6 +56,16 @@ describe("automations in the editor", () => {
       "On the day",
       "1 day after",
     ]);
+  });
+
+  test("asks for a day only while the date field exists, and names a field with no name", () => {
+    const { object } = open();
+    const [first] = object.automations;
+    expect(isDated(object, first!)).toBe(true);
+    expect(isDated({ fields: object.fields.slice(0, 1) }, first!)).toBe(false);
+    expect(isDated(object, { start: "added" })).toBe(false);
+    const unnamed = object.fields.map((item) => ({ ...item, label: "" }));
+    expect(startOptions({ fields: unnamed })[0]!.label).toBe("Field 2");
   });
 
   test("names what must be chosen again", () => {

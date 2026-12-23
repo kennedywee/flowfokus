@@ -7,7 +7,7 @@ import { type Database, type DatabaseError, transact } from '../db/client.ts'
 import type { JobKind, ScheduledJobRow } from '../db/schema.ts'
 import { releaseCheckoutHold } from '../domain/checkouts/index.ts'
 import { runDateAutomations } from '../domain/objects/index.ts'
-import { loadDueJobs, recordJobFailure, removeJob } from './queue.ts'
+import { claimJob, loadDueJobs, recordJobFailure } from './queue.ts'
 
 type Work = Effect.Effect<unknown, ApiError | DatabaseError, Database>
 type Prepare = Effect.Effect<Work, ApiError | DirectoryError, Directory>
@@ -19,7 +19,8 @@ const HANDLERS: Record<JobKind, (job: ScheduledJobRow, now: DateTime.Utc) => Pre
   run_automations: (job, now) =>
     Effect.gen(function* () {
       const organization = yield* findOrganization(job.organizationId)
-      const enabled = yield* isFeatureInEffect(organization.id, 'apps')
+      if (!organization) return Effect.void
+      const enabled = organization.workosDeletedAt === null && (yield* isFeatureInEffect(organization.id, 'apps'))
       return runDateAutomations(organization, job.subjectId, { now, enabled })
     }),
 }
@@ -28,7 +29,7 @@ export const runDueJobs = Effect.fn('Jobs.runDueJobs')(function* () {
   const now = yield* DateTime.now
   for (const job of yield* loadDueJobs(DateTime.formatIso(now))) {
     yield* HANDLERS[job.kind](job, now).pipe(
-      Effect.flatMap((work) => transact(Effect.andThen(removeJob(job.kind, job.subjectId), work))),
+      Effect.flatMap((work) => transact(Effect.flatMap(claimJob(job), (claimed) => (claimed ? work : Effect.void)))),
       Effect.catchCause((cause) => {
         console.error(`Job ${job.kind} ${job.subjectId} failed.`, Cause.pretty(cause))
         return recordJobFailure(job, Cause.pretty(cause), now)

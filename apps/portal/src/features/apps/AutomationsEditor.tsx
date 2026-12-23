@@ -79,7 +79,7 @@ function AutomationRow({
           {...invalid}
         />
       </Part>
-      {isDated(automation) ? (
+      {isDated(object, automation) ? (
         <Part label="Day">
           <Select
             className="settings-select"

@@ -20,7 +20,7 @@ export const findOrganization = Effect.fn('Directory.findOrganization')(function
   const [organization] = yield* directory.query((db) =>
     db.select().from(organizations).where(eq(organizations.id, id)).limit(1),
   )
-  return organization ?? (yield* notFound())
+  return organization ?? null
 })
 
 export const requireGymSiteOrganization = Effect.fn('Directory.requireGymSiteOrganization')(function* (

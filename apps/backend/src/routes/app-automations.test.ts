@@ -138,6 +138,56 @@ describe('automations on a date', () => {
     await wake('2026-12-16T16:01:00.000Z')
     expect((await read(id)).status).toBe('Free')
   })
+
+  const duringRead = ({ env }: { env: { DB: D1Database } }, act: () => void) => {
+    const prepare = env.DB.prepare.bind(env.DB)
+    return spyOn(env.DB, 'prepare').mockImplementationOnce((query) => {
+      act()
+      return prepare(query)
+    })
+  }
+
+  it('leaves a job that a save changed while the directory was read', async () => {
+    const { add, wake, read, gym } = await openGym(() => ({ automations: [RELEASE] }))
+    const { id } = await add(RENTED)
+    await wake('2026-12-15T16:00:00.000Z')
+    const due = '2026-12-16T16:00:00.500Z'
+    const spy = duringRead(gym, () => gym.gym.exec(`UPDATE scheduled_jobs SET run_at = '${due}', updated_at = '${due}'`))
+    await wake('2026-12-16T16:00:00.000Z')
+    spy.mockRestore()
+    expect((await read(id)).status).toBe('Rented')
+    expect(gym.count(`scheduled_jobs WHERE run_at = '${due}'`)).toBe(1)
+    await wake(due)
+    expect((await read(id)).status).toBe('Free')
+  })
+
+  it('does not record a failure on a job that a save changed', async () => {
+    const consoleError = spyOn(console, 'error').mockImplementation(() => undefined)
+    const { add, wake, gym } = await openGym(() => ({ automations: [RELEASE] }))
+    await add(RENTED)
+    gym.gym.exec('UPDATE scheduled_jobs SET attempts = 7')
+    const spy = duringRead(gym, () => {
+      gym.gym.exec("UPDATE scheduled_jobs SET attempts = 0, updated_at = '2026-12-16T16:00:00.500Z'")
+      throw new Error('The directory did not answer.')
+    })
+    await wake('2026-12-16T16:00:00.000Z')
+    spy.mockRestore()
+    consoleError.mockRestore()
+    expect(gym.count('scheduled_jobs WHERE attempts = 0 AND failed_at IS NULL')).toBe(1)
+  })
+
+  it('waits while the gym is deleted, and stops when it is gone', async () => {
+    const { add, wake, gym } = await openGym(() => ({ automations: [RELEASE] }))
+    await add(RENTED)
+    gym.directory.exec("UPDATE organizations SET workos_deleted_at = '2026-12-15T00:00:00.000Z'")
+    await wake('2026-12-16T16:00:00.000Z')
+    expect(gym.count('automation_runs')).toBe(0)
+    expect(gym.count("scheduled_jobs WHERE run_at = '2026-12-17T16:00:00.000Z'")).toBe(1)
+    gym.directory.exec('PRAGMA foreign_keys = OFF; DELETE FROM organizations')
+    await wake('2026-12-17T16:00:00.000Z')
+    expect(gym.count('automation_runs')).toBe(0)
+    expect(gym.count("scheduled_jobs WHERE kind = 'run_automations'")).toBe(0)
+  })
 })
 
 describe('automations on a save', () => {

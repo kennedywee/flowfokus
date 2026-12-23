@@ -46,7 +46,7 @@ An automation runs an action of the app without a person. It is part of the mani
 - A change by an automation does not start an `added` or `changed` automation, so they cannot loop.
 - When a run fails, the entry stays as it is, and the save of the person is kept. A failed `date` run is tried again after the entry or the app changes.
 - Staff who manage the app see the latest 50 runs, with the reason of each failure. Runs of `added` and `changed` are kept for 90 days.
-- Archiving the app stops its automations. They also wait while the `apps` feature is off.
+- Archiving the app stops its automations. They also wait while the `apps` feature is off or the gym is deleted.
 
 ## From draft to live
 

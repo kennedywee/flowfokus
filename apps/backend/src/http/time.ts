@@ -26,7 +26,8 @@ export function dayRangeInTimeZone(
 ): { from: DateTime.Utc; to: DateTime.Utc } {
   const zoned = DateTime.setZoneNamedUnsafe(now, timeZone)
   const start = DateTime.startOf(zoned, 'day')
-  const end = DateTime.add(start, { days })
+  // WHY: Some zones skip midnight when the clocks change, so that day starts at 01:00. The next one does not.
+  const end = DateTime.startOf(DateTime.add(start, { days }), 'day')
   return {
     from: DateTime.toUtc(start),
     to: DateTime.toUtc(end),

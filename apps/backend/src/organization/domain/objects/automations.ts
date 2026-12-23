@@ -185,8 +185,14 @@ export const loadRuns = Effect.fn('Objects.loadRuns')(function* (organizationId:
     db
       .select({ run: automationRuns, record: objectRecords, definition: objectDefinitions })
       .from(automationRuns)
-      .innerJoin(objectDefinitions, eq(objectDefinitions.id, automationRuns.definitionId))
-      .innerJoin(objectRecords, eq(objectRecords.id, automationRuns.recordId))
+      .innerJoin(
+        objectDefinitions,
+        and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, automationRuns.definitionId)),
+      )
+      .innerJoin(
+        objectRecords,
+        and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.id, automationRuns.recordId)),
+      )
       .where(and(eq(automationRuns.organizationId, organizationId), eq(objectDefinitions.appId, appId)))
       .orderBy(desc(automationRuns.ranAt), desc(automationRuns.id))
       .limit(SHOWN_RUNS),
