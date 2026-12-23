@@ -129,8 +129,8 @@ A business has at most 10 apps and 50 objects. An app has at most 10 objects, 5 
 The assistant drafts apps in a chat, beside a preview of the draft. See [Assistant](assistant.md). `domain/apps/tools.ts` holds its tools. Each has a name, a description, and a JSON Schema for its input.
 
 - An agent acts for a signed-in member of staff and has the permissions of that person.
-- An agent can read the objects, read the apps, check a manifest, try the code of an action, a screen, or a decision, and save a draft. It never receives entries, staff names, or real prices.
-- An agent cannot apply, restore, or archive. There is no tool for it, and the rules refuse it. It has no tool to run an action yet.
+- An agent can read the objects, read the apps, check a manifest, try the code of an action, a screen, or a decision, and save a draft with these tools. They never return entries, staff names, or real prices.
+- An agent never applies, restores, or archives an app, or runs an action, by itself. In the chat, the assistant [proposes the change](assistant.md#records-and-changes), and a person confirms it.
 
 ## Where it lives
 

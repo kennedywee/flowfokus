@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import type { Schemas } from "@flowfokus/api";
+import { changeText, type Schemas } from "@flowfokus/api";
 import { DetailHero, DetailLayout, HeroTile } from "@/components/parts/DetailLayout";
 import { TagChip } from "@/components/parts/marks";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -22,7 +22,7 @@ import { Empty, Section } from "../members/Section";
 import { AppCode } from "./AppCode";
 import { AppBusiness, AppOutline } from "./AppOutline";
 import { AppRuns } from "./AppRuns";
-import { APP_ICON, appErrorText, appState, changeText } from "./facts";
+import { APP_ICON, appErrorText, appState } from "./facts";
 
 type Detail = Schemas["AppDetail"];
 type Version = Schemas["AppVersion"];

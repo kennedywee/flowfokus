@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { Schemas } from "@flowfokus/api";
+import { changeText, type Schemas } from "@flowfokus/api";
 import { newField } from "../forms/facts";
 import {
   appErrorText,
   appManifest,
   appProblems,
   appState,
-  changeText,
+  
   editApp,
   fitUses,
   openFirst,
