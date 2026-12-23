@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { fulfillments, membershipPeriods, memberships, saleLineItems } from '../../db/schema.ts'
+import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { requireSaleById } from '../queries.ts'
 import {
@@ -75,7 +76,7 @@ const fulfillMembershipLine = Effect.fn('Sales.fulfillMembershipLine')(function*
 })
 
 export const fulfillSaleItems = Effect.fn('Sales.fulfillSaleItems')(function* (
-  organizationId: string,
+  { id: organizationId, timezone }: Pick<OrganizationRow, 'id' | 'timezone'>,
   saleId: string,
   options: {
     actorUserId: string | null
@@ -125,6 +126,7 @@ export const fulfillSaleItems = Effect.fn('Sales.fulfillSaleItems')(function* (
     const terms = line.terms
     const ctx: FulfillmentContext = {
       organizationId,
+      timezone,
       sale,
       line,
       terms,

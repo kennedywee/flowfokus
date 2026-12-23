@@ -5,6 +5,7 @@ import { fulfillments, locations, members, membershipPeriods, memberships, saleL
 import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
+import { runEventAutomations } from '../objects/events.ts'
 import { takeSaleNumber } from './numbering.ts'
 
 export const loadRenewedLine = Effect.fn('Sales.loadRenewedLine')(function* (organizationId: string, memberId: string) {
@@ -138,5 +139,6 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
     }),
   ])
 
+  if (agreed.totalMinor === 0) yield* runEventAutomations(organization, { kind: 'paid', saleId }, nowIso)
   return { saleId, created: true }
 }, transact)

@@ -37,3 +37,7 @@ GET /staff/app-blueprints the `data/items/manifest/pages` response property's mi
 GET /staff/members/{id}/app-panels the `data/items/table/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
 GET /staff/programs/{id}/app-panels the `data/items/table/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
 GET /staff/sales/{id}/app-panels the `data/items/table/actions/items/code/reads` response property's maxItems was increased from `1` to `2` for the response status `200`
+#
+# Issue #232: A booking or a sale can start an automation, and an automation can add an entry instead of running an action. Only the portal calls this, and no blueprint does it.
+GET /staff/app-blueprints the response property `data/items/manifest/objects/items/automations/items/action` became optional for the status `200`
+GET /staff/app-blueprints added `#/components/schemas/AppBookedStart, #/components/schemas/AppCancelledStart, #/components/schemas/AppPaidStart` to the `data/items/manifest/objects/items/automations/items/start` response property `oneOf` list for the response status `200`

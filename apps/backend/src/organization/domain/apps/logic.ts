@@ -1,8 +1,13 @@
 import type { Schemas } from '@flowfokus/api'
 import { Schema } from 'effect'
+import { checkValues } from '../forms/values.ts'
+import { fitsFilter, isEventStart } from '../objects/logic.ts'
+import { toStoredFields } from './fields.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
 type Field = Fields[number]
+type Fact = Schemas['AppFactFill']['from']
+type Automation = Schemas['AppAutomation']
 
 const UNIQUE_KINDS: ReadonlySet<Field['kind']> = new Set(['text', 'number', 'date', 'choice', 'reference'])
 
@@ -24,6 +29,8 @@ export const AppAction = Schema.Struct({
   updates: Schema.optionalKey(list(Schema.Struct({ record: key, field: key, from: key }), 0, 5)),
 })
 
+const picks = list(Schema.String.check(Schema.isUUID()), 1, 20)
+
 const AppStart = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('date'),
@@ -32,9 +39,38 @@ const AppStart = Schema.Union([
   }),
   Schema.Struct({ kind: Schema.Literal('added') }),
   Schema.Struct({ kind: Schema.Literal('changed') }),
+  Schema.Struct({
+    kind: Schema.Literal('booked'),
+    programs: Schema.optionalKey(picks),
+    first: Schema.optionalKey(Schema.Literal(true)),
+  }),
+  Schema.Struct({ kind: Schema.Literal('cancelled'), programs: Schema.optionalKey(picks) }),
+  Schema.Struct({ kind: Schema.Literal('paid'), products: Schema.optionalKey(picks) }),
 ])
 
-export const AppAutomation = Schema.Struct({ id: key, start: AppStart, action: key })
+const FACTS = {
+  member: { kinds: ['reference'], target: 'member' },
+  program: { kinds: ['reference'], target: 'program' },
+  sale: { kinds: ['reference'], target: 'sale' },
+  member_name: { kinds: ['text', 'long_text'] },
+  program_name: { kinds: ['text', 'long_text'] },
+  session_date: { kinds: ['date'] },
+} as const satisfies Record<Fact, { kinds: readonly Field['kind'][]; target?: Field['reference_target'] }>
+const BOOKING_FACTS: readonly Fact[] = ['member', 'program', 'member_name', 'program_name', 'session_date']
+const SALE_FACTS: readonly Fact[] = ['member', 'sale', 'member_name']
+
+const AppFill = Schema.Union([
+  Schema.Struct({ field: key, value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]) }),
+  Schema.Struct({ field: key, from: Schema.Literals(Object.keys(FACTS) as Fact[]) }),
+])
+
+export const AppAutomation = Schema.Struct({
+  id: key,
+  start: AppStart,
+  action: Schema.optionalKey(key),
+  match: Schema.optionalKey(key),
+  adds: Schema.optionalKey(list(AppFill, 1, 20)),
+})
 
 function setProblem(field: Field | undefined, value: Schemas['AppSet']['value']): string | null {
   if (!field) return 'is not a field of the object'
@@ -134,19 +170,79 @@ function checkActions(fields: Fields, actions: readonly Schemas['AppAction'][], 
   }
 }
 
-function checkAutomations(
-  { fields, actions = [], automations = [] }: Schemas['AppObject'],
+function fillProblem(field: Field, fill: Schemas['AppFill'], facts: readonly Fact[]): string | null {
+  if ('from' in fill) {
+    if (!facts.includes(fill.from)) return 'is not known when this starts'
+    const { kinds, target }: { kinds: readonly Field['kind'][]; target?: Field['reference_target'] } = FACTS[fill.from]
+    return kinds.includes(field.kind) && field.reference_target === target ? null : 'does not fit the field'
+  }
+  const { value } = fill
+  if (field.kind === 'choices' || field.kind === 'reference') return 'cannot be a fixed value for this kind of field'
+  if (field.kind === 'date') return value === 'today' ? null : 'can only be today'
+  return checkValues(toStoredFields([field]), { [field.id]: value }).values[field.id] === undefined ? 'does not fit the field' : null
+}
+
+function checkAdds(
+  { fields, rules = [] }: Schemas['AppObject'],
+  adds: readonly Schemas['AppFill'][],
+  start: Automation['start'],
   path: string,
   problems: Problems,
 ): void {
+  const facts = start.kind === 'paid' ? SALE_FACTS : BOOKING_FACTS
+  for (const index of findRepeats(adds.map(({ field }) => field))) add(problems, `${path}.${index}.field`, 'is used twice')
+  for (const [index, fill] of adds.entries()) {
+    const field = fields.find(({ id }) => id === fill.field)
+    const problem = field ? fillProblem(field, fill, facts) : 'is not a field of the object'
+    if (problem) add(problems, `${path}.${index}`, problem)
+  }
+  const filled = new Set(adds.map(({ field }) => field))
+  const fixed = Object.fromEntries(adds.flatMap((fill) => ('value' in fill ? [[fill.field, fill.value]] : [])))
+  const needed = rules.flatMap((rule) => (rule.kind === 'needed_when' && fitsFilter(rule.when, fixed) ? [rule.field] : []))
+  for (const { id, label, required } of fields) {
+    if (!filled.has(id) && (required || needed.includes(id))) add(problems, path, `needs a value for ${label}`)
+  }
+}
+
+function checkEventAutomation(object: Schemas['AppObject'], automation: Automation, at: string, problems: Problems): void {
+  const { start, action, match, adds } = automation
+  if (!isEventStart(start)) {
+    if (adds) add(problems, `${at}.adds`, 'needs a start on a booking or a sale')
+    if (match !== undefined) add(problems, `${at}.match`, 'needs a start on a booking or a sale')
+    return
+  }
+  const chosen = (start.kind === 'paid' ? start.products : start.programs) ?? []
+  for (const index of findRepeats(chosen)) {
+    add(problems, `${at}.start.${start.kind === 'paid' ? 'products' : 'programs'}.${index}`, 'is used twice')
+  }
+  if (adds) {
+    if (match !== undefined) add(problems, `${at}.match`, 'cannot be used with adds')
+    checkAdds(object, adds, start, `${at}.adds`, problems)
+  }
+  if (action === undefined) return
+  const other = start.kind === 'paid' ? 'sale' : 'program'
+  const target = object.fields.find(({ id }) => id === match)?.reference_target
+  if (target !== 'member' && target !== other) add(problems, `${at}.match`, `is not a field that points at a member or a ${other}`)
+}
+
+function checkAutomations(
+  object: Schemas['AppObject'],
+  path: string,
+  problems: Problems,
+): void {
+  const { fields, actions = [], automations = [] } = object
   for (const index of findRepeats(automations.map(({ id }) => id))) add(problems, `${path}.${index}.id`, 'is used twice')
-  const uses = automations.map(({ start, action }) => JSON.stringify([start, action]))
+  const uses = automations.map(({ start, action, match, adds }) => JSON.stringify([start, action, match, adds]))
   for (const index of findRepeats(uses)) add(problems, `${path}.${index}`, 'is used twice')
-  for (const [index, { start, action: id }] of automations.entries()) {
+  for (const [index, automation] of automations.entries()) {
+    const { start, action: id, adds } = automation
     const at = `${path}.${index}`
+    checkEventAutomation(object, automation, at, problems)
     if (start.kind === 'date' && fields.find((field) => field.id === start.field)?.kind !== 'date') {
       add(problems, `${at}.start.field`, 'is not a date field of the object')
     }
+    if ((id === undefined) === (adds === undefined)) add(problems, at, 'needs either an action or an entry to add')
+    if (id === undefined) continue
     const action = actions.find((candidate) => candidate.id === id)
     if (!action) add(problems, `${at}.action`, 'is not an action of the object')
     else if (action.asks.length > 0) add(problems, `${at}.action`, 'asks for an answer, so a person must run it')

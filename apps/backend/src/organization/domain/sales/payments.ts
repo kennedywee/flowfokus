@@ -2,18 +2,21 @@ import { and, eq, sql } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { payments, refunds, sales } from '../../db/schema.ts'
+import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
+import { runEventAutomations } from '../objects/events.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* (
-  organizationId: string,
+  organization: Pick<OrganizationRow, 'id' | 'timezone'>,
   saleId: string,
   actorUserId: string,
   idempotencyKey: string,
   input: { amountMinor: unknown; method: unknown; reference?: unknown },
   nowIso: string,
 ) {
+  const { id: organizationId } = organization
   const database = yield* Database
   const sale = yield* requireSaleById(organizationId, saleId)
 
@@ -83,6 +86,7 @@ export const recordSalePayment = Effect.fn('Sales.recordSalePayment')(function* 
       .where(eq(sales.id, sale.id)),
   ])
 
+  if (validAmount === balance) yield* runEventAutomations(organization, { kind: 'paid', saleId: sale.id }, nowIso)
   return { created: true }
 }, transact)
 

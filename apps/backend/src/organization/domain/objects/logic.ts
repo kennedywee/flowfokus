@@ -16,6 +16,12 @@ type Logic = Pick<ObjectDefinitionRow, 'fields' | 'rules'>
 export const fitsFilter = (filter: Filter | undefined, values: StoredValues): boolean =>
   !filter || (values[filter.field] ?? (filter.value === false ? false : undefined)) === filter.value
 
+type Start = StoredAutomation['start']
+type EventStart = Extract<Start, { kind: 'booked' | 'cancelled' | 'paid' }>
+
+export const isEventStart = (start: Start): start is EventStart =>
+  start.kind === 'booked' || start.kind === 'cancelled' || start.kind === 'paid'
+
 export const listAvailable = (actions: readonly StoredAction[], values: StoredValues): string[] =>
   actions.filter(({ when }) => fitsFilter(when, values)).map(({ id }) => id)
 
@@ -34,17 +40,32 @@ export const describeRule = (fields: readonly Pick<StoredField, 'id' | 'label'>[
     : `${labelOf(fields, rule.field)} is needed when ${describeFilter(fields, rule.when)}`
 
 function describeStart(fields: readonly Pick<StoredField, 'id' | 'label'>[], start: StoredAutomation['start']): string {
-  if (start.kind !== 'date') return `when an entry is ${start.kind}`
-  const label = labelOf(fields, start.field)
-  if (start.days === 0) return `on ${label}`
-  const days = Math.abs(start.days)
-  return `${days} ${days === 1 ? 'day' : 'days'} ${start.days > 0 ? 'after' : 'before'} ${label}`
+  switch (start.kind) {
+    case 'added':
+    case 'changed':
+      return `when an entry is ${start.kind}`
+    case 'booked':
+      return `when a ${start.first ? 'first ' : ''}booking is made${start.programs ? ' for chosen programs' : ''}`
+    case 'cancelled':
+      return `when a booking is cancelled${start.programs ? ' for chosen programs' : ''}`
+    case 'paid':
+      return `when a sale is paid${start.products ? ' for chosen products' : ''}`
+    case 'date': {
+      const label = labelOf(fields, start.field)
+      if (start.days === 0) return `on ${label}`
+      const days = Math.abs(start.days)
+      return `${days} ${days === 1 ? 'day' : 'days'} ${start.days > 0 ? 'after' : 'before'} ${label}`
+    }
+  }
 }
 
 export const describeAutomation = (
   { fields, actions }: { fields: readonly Pick<StoredField, 'id' | 'label'>[]; actions: readonly StoredAction[] },
   { action, start }: StoredAutomation,
-): string => `${actions.find(({ id }) => id === action)?.label ?? action} ${describeStart(fields, start)}`
+): string => {
+  const label = action === undefined ? 'Add an entry' : (actions.find(({ id }) => id === action)?.label ?? action)
+  return `${label} ${describeStart(fields, start)}`
+}
 
 const comparable = (value: StoredValues[string] | undefined) =>
   Predicate.isString(value) ? value.trim().toLowerCase() : value

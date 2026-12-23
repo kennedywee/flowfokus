@@ -3,7 +3,7 @@ import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import type { StoredAction, StoredValues } from '../../db/schema.ts'
 import type { Asked } from '../decisions/index.ts'
-import { recordDeskSale } from '../sales/desk-sale.ts'
+import { addDeskSale } from '../sales/desk-sale.ts'
 import { invalidValues } from './rows.ts'
 
 export interface Seller {
@@ -36,14 +36,14 @@ export const listSales = Effect.fnUntraced(function* ({ sale }: StoredAction, va
 })
 
 export const sell = Effect.fnUntraced(function* ({ sale }: StoredAction, values: StoredValues, seller: Seller) {
-  if (!sale) return values
+  if (!sale) return { values, paidSaleId: null }
   const { memberId, priceId } = yield* readBuyer(sale, values)
-  const { saleId } = yield* recordDeskSale(
+  const { saleId, paid } = yield* addDeskSale(
     seller.organization,
     seller.userId,
     crypto.randomUUID(),
     { memberId, locationId: seller.locationId, priceId },
     DateTime.makeUnsafe(seller.nowIso),
   )
-  return { ...values, [sale.sale]: saleId }
+  return { values: { ...values, [sale.sale]: saleId }, paidSaleId: paid ? saleId : null }
 })

@@ -77,7 +77,7 @@ staffBookingRoutes.post(
       const nowIso = DateTime.formatIso(yield* DateTime.now)
       const booking = yield* requireBookingById(organization.id, c.req.param('id')).pipe(
         Effect.tap((current) =>
-          cancelBookingRecord(organization.id, current, {
+          cancelBookingRecord(organization, current, {
             actorUserId: actor.id,
             reason: Predicate.isString(body.reason) ? body.reason : '',
             nowIso,

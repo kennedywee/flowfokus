@@ -47,7 +47,7 @@ staffOccurrenceRoutes.post(
       const occurrenceId = c.req.param('id')
       const reason = Predicate.isString(body.reason) ? body.reason : ''
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      yield* cancelOccurrenceRecord(organization.id, occurrenceId, actor.id, reason, nowIso)
+      yield* cancelOccurrenceRecord(organization, occurrenceId, actor.id, reason, nowIso)
       return c.json({ data: yield* loadStaffRoster(c, occurrenceId, nowIso) })
     }),
   ),

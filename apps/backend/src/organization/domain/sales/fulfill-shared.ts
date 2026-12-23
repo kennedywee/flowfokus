@@ -10,6 +10,7 @@ import {
 
 export interface FulfillmentContext {
   organizationId: string
+  timezone: string
   sale: SaleRow
   line: SaleLineItemRow
   terms: StoredLineTerms

@@ -227,7 +227,7 @@ memberBookingRoutes.post(
       if (!booking) return yield* apiError(404, 'not_found', 'The record was not found.')
 
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      yield* cancelBookingRecord(organization.id, booking, {
+      yield* cancelBookingRecord(organization, booking, {
         actorUserId: null,
         reason: 'Cancelled by the member.',
         nowIso,

@@ -14,7 +14,8 @@ import {
   requireRealRecords,
   usesCode,
 } from './decide.ts'
-import { readEntryValues } from './entries.ts'
+import { runEventAutomations } from './events.ts'
+import { readEntryValues } from './insert.ts'
 import { fitsFilter } from './logic.ts'
 import { invalidValues, requireEntry, serializeOne } from './rows.ts'
 import { setRecordValues } from './screens.ts'
@@ -69,11 +70,15 @@ const saveStep = Effect.fnUntraced(function* (step: Step, decision: Decision | n
   const { definition, row, action } = step
   const { permissions, organization, userId, ...moment } = options
   const seller = { organization, userId, locationId, nowIso: moment.nowIso }
-  const values = yield* sell(action, decideValues(step, decision, moment.today), seller)
+  const { values, paidSaleId } = yield* sell(action, decideValues(step, decision, moment.today), seller)
   const saved = yield* saveValues(definition, row, values, moment.nowIso)
   yield* updateRecords(step, values, options)
   const last = sameValues(values, row.values) ? saved : yield* runSavedAutomations(definition, saved, 'changed', moment)
-  return yield* serializeOne(definition, last, permissions)
+  if (paidSaleId === null) return yield* serializeOne(definition, last, permissions)
+  // WHY: These automations can change this same entry, so they run after its own save, and the answer shows the result.
+  yield* runEventAutomations(organization, { kind: 'paid', saleId: paidSaleId }, moment.nowIso)
+  const { row: latest } = yield* requireEntry(organization.id, definition.id, row.id)
+  return yield* serializeOne(definition, latest, permissions)
 })
 
 // WHY: Other requests run while the code runs, so its decision only counts if the entry and the app are still the same.

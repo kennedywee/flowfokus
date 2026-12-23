@@ -4,6 +4,7 @@ import { type AppBatchItem, Database } from '../../db/client.ts'
 import { benefitGrants, bookings, checkouts, entitlements, entitlementUsages, occurrences } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from '../bookings/index.ts'
+import { runEventAutomations } from '../objects/events.ts'
 import { buildFulfillmentStatement, type FulfillmentContext } from './fulfill-shared.ts'
 
 export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* (ctx: FulfillmentContext) {
@@ -80,6 +81,7 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
   const entitlementId = crypto.randomUUID()
   const ticketBenefit = ctx.terms.benefits[0]
   const usedCount = heldBookings.length > 0 ? heldBookings.length : finalAttendees.length
+  const added = heldBookings.length > 0 ? [] : finalAttendees.map((attendee) => ({ ...attendee, bookingId: crypto.randomUUID() }))
 
   yield* database.batch((db) => {
     const bookingStatements: AppBatchItem[] =
@@ -105,8 +107,7 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
               updatedAt: ctx.nowIso,
             }),
           ])
-        : finalAttendees.flatMap((attendee) => {
-            const bookingId = crypto.randomUUID()
+        : added.flatMap(({ bookingId, ...attendee }) => {
             return [
               db.insert(bookings).values({
                 id: bookingId,
@@ -169,4 +170,7 @@ export const fulfillTicketLine = Effect.fn('Sales.fulfillTicketLine')(function* 
       ...bookingStatements,
     ]
   })
+  const bookingIds = [...heldBookings.map(({ id }) => id), ...added.map(({ bookingId }) => bookingId)]
+  const { organizationId: id, timezone, nowIso } = ctx
+  yield* runEventAutomations({ id, timezone }, { kind: 'booked', bookingIds }, nowIso)
 })

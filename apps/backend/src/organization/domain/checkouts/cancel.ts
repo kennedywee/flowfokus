@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { bookings, checkouts } from '../../db/schema.ts'
+import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { removeJob } from '../../jobs/queue.ts'
 import { cancelBookingRecord } from '../bookings/index.ts'
@@ -9,11 +10,12 @@ import { loadCheckout } from '../serializers/index.ts'
 import { requireMemberCheckout } from './lookup.ts'
 
 export const cancelMemberCheckout = Effect.fn('Checkouts.cancelMemberCheckout')(function* (
-  organizationId: string,
+  organization: Pick<OrganizationRow, 'id' | 'timezone'>,
   memberId: string,
   checkoutId: string,
   nowIso: string,
 ) {
+  const { id: organizationId } = organization
   const database = yield* Database
   const checkout = yield* requireMemberCheckout(organizationId, memberId, checkoutId)
   if (checkout.status === 'paid') {
@@ -32,7 +34,7 @@ export const cancelMemberCheckout = Effect.fn('Checkouts.cancelMemberCheckout')(
     )
     yield* removeJob('release_checkout_hold', checkout.id)
     for (const b of heldRows) {
-      yield* cancelBookingRecord(organizationId, b, {
+      yield* cancelBookingRecord(organization, b, {
         actorUserId: null,
         reason: 'The checkout was cancelled.',
         nowIso,

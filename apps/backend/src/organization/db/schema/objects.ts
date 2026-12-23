@@ -91,6 +91,21 @@ export const automationRuns = sqliteTable(
   ],
 )
 
+export const automationFailures = sqliteTable(
+  'automation_failures',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    definitionId: text('definition_id').notNull().references(() => objectDefinitions.id),
+    automationId: text('automation_id').notNull(),
+    label: text('label').notNull(),
+    memberName: text('member_name').notNull(),
+    error: text('error').notNull(),
+    ranAt: text('ran_at').notNull(),
+  },
+  (table) => [index('index_automation_failures_definition').on(table.definitionId, table.ranAt)],
+)
+
 export type AutomationRunRow = typeof automationRuns.$inferSelect
 export type ObjectDefinitionRow = typeof objectDefinitions.$inferSelect
 export type ObjectRecordRow = typeof objectRecords.$inferSelect

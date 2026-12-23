@@ -2,7 +2,9 @@ import { and, eq, exists, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { type AppBatchItem, type AppDb, Database, transact } from '../../db/client.ts'
 import { type BookingRow, bookings, entitlements, entitlementUsages, occurrences } from '../../db/schema.ts'
+import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
+import { runEventAutomations } from '../objects/events.ts'
 
 type EntitlementUsageRow = typeof entitlementUsages.$inferSelect
 
@@ -72,12 +74,13 @@ export const loadReturnableUsages = Effect.fnUntraced(function* (
 })
 
 export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord')(function* (
-  organizationId: string,
+  organization: Pick<OrganizationRow, 'id' | 'timezone'>,
   occurrenceId: string,
   actorUserId: string,
   reason: string,
   nowIso: string,
 ) {
+  const { id: organizationId } = organization
   const database = yield* Database
   const [occurrence] = yield* database.query((db) =>
     db
@@ -94,12 +97,15 @@ export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord
   }
   const cancelReason = `The time was cancelled: ${trimmed}`
 
+  const liveBooking = and(
+    eq(bookings.organizationId, organizationId),
+    eq(bookings.occurrenceId, occurrence.id),
+    isNull(bookings.cancelledAt),
+  )
+  const confirmed = yield* database.query((db) =>
+    db.select({ id: bookings.id }).from(bookings).where(and(liveBooking, isNotNull(bookings.confirmedAt))),
+  )
   yield* database.batch((db) => {
-    const liveBooking = and(
-      eq(bookings.organizationId, organizationId),
-      eq(bookings.occurrenceId, occurrence.id),
-      isNull(bookings.cancelledAt),
-    )
     const returnableBookingIds = db
       .select({ id: bookings.id })
       .from(bookings)
@@ -134,5 +140,6 @@ export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord
         .where(liveBooking),
     ]
   })
+  yield* runEventAutomations(organization, { kind: 'cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
   return true
 }, transact)

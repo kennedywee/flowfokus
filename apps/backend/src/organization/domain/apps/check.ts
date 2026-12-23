@@ -1,8 +1,8 @@
-import { and, count, eq, isNull } from 'drizzle-orm'
+import { and, count, eq, inArray, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
-import { apps, type AppVersionRow, appVersions, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
+import { apps, type AppVersionRow, appVersions, objectDefinitions, products, programs, type StoredManifest } from '../../db/schema.ts'
 import { MAX_FIELDS } from '../forms/fields.ts'
 import { loadLiveApps } from '../live-apps.ts'
 import { MAX_OBJECTS } from '../objects/index.ts'
@@ -101,6 +101,24 @@ const loadOwnFields = Effect.fnUntraced(function* (organizationId: string, appId
   return (yield* loadLiveApps(organizationId)).find((app) => app.appId === appId)?.manifest.record_fields
 })
 
+const checkPicks = Effect.fnUntraced(function* (organizationId: string, { objects }: StoredManifest, problems: Problems) {
+  const database = yield* Database
+  for (const [o, { automations = [] }] of objects.entries()) {
+    for (const [a, { start }] of automations.entries()) {
+      const part = start.kind === 'paid' ? 'products' : 'programs'
+      const ids = start.kind === 'paid' ? start.products : start.kind === 'booked' || start.kind === 'cancelled' ? start.programs : undefined
+      if (!ids) continue
+      const table = part === 'products' ? products : programs
+      const found = yield* database.query((db) =>
+        db.select({ id: table.id }).from(table).where(and(eq(table.organizationId, organizationId), inArray(table.id, ids))),
+      )
+      for (const [index, id] of ids.entries()) {
+        if (!found.some((row) => row.id === id)) problems[`objects.${o}.automations.${a}.start.${part}.${index}`] = ['was not found']
+      }
+    }
+  }
+})
+
 export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
   organizationId: string,
   raw: unknown,
@@ -116,6 +134,7 @@ export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
     if (elsewhere.has(type)) problems[`objects.${index}.type`] = ['is already taken']
   }
   yield* checkShared(organizationId, manifest, current?.appId ?? null, problems)
+  yield* checkPicks(organizationId, manifest, problems)
   if (Object.keys(problems).length > 0) return yield* invalid(problems)
 
   const others = definitions.filter(

@@ -3133,12 +3133,11 @@
   },
   "AppAutomation": {
    "type": "object",
-   "description": "Runs an action on an entry that offers it. It keeps to the rules, like a person.\nA change made by an automation does not start another `added` or `changed` automation.\n",
+   "description": "Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.\nIt has either `action` or `adds`. Only `booked`, `cancelled`, and `paid` starts can use `adds`.\nA change made by an automation does not start another automation.\n",
    "additionalProperties": false,
    "required": [
     "id",
-    "start",
-    "action"
+    "start"
    ],
    "properties": {
     "id": {
@@ -3155,6 +3154,19 @@
     "action": {
      "type": "string",
      "description": "The `id` of an action of the object that asks for nothing."
+    },
+    "match": {
+     "type": "string",
+     "description": "Needed with `action` for a `booked`, `cancelled`, or `paid` start. A `reference` field of the object.\nThe action runs on the entries whose field points at the member or program of the booking, or at the member or sale that was paid.\nAn entry that was added for another booking is left alone.\n"
+    },
+    "adds": {
+     "type": "array",
+     "description": "The values of the entry to add. Every required field needs one.",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "$ref": "AppFill"
+     }
     }
    }
   },
@@ -3168,6 +3180,15 @@
     },
     {
      "$ref": "AppChangedStart"
+    },
+    {
+     "$ref": "AppBookedStart"
+    },
+    {
+     "$ref": "AppCancelledStart"
+    },
+    {
+     "$ref": "AppPaidStart"
     }
    ]
   },
@@ -3228,6 +3249,155 @@
      "enum": [
       "changed"
      ]
+    }
+   }
+  },
+  "AppBookedStart": {
+   "type": "object",
+   "description": "Starts when a member has a confirmed booking. A held spot and a guest without a member start nothing.\nIt runs in the same save as the booking. A failure keeps the booking.\n",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "booked"
+     ]
+    },
+    "programs": {
+     "type": "array",
+     "description": "Only bookings of these programs. Left out, every program counts.",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "first": {
+     "type": "boolean",
+     "enum": [
+      true
+     ],
+     "description": "Only the first booking of a member, in `programs` when it is there. A cancelled booking counts as a booking."
+    }
+   }
+  },
+  "AppCancelledStart": {
+   "type": "object",
+   "description": "Starts when the confirmed booking of a member is cancelled. A cancelled session starts it once for each booking.\n",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "cancelled"
+     ]
+    },
+    "programs": {
+     "type": "array",
+     "description": "Only bookings of these programs. Left out, every program counts.",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   }
+  },
+  "AppPaidStart": {
+   "type": "object",
+   "description": "Starts once, when a sale is paid in full. A void or a refund starts nothing.",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "paid"
+     ]
+    },
+    "products": {
+     "type": "array",
+     "description": "Only sales with one of these products. Left out, every sale counts.",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   }
+  },
+  "AppFill": {
+   "oneOf": [
+    {
+     "$ref": "AppFixedFill"
+    },
+    {
+     "$ref": "AppFactFill"
+    }
+   ]
+  },
+  "AppFixedFill": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "field",
+    "value"
+   ],
+   "properties": {
+    "field": {
+     "type": "string",
+     "description": "A field of the object."
+    },
+    "value": {
+     "description": "An option of a `choice`, true or false for a `checkbox`, `today` for a `date`, or the text or number itself.",
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "number"
+      },
+      {
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  "AppFactFill": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "field",
+    "from"
+   ],
+   "properties": {
+    "field": {
+     "type": "string",
+     "description": "A field of the object that fits the fact."
+    },
+    "from": {
+     "type": "string",
+     "enum": [
+      "member",
+      "program",
+      "sale",
+      "member_name",
+      "program_name",
+      "session_date"
+     ],
+     "description": "`member`, `program`, and `sale` fill a `reference` field, the names fill a text field, and `session_date` fills a `date` field.\nA `booked` or `cancelled` start has every fact except `sale`. A `paid` start has `member`, `sale`, and `member_name`.\n"
     }
    }
   },
