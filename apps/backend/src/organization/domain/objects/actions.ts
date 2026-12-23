@@ -1,10 +1,9 @@
 import type { Permission } from '@flowfokus/api'
-import { eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import { objectRecords, type StoredAction, type StoredField, type StoredValues } from '../../db/schema.ts'
-import { readEntryValues, requireEntry, requireRules, serializeOne } from './entries.ts'
+import { isEntry, readEntryValues, requireEntry, requireRules, serializeOne } from './entries.ts'
 import { fitsFilter } from './logic.ts'
 
 function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
@@ -47,6 +46,6 @@ export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
   yield* requireRules(definition, values, row.id)
   const change = { values, name: definition.name, fields, updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(change).where(eq(objectRecords.id, row.id)))
+  yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
   return yield* serializeOne(definition, { ...row, ...change }, permissions)
 }, transact)

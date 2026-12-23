@@ -18,6 +18,9 @@ function nameOf({ fields }: Pick<ObjectDefinitionRow, 'fields'>, values: StoredV
   return Predicate.isString(value) ? value : handle
 }
 
+export const isEntry = ({ organizationId, id }: Pick<ObjectRecordRow, 'organizationId' | 'id'>) =>
+  and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.id, id))
+
 type Shape = Pick<ObjectDefinitionRow, 'organizationId' | 'fields' | 'actions'>
 type Entry = Schemas['ObjectEntry']
 
@@ -207,7 +210,7 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
       : yield* checkHandle(body.handle, yield* loadHandles(definition))
   const change = { values, handle, name: definition.name, fields: definition.fields, updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(change).where(eq(objectRecords.id, row.id)))
+  yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
   return yield* serializeOne(definition, { ...row, ...change }, permissions)
 }, transact)
 
@@ -220,6 +223,6 @@ export const archiveEntry = Effect.fn('Objects.archiveEntry')(function* (
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(archived).where(eq(objectRecords.id, row.id)))
+  yield* database.query((db) => db.update(objectRecords).set(archived).where(isEntry(row)))
   return yield* serializeOne(definition, { ...row, ...archived }, permissions)
 }, transact)
