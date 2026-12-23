@@ -1,5 +1,6 @@
 import type { Schemas } from "@flowfokus/api";
 import { type FieldDraft, optionLines } from "../forms/facts";
+import { automationManifest } from "./automations";
 import type { ObjectEdit } from "./facts";
 
 type Filter = Schemas["AppFilter"];
@@ -126,26 +127,30 @@ export function fitLogic(object: ObjectEdit): ObjectEdit {
 }
 
 export function logicManifest(
-  { rules, actions }: Pick<ObjectEdit, "rules" | "actions">,
+  { rules, actions, automations }: Pick<ObjectEdit, "rules" | "actions" | "automations">,
   slugFor: (label: string, taken: ReadonlySet<string>) => string,
-): Pick<Schemas["AppObject"], "rules" | "actions"> {
+): Pick<Schemas["AppObject"], "rules" | "actions" | "automations"> {
   const taken = new Set(actions.flatMap(({ id }) => id ?? []));
+  const ids = new Map<string, string>();
   const written = {
     rules: rules.flatMap(({ kind, field, when }): Schemas["AppRule"][] => {
       if (kind === "unique") return [{ kind, field }];
       const filter = readFilter(when);
       return filter ? [{ kind, field, when: filter }] : [];
     }),
-    actions: actions.map(({ id: kept, label, when, asks, sets }) => {
+    actions: actions.map(({ key, id: kept, label, when, asks, sets }) => {
       const id = kept ?? slugFor(label, taken);
       taken.add(id);
+      ids.set(key, id);
       const filter = readFilter(when);
       return { id, label: label.trim(), ...(filter ? { when: filter } : {}), asks, sets: sets.map(readSet) };
     }),
   };
+  const automatic = automationManifest(automations, ids, slugFor);
   return {
     ...(written.rules.length ? { rules: written.rules } : {}),
     ...(written.actions.length ? { actions: written.actions } : {}),
+    ...(automatic.length ? { automations: automatic } : {}),
   };
 }
 

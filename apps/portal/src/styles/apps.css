@@ -74,7 +74,8 @@
 .app-table__open:focus-visible {
   outline: var(--focus-ring);
 }
-.app-panels:empty {
+.app-panels:empty,
+.app-runs:empty {
   display: none;
 }
 
@@ -106,6 +107,13 @@
   padding-inline: var(--space-3);
 }
 
+.app-editor__tabs {
+  min-width: 0;
+  overflow-x: auto;
+}
+.app-editor__tabs > * {
+  min-width: max-content;
+}
 .app-editor__part {
   display: grid;
   gap: var(--space-3);

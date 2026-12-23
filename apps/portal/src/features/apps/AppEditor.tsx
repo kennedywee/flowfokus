@@ -13,14 +13,15 @@ import { useOrganization } from "../../lib/organization";
 import { choices, keyOf } from "../forms/FieldRow";
 import { SaleDialog } from "../sales/SaleDialogs";
 import { ActionsEditor, RulesEditor } from "./LogicEditor";
+import { AutomationsEditor } from "./AutomationsEditor";
 import { ObjectsEditor } from "./ObjectsEditor";
 import { PagesEditor, PanelsEditor } from "./PagesEditor";
 import { APP_ICON_LABEL, type AppEdit, appErrorText, appManifest, appProblems, editApp, type EditorPart, fitUses } from "./facts";
 
 type Detail = Schemas["AppDetail"];
 
-const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", pages: "Pages", panels: "Member page" };
-const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, pages: {}, panels: {} };
+const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", pages: "Pages", panels: "Member page" };
+const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, pages: {}, panels: {} };
 
 type Save = { slug: string; manifest: Schemas["AppManifest"]; app: Schemas["AppSummary"] | undefined };
 const sendApp = ({ slug, manifest, app }: Save) =>
@@ -94,17 +95,20 @@ export function AppEditor({ detail, onClose, onSaved }: { detail?: Detail; onClo
           />
         </Field>
       </div>
-      <SegmentedControl aria-label="Part of the app" value={part} onValueChange={(value) => setPart(keyOf(PARTS, String(value)) ?? part)}>
-        {(Object.keys(PARTS) as EditorPart[]).map((name) => (
-          <SegmentedControlItem key={name} value={name}>
-            {PARTS[name]}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      <div className="app-editor__tabs">
+        <SegmentedControl aria-label="Part of the app" value={part} onValueChange={(value) => setPart(keyOf(PARTS, String(value)) ?? part)}>
+          {(Object.keys(PARTS) as EditorPart[]).map((name) => (
+            <SegmentedControlItem key={name} value={name}>
+              {PARTS[name]}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </div>
       <fieldset className="app-editor__part" disabled={save.pending} aria-label={PARTS[part]}>
         {part === "objects" ? <ObjectsEditor objects={edit.objects} problems={problems.objects} onChange={(objects) => change({ objects })} /> : null}
         {part === "rules" ? <RulesEditor objects={edit.objects} problems={problems.rules} onChange={(objects) => change({ objects })} /> : null}
         {part === "actions" ? <ActionsEditor objects={edit.objects} problems={problems.actions} onChange={(objects) => change({ objects })} /> : null}
+        {part === "automations" ? <AutomationsEditor objects={edit.objects} problems={problems.automations} onChange={(objects) => change({ objects })} /> : null}
         {part === "pages" ? <PagesEditor edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
       </fieldset>

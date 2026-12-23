@@ -20,15 +20,15 @@ import {
 import { AddButton } from "./ObjectsEditor";
 import { fieldOptions, nameOf, Title } from "./PagesEditor";
 
-const MAX_PER_OBJECT = 10;
+export const MAX_PER_OBJECT = 10;
 
-interface EditorProps {
+export interface EditorProps {
   objects: ObjectEdit[];
   problems: Record<string, string>;
   onChange: (objects: ObjectEdit[]) => void;
 }
 
-function ObjectCards({ objects, children }: { objects: ObjectEdit[]; children: (object: ObjectEdit) => ReactNode }) {
+export function ObjectCards({ objects, children }: { objects: ObjectEdit[]; children: (object: ObjectEdit) => ReactNode }) {
   return objects.map((object, index) => (
     <section key={object.type} className="app-card" aria-label={nameOf(object, index)}>
       <h3 className="app-card__title">{nameOf(object, index)}</h3>
@@ -208,7 +208,7 @@ function ActionRow({
   );
 }
 
-function Part({ label, children }: { label: string; children: ReactNode }) {
+export function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="app-use__part">
       <span aria-hidden="true">{label}</span>
