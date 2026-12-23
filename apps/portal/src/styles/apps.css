@@ -240,6 +240,20 @@ textarea.app-code {
 .app-use__part:last-child {
   grid-column: 1 / -1;
 }
+.app-use__group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-use__group .app-use__part:last-child:nth-child(even) {
+  grid-column: auto;
+}
+.app-use__entry {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-line);
+}
 .app-rule {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
@@ -264,7 +278,8 @@ textarea.app-code {
     right: 0;
     background: var(--color-page);
   }
-  .app-use {
+  .app-use,
+  .app-use__group {
     grid-template-columns: 1fr;
   }
 }

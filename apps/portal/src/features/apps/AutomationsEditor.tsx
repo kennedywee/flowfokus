@@ -10,6 +10,7 @@ import {
   changeAutomation,
   dayOptions,
   fillChoice,
+  fillFits,
   fillOptions,
   isDated,
   isEvent,
@@ -86,6 +87,8 @@ function AutomationRow({
   const invalid = problem ? { "aria-invalid": true, "aria-describedby": errorId } : {};
   const chosenFrom = pickKind(automation.start);
   const isAdding = automation.action === ADD_ENTRY;
+  const wrongFields = problem && isAdding ? object.fields.filter((field) => !fillFits(field, automation.start, automation.adds[field.key])).map(({ key }) => key) : [];
+  const invalidChoice = wrongFields.length > 0 ? {} : invalid;
   return (
     <div className="app-use" role="group" aria-label={title}>
       <div className="app-use__title">
@@ -105,7 +108,7 @@ function AutomationRow({
           options={startOptions(object)}
           placeholder="Start"
           onValueChange={(start) => onChange({ start })}
-          {...invalid}
+          {...invalidChoice}
         />
       </Part>
       {isDated(object, automation) ? (
@@ -138,31 +141,37 @@ function AutomationRow({
           First booking of a member only
         </label>
       ) : null}
-      <Part label="Runs">
-        <Select
-          className="settings-select"
-          aria-label={`Action of ${name}`}
-          value={automation.action}
-          options={runOptions(object, automation.start)}
-          placeholder="Action"
-          onValueChange={(action) => onChange({ action })}
-          {...invalid}
-        />
-      </Part>
-      {isEvent(automation.start) && !isAdding ? (
-        <Part label="Entries with the same">
+      <div className="app-use__group">
+        <Part label="Runs">
           <Select
             className="settings-select"
-            aria-label={`Entries of ${name} with the same`}
-            value={automation.match}
-            options={matchOptions(object, automation.start)}
-            placeholder="Field"
-            onValueChange={(match) => onChange({ match })}
-            {...invalid}
+            aria-label={`Action of ${name}`}
+            value={automation.action}
+            options={runOptions(object, automation.start)}
+            placeholder="Action"
+            onValueChange={(action) => onChange({ action })}
+            {...invalidChoice}
           />
         </Part>
+        {isEvent(automation.start) && !isAdding ? (
+          <Part label="Entries with the same">
+            <Select
+              className="settings-select"
+              aria-label={`Entries of ${name} with the same`}
+              value={automation.match}
+              options={matchOptions(object, automation.start)}
+              placeholder="Field"
+              onValueChange={(match) => onChange({ match })}
+              {...invalidChoice}
+            />
+          </Part>
+        ) : null}
+      </div>
+      {isAdding ? (
+        <div className="app-use__group app-use__entry" role="group" aria-label={`Entry of ${name}`}>
+          <Fills object={object} automation={automation} name={name} wrong={wrongFields} errorId={errorId} onChange={(adds) => onChange({ adds })} />
+        </div>
       ) : null}
-      {isAdding ? <Fills object={object} automation={automation} name={name} onChange={(adds) => onChange({ adds })} /> : null}
     </div>
   );
 }
@@ -171,17 +180,22 @@ function Fills({
   object,
   automation: { adds, start },
   name,
+  wrong,
+  errorId,
   onChange,
 }: {
   object: ObjectEdit;
   automation: AutomationEdit;
   name: string;
+  wrong: readonly string[];
+  errorId: string;
   onChange: (adds: AutomationEdit["adds"]) => void;
 }) {
   return object.fields.map((field, index) => {
     const label = field.label.trim() || `Field ${index + 1}`;
     const fill = adds[field.key];
     const choice = fillChoice(fill);
+    const invalid = wrong.includes(field.key) ? { "aria-invalid": true, "aria-describedby": errorId } : {};
     const set = (value: string) => onChange({ ...adds, [field.key]: value });
     return (
       <Part key={field.key} label={label}>
@@ -192,6 +206,7 @@ function Fills({
           options={fillOptions(field, start)}
           placeholder="Value"
           onValueChange={set}
+          {...(choice === TYPED ? {} : invalid)}
         />
         {choice === TYPED ? (
           <Input
@@ -201,6 +216,7 @@ function Fills({
             value={fill?.slice(TYPED.length) ?? ""}
             maxLength={500}
             onChange={(event) => set(`${TYPED}${event.target.value}`)}
+            {...invalid}
           />
         ) : null}
       </Part>

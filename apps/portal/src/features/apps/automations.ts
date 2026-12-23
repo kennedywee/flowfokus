@@ -93,7 +93,7 @@ export function fillOptions(field: FieldDraft, start: string): Option[] {
 
 export const fillChoice = (fill: string | undefined) => (fill?.startsWith(TYPED) ? TYPED : (fill ?? EMPTY));
 
-function fillFits(field: FieldDraft, start: string, fill: string | undefined): boolean {
+export function fillFits(field: FieldDraft, start: string, fill: string | undefined): boolean {
   if (!fillOptions(field, start).some(({ value }) => value === fillChoice(fill))) return false;
   if (!fill?.startsWith(TYPED)) return true;
   const typed = fill.slice(TYPED.length).trim();
