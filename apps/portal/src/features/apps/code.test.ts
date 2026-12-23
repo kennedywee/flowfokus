@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { Schemas } from "@flowfokus/api";
+import { changeText, type Schemas } from "@flowfokus/api";
 import { addStarterCode, codeUses, startCode } from "./code";
-import { appManifest, appProblems, changeText, editApp, fitUses, newBlock } from "./facts";
+import { appManifest, appProblems, editApp, fitUses, newBlock } from "./facts";
 
 const field = { required: false, options: [] };
 const manifest: Schemas["AppManifest"] = {

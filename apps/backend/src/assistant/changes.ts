@@ -1,4 +1,4 @@
-import { formatMoney, type Schemas } from '@flowfokus/api'
+import { changeText, formatMoney, type Schemas } from '@flowfokus/api'
 import type { StaffAction } from '@flowfokus/api/staff-actions'
 import { Predicate } from 'effect'
 import type { StaffAnswer, StaffRequest } from '../gateway/as-staff.ts'
@@ -147,6 +147,16 @@ function factsOf(
   })
 }
 
+// WHY: The name of an app does not say what goes live, so the card lists it. The revision ties the list to what is applied.
+async function draftFacts(id: string, revision: unknown, read: (path: string) => Promise<StaffAnswer>): Promise<Fact[] | string> {
+  const answer = await read(`/staff/apps/${id}`)
+  if (!answer.ok) return answer.message
+  const { app, draft, changes } = answer.data as Schemas['AppDetail']
+  if (!draft) return 'This app has no draft to make live.'
+  if (app.revision !== revision) return `The app is at revision ${app.revision} now. Read it again with get_app.`
+  return [{ label: 'Changes', value: changes.map(changeText).join('\n') || 'None', before: null }]
+}
+
 const singular = (word: string) => labelOf(word.replace(/ies$/, 'y').replace(/s$/, ''), new Map())
 
 export async function prepareChange({
@@ -197,6 +207,9 @@ export async function prepareChange({
   for (const [id, place] of wanted) if (!known.has(id)) problems[place] = [`Read the record with the id ${id} first, then try again.`]
   if (Object.keys(problems).length > 0) return { ok: false, problems }
 
+  const draft = action.id === 'applyStaffApp' ? await draftFacts(String(params.id), body?.revision, read) : []
+  if (Predicate.isString(draft)) return { ok: false, problems: { body: [draft] } }
+
   const segments = action.path.split('/')
   const places = action.params.filter((param) => param.in === 'path').flatMap(({ name }): Fact[] => {
     const value = String(params[name])
@@ -208,7 +221,7 @@ export async function prepareChange({
     return [{ label: kind ? inWords(String(params[kind])) : singular(holder), value: known.get(value)?.name ?? value, before: null }]
   })
   if (changes && target) current ??= known.get(target)?.record ?? null
-  const facts = factsOf(body ?? {}, current, gym, known)
+  const facts = [...factsOf(body ?? {}, current, gym, known), ...draft]
   if (changes && facts.length === 0) return { ok: false, problems: { body: ['This changes nothing. The record already has these values.'] } }
   return {
     ok: true,

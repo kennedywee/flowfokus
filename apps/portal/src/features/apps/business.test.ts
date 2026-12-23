@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { Schemas } from "@flowfokus/api";
+import { changeText, type Schemas } from "@flowfokus/api";
 import { codeUses, startCode } from "./code";
 import { newField } from "../forms/facts";
 import { addItem, chooseReads, newCheck, startSidebar, unusedPages } from "./business";
-import { appManifest, appProblems, blockObjects, changeText, editApp, fitUses, newPage } from "./facts";
+import { appManifest, appProblems, blockObjects, editApp, fitUses, newPage } from "./facts";
 import { businessOutline } from "./outline";
 
 const field = { required: false, options: [] };

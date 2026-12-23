@@ -2,6 +2,7 @@ import createClient, { type Client, type Middleware } from "openapi-fetch";
 import type { components, operations, paths } from "./schema.d.ts";
 
 export type { components, operations, paths };
+export { changeText } from "./app-changes.ts";
 export { findRecordKind, PROGRAM_KIND_NAME, RECORD_KINDS, type RecordKind, type RecordName } from "./records.ts";
 export { formProblems, toFormValues, type FormDraft } from "./forms.ts";
 

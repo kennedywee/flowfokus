@@ -18,7 +18,7 @@ flowchart LR
 | Tool | The portal opens | Saved |
 | --- | --- | --- |
 | `draft_form`, `draft_metaobject`, `draft_product`, `draft_program` | The New page, filled in | Nothing, until a person saves the page |
-| `create_app_draft`, `save_app_draft` | The preview of the app | An app draft. A person applies it |
+| `create_app_draft`, `save_app_draft` | The preview of the app | An app draft. A person applies it, or confirms that the assistant does |
 | `open_page`, `open_app_page`, `open_record` | A page of the sidebar, a page of an app, or a record | Nothing |
 
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
@@ -41,6 +41,7 @@ flowchart LR
 
 - A proposed change waits in the chat with Confirm and Dismiss. Nothing changes before a person confirms it.
 - The card shows the real request, with names in place of ids and the values that it replaces. It does not come from what the model says about it. A change with an id that has no name is refused.
+- To apply an app, the card lists what the draft changes. When the draft changes after that, the confirmation is refused.
 - Confirm sends the request with the session of the person, so their permissions of that moment count. Its idempotency key stays the same, so a second try does not record a payment twice.
 - After the last open change is confirmed, the assistant hears the result and can go on with the next step.
 - A change waits for a day. A change from a later message closes the ones that still wait, so an old version cannot be confirmed.
