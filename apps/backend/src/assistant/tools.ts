@@ -2,8 +2,10 @@ import type { ToolRegistration } from '@earendil-works/pi-durable'
 import { Predicate } from 'effect'
 import { listAppTools } from '../organization/domain/apps/tools.ts'
 import { type OpenedPage, PAGE_TOOL_NAMES } from '../organization/domain/apps/page-tools.ts'
-import type { OrganizationNamespace } from '../organization/caller.ts'
-import { ChatDoc, openPage } from './chats.ts'
+import type { EnvBindings } from '../env.ts'
+import { withStaff } from '../gateway/as-staff.ts'
+import { ChatDoc, offerChange, openPage, recordRead } from './chats.ts'
+import { RECORD_TOOLS, type RecordTool } from './record-tools.ts'
 
 const CALLER_LASTS_MS = 15 * 60 * 1000
 const SAVES = new Set(['create_app_draft', 'save_app_draft'])
@@ -20,24 +22,64 @@ function readSaved(data: unknown) {
   return Predicate.isString(id) && Predicate.isNumber(revision) ? { id, revision } : null
 }
 
-export function createAssistantTools(organizations: OrganizationNamespace): ToolRegistration[] {
-  return listAppTools(['settings:manage']).map(
-    ({ name, description, input_schema }): ToolRegistration => ({
+type Execute = NonNullable<ToolRegistration['execute']>
+type Api = Parameters<Execute>[1]
+type Context = Parameters<Execute>[2]
+
+const TOO_LATE = answer({ error: 'This took too long. Ask the person to send another message.' }, true)
+
+async function readCaller(api: Api, context: Context) {
+  const chat = await api.snapshot(ChatDoc, api.conversationId, context)
+  // WHY: The person may have lost a role since. Their next message brings their permissions of that moment.
+  if (!chat?.caller || api.now() - chat.caller.at > CALLER_LASTS_MS) return null
+  const { at: _at, ...caller } = chat.caller
+  return { caller: { ...caller, permissions: [...caller.permissions] }, reads: [...(chat.reads ?? [])] }
+}
+
+const register = (tool: Pick<ToolRegistration, 'name' | 'description' | 'replay' | 'execute'> & { parameters: object }): ToolRegistration => ({
+  ...tool,
+  parameters: tool.parameters as ToolRegistration['parameters'],
+  executionMode: 'sequential',
+  outputLimits: { maxBytes: MAX_RESULT_BYTES, maxLines: MAX_RESULT_BYTES },
+})
+
+const recordTool = ({ name, description, parameters, run }: RecordTool, env: EnvBindings, now: () => Date): ToolRegistration =>
+  register({
+    name,
+    description,
+    parameters,
+    replay: 'safe',
+    execute: async (input, api, context) => {
+      const found = await readCaller(api, context)
+      if (!found) return TOO_LATE
+      const { caller, reads } = found
+      const outcome = await withStaff(env, now, caller, (ask) => run(input, { ask, timezone: caller.timezone, reads }))
+      if (!outcome) return TOO_LATE
+      if (!outcome.ok) return answer({ error: outcome.message, details: outcome.details }, true)
+      const { data, read, page, change } = outcome
+      if (read || page || change) {
+        await api.commit(async (tx) => {
+          if (read) await recordRead(tx, api.conversationId, read)
+          if (page) await openPage(tx, api.conversationId, page)
+          if (change) await offerChange(tx, api.conversationId, api.callId, change, api.now())
+        }, context)
+      }
+      return answer(data)
+    },
+  })
+
+export function createAssistantTools(env: EnvBindings, now: () => Date): ToolRegistration[] {
+  const appTools = listAppTools(['settings:manage']).map(({ name, description, input_schema }) =>
+    register({
       name,
       description,
-      parameters: input_schema as ToolRegistration['parameters'],
+      parameters: input_schema,
       replay: SAVES.has(name) ? 'unsafe' : 'safe',
-      executionMode: 'sequential',
-      outputLimits: { maxBytes: MAX_RESULT_BYTES, maxLines: MAX_RESULT_BYTES },
       execute: async (input, api, context) => {
-        const chat = await api.snapshot(ChatDoc, api.conversationId, context)
-        // WHY: The person may have lost a role since. Their next message brings their permissions of that moment.
-        if (!chat?.caller || api.now() - chat.caller.at > CALLER_LASTS_MS) {
-          return answer({ error: 'This took too long. Ask the person to send another message.' }, true)
-        }
-        const { at: _at, ...caller } = chat.caller
-        const stub = organizations.getByName(caller.organizationId)
-        const result = await stub.runAgentTool({ ...caller, permissions: [...caller.permissions] }, name, input)
+        const found = await readCaller(api, context)
+        if (!found) return TOO_LATE
+        const stub = env.ORGANIZATIONS.getByName(found.caller.organizationId)
+        const result = await stub.runAgentTool(found.caller, name, input)
         if (!result.ok) return answer({ error: result.message, details: result.details }, true)
         const saved = SAVES.has(name) ? readSaved(result.data) : null
         if (saved) {
@@ -56,4 +98,5 @@ export function createAssistantTools(organizations: OrganizationNamespace): Tool
       },
     }),
   )
+  return [...appTools, ...RECORD_TOOLS.map((tool) => recordTool(tool, env, now))]
 }

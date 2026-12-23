@@ -7,6 +7,7 @@ import { isAssistantConnected } from '../../env.ts'
 import { type ApiError, apiError } from '../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
 import type { AgentCaller, StaffCaller } from '../../organization/caller.ts'
+import { askAsStaff } from '../as-staff.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import { effectHandler, effectMiddleware, type GatewayContext } from '../runtime.ts'
 
@@ -16,6 +17,7 @@ const CHAT_ID = /^[1-9][0-9]{0,14}$/
 const REFUSALS: Record<AssistantRefusal, () => ApiError> = {
   busy: () => apiError(409, 'assistant_busy', 'The assistant is still answering. Wait for it, or stop it.'),
   budget_spent: () => apiError(422, 'assistant_budget_spent', 'The assistant budget of this month is used up.'),
+  change_closed: () => apiError(409, 'assistant_change_closed', 'This change does not wait for an answer any more.'),
   not_found: () => apiError(404, 'not_found', 'The record was not found.'),
 }
 const unavailable = () => apiError(503, 'assistant_unavailable', 'The assistant is not connected yet.')
@@ -120,5 +122,28 @@ assistantRoutes.post(
   '/assistant/chats/:chatId/stop',
   chatHandler<'/assistant/chats/:chatId/stop'>(200, (assistant, c, { user }) =>
     Effect.map(requireChatId(c.req.param('chatId')), (id) => assistant.stop(user.id, id)),
+  ),
+)
+
+const CHANGE_PATH = '/assistant/chats/:chatId/changes/:changeId'
+
+assistantRoutes.post(
+  `${CHANGE_PATH}/confirm`,
+  chatHandler<`${typeof CHANGE_PATH}/confirm`>(200, (assistant, c, staff) =>
+    Effect.gen(function* () {
+      const id = yield* requireChatId(c.req.param('chatId'))
+      const changeId = c.req.param('changeId')
+      const claim = yield* Effect.promise(() => assistant.claimChange(staff.user.id, id, changeId))
+      if (!claim.ok) return yield* REFUSALS[claim.reason]()
+      const answer = yield* Effect.promise(() => askAsStaff({ env: c.env, runtime: c.get('runtime') }, staff, claim.request))
+      return assistant.settleChange(agentCaller(staff), id, changeId, answer)
+    }),
+  ),
+)
+
+assistantRoutes.post(
+  `${CHANGE_PATH}/dismiss`,
+  chatHandler<`${typeof CHANGE_PATH}/dismiss`>(200, (assistant, c, { user }) =>
+    Effect.map(requireChatId(c.req.param('chatId')), (id) => assistant.dismissChange(user.id, id, c.req.param('changeId'))),
   ),
 )

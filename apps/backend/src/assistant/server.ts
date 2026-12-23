@@ -15,12 +15,27 @@ import {
 } from '@earendil-works/pi-durable'
 import { openDurableObjectSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/cloudflare'
 import type { EnvBindings } from '../env.ts'
+import type { StaffAnswer } from '../gateway/as-staff.ts'
 import type { AgentCaller } from '../organization/caller.ts'
 import { Budget } from './budget.ts'
-import { ChatDoc, ChatList, ChatRequest, destinationOf, readMessages, readProblem, recordTurn, titleOf } from './chats.ts'
+import {
+  ChatDoc,
+  ChatList,
+  ChatRequest,
+  destinationOf,
+  isCutOff,
+  isWaiting,
+  readMessages,
+  readProblem,
+  recordTurn,
+  showChanges,
+  takeOutcomes,
+  titleOf,
+} from './chats.ts'
 import { INSTRUCTIONS } from './instructions.ts'
 import { createAssistantModels, modelRef } from './model.ts'
-import type { AssistantStub, ChatAnswer, ChatInput } from './stub.ts'
+import { showResult } from './records.ts'
+import type { AssistantStub, ChatAnswer, ChatInput, ClaimAnswer } from './stub.ts'
 import { createAssistantTools } from './tools.ts'
 
 // WHY: A Durable Object can stop at any time. While an answer is in progress, the alarm wakes it to continue.
@@ -38,11 +53,19 @@ export interface AssistantServerOptions {
 
 const DAY = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' } as const
 
-const contentOf = ({ text, appId }: ChatInput, now: Date, timeZone: string): UserInput => [
+const contentOf = (
+  { text, appId, outcomes }: Pick<ChatInput, 'text' | 'appId'> & { outcomes: string[] },
+  now: Date,
+  timeZone: string,
+): UserInput => [
   { type: 'text', text: `Today is ${now.toLocaleDateString('en-GB', { ...DAY, timeZone })}.` },
   ...(appId ? [{ type: 'text' as const, text: `This chat is about the app ${appId}.` }] : []),
+  ...outcomes.map((outcome) => ({ type: 'text' as const, text: outcome })),
   { type: 'text', text },
 ]
+
+const problemOf = ({ message, details }: Extract<StaffAnswer, { ok: false }>): string =>
+  [message, ...Object.entries(details).map(([field, problems]) => `${field}: ${problems.join(', ')}`)].join(' ')
 
 export class AssistantServer implements AssistantStub {
   readonly #storage: DurableObjectStorage
@@ -60,9 +83,9 @@ export class AssistantServer implements AssistantStub {
     this.#now = now
     this.#onFailure = onFailure
     this.#budget = new Budget(() => this.#pi, now)
-    const tools = createAssistantTools(env.ORGANIZATIONS)
+    const tools = createAssistantTools(env, now)
     const extension = defineExtension({
-      name: 'flowfokus-apps',
+      name: 'flowfokus-staff',
       tools,
       sections: [section('role', () => INSTRUCTIONS, { tag: false })],
     })
@@ -143,9 +166,10 @@ export class AssistantServer implements AssistantStub {
     try {
       await conversation.commit(async (tx) => {
         await recordTurn(tx, conversation.id, caller, this.#now().getTime())
+        const outcomes = takeOutcomes((await tx.doc(ChatDoc, conversation.id)).changes)
         await conversation.admit(tx, {
           type: 'input',
-          content: contentOf(input, this.#now(), caller.timezone),
+          content: contentOf({ ...input, outcomes }, this.#now(), caller.timezone),
           requestId: input.requestId,
           whenBusy: 'reject',
         })
@@ -162,6 +186,59 @@ export class AssistantServer implements AssistantStub {
     if (!conversation) return { ok: false, reason: 'not_found' }
     await conversation.abort(BACKGROUND_CONTEXT)
     return this.#describe(conversation)
+  }
+
+  async claimChange(userId: string, chatId: string, changeId: string): Promise<ClaimAnswer> {
+    const conversation = await this.#find(userId, chatId)
+    if (!conversation) return { ok: false, reason: 'not_found' }
+    const now = this.#now().getTime()
+    return this.#pi.commit(async (tx): Promise<ClaimAnswer> => {
+      const change = (await tx.doc(ChatDoc, conversation.id)).changes?.find(({ id }) => id === changeId)
+      if (!change) return { ok: false, reason: 'not_found' }
+      if (!isWaiting(change, now) && !isCutOff(change, now)) return { ok: false, reason: 'change_closed' }
+      change.state = 'running'
+      change.at = now
+      const { method, path, body, key } = change.request
+      return { ok: true, request: { method, path, key, body: body === null ? undefined : (JSON.parse(body) as unknown) } }
+    }, BACKGROUND_CONTEXT)
+  }
+
+  async settleChange(caller: AgentCaller, chatId: string, changeId: string, answer: StaffAnswer): Promise<ChatAnswer> {
+    const conversation = await this.#find(caller.userId, chatId)
+    if (!conversation) return { ok: false, reason: 'not_found' }
+    const canAnswer = (await this.#budget.remainingUsd()) > 0
+    await this.#arm({ active: true })
+    await conversation.commit(async (tx) => {
+      const chat = await tx.doc(ChatDoc, conversation.id)
+      const change = chat.changes?.find(({ id }) => id === changeId)
+      if (change?.state !== 'running') return
+      change.state = answer.ok ? 'done' : 'failed'
+      change.problem = answer.ok ? null : problemOf(answer)
+      change.result = answer.ok ? showResult(answer.data, caller.timezone) : null
+      const now = this.#now()
+      if (!canAnswer || chat.changes?.some((other) => isWaiting(other, now.getTime()))) return
+      await recordTurn(tx, conversation.id, caller, now.getTime())
+      await conversation.admit(tx, {
+        type: 'input',
+        content: contentOf({ text: 'Confirmed', appId: null, outcomes: takeOutcomes(chat.changes) }, now, caller.timezone),
+        requestId: `change:${changeId}`,
+        whenBusy: 'followUp',
+      })
+    }, BACKGROUND_CONTEXT)
+    return this.#describe(conversation)
+  }
+
+  async dismissChange(userId: string, chatId: string, changeId: string): Promise<ChatAnswer> {
+    const conversation = await this.#find(userId, chatId)
+    if (!conversation) return { ok: false, reason: 'not_found' }
+    const reason = await this.#pi.commit(async (tx) => {
+      const change = (await tx.doc(ChatDoc, conversation.id)).changes?.find(({ id }) => id === changeId)
+      if (!change) return 'not_found' as const
+      if (!isWaiting(change, this.#now().getTime())) return 'change_closed' as const
+      change.state = 'dismissed'
+      return null
+    }, BACKGROUND_CONTEXT)
+    return reason ? { ok: false, reason } : this.#describe(conversation)
   }
 
   get #pi(): Harness {
@@ -192,7 +269,7 @@ export class AssistantServer implements AssistantStub {
         problem: readProblem(live),
         app: chat?.app ? { ...chat.app } : null,
         destination: chat ? destinationOf(chat) : null,
-        messages: readMessages([...page.items].reverse(), live),
+        messages: readMessages([...page.items].reverse(), live, showChanges(chat?.changes, this.#now().getTime())),
       },
     }
   }
