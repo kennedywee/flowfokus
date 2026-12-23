@@ -4159,7 +4159,39 @@ export interface components {
                 text?: string;
             }[];
         };
-        AppScreenPart: components["schemas"]["AppScreenText"] | components["schemas"]["AppScreenStats"] | components["schemas"]["AppScreenGrid"] | components["schemas"]["AppScreenList"] | components["schemas"]["AppScreenBars"];
+        /**
+         * @description A day with columns across the top, such as rooms or staff, and time down the side. Items that overlap in
+         *     a column are side by side. The timeline grows when an item is outside `from` and `to`.
+         */
+        AppScreenTimeline: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "timeline";
+            from: components["schemas"]["AppScreenStart"];
+            to: components["schemas"]["AppScreenEnd"];
+            columns: {
+                title: string;
+                items: components["schemas"]["AppScreenTimelineItem"][];
+            }[];
+        };
+        /** @description A time of day, such as `09:15`. */
+        AppScreenStart: string;
+        /** @description A time later than the start. `24:00` is the end of the day. */
+        AppScreenEnd: string;
+        /** @description A tile with a start and an end. */
+        AppScreenTimelineItem: {
+            title: string;
+            text?: string;
+            /** @description An item with a tone other than `neutral` has a `text`, so the color never stands alone. */
+            tone?: components["schemas"]["AppScreenTone"];
+            /** @description The id of the entry that the item opens, with its actions. */
+            entry?: string;
+            start: components["schemas"]["AppScreenStart"];
+            end: components["schemas"]["AppScreenEnd"];
+        };
+        AppScreenPart: components["schemas"]["AppScreenText"] | components["schemas"]["AppScreenStats"] | components["schemas"]["AppScreenGrid"] | components["schemas"]["AppScreenList"] | components["schemas"]["AppScreenBars"] | components["schemas"]["AppScreenTimeline"];
         AppScreenGroup: {
             /** @enum {string} */
             kind: "group";

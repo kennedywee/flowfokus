@@ -126,6 +126,33 @@ describe('ready-made setups', () => {
     nodesOf(await page('today'))
   })
 
+  it('plans the treatments of a spa by room', async () => {
+    const { gym, page, describeRecord, book, objectOf } = await setUp('spa')
+    const plan = async () => {
+      const { problem, nodes } = (await page('today')).blocks[1]!.screen!
+      expect(problem).toBeNull()
+      return nodes
+    }
+    expect(await plan()).toEqual([{ kind: 'text', text: 'No treatments today.' }])
+    const rooms = `/staff/objects/${objectOf(await page('rooms'), 'Room')}/entries`
+    for (const values of [{ name: 'Lotus', status: 'Ready' }, { name: 'Orchid', status: 'Ready' }, { name: 'Attic', status: 'Closed' }]) {
+      expect((await gym.staff('POST', rooms, { values })).status).toBe(201)
+    }
+    gym.gym.exec(`UPDATE occurrences SET starts_at = '2026-12-14T08:00:00.000Z', ends_at = '2026-12-14T09:30:00.000Z' WHERE id = '${OCCURRENCE_ID}'`)
+    const session = { start: '16:00', end: '17:30', entry: OCCURRENCE_ID }
+    expect(await plan()).toMatchObject([{ kind: 'timeline', columns: [
+      { title: 'Lotus', items: [] },
+      { title: 'Orchid', items: [] },
+      { title: 'No room', items: [{ ...session, text: 'Free' }] },
+    ] }])
+    await describeRecord('program', PROGRAM_ID, { room: 'Orchid' })
+    expect((await book()).status).toBe(201)
+    const { data: member } = await gym.staff<{ name: string }>('GET', `/staff/members/${MEMBER_ID}`)
+    expect(await plan()).toMatchObject([{ columns: [{ title: 'Lotus', items: [] }, { title: 'Orchid', items: [{ ...session, text: member.name }] }] }])
+    gym.gym.exec(`UPDATE occurrences SET ends_at = '2026-12-14T17:00:00.000Z' WHERE id = '${OCCURRENCE_ID}'`)
+    expect(await plan()).toMatchObject([{ columns: [{}, { items: [{ start: '16:00', end: '24:00' }] }] }])
+  })
+
   it('shows the care notes of a booked client in a business with very many members', async () => {
     const { gym, page, describeRecord, book } = await setUp('spa')
     gym.gym.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)

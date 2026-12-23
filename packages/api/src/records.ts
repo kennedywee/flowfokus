@@ -77,6 +77,7 @@ export const RECORD_KINDS: readonly RecordKind[] = [
       program,
       field("date", "Date", "date"),
       field("time", "Time", "text"),
+      field("ends", "Ends", "text"),
       field("location", "Location", "text"),
       field("capacity", "Spots", "number"),
       field("booked", "Booked", "number"),

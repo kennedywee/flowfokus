@@ -146,8 +146,9 @@ const TOOLS: readonly AppTool[] = [
 { kind: "grid", columns: 1-12, items: [tile or null for a gap] }
 { kind: "list", items: [tile] }
 { kind: "bars", items: [{ label, value, text? }] }
+{ kind: "timeline", from: "09:00", to: "18:00", columns: [{ title, items: [tile with start and end] }] }
 { kind: "group", title, items: [any of the above] }
-A tile is { title, text?, tone?, entry? }. entry is the id of the entry it opens, with its actions. A tone is neutral, good, warning, or critical, and needs a text.`,
+A tile is { title, text?, tone?, entry? }. entry is the id of the entry it opens, with its actions. A tone is neutral, good, warning, or critical, and needs a text. Use a timeline for a day by room or by person. Its times are HH:MM. An end is later than its start, and 24:00 is the latest.`,
     ...withManifest({
       object_type: Schema.String,
       draw: Schema.String,

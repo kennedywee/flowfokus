@@ -30,6 +30,20 @@ const CODE = `export default {
       { kind: 'list', items },
     ]
   },
+  room_plan({ entries, records, today }) {
+    const treatments = new Map(records.treatments.map((treatment) => [treatment.id, treatment.values]))
+    const columns = new Map(records.rooms.filter(({ values }) => values.status !== 'Closed').map(({ name }) => [name, []]))
+    const sessions = entries.filter(({ values }) => values.date === today)
+    if (sessions.length === 0) return [{ kind: 'text', text: 'No treatments today.' }]
+    for (const { id, name, values } of sessions) {
+      const room = (treatments.get(values.program)?.room ?? 'No room').slice(0, 100)
+      const clients = records.bookings.filter((booking) => booking.values.session === id).map((booking) => booking.name)
+      const text = clients.join(', ').slice(0, 200) || (values.booked > 0 ? 'Booked' : 'Free')
+      const end = values.ends > values.time ? values.ends : '24:00'
+      columns.set(room, [...(columns.get(room) ?? []), { title: name, text, start: values.time, end, entry: id }])
+    }
+    return [{ kind: 'timeline', from: '09:00', to: '18:00', columns: [...columns].map(([title, items]) => ({ title, items })) }]
+  },
 }
 `
 
@@ -43,7 +57,7 @@ export const SPA: StoredManifest = {
       field('avoid', 'Avoid', 'long_text'),
       field('health_checked_on', 'Health form checked on', 'date'),
     ],
-    program: [field('needs_health_check', 'Needs a health form', 'checkbox')],
+    program: [field('needs_health_check', 'Needs a health form', 'checkbox'), field('room', 'Room', 'text')],
   },
   objects: [
     {
@@ -93,6 +107,17 @@ export const SPA: StoredManifest = {
           object_type: '$bookings',
           reads: [{ as: 'clients', object_type: '$members' }],
           draw: 'day_list',
+        },
+        {
+          kind: 'screen',
+          title: 'Rooms today',
+          object_type: '$sessions',
+          reads: [
+            { as: 'rooms', object_type: 'room' },
+            { as: 'treatments', object_type: '$programs' },
+            { as: 'bookings', object_type: '$bookings' },
+          ],
+          draw: 'room_plan',
         },
       ],
     },

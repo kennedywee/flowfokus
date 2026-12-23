@@ -93,9 +93,13 @@ An entry has `id`, `name`, `values`, the `names` of linked records (each name is
 | `grid` | 1 to 12 `columns` and `items` of tiles. `null` is a gap, such as an aisle. |
 | `list` | `items` of tiles |
 | `bars` | Up to 40 `items` of `{ label, value, text }` |
+| `timeline` | A day: `from`, `to`, and up to 50 `columns` of `{ title, items }`, such as rooms. An item is a tile with a `start` and an `end`. |
 | `group` | A `title` and `items` of the nodes above |
 
 - A tile is `{ title, text, tone, entry }`. A tile with an `entry` opens a menu with the actions of that entry. The actions keep their own rules and permissions.
+- Times are `HH:MM`, and an end can be `24:00`. A session that ends after midnight has an `ends` before its `time`, so end its item at `24:00`.
+- Items that overlap in a column of a timeline are side by side. It grows to show an item outside `from` and `to`.
+- For a board, draw a `grid` with a column for each status. For a form with steps, use one action for each step, and a choice field that says which step is next.
 - A tone is `neutral`, `good`, `warning`, or `critical`. A tile with a tone needs a `text`, so the color never stands alone.
 - A block can read more: `reads: [{ as: "bookings", object_type: "$bookings" }]` gives the code `records.bookings`.
 - The code gets only the entries that its block reads, and only the names that the viewer may read. People with different permissions never share a sandbox.

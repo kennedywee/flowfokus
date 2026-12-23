@@ -8931,6 +8931,76 @@ components:
                 minLength: 1
                 maxLength: 60
 
+    AppScreenTimeline:
+      type: object
+      description: |
+        A day with columns across the top, such as rooms or staff, and time down the side. Items that overlap in
+        a column are side by side. The timeline grows when an item is outside `from` and `to`.
+      additionalProperties: false
+      required: [kind, from, to, columns]
+      properties:
+        kind:
+          type: string
+          enum: [timeline]
+        from:
+          $ref: "#/components/schemas/AppScreenStart"
+        to:
+          $ref: "#/components/schemas/AppScreenEnd"
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, items]
+            properties:
+              title:
+                type: string
+                minLength: 1
+                maxLength: 100
+              items:
+                type: array
+                maxItems: 600
+                items:
+                  $ref: "#/components/schemas/AppScreenTimelineItem"
+
+    AppScreenStart:
+      type: string
+      description: A time of day, such as `09:15`.
+      pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+
+    AppScreenEnd:
+      type: string
+      description: A time later than the start. `24:00` is the end of the day.
+      pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$"
+
+    AppScreenTimelineItem:
+      type: object
+      description: A tile with a start and an end.
+      additionalProperties: false
+      required: [title, start, end]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200
+        tone:
+          description: An item with a tone other than `neutral` has a `text`, so the color never stands alone.
+          allOf:
+            - $ref: "#/components/schemas/AppScreenTone"
+        entry:
+          type: string
+          description: The id of the entry that the item opens, with its actions.
+        start:
+          $ref: "#/components/schemas/AppScreenStart"
+        end:
+          $ref: "#/components/schemas/AppScreenEnd"
+
     AppScreenPart:
       oneOf:
         - $ref: "#/components/schemas/AppScreenText"
@@ -8938,6 +9008,7 @@ components:
         - $ref: "#/components/schemas/AppScreenGrid"
         - $ref: "#/components/schemas/AppScreenList"
         - $ref: "#/components/schemas/AppScreenBars"
+        - $ref: "#/components/schemas/AppScreenTimeline"
       discriminator:
         propertyName: kind
         mapping:
@@ -8946,6 +9017,7 @@ components:
           grid: "#/components/schemas/AppScreenGrid"
           list: "#/components/schemas/AppScreenList"
           bars: "#/components/schemas/AppScreenBars"
+          timeline: "#/components/schemas/AppScreenTimeline"
 
     AppScreenGroup:
       type: object

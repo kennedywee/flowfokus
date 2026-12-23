@@ -382,6 +382,82 @@ button.app-tile:focus-visible {
   gap: var(--space-3);
   min-height: 44px;
 }
+/* A day with columns across the top. The axis stays in view when many columns scroll sideways. */
+.app-timeline {
+  --timeline-hour: 80px;
+  display: grid;
+  grid-template-columns: 32px repeat(var(--timeline-columns), minmax(128px, 1fr));
+  min-width: calc(32px + var(--timeline-columns) * 128px);
+  font-size: var(--text-sm);
+}
+.app-timeline__axis {
+  position: sticky;
+  z-index: 1;
+  left: -4px;
+  align-self: end;
+  margin: 0;
+  padding: 0;
+  background: var(--color-page);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+.app-timeline__axis li {
+  height: var(--timeline-hour);
+  border-top: 1px solid var(--color-line);
+}
+.app-timeline__column {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+.app-timeline__head {
+  align-self: end;
+  padding: var(--space-2) 4px;
+  overflow-wrap: anywhere;
+  font-weight: var(--font-weight-medium);
+}
+.app-timeline__items {
+  position: relative;
+  height: calc(var(--timeline-hours) * var(--timeline-hour));
+  margin: 0;
+  padding: 0;
+  border-inline-start: 1px solid var(--color-line);
+  background-image: linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 100% var(--timeline-hour);
+  list-style: none;
+}
+.app-timeline__items > li {
+  position: absolute;
+  top: calc(var(--from) * var(--timeline-hour));
+  left: calc(var(--lane) * 100% / var(--lanes));
+  display: grid;
+  width: calc(100% / var(--lanes));
+  height: calc(var(--length) * var(--timeline-hour));
+  padding: 1px 2px 2px;
+}
+.app-timeline .app-tile {
+  overflow: hidden;
+  min-height: 0;
+  padding: var(--space-1) var(--space-2);
+}
+.app-timeline [data-size] .app-tile {
+  align-content: center;
+  gap: 0;
+  padding-block: 0;
+  line-height: 1.25;
+}
+.app-timeline [data-size] .app-tile > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-timeline [data-size="line"] .app-tile {
+  grid-template-columns: minmax(0, auto) minmax(50%, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
 .app-bars {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
