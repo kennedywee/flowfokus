@@ -113,6 +113,14 @@ export const verifyMemberEmail = effectMiddleware((c) =>
     if (!remote.email || remote.email_verified !== true) {
       return yield* apiError(422, 'email_not_verified', 'Verify your email, then sign in again.')
     }
+    if (remote.email !== caller.user.email) {
+      const directory = yield* Directory
+      const updatedAt = DateTime.formatIso(yield* DateTime.now)
+      const workosUpdatedAt = remote.updated_at ?? caller.user.workosUpdatedAt
+      yield* directory.query((db) =>
+        db.update(users).set({ email: remote.email, workosUpdatedAt, updatedAt }).where(eq(users.id, caller.user.id)),
+      )
+    }
     c.set('caller', { ...caller, verifiedEmail: remote.email })
   }),
 )

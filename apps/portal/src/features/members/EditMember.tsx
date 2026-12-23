@@ -36,7 +36,11 @@ export function EditMember({ member, onClose }: { member: Schemas["MemberDetail"
       return;
     }
     const result = await action.run({ slug: organization.slug, id: member.id, name: name.trim(), email: email.trim() });
-    if (!result.ok) return;
+    if (!result.ok) {
+      const details = result.error.code === "validation_failed" ? result.error.details : undefined;
+      if (details) document.getElementById(details.name ? "edit-member-name" : "edit-member-email")?.focus();
+      return;
+    }
     toast.show({ tone: "success", title: "Member saved" });
     onClose();
     void router.invalidate();

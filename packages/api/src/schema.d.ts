@@ -1572,7 +1572,8 @@ export interface paths {
          *     with that email and no sign-in gets linked. With no such member, a new one is created
          *     and `name` is required. Safe to repeat: a user with an account gets it back.
          *     An email that WorkOS did not verify returns 422 `email_not_verified`. An email whose
-         *     member has another sign-in, or was unlinked by staff, returns 422 `join_refused`.
+         *     member has another sign-in, or was unlinked by staff, returns 422 `join_refused`. So does
+         *     a new person while the gym site is not published.
          *     Limited to 10 tries per minute per user.
          */
         post: operations["joinGym"];

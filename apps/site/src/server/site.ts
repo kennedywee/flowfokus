@@ -80,7 +80,7 @@ async function memberCall<T>(run: Parameters<typeof apiCall<T>>[0]): Promise<Act
   if (result.ok || result.code !== "member_not_linked") return result;
   const joined = await apiCall((api) => api.POST("/member/join", { body: {} }));
   if (joined.ok) return apiCall(run);
-  return JOIN_REFUSALS.has(joined.code) ? joined : result;
+  return joined.code === "validation_failed" ? result : joined;
 }
 
 export async function loadAccountPage(): Promise<AccountPage> {

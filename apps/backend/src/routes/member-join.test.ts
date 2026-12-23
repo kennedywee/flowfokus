@@ -40,6 +40,15 @@ describe('joining a gym from the gym site', () => {
     expect(gym.count(`members WHERE id = '${racer!.id}' AND user_id IS NOT NULL`)).toBe(0)
   })
 
+  it('shows staff the email that WorkOS has now, not an older copy', async () => {
+    const gym = await createGym()
+    const [racer] = addMembers(gym, 1, false)
+    gym.gym.exec(`UPDATE members SET email = 'new@example.test' WHERE id = '${racer!.id}'`)
+    gym.workosUsers.set('user_racer_0', { email: 'new@example.test', email_verified: true })
+    expect((await gym.member(0)('POST', '/member/join', {})).status).toBe(200)
+    expect((await gym.staff<Detail>('GET', `/staff/members/${racer!.id}`)).data.linked_email).toBe('new@example.test')
+  })
+
   it('never opens a member that has another sign-in', async () => {
     const gym = await createGym()
     addMembers(gym, 2)
