@@ -1,16 +1,86 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Runs the checks at the same time. Prints the log of each check that fails.
+# CI prints the log of every check.
+# Usage: scripts/check [code|tests]
+set -uo pipefail
 cd "$(dirname "$0")/.."
+part="${1:-all}"
+[[ "$part" =~ ^(all|code|tests)$ ]] || { echo "Usage: scripts/check [code|tests]" >&2; exit 2; }
 source scripts/env.sh
 
-bun run design:check
-bun run docs:check
-bun run test:tooling
-bun run test:lint
-bun run lint
-bun run knip
-bun run contract:check
-bun run test:web
-bun run test:backend
-bun run typecheck
-bun run build
+logs="$(mktemp -d)"
+trap 'rm -rf "$logs"' EXIT
+# A background job ignores Ctrl-C, so stop the whole group.
+trap 'trap - TERM; rm -rf "$logs"; kill 0' INT TERM
+
+names=()
+pids=()
+check() {
+  local name="$1"
+  shift
+  names+=("$name")
+  (
+    SECONDS=0
+    if "$@" >"$logs/$name" 2>&1; then
+      echo "ok    $name (${SECONDS}s)"
+    else
+      echo "FAIL  $name (${SECONDS}s)"
+      exit 1
+    fi
+  ) &
+  pids+=($!)
+}
+
+show_log() {
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    echo "::group::$1"
+    cat "$logs/$1"
+    echo "::endgroup::"
+  else
+    printf '\n== %s\n' "$1"
+    cat "$logs/$1"
+  fi
+}
+
+build() {
+  local pids=() status=0
+  for app in portal site backend; do
+    bun run --cwd "apps/$app" build &
+    pids+=($!)
+  done
+  for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+  ((status == 0)) && node scripts/worker-artifacts.mjs --clean && node scripts/worker-artifacts.mjs
+}
+
+if [[ "$part" != tests ]]; then
+  # This check writes the generated API types again, and the other checks read them.
+  bun run contract:check || exit 1
+  check lint bun run lint
+  check typecheck bun run typecheck
+  check build build
+  check knip bun run knip
+  check design bun run design:check
+  check docs bun run docs:check
+fi
+if [[ "$part" != code ]]; then
+  check test-backend bun run --cwd apps/backend test
+  check test-sandbox bun run --cwd apps/backend test:sandbox
+  check test-web bun run test:web
+  check test-lint bun run test:lint
+  check test-tooling bun run test:tooling
+fi
+
+failed=()
+for i in "${!pids[@]}"; do
+  if wait "${pids[$i]}"; then
+    [[ -z "${GITHUB_ACTIONS:-}" ]] || show_log "${names[$i]}"
+  else
+    failed+=("${names[$i]}")
+  fi
+done
+((${#failed[@]} == 0)) && exit 0
+
+for name in "${failed[@]}"; do show_log "$name"; done
+echo
+echo "Failed: ${failed[*]}" >&2
+exit 1
