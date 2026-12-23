@@ -268,7 +268,7 @@ describe('app tools for an agent', () => {
     const { sqlite, storage } = createTestStorage()
     applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
-    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO }
+    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     return { gym, sqlite, runtime, caller, call: (name: string, input: unknown) => runtime.runPromise(runAppTool(caller, name, input)) }
   }
 

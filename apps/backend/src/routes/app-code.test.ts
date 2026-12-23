@@ -104,6 +104,17 @@ describe('app code', () => {
     expect((await rent()).data.values.price).toBe(MEMBERSHIP_PRICE_ID)
   })
 
+  it('lists the same prices for staff, with those of program tickets', async () => {
+    const { gym } = await openCode()
+    const { status, data } = await gym.staff<Schemas['OfferedPrice'][]>('GET', '/staff/prices')
+    expect(status).toBe(200)
+    expect(data.map(({ id }) => id)).toEqual(expect.arrayContaining([MEMBERSHIP_PRICE_ID, TICKET_PRICE_ID]))
+    gym.gym.exec(`UPDATE prices SET available = 0 WHERE id = '${TICKET_PRICE_ID}'`)
+    const left = await gym.staff<Schemas['OfferedPrice'][]>('GET', '/staff/prices')
+    expect(left.data.map(({ id }) => id)).not.toContain(TICKET_PRICE_ID)
+    expect((await gym.staffWith(['members:read'])('GET', '/staff/prices')).status).toBe(403)
+  })
+
   it('gives up when the entry changed while the code ran', async () => {
     let change: (() => void) | undefined
     const { gym, rent, values } = await openCode(PICK_PRICE, () => change?.())
@@ -153,7 +164,7 @@ describe('app code', () => {
     const bare = await createGym()
     const { sqlite, storage } = createTestStorage()
     applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
-    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions: ['settings:manage'], nowIso: NOW_ISO }
+    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions: ['settings:manage'], nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     const runtime = createOrganizationRuntime(bare.env, storage, () => NOW)
     const { data } = await gym.staff<Schemas['AppBlueprint'][]>('GET', '/staff/app-blueprints')
     const check = runtime.runPromise(runAppTool(caller, 'check_manifest', { manifest: withCode(data[0]!.manifest, PICK_PRICE) }))
@@ -167,14 +178,19 @@ describe('app code', () => {
     applyMigrations(storage, loadOrganizationMigrations(), { nowIso: NOW_ISO, restorePoint: null })
     const runtime = createOrganizationRuntime(gym.env, storage, () => NOW)
     const permissions: Permission[] = ['settings:manage', 'products:read']
-    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO }
+    const caller: ToolCaller = { organizationId: CHAINSAW_ID, userId: KENNEDY_ID, permissions, nowIso: NOW_ISO, timezone: 'Asia/Kuala_Lumpur' }
     const code = 'export default { rent: ({ answers }) => answers.rented_until ? { set: { notes: answers.rented_until } } : { refuse: "Choose a day." } }'
-    const attempt = (answers: object) =>
-      runtime.runPromise(
-        runAppTool(caller, 'try_action', { manifest: withCode(manifest, code), object_type: 'locker', action: 'rent', values: { number: 'A1' }, answers }),
-      )
+    const attempt = (answers: object, source = code, from = caller) => {
+      const input = { manifest: withCode(manifest, source), object_type: 'locker', action: 'rent', values: { number: 'A1' }, answers }
+      return runtime.runPromise(runAppTool(from, 'try_action', input)).catch((error: unknown) => error)
+    }
     expect(await attempt({ rented_until: '2027-03-01' })).toEqual({ set: { notes: '2027-03-01' }, emptied: [] })
     expect(await attempt({})).toEqual({ refused: 'Choose a day.' })
-    expect(await attempt({ number: 'A2' }).catch((error: unknown) => error)).toMatchObject({ code: 'answers_invalid' })
+    expect(await attempt({ number: 'A2' })).toMatchObject({ code: 'answers_invalid' })
+    const madeUp = 'export default { rent: () => ({ set: { price: "00000000-0000-4000-9000-000000000999" } }) }'
+    expect(await attempt({}, madeUp)).toMatchObject({ code: 'code_failed' })
+    const today = 'export default { rent: ({ today }) => ({ set: { notes: today } }) }'
+    const late = { ...caller, nowIso: '2026-12-14T20:00:00.000Z' }
+    expect(await attempt({}, today, late)).toEqual({ set: { notes: '2026-12-15' }, emptied: [] })
   })
 })

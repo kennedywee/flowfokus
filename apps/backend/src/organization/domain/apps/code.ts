@@ -4,7 +4,7 @@ import { apiError } from '../../../http/errors.ts'
 import { AppCode } from '../../../sandbox/service.ts'
 import type { StoredManifest } from '../../db/schema.ts'
 import { checkValues } from '../forms/values.ts'
-import { decide, loadFacts, requireCodeFeature, usesCode } from '../objects/index.ts'
+import { decide, loadFacts, requireCodeFeature, requireOfferedPrices, usesCode } from '../objects/index.ts'
 import { toStoredFields } from './fields.ts'
 import { readManifest } from './manifest.ts'
 
@@ -47,5 +47,7 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
       (error) => Effect.succeed({ refused: 'message' in error ? error.message : '' }),
     ),
   )
-  return 'refused' in decision ? decision : { set: decision.values, emptied: decision.emptied }
+  if ('refused' in decision) return decision
+  yield* requireOfferedPrices(organizationId, fields, action, decision)
+  return { set: decision.values, emptied: decision.emptied }
 })

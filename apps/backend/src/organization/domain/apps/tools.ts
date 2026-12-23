@@ -1,6 +1,7 @@
 import type { Permission } from '@flowfokus/api'
-import { Effect, Exit, Schema } from 'effect'
+import { DateTime, Effect, Exit, Schema } from 'effect'
 import { type ApiError, apiError } from '../../../http/errors.ts'
+import { dayInTimeZone } from '../../../http/time.ts'
 import type { Directory, DirectoryError } from '../../../directory/client.ts'
 import { isFeatureInEffect } from '../../../directory/features.ts'
 import type { AppCode } from '../../../sandbox/service.ts'
@@ -19,6 +20,7 @@ export interface ToolCaller {
   userId: string
   permissions: readonly Permission[]
   nowIso: string
+  timezone: string
 }
 
 type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryError, Database | Directory | AppCode>
@@ -126,7 +128,7 @@ const TOOLS: readonly AppTool[] = [
       Effect.gen(function* () {
         const read = readManifest(manifest)
         if (!read.ok) return yield* apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
-        return yield* tryAction({ ...caller, today: caller.nowIso.slice(0, 10) }, read.manifest, sample)
+        return yield* tryAction({ ...caller, today: dayInTimeZone(DateTime.makeUnsafe(caller.nowIso), caller.timezone) }, read.manifest, sample)
       }),
   }),
   defineTool({
