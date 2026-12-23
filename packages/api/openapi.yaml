@@ -3312,6 +3312,309 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/availability:
+    get:
+      tags: [staff]
+      operationId: listStaffAvailability
+      summary: The working hours and coming time off of each active staff member. Needs programs:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostAvailabilityListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/hosts/{id}/hours:
+    put:
+      tags: [staff]
+      operationId: saveStaffHostHours
+      summary: Replace the weekly working hours of a host. Needs programs:manage.
+      description: |
+        The hours decide when members can have an appointment with this host. An empty list removes them.
+        Appointments that are booked stay booked.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HostHoursInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostAvailabilityResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/hosts/{id}/time_off:
+    post:
+      tags: [staff]
+      operationId: createStaffHostTimeOff
+      summary: Add time off for a host. Needs programs:manage.
+      description: |
+        Closes the open times in it. Appointments that are booked stay booked.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeOffInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostAvailabilityResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/hosts/{id}/time_off/{time_off_id}:
+    delete:
+      tags: [staff]
+      operationId: removeStaffHostTimeOff
+      summary: Remove time off of a host. Needs programs:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: time_off_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostAvailabilityResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/free_times:
+    get:
+      tags: [staff]
+      operationId: listStaffFreeTimes
+      summary: When hosts of appointments are free, in their working hours. Needs programs:read.
+      description: |
+        Leaves out time off, sessions, and time that has passed. To book, choose an open time of a program.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: First day, in the business's time zone. Defaults to today.
+          schema:
+            type: string
+            format: date
+        - name: days
+          in: query
+          required: false
+          description: How many days.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 31
+            default: 7
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FreeTimeListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/open_times:
+    get:
+      tags: [staff]
+      operationId: listStaffOpenTimes
+      summary: The times when an appointment program can be booked, for each host. Needs programs:read.
+      description: |
+        Times follow each other from the start of the working hours, each as long as the program.
+        Empty for a class or an event.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - name: program_id
+          in: query
+          required: true
+          description: The appointment program.
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          description: First day, in the business's time zone. Defaults to today.
+          schema:
+            type: string
+            format: date
+        - name: days
+          in: query
+          required: false
+          description: How many days.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 31
+            default: 7
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenTimeListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/open_times/options:
+    get:
+      tags: [staff]
+      operationId: getStaffOpenTimeOptions
+      summary: How a member could book an open time. Needs programs:read.
+      description: |
+        Lists the member's usable rights for the time and the program's ticket prices.
+        A time that is not open returns 422 `occurrence_unavailable`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - name: program_id
+          in: query
+          required: true
+          description: The appointment program.
+          schema:
+            type: string
+            format: uuid
+        - name: host_id
+          in: query
+          required: true
+          description: The host.
+          schema:
+            type: string
+            format: uuid
+        - name: starts_at
+          in: query
+          required: true
+          description: The start of the open time.
+          schema:
+            type: string
+            format: date-time
+        - name: member_id
+          in: query
+          required: true
+          description: The member.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenTimeOptionsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/bookings:
     post:
       tags: [staff]
@@ -5086,7 +5389,11 @@ components:
         occurrence_id:
           type: string
           format: uuid
-          description: Required for a ticket, and only for a ticket. Delivery books this time.
+          description: The session of a ticket, and only of a ticket. Delivery books this time.
+        open_time:
+          allOf:
+            - $ref: "#/components/schemas/OpenTimeInput"
+          description: For a ticket, instead of `occurrence_id`. The sale keeps the time until it is delivered or void.
         quantity:
           type: integer
           minimum: 1
@@ -6568,14 +6875,221 @@ components:
           nullable: true
           description: The member's live booking for this time, if any.
 
+    HostHours:
+      type: object
+      additionalProperties: false
+      required: [location_id, weekday, starts_at, ends_at]
+      properties:
+        location_id:
+          type: string
+          format: uuid
+        weekday:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 for Sunday to 6 for Saturday.
+        starts_at:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          description: HH:MM, in the business's time zone.
+        ends_at:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          description: HH:MM, after starts_at.
+
+    HostHoursInput:
+      type: object
+      additionalProperties: false
+      required: [hours]
+      properties:
+        hours:
+          type: array
+          maxItems: 50
+          description: Every working period of a week. Periods of one day cannot overlap.
+          items:
+            $ref: "#/components/schemas/HostHours"
+
+    TimeOff:
+      type: object
+      additionalProperties: false
+      required: [id, starts_at, ends_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+
+    TimeOffInput:
+      type: object
+      additionalProperties: false
+      required: [from]
+      description: Whole days, or a part of one day with starts_at and ends_at.
+      properties:
+        from:
+          type: string
+          format: date
+          description: The first day, in the business's time zone.
+        to:
+          type: string
+          format: date
+          description: The last day. Leave it out for one day.
+        starts_at:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          description: HH:MM. Only for a part of one day.
+        ends_at:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          description: HH:MM, after starts_at.
+
+    HostAvailability:
+      type: object
+      additionalProperties: false
+      required: [id, name, hours, time_off]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The staff membership ID.
+        name:
+          type: string
+        hours:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostHours"
+        time_off:
+          type: array
+          description: Time off that has not ended, earliest first.
+          items:
+            $ref: "#/components/schemas/TimeOff"
+
+    FreeTime:
+      type: object
+      additionalProperties: false
+      required: [host, location_id, starts_at, ends_at]
+      properties:
+        host:
+          $ref: "#/components/schemas/ProgramHost"
+        location_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+
+    OpenTime:
+      type: object
+      additionalProperties: false
+      required: [host, starts_at, ends_at]
+      properties:
+        host:
+          $ref: "#/components/schemas/ProgramHost"
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+
+    OpenTimeInput:
+      type: object
+      additionalProperties: false
+      required: [program_id, host_id, starts_at]
+      description: An open time of an appointment program, from `/staff/open_times`. Booking it creates the session.
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        host_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+
+    OpenTimeOptions:
+      type: object
+      additionalProperties: false
+      required: [member, rights, ticket_prices]
+      properties:
+        member:
+          $ref: "#/components/schemas/MemberSummary"
+        rights:
+          type: array
+          description: The member's rights that can book this time now.
+          items:
+            $ref: "#/components/schemas/Entitlement"
+        ticket_prices:
+          type: array
+          description: Ticket prices on sale for this program.
+          items:
+            $ref: "#/components/schemas/Price"
+
+    HostAvailabilityResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/HostAvailability"
+
+    HostAvailabilityListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostAvailability"
+
+    FreeTimeListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FreeTime"
+
+    OpenTimeListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenTime"
+
+    OpenTimeOptionsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/OpenTimeOptions"
+
     StaffBookingInput:
       type: object
       additionalProperties: false
-      required: [occurrence_id, member_id, entitlement_id]
+      required: [member_id, entitlement_id]
+      description: Send `occurrence_id` for a session, or `open_time` for an open appointment time.
       properties:
         occurrence_id:
           type: string
           format: uuid
+        open_time:
+          $ref: "#/components/schemas/OpenTimeInput"
         member_id:
           type: string
           format: uuid

@@ -49,6 +49,7 @@ export const occurrences = sqliteTable(
     id: text('id').primaryKey(),
     organizationId: text('organization_id').notNull(),
     programId: text('program_id').notNull().references(() => programs.id),
+    hostId: text('host_id'),
     startsAt: text('starts_at').notNull(),
     endsAt: text('ends_at').notNull(),
     capacity: integer('capacity').notNull(),
@@ -58,10 +59,46 @@ export const occurrences = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    unique('occurrences_program_starts_unique').on(table.programId, table.startsAt),
+    uniqueIndex('index_occurrences_one_per_start')
+      .on(table.programId, table.startsAt)
+      .where(sql`${table.hostId} IS NULL`),
+    uniqueIndex('index_occurrences_one_live_per_host')
+      .on(table.hostId, table.startsAt)
+      .where(sql`${table.hostId} IS NOT NULL AND ${table.cancelledAt} IS NULL`),
     index('index_occurrences_org_starts_at').on(table.organizationId, table.startsAt),
   ],
 )
 
+export const hostHours = sqliteTable(
+  'host_hours',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    hostId: text('host_id').notNull(),
+    locationId: text('location_id').notNull().references(() => locations.id),
+    weekday: integer('weekday').notNull(),
+    startsAt: text('starts_at').notNull(),
+    endsAt: text('ends_at').notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('index_host_hours_host').on(table.organizationId, table.hostId)],
+)
+
+export const hostTimeOff = sqliteTable(
+  'host_time_off',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    hostId: text('host_id').notNull(),
+    startsAt: text('starts_at').notNull(),
+    endsAt: text('ends_at').notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('index_host_time_off_host').on(table.organizationId, table.hostId, table.endsAt)],
+)
+
+export type HostHoursRow = typeof hostHours.$inferSelect
 export type ProgramRow = typeof programs.$inferSelect
 export type OccurrenceRow = typeof occurrences.$inferSelect

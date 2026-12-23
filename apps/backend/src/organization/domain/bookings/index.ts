@@ -8,6 +8,7 @@ export {
   countFillingBookings,
   loadMemberById,
   loadProgramHostsMap,
+  loadSessionHosts,
   loadTicketPricesForProgram,
   releaseExpiredHoldForMember,
 } from './occupancy.ts'

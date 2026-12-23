@@ -5,6 +5,7 @@ import { requireArea } from './auth.ts'
 import { memberRoutes } from './routes/member.ts'
 import { publicRoutes } from './routes/public.ts'
 import { staffAppRoutes } from './routes/staff-apps.ts'
+import { staffAvailabilityRoutes } from './routes/staff-availability.ts'
 import { staffCatalogRoutes } from './routes/staff-catalog.ts'
 import { staffFormRoutes } from './routes/staff-forms.ts'
 import { staffMemberRoutes } from './routes/staff-members.ts'
@@ -38,6 +39,7 @@ export function createOrganizationApp(runtime: EffectRuntime<AppServices>): Hono
   app.route('/staff', staffAppRoutes)
   app.route('/staff', staffCatalogRoutes)
   app.route('/staff', staffProgramRoutes)
+  app.route('/staff', staffAvailabilityRoutes)
   app.route('/staff', staffSalesRoutes)
 
   app.notFound((c) => jsonError(c, 404, 'not_found', 'The record was not found.'))

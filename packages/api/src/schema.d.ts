@@ -1622,6 +1622,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The working hours and coming time off of each active staff member. Needs programs:read. */
+        get: operations["listStaffAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/hosts/{id}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the weekly working hours of a host. Needs programs:manage.
+         * @description The hours decide when members can have an appointment with this host. An empty list removes them.
+         *     Appointments that are booked stay booked.
+         */
+        put: operations["saveStaffHostHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/hosts/{id}/time_off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add time off for a host. Needs programs:manage.
+         * @description Closes the open times in it. Appointments that are booked stay booked.
+         */
+        post: operations["createStaffHostTimeOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/hosts/{id}/time_off/{time_off_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove time off of a host. Needs programs:manage. */
+        delete: operations["removeStaffHostTimeOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/free_times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When hosts of appointments are free, in their working hours. Needs programs:read.
+         * @description Leaves out time off, sessions, and time that has passed. To book, choose an open time of a program.
+         */
+        get: operations["listStaffFreeTimes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/open_times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The times when an appointment program can be booked, for each host. Needs programs:read.
+         * @description Times follow each other from the start of the working hours, each as long as the program.
+         *     Empty for a class or an event.
+         */
+        get: operations["listStaffOpenTimes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/open_times/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How a member could book an open time. Needs programs:read.
+         * @description Lists the member's usable rights for the time and the program's ticket prices.
+         *     A time that is not open returns 422 `occurrence_unavailable`.
+         */
+        get: operations["getStaffOpenTimeOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/bookings": {
         parameters: {
             query?: never;
@@ -2439,9 +2576,11 @@ export interface components {
             location_id: string;
             /**
              * Format: uuid
-             * @description Required for a ticket, and only for a ticket. Delivery books this time.
+             * @description The session of a ticket, and only of a ticket. Delivery books this time.
              */
             occurrence_id?: string;
+            /** @description For a ticket, instead of `occurrence_id`. The sale keeps the time until it is delivered or void. */
+            open_time?: components["schemas"]["OpenTimeInput"];
             /**
              * @description How many to buy. Above 1 for a ticket, or for a pass with a use limit.
              * @default 1
@@ -3100,9 +3239,108 @@ export interface components {
             /** @description The member's live booking for this time, if any. */
             booking: components["schemas"]["MemberBooking"] | null;
         };
+        HostHours: {
+            /** Format: uuid */
+            location_id: string;
+            /** @description 0 for Sunday to 6 for Saturday. */
+            weekday: number;
+            /** @description HH:MM, in the business's time zone. */
+            starts_at: string;
+            /** @description HH:MM, after starts_at. */
+            ends_at: string;
+        };
+        HostHoursInput: {
+            /** @description Every working period of a week. Periods of one day cannot overlap. */
+            hours: components["schemas"]["HostHours"][];
+        };
+        TimeOff: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        /** @description Whole days, or a part of one day with starts_at and ends_at. */
+        TimeOffInput: {
+            /**
+             * Format: date
+             * @description The first day, in the business's time zone.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description The last day. Leave it out for one day.
+             */
+            to?: string;
+            /** @description HH:MM. Only for a part of one day. */
+            starts_at?: string;
+            /** @description HH:MM, after starts_at. */
+            ends_at?: string;
+        };
+        HostAvailability: {
+            /**
+             * Format: uuid
+             * @description The staff membership ID.
+             */
+            id: string;
+            name: string;
+            hours: components["schemas"]["HostHours"][];
+            /** @description Time off that has not ended, earliest first. */
+            time_off: components["schemas"]["TimeOff"][];
+        };
+        FreeTime: {
+            host: components["schemas"]["ProgramHost"];
+            /** Format: uuid */
+            location_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        OpenTime: {
+            host: components["schemas"]["ProgramHost"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        /** @description An open time of an appointment program, from `/staff/open_times`. Booking it creates the session. */
+        OpenTimeInput: {
+            /** Format: uuid */
+            program_id: string;
+            /** Format: uuid */
+            host_id: string;
+            /** Format: date-time */
+            starts_at: string;
+        };
+        OpenTimeOptions: {
+            member: components["schemas"]["MemberSummary"];
+            /** @description The member's rights that can book this time now. */
+            rights: components["schemas"]["Entitlement"][];
+            /** @description Ticket prices on sale for this program. */
+            ticket_prices: components["schemas"]["Price"][];
+        };
+        HostAvailabilityResponse: {
+            data: components["schemas"]["HostAvailability"];
+        };
+        HostAvailabilityListResponse: {
+            data: components["schemas"]["HostAvailability"][];
+        };
+        FreeTimeListResponse: {
+            data: components["schemas"]["FreeTime"][];
+        };
+        OpenTimeListResponse: {
+            data: components["schemas"]["OpenTime"][];
+        };
+        OpenTimeOptionsResponse: {
+            data: components["schemas"]["OpenTimeOptions"];
+        };
+        /** @description Send `occurrence_id` for a session, or `open_time` for an open appointment time. */
         StaffBookingInput: {
             /** Format: uuid */
-            occurrence_id: string;
+            occurrence_id?: string;
+            open_time?: components["schemas"]["OpenTimeInput"];
             /** Format: uuid */
             member_id: string;
             /** Format: uuid */
@@ -7163,6 +7401,224 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostAvailabilityListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveStaffHostHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostHoursInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostAvailabilityResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffHostTimeOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeOffInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostAvailabilityResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeStaffHostTimeOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+                time_off_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostAvailabilityResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffFreeTimes: {
+        parameters: {
+            query?: {
+                /** @description First day, in the business's time zone. Defaults to today. */
+                from?: string;
+                /** @description How many days. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeTimeListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffOpenTimes: {
+        parameters: {
+            query: {
+                /** @description The appointment program. */
+                program_id: string;
+                /** @description First day, in the business's time zone. Defaults to today. */
+                from?: string;
+                /** @description How many days. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenTimeListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffOpenTimeOptions: {
+        parameters: {
+            query: {
+                /** @description The appointment program. */
+                program_id: string;
+                /** @description The host. */
+                host_id: string;
+                /** @description The start of the open time. */
+                starts_at: string;
+                /** @description The member. */
+                member_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenTimeOptionsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

@@ -5,6 +5,7 @@ import { Database, transact } from '../../db/client.ts'
 import {
   bookings,
   members,
+  type OccurrenceRow,
   prices,
   products,
   productVariants,
@@ -86,6 +87,16 @@ export const loadProgramHostsMap = Effect.fn('Bookings.loadProgramHostsMap')(fun
     if (name) hosts.set(programId, [...(hosts.get(programId) ?? []), { id: membershipId, name }])
   }
   return hosts
+})
+
+export const loadSessionHosts = Effect.fn('Bookings.loadSessionHosts')(function* (organizationId: string) {
+  const programs = yield* loadProgramHostsMap(organizationId)
+  const names = yield* loadStaffNames(organizationId)
+  return ({ hostId, programId }: Pick<OccurrenceRow, 'hostId' | 'programId'>) => {
+    if (!hostId) return programs.get(programId) ?? []
+    const name = names.get(hostId)
+    return name ? [{ id: hostId, name }] : []
+  }
 })
 
 export const loadTicketPricesForProgram = Effect.fn('Bookings.loadTicketPricesForProgram')(function* (

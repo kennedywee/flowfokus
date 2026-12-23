@@ -12,6 +12,7 @@ import {
   sales,
 } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
+import { releaseOpenTimes } from '../availability/index.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
@@ -61,6 +62,7 @@ export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
       })
       .where(eq(sales.id, sale.id)),
   )
+  yield* releaseOpenTimes(organizationId, nowIso)
 }, transact)
 
 export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(function* (
@@ -148,4 +150,5 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
         .where(and(inArray(fulfillments.id, saleFulfillmentIds(db)), isNull(fulfillments.revokedAt))),
     ]
   })
+  yield* releaseOpenTimes(organizationId, nowIso)
 }, transact)

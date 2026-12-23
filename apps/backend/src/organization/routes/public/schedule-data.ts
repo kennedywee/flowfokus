@@ -104,6 +104,7 @@ export const loadPublicScheduleData = Effect.fn('Public.loadScheduleData')(funct
           .where(
             and(
               eq(occurrences.organizationId, organizationId),
+              isNull(occurrences.hostId),
               gte(occurrences.startsAt, fromIso),
               lt(occurrences.startsAt, toIso),
             ),

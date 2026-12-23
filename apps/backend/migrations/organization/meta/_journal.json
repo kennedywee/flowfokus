@@ -71,6 +71,13 @@
       "when": 1798006594939,
       "tag": "0009_member_sign_in_block",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798024468219,
+      "tag": "0010_host_availability",
+      "breakpoints": true
     }
   ]
 }

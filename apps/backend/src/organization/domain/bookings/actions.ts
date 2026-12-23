@@ -12,6 +12,7 @@ import {
 import type { OrganizationRow } from '../../../directory/schema.ts'
 import type { MemberRow } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
+import { releaseOpenTimes } from '../availability/index.ts'
 import { buildCancelStatements, loadReturnableUsages } from './cancel.ts'
 import { countFillingBookings, releaseExpiredHoldForMember } from './occupancy.ts'
 import { entitlementCoversOccurrence, entitlementIsUsable } from './rights.ts'
@@ -162,6 +163,7 @@ export const cancelBookingRecord = Effect.fn('Bookings.cancelBookingRecord')(fun
       nowIso: options.nowIso,
     }),
   )
+  yield* releaseOpenTimes(organizationId, options.nowIso)
 
   return true
 }, transact)
