@@ -15,12 +15,21 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Record fields | Fields on every member, program, or sale, such as a belt or a handicap |
 | Decisions | Code that Flowfokus [asks before it books or sells](app-code.md#decisions) |
 | Sidebar | The pages that staff see, their order, names, and groups. The first page is the start page. |
+| Record pages | [The order of the sections](#record-pages) on the page of a member, a program, or a sale. The manifest calls it `record_pages`. |
 
 - An app never shows the objects of another app. Its fields can point at members, programs, prices, and sales.
 - Money and capacity stay in the core tables. An app can refuse a booking or a sale, and an action can ask for a new sale. The core makes the sale. An app cannot change a price, a payment, a booking, or access.
 - A record field belongs to its app. The Forms page and other apps cannot change its settings.
 - Only one live app can have a sidebar. A page that it leaves out keeps its address and stays in the search. Apps always shows for people who manage them.
 - An app has no network access. Its only code runs in a [sandbox](app-code.md).
+
+## Record pages
+
+The app that has the sidebar can also move or hide the sections on the page of a member, a program, or a sale. `RECORD_PAGES` in `packages/api/src/record-pages.ts` lists them.
+
+- What someone paid, received, or may enter can move, but never be hidden. A section that is the only place for its work also always shows, such as the forms of a member or the sessions of a program.
+- A section that the layout does not name follows after the others, so a new section of Flowfokus is never lost.
+- The name of the record, its actions, and the side panel stay in place.
 
 ## Built-in records
 

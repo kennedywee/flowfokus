@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { MultiSelect, Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { newField } from "../forms/facts";
 import { choices, FieldRow, keyOf } from "../forms/FieldRow";
 import { MoveUp, moveUp } from "../forms/MoveUp";
@@ -15,6 +16,7 @@ import {
   newCheck,
   type FieldRecord,
   RECORD_FIELDS_LABEL,
+  RECORD_PAGE_LABEL,
   RECORDS,
   recordType,
   type SidebarGroupEdit,
@@ -174,6 +176,43 @@ export function SidebarEditor({ edit: { business, pages }, onChange }: { edit: A
       </AddButton>
     </>
   );
+}
+
+export function RecordPagesEditor({
+  recordPages,
+  onChange,
+}: {
+  recordPages: BusinessEdit["recordPages"];
+  onChange: (recordPages: BusinessEdit["recordPages"]) => void;
+}) {
+  return RECORDS.map((record) => {
+    const page = RECORD_PAGE_LABEL[record];
+    const sections = recordPages[record];
+    const put = (next: typeof sections) => onChange({ ...recordPages, [record]: next });
+    return (
+      <section key={record} className="app-card" aria-label={page}>
+        <h3 className="app-card__title">{page}</h3>
+        <ol className="app-sections">
+          {sections.map((section, index) => {
+            const name = `${section.label} on the ${page.toLowerCase()}`;
+            return (
+              <li key={section.id} className="app-sections__row" data-hidden={section.hidden || undefined}>
+                <span>{section.label}</span>
+                {section.kept ? null : (
+                  <Switch
+                    aria-label={`Show ${name}`}
+                    checked={!section.hidden}
+                    onCheckedChange={(shown) => put(sections.map((other) => (other.id === section.id ? { ...other, hidden: !shown } : other)))}
+                  />
+                )}
+                <MoveUp name={name} onMove={index > 0 ? () => put(moveUp(sections, index)) : undefined} />
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    );
+  });
 }
 
 function SidebarItemRow({

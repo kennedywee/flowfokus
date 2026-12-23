@@ -1,4 +1,4 @@
-import type { Schemas } from '@flowfokus/api'
+import { arrangeSections, RECORD_PAGE_NAMES, type RecordPageName, type Schemas } from '@flowfokus/api'
 import type { StoredAction, StoredAutomation, StoredManifest, StoredRule } from '../../db/schema.ts'
 import { RECORD_NAMES } from './business.ts'
 import { describeAutomation, describeRule } from '../objects/index.ts'
@@ -52,7 +52,7 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], record_fields: {}, decisions: [], sidebar: undefined, code: undefined }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], record_fields: {}, decisions: [], sidebar: undefined, record_pages: undefined, code: undefined }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
@@ -94,6 +94,8 @@ export function listChanges(
     compare<Field>('record_field', before.record_fields?.[record] ?? [], draft.record_fields?.[record] ?? [], field, { parent: RECORD_LABEL[record] }),
   )
   const sidebar = ({ sidebar: shown }: StoredManifest) => (shown === undefined ? [] : [shown])
+  const layouts = ({ record_pages: pages }: StoredManifest) => RECORD_PAGE_NAMES.map((page) => ({ page, sections: arrangeSections(page, pages) }))
+  const layout = { key: ({ page }: { page: RecordPageName }) => page, name: ({ page }: { page: RecordPageName }) => `${page} page` }
   const code = ({ code: source }: StoredManifest) => (source === undefined ? [] : [source])
   return [
     ...app,
@@ -102,6 +104,7 @@ export function listChanges(
     ...added,
     ...compare('decision', before.decisions ?? [], draft.decisions ?? [], { key: ({ id }) => id, name: ({ label }) => label }),
     ...compare('sidebar', sidebar(before), sidebar(draft), { key: () => 'sidebar', name: () => 'sidebar' }),
+    ...compare('record_page', layouts(before), layouts(draft), layout),
     ...compare('code', code(before), code(draft), { key: () => 'code', name: () => 'code' }),
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
     ...compare('member_panel', before.member_panels, draft.member_panels, panel),

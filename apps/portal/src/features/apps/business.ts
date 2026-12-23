@@ -1,4 +1,4 @@
-import { RECORD_KINDS, type Schemas } from "@flowfokus/api";
+import { type ArrangedSection, arrangeSections, RECORD_KINDS, type Schemas } from "@flowfokus/api";
 import { PAGES } from "../../lib/pages";
 import { editFields, type FieldDraft, fieldProblems, hasOptions, optionLines } from "../forms/facts";
 import type { ObjectEdit, PageEdit } from "./facts";
@@ -36,9 +36,32 @@ export interface BusinessEdit {
   recordFields: Record<FieldRecord, FieldDraft[]>;
   checks: CheckEdit[];
   sidebar: SidebarGroupEdit[];
+  recordPages: Record<FieldRecord, ArrangedSection[]>;
 }
 
-export const NO_BUSINESS: BusinessEdit = { recordFields: { member: [], program: [], sale: [] }, checks: [], sidebar: [] };
+const editPages = (layouts: Schemas["AppRecordPages"] | undefined): BusinessEdit["recordPages"] => ({
+  member: arrangeSections("member", layouts),
+  program: arrangeSections("program", layouts),
+  sale: arrangeSections("sale", layouts),
+});
+
+export const NO_BUSINESS: BusinessEdit = {
+  recordFields: { member: [], program: [], sale: [] },
+  checks: [],
+  sidebar: [],
+  recordPages: editPages(undefined),
+};
+
+export const RECORD_PAGE_LABEL: Record<FieldRecord, string> = { member: "Member page", program: "Program page", sale: "Sale page" };
+
+const placesOf = (sections: readonly ArrangedSection[]) => sections.map(({ id, hidden }) => ({ section: id, ...(hidden ? { hidden } : {}) }));
+const isArranged = (record: FieldRecord, sections: readonly ArrangedSection[]) =>
+  JSON.stringify(placesOf(sections)) !== JSON.stringify(placesOf(NO_BUSINESS.recordPages[record]));
+
+export function arrangedPages(layouts: Schemas["AppRecordPages"] | undefined): FieldRecord[] {
+  const pages = editPages(layouts);
+  return RECORDS.filter((record) => isArranged(record, pages[record]));
+}
 
 export const hasBusiness = ({ recordFields, checks, sidebar }: BusinessEdit) =>
   checks.length + sidebar.length + Object.values(recordFields).flat().length > 0;
@@ -62,7 +85,7 @@ export const writeFields = (fields: readonly FieldDraft[]): Schemas["AppField"][
 export const readFields = (fields: readonly Schemas["AppField"][], isLive: (id: string) => boolean): FieldDraft[] =>
   editFields(fields.map((field) => ({ ...field, highlight: false }))).map(({ id, ...field }) => (id !== undefined && isLive(id) ? { ...field, id } : field));
 
-export function editBusiness({ record_fields: added = {}, decisions = [], sidebar }: Manifest, live: Manifest | null): BusinessEdit {
+export function editBusiness({ record_fields: added = {}, decisions = [], sidebar, record_pages: layouts }: Manifest, live: Manifest | null): BusinessEdit {
   const fieldsOf = (record: FieldRecord) => {
     const applied = new Set(live?.record_fields?.[record]?.map(({ id }) => id));
     return readFields(added[record] ?? [], (id) => applied.has(id));
@@ -79,6 +102,7 @@ export function editBusiness({ record_fields: added = {}, decisions = [], sideba
         label: item.label ?? "",
       })),
     })),
+    recordPages: editPages(layouts),
   };
 }
 
@@ -90,18 +114,20 @@ function writeItem({ page, label }: SidebarItemEdit, slugs: ReadonlyMap<string, 
 }
 
 export function businessManifest(
-  { recordFields, checks, sidebar }: BusinessEdit,
+  { recordFields, checks, sidebar, recordPages }: BusinessEdit,
   { pageSlugs, nameCheck }: { pageSlugs: ReadonlyMap<string, string>; nameCheck: (label: string) => string },
-): Pick<Manifest, "record_fields" | "decisions" | "sidebar"> {
+): Pick<Manifest, "record_fields" | "decisions" | "sidebar" | "record_pages"> {
   const added = RECORDS.filter((record) => recordFields[record].length > 0);
   const groups = sidebar.map(({ label, items }) => ({
     ...(label.trim() ? { label: label.trim() } : {}),
     items: items.flatMap((item) => writeItem(item, pageSlugs)),
   }));
+  const arranged = groups.length ? RECORDS.filter((record) => isArranged(record, recordPages[record])) : [];
   return {
     ...(added.length ? { record_fields: Object.fromEntries(added.map((record) => [record, writeFields(recordFields[record])])) } : {}),
     ...(checks.length ? { decisions: checks.map(({ id, label, asked, reads }) => ({ id: id ?? nameCheck(label), label: label.trim(), asked, reads })) } : {}),
     ...(groups.length ? { sidebar: { groups } } : {}),
+    ...(arranged.length ? { record_pages: Object.fromEntries(arranged.map((record) => [record, placesOf(recordPages[record])])) } : {}),
   };
 }
 

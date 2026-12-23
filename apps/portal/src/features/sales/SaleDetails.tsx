@@ -33,6 +33,7 @@ import {
   ListTableRow,
   type ListColumn,
 } from "@/components/parts/ListTable";
+import { RecordSections } from "@/components/parts/RecordSections";
 import { StatusMark, Tile } from "@/components/parts/marks";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,10 +66,15 @@ export function SaleDetails({ sale, loadedAt = 0 }: { sale: Schemas["Sale"]; loa
         <SaleHero sale={sale} />
         <SaleMenu actions={actions} onOpen={setOpen} />
         {sale.voided_at ? <VoidNotice sale={sale} /> : null}
-        <ItemsSection sale={sale} actions={actions} now={now} onFulfill={() => setOpen("fulfill")} />
-        <PaymentsSection sale={sale} canPay={actions.pay} onPay={() => setOpen("pay")} />
-        <RecordPanels screen="sale" id={sale.id} name={sale.number} />
-        <SaleActivity sale={sale} />
+        <RecordSections
+          page="sale"
+          sections={{
+            items: <ItemsSection sale={sale} actions={actions} now={now} onFulfill={() => setOpen("fulfill")} />,
+            payments: <PaymentsSection sale={sale} canPay={actions.pay} onPay={() => setOpen("pay")} />,
+            apps: <RecordPanels screen="sale" id={sale.id} name={sale.number} />,
+            activity: <SaleActivity sale={sale} />,
+          }}
+        />
       </DetailLayout>
       {open === "pay" ? <RecordPaymentDialog sale={sale} onClose={() => setOpen(null)} /> : null}
       {open === "fulfill" && canFulfill ? (

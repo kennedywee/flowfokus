@@ -151,9 +151,11 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
   return view
 })
 
-export const loadSidebar = Effect.fn('Apps.loadSidebar')(function* (organizationId: string) {
+export const loadLayout = Effect.fn('Apps.loadLayout')(function* (organizationId: string) {
   const app = (yield* loadLiveApps(organizationId)).find(({ manifest }) => manifest.sidebar)
-  return app?.manifest.sidebar ? { app: app.slug, groups: app.manifest.sidebar.groups } : null
+  if (!app?.manifest.sidebar) return {}
+  const { sidebar, record_pages: pages } = app.manifest
+  return { sidebar: { app: app.slug, groups: sidebar.groups }, ...(pages ? { record_pages: pages } : {}) }
 })
 
 const canShow = (permissions: readonly Permission[]) => (type: string) => {

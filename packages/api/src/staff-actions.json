@@ -2751,6 +2751,9 @@
     "sidebar": {
      "$ref": "AppSidebar"
     },
+    "record_pages": {
+     "$ref": "AppRecordPages"
+    },
     "code": {
      "type": "string",
      "description": "JavaScript for the actions that have `code`, the `screen` blocks, and the `decisions`, as an ES module.\nThe default export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and\nreturns `{ set: { field: value } }`, or `{ refuse: \"reason\" }` to stop the action. `AppScreenBlock` says\nwhat the function of a screen gets. Code has no network, no storage, and little time.\n",
@@ -3850,6 +3853,103 @@
      "description": "The business's own name for a built-in page, such as Fighters for `members`.",
      "minLength": 1,
      "maxLength": 40
+    }
+   }
+  },
+  "AppRecordPages": {
+   "type": "object",
+   "description": "The order of the sections on the page of a member, a program, or a sale. Only an app with a `sidebar` can have it.\nA section that a list leaves out follows after the named ones. Only `timeline`, `bookings`, and\n`activity` can be hidden. The others can move.\n",
+   "additionalProperties": false,
+   "properties": {
+    "member": {
+     "type": "array",
+     "maxItems": 7,
+     "items": {
+      "$ref": "AppMemberSection"
+     }
+    },
+    "program": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "$ref": "AppProgramSection"
+     }
+    },
+    "sale": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "$ref": "AppSaleSection"
+     }
+    }
+   }
+  },
+  "AppMemberSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "section"
+   ],
+   "properties": {
+    "section": {
+     "type": "string",
+     "description": "`timeline` is last week and the next 30 days. `apps` is every section that apps add.",
+     "enum": [
+      "timeline",
+      "holds",
+      "sales",
+      "bookings",
+      "apps",
+      "forms",
+      "activity"
+     ]
+    },
+    "hidden": {
+     "type": "boolean"
+    }
+   }
+  },
+  "AppProgramSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "section"
+   ],
+   "properties": {
+    "section": {
+     "type": "string",
+     "description": "`timeline` is last week and the next 30 days. `ways` is Ways to book. `apps` is every section that apps add.",
+     "enum": [
+      "timeline",
+      "sessions",
+      "ways",
+      "apps"
+     ]
+    },
+    "hidden": {
+     "type": "boolean"
+    }
+   }
+  },
+  "AppSaleSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "section"
+   ],
+   "properties": {
+    "section": {
+     "type": "string",
+     "description": "`apps` is every section that apps add.",
+     "enum": [
+      "items",
+      "payments",
+      "apps",
+      "activity"
+     ]
+    },
+    "hidden": {
+     "type": "boolean"
     }
    }
   },

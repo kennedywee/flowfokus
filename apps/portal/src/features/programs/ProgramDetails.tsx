@@ -13,6 +13,7 @@ import {
   ListTableRow,
   type ListColumn,
 } from "@/components/parts/ListTable";
+import { RecordSections } from "@/components/parts/RecordSections";
 import { SpotRow } from "@/components/parts/marks";
 import { PageActions } from "../../components/PageActions";
 import { Kbd } from "../../components/ui";
@@ -135,10 +136,15 @@ export function ProgramDetails({
         ) : null}
       </PageActions>
 
-      {chart ? <SessionsChart chart={chart} now={now} /> : null}
-      <Sessions sessions={sessions} history={history !== null} now={now} onAdd={manage ? () => setOpen("sessions") : undefined} />
-      <WaysToBook program={program} manage={manage} onAddTicket={() => setOpen("ticket")} />
-      <RecordPanels screen="program" id={program.id} name={program.name} />
+      <RecordSections
+        page="program"
+        sections={{
+          timeline: chart ? <SessionsChart chart={chart} now={now} /> : null,
+          sessions: <Sessions sessions={sessions} history={history !== null} now={now} onAdd={manage ? () => setOpen("sessions") : undefined} />,
+          ways: <WaysToBook program={program} manage={manage} onAddTicket={() => setOpen("ticket")} />,
+          apps: <RecordPanels screen="program" id={program.id} name={program.name} />,
+        }}
+      />
 
       {open === "sessions" ? <AddSessionsDialog program={program} onClose={() => setOpen(null)} /> : null}
       {open === "ticket" ? <NewTicketDialog program={program} onClose={() => setOpen(null)} /> : null}

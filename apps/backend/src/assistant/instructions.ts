@@ -18,6 +18,7 @@ A whole setup for a kind of business, when the person wants the software to fit 
 - record_fields adds fields to every member, program, or sale, such as a belt, a handicap, or the pressure a client prefers.
 - decisions are rules in code that allow or refuse a booking or a sale, for staff and for members online, such as a level, a health form, or a weekday membership. A guest is never asked about.
 - sidebar puts pages in groups and gives them the names the business uses, such as Clients for members. Pages it leaves out are hidden, not removed. Only one live app can have a sidebar.
+- record_pages moves or hides sections on the page of a member, a program, or a sale. It needs a sidebar in the same app. Only timeline, bookings, and activity can be hidden. The others can move.
 - A block can show built-in records with an object_type that starts with $. A screen can read more in reads, and gets them as records[as].
 - An action with sale creates a sale of the price in the entry, for the member in the entry. updates copies a field of the entry into a field that the app added to the linked member, program, or sale.
 - When the person asks you to make a draft live, read get_app for its revision, then propose_change with applyStaffApp. The card lists what changes. Never prepare this when they did not ask.

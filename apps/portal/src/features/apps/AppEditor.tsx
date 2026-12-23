@@ -15,7 +15,7 @@ import { choices, keyOf } from "../forms/FieldRow";
 import { ActionsEditor, RulesEditor } from "./LogicEditor";
 import { AutomationsEditor } from "./AutomationsEditor";
 import type { Picks } from "./automations";
-import { ChecksEditor, RecordFieldsEditor, SidebarEditor } from "./BusinessEditors";
+import { ChecksEditor, RecordFieldsEditor, RecordPagesEditor, SidebarEditor } from "./BusinessEditors";
 import { hasBusiness } from "./business";
 import { CodeEditor } from "./CodeEditor";
 import { ObjectsEditor } from "./ObjectsEditor";
@@ -25,7 +25,7 @@ import { APP_ICON, APP_ICON_LABEL, type AppEdit, appErrorText, appManifest, appP
 
 type Detail = Schemas["AppDetail"];
 
-export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", checks: "Checks", code: "Code", pages: "Pages", panels: "Sections", sidebar: "Sidebar", site: "Public site" };
+export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", checks: "Checks", code: "Code", pages: "Pages", panels: "Sections", sidebar: "Layout", site: "Public site" };
 const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, checks: {}, code: {}, pages: {}, panels: {}, sidebar: {}, site: {} };
 
 type Save = { slug: string; manifest: Schemas["AppManifest"]; app: Schemas["AppSummary"] | undefined };
@@ -128,7 +128,14 @@ export function AppEditor({ detail, first = "objects", picks }: { detail?: Detai
         {part === "code" ? <CodeEditor edit={edit} problem={problems.code.code} onChange={change} /> : null}
         {part === "pages" ? <PagesEditor edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
-        {part === "sidebar" ? <SidebarEditor edit={edit} onChange={(sidebar) => changeBusiness({ sidebar })} /> : null}
+        {part === "sidebar" ? (
+          <>
+            <SidebarEditor edit={edit} onChange={(sidebar) => changeBusiness({ sidebar })} />
+            {edit.business.sidebar.length ? (
+              <RecordPagesEditor recordPages={edit.business.recordPages} onChange={(recordPages) => changeBusiness({ recordPages })} />
+            ) : null}
+          </>
+        ) : null}
         {part === "site" ? <SitePagesEditor edit={edit} problems={problems.site} onChange={(sitePages) => change({ sitePages })} /> : null}
       </fieldset>
     </EditorPage>

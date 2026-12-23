@@ -4,6 +4,14 @@ import type { components, operations, paths } from "./schema.d.ts";
 export type { components, operations, paths };
 export { changeText } from "./app-changes.ts";
 export { findRecordKind, PROGRAM_KIND_NAME, RECORD_KINDS, type RecordKind, type RecordName } from "./records.ts";
+export {
+  type ArrangedSection,
+  arrangeSections,
+  RECORD_PAGE_NAMES,
+  RECORD_PAGES,
+  type RecordPageName,
+  type RecordPageSection,
+} from "./record-pages.ts";
 export { formProblems, toFormValues, type FormDraft } from "./forms.ts";
 
 export type Schemas = components["schemas"];
