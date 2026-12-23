@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 736 766" width="736" height="766" role="img" aria-labelledby="t1 d1"><title id="t1">Flowfokus system architecture</title><desc id="d1">Browsers call the portal or site Worker. These call the gateway Worker, which checks identity and forwards to the Durable Object of one business. The object holds the records and rules. A second object holds the assistant and calls Claude. App code runs in a sandbox.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<style>
+svg{--bg:#fff;--card:#fff;--line:#d4d4d8;--text:#18181b;--muted:#63636b;--key:#1d4ed8;font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){svg{--bg:#18181b;--card:#242427;--line:#4a4a50;--text:#f4f4f5;--muted:#a9a9b2;--key:#7aa2ff}}
+rect{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.bg{fill:var(--bg);stroke:none}.z{fill:none;stroke:var(--muted);stroke-dasharray:5 4}.k{stroke:var(--key);stroke-width:2}
+text{fill:var(--text);font-size:12px}.t{font-size:14px;font-weight:600}.m{fill:var(--muted)}
+.l{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#a)}.b{marker-start:url(#a)}#a path{fill:var(--muted)}
+</style>
+<rect class="bg" x="-12" y="-12" width="736" height="766"/>
+<rect x="24" y="2" width="190" height="38" rx="19"/><text x="119" y="26" text-anchor="middle" class="t">Staff</text>
+<rect x="234" y="2" width="190" height="38" rx="19"/><text x="329" y="26" text-anchor="middle" class="t">Visitors and members</text>
+<path class="l" d="M119 40V94"/><path class="l" d="M329 40V94"/>
+<rect class="z" x="8" y="64" width="432" height="108" rx="10"/><text class="m" x="224" y="80" text-anchor="middle">Web apps</text>
+<rect x="24" y="96" width="190" height="62" rx="8"/><text x="38" y="121" class="t">Staff portal</text><text x="38" y="141" class="m">apps/portal · Worker</text>
+<rect x="234" y="96" width="190" height="62" rx="8"/><text x="248" y="121" class="t">Public site</text><text x="248" y="141" class="m">apps/site · Worker</text>
+<rect x="556" y="78" width="148" height="80" rx="8"/><text x="570" y="103" class="t">WorkOS</text><text x="570" y="123" class="m">Identity, sign-in,</text><text x="570" y="140" class="m">staff roles</text>
+<path class="l" d="M440 104H554"/><text x="497" y="97" text-anchor="middle" class="m">sign-in</text>
+<path class="l" d="M556 142H476V230"/><text x="486" y="198" class="m">token keys, staff sync</text>
+<path class="l" d="M119 158V230"/><path class="l" d="M329 158V230"/><text x="129" y="204" class="m">/staff + token</text><text x="339" y="204" class="m">/public, /member</text>
+<text x="8" y="224" class="m">apps/backend</text>
+<rect x="8" y="232" width="492" height="66" rx="8"/><text x="24" y="258" class="t">Gateway Worker</text><text x="24" y="279" class="m">Who is calling? Which business? Then it forwards the request.</text>
+<rect x="556" y="232" width="148" height="66" rx="8"/><text x="570" y="256" class="t">Directory · D1</text><text x="570" y="274" class="m">Businesses, users,</text><text x="570" y="289" class="m">staff memberships</text>
+<path class="l b" d="M502 265H554"/>
+<path class="l" d="M150 298V376"/><path class="l" d="M411 298V376"/><text x="160" y="324" class="m">records and actions</text><text x="401" y="324" class="m" text-anchor="end">chat</text>
+<rect class="z" x="8" y="334" width="492" height="270" rx="10"/><text x="254" y="354" class="m" text-anchor="middle">One set per business</text>
+<rect class="k" x="24" y="378" width="252" height="210" rx="8"/><text x="38" y="403" class="t">Organization object</text><text x="38" y="421" class="m">Durable Object + its own SQLite</text>
+<rect x="38" y="434" width="224" height="66" rx="6"/><text x="50" y="455" font-weight="600">Core: money and capacity</text><text x="50" y="473" class="m">Members, products, sales,</text><text x="50" y="489" class="m">programs, bookings</text>
+<rect x="38" y="508" width="224" height="66" rx="6"/><text x="50" y="529" font-weight="600">Malleable: only adds facts</text><text x="50" y="547" class="m">Apps, metaobjects, forms,</text><text x="50" y="563" class="m">automations</text>
+<rect x="336" y="378" width="150" height="122" rx="8"/><text x="350" y="403" class="t">Assistant object</text><text x="350" y="421" class="m">Durable Object</text><text x="350" y="437" class="m">+ its own SQLite</text><text x="350" y="465" class="m">Chats, budget</text>
+<path class="l" d="M336 470H278"/><text x="282" y="520" class="m">reads and drafts</text><text x="282" y="536" class="m">as the person who asked</text>
+<rect x="556" y="396" width="148" height="66" rx="8"/><text x="570" y="421" class="t">Claude</text><text x="570" y="441" class="m">The AI model</text><path class="l b" d="M488 429H554"/>
+<path class="l b" d="M150 590V662"/><text x="160" y="628" class="m">facts in, decision out</text>
+<rect x="24" y="664" width="252" height="66" rx="8"/><text x="38" y="689" class="t">App code sandbox</text><text x="38" y="709" class="m">Dynamic Worker · no network or storage</text>
+</svg>

@@ -12,7 +12,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 | [Assistant](assistant.md) | The AI chat beside every page: what it can read, prepare, and change, its budget, and its key |
 | [Apps](apps.md) | Apps that a business builds: drafts, preview, apply, undo, and the tools for an agent |
 | [Code in apps](app-code.md) | Code that decides an action: how it runs, its limits, and how to write it |
-| [Architecture](architecture.md) | Stack, layout, API contract, testing |
+| [Architecture](architecture.md) | System diagram, stack, layout, API contract, testing |
 | [Identity and access](access.md) | Identity, sign-in, API areas, permissions, feature flags, WorkOS sync |
 | [Development](development.md) | Local setup, fake users, commands, checks, lint |
 | [Release](release.md) | Tags, workflows, previews, hosting, deploy steps |
