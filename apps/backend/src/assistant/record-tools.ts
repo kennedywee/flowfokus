@@ -1,3 +1,4 @@
+import type { Schemas } from '@flowfokus/api'
 import type { StaffAction } from '@flowfokus/api/staff-actions'
 import { Exit, Predicate, Schema } from 'effect'
 import type { AskAsStaff, StaffAnswer } from '../gateway/as-staff.ts'
@@ -185,6 +186,26 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
       const { data } = answer.loaded
       if (Array.isArray(data) && !data.some((record: { id?: string }) => record.id === record_id)) return refuse('The record was not found.')
       return { ok: true, page: { page, record_id }, data: { opened: page } }
+    },
+  }),
+  defineRecordTool({
+    name: 'open_app_page',
+    description: 'Shows a page of a live app of the gym to the person, such as Lockers. page is its title. When it is not found, the answer names the pages there are.',
+    input: Schema.Struct({ page: Schema.String }),
+    run: async ({ page }, { ask }) => {
+      const answer = await ask({ method: 'GET', path: '/staff/organization' })
+      if (!answer.ok) return refuse(answer.message, answer.details)
+      const { apps = [], actor } = answer.data as Schemas['StaffOrganization']
+      if (!actor.permissions.includes('members:read')) return refuse('The person may not open the pages of apps.')
+      const pages = apps.flatMap((app) => app.pages.map(({ slug, title }) => ({ app: app.slug, slug, title, full: `${app.name}: ${title}` })))
+      const wanted = page.trim().toLowerCase()
+      const found = pages.filter(({ slug, title, full }) => [slug, title, full].some((text) => text.toLowerCase() === wanted))
+      const [match] = found
+      if (!match || found.length > 1) {
+        const names = pages.map(({ full }) => full).join(', ') || 'none'
+        return refuse(`${match ? 'More than one page has' : 'No page has'} this title. The pages are: ${names}.`)
+      }
+      return { ok: true, page: { page: 'app_page', app_slug: match.app, page_slug: match.slug }, data: { opened: match.full } }
     },
   }),
   defineRecordTool({

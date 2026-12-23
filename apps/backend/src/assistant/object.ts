@@ -52,6 +52,10 @@ export class AssistantObject extends DurableObject<EnvBindings> implements Assis
     return this.#server.dismissChange(userId, chatId, changeId)
   }
 
+  async saveDraft(userId: string, chatId: string, draftId: string) {
+    return this.#server.saveDraft(userId, chatId, draftId)
+  }
+
   override async alarm(): Promise<void> {
     await this.#server.alarm()
   }

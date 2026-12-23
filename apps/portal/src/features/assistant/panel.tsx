@@ -5,6 +5,7 @@ import type { AssistantPanel } from "../../lib/validate";
 
 export interface PanelState extends AssistantPanel {
   app: { id: string; name: string } | null;
+  savedDraft: string | null;
 }
 
 interface Panel {
@@ -18,7 +19,7 @@ const PanelContext = createContext<Panel | null>(null);
 export function AssistantPanelProvider({ start, children }: { start: AssistantPanel; children: ReactNode }) {
   const { slug, features } = useOrganization();
   const allowed = useCan()("settings:manage") && features.includes("apps") && features.includes("assistant");
-  const [state, setState] = useState<PanelState>({ ...start, app: null });
+  const [state, setState] = useState<PanelState>({ ...start, app: null, savedDraft: null });
   const latest = useRef(state);
   function show(change: Partial<PanelState>) {
     const next = { ...latest.current, ...change };

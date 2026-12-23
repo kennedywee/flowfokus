@@ -5,6 +5,7 @@ import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { Icon } from "@/components/ui/icon";
 import { DetailHero, DetailLayout, HeroTile } from "@/components/parts/DetailLayout";
+import { useDraftSaved } from "../assistant/useDraftSaved";
 import { Section } from "../members/Section";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FormNotice } from "../../components/FormNotice";
@@ -122,6 +123,7 @@ function Form({ product, draft: drafted, programs }: ProductFormProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const modKey = useModKeyLabel();
+  const draftSaved = useDraftSaved();
   const creating = useAction(sendNew);
   const editing = useAction(sendEdit);
   const pending = creating.pending || editing.pending;
@@ -218,6 +220,7 @@ function Form({ product, draft: drafted, programs }: ProductFormProps) {
       reject(result.error, "The product was not created");
       return;
     }
+    draftSaved();
     const item = result.data;
     const where = item.published ? "On sale" : "On sale at the desk";
     const only = draft.variants.length === 1 ? priceSpec(draft.variants[0]!.amount, draft.variants[0]!.days, currency) : null;

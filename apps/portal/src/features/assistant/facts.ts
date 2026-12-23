@@ -4,6 +4,7 @@ type Message = Schemas["AssistantMessage"];
 
 const STEP: Record<string, readonly [running: string, done: string]> = {
   open_page: ["Opening the page", "Opened the page"],
+  open_app_page: ["Opening the page", "Opened the page"],
   draft_form: ["Filling in the form", "Filled in the form"],
   draft_metaobject: ["Filling in the metaobject", "Filled in the metaobject"],
   draft_product: ["Filling in the product", "Filled in the product"],

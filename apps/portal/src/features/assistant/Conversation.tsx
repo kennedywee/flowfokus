@@ -7,7 +7,9 @@ import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { createChatStore } from "./chatStore";
 import { Composer } from "./Composer";
+import { draftKey } from "./draft";
 import { Messages } from "./Messages";
+import { useAssistantPanel } from "./panel";
 
 const sendMessage = (input: Parameters<typeof sendAssistantMessage>[0]["data"]) => sendAssistantMessage({ data: input });
 const sendStop = (input: Parameters<typeof stopAssistantChat>[0]["data"]) => stopAssistantChat({ data: input });
@@ -24,6 +26,7 @@ export function Conversation({
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
 }) {
   const { slug } = useOrganization();
+  const { state } = useAssistantPanel();
   const target = { slug, chatId: loaded.id };
   const [store] = useState(() => createChatStore({ chat: loaded, opened, read: () => getAssistantChat({ data: target }), onOpen }));
   const { chat, error } = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
@@ -50,7 +53,7 @@ export function Conversation({
 
   return (
     <>
-      <Messages chat={chat} onOpen={onOpen} onAnswer={answerChange} />
+      <Messages chat={chat} onOpen={onOpen} onAnswer={answerChange} draftSaved={chat.destination !== null && draftKey(chat.id, chat.destination) === state.savedDraft} />
       {change.error ? <FormNotice title="The change was not answered" error={change.error} /> : null}
       {error ? <FormNotice title="The chat is not up to date" error={error} /> : null}
       {send.error ? <FormNotice title="The message was not sent" error={send.error} /> : null}

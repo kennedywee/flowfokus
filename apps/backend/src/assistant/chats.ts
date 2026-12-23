@@ -80,6 +80,11 @@ export async function openPage(tx: Tx, id: ConversationId, page: OpenedPage) {
   chat.destination = { ...page, id: (chat.destination?.id ?? 0) + 1 }
 }
 
+export async function markSaved(tx: Tx, id: ConversationId, draftId: string) {
+  const { destination } = await tx.doc(ChatDoc, id)
+  if (destination?.page.startsWith('new_') && String(destination.id) === draftId) destination.saved = true
+}
+
 // WHY: Chats from before the assistant opened pages hold their app draft only in app. Id 0 never opens by itself.
 export function destinationOf({ app, destination }: Pick<Chat, 'app' | 'destination'>): Schemas['AssistantDestination'] | null {
   if (destination) return structuredClone(destination)

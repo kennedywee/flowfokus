@@ -147,3 +147,12 @@ assistantRoutes.post(
     Effect.map(requireChatId(c.req.param('chatId')), (id) => assistant.dismissChange(user.id, id, c.req.param('changeId'))),
   ),
 )
+
+const DRAFT_PATH = '/assistant/chats/:chatId/drafts/:draftId/saved'
+
+assistantRoutes.post(
+  DRAFT_PATH,
+  chatHandler<typeof DRAFT_PATH>(200, (assistant, c, { user }) =>
+    Effect.map(requireChatId(c.req.param('chatId')), (id) => assistant.saveDraft(user.id, id, c.req.param('draftId'))),
+  ),
+)

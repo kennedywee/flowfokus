@@ -19,10 +19,10 @@ flowchart LR
 | --- | --- | --- |
 | `draft_form`, `draft_metaobject`, `draft_product`, `draft_program` | The New page, filled in | Nothing, until a person saves the page |
 | `create_app_draft`, `save_app_draft` | The preview of the app | An app draft. A person applies it |
-| `open_page`, `open_record` | A page of the sidebar, or a record | Nothing |
+| `open_page`, `open_app_page`, `open_record` | A page of the sidebar, a page of an app, or a record | Nothing |
 
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
-- The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them.
+- The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them. After a save, the chat stops offering that draft.
 - A tool needs the feature and permission of its page.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
 

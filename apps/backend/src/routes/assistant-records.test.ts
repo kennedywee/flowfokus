@@ -166,6 +166,57 @@ describe('a change that the assistant prepares', () => {
     expect(gym.count('payments')).toBe(before + 1)
   })
 
+  it('shows a new price beside the old one, and nothing that stays the same', async () => {
+    let product: Schemas['StaffProduct']
+    const { gym, ask } = await openAssistant([
+      () => {
+        const [variant] = product.variants
+        const price = variant!.prices.find(({ archived_at }) => !archived_at)!
+        const body = { variants: [{ id: variant!.id, price: { amount_minor: 42_000, duration_days: price.duration_days, label: price.label } }, { name: 'Yearly', price: { amount_minor: 90_000, duration_days: 365 } }] }
+        return use(call('read_records', { action: 'listStaffProducts' }), call('propose_change', { action: 'updateStaffProduct', params: { id: product.id }, body } as unknown as ToolInput))
+      },
+      say(),
+    ])
+    product = (await gym.staff<Schemas['StaffProduct'][]>('GET', '/staff/products')).data.find(({ variants }) => variants.length === 1)!
+    const [, price, added, ...others] = changesOf(await ask('New price'))[0]!.facts
+    expect(others).toEqual([])
+    expect(price).toMatchObject({ label: 'Amount', value: expect.stringContaining('420.00'), before: expect.stringMatching(/\d/) })
+    expect(added!.label).toBe('New variant')
+    expect(added!.value).toMatch(/^Name: Yearly, Amount: .*900\.00, Duration: 365 days$/)
+  })
+
+  it('shows the name that a new price loses, and the other prices that it ends', async () => {
+    let product: Schemas['StaffProduct']
+    const { gym, ask } = await openAssistant([
+      () => {
+        const body = { variants: [{ id: product.variants[0]!.id, price: { amount_minor: 42_000, duration_days: 30 } }] }
+        return use(call('read_records', { action: 'listStaffProducts' }), call('propose_change', { action: 'updateStaffProduct', params: { id: product.id }, body } as unknown as ToolInput))
+      },
+      say(),
+    ])
+    const variants = [{ name: 'Monthly', benefits: [{ name: 'Gym access' }], price: { amount_minor: 40_000, duration_days: 30, label: 'Student rate' } }]
+    product = (await gym.staff<Schemas['StaffProduct']>('POST', '/staff/products', { name: 'Open mat', variants })).data
+    await gym.staff('POST', `/staff/products/${product.id}/prices`, { variant_id: product.variants[0]!.id, amount_minor: 99_000, duration_days: 90, label: 'Quarter' })
+    const chat = await ask('New price')
+    const facts = changesOf(chat)[0]!.facts
+    const shown = facts.map(({ label, value, before }) => `${label}: ${before} > ${value}`).join('\n')
+    expect(facts.map(({ label }) => label)).toEqual(['Product', 'Amount', 'Label', 'Other prices that end'])
+    expect(shown).toContain('Label: Student rate > 30 days')
+    expect(shown).toMatch(/Other prices that end: null > Quarter · .*990\.00/)
+    await gym.staff('POST', answerTo(chat, 'confirm'))
+    const held = (await gym.staff<Schemas['StaffProduct'][]>('GET', '/staff/products')).data.find(({ id }) => id === product.id)!
+    expect(held.variants[0]!.prices.filter(({ archived_at }) => !archived_at)).toMatchObject([{ label: '30 days', amount_minor: 42_000 }])
+  })
+
+  it('opens a page of an app, and names the pages when there is no such page', async () => {
+    const open = (page: string) => use(call('open_app_page', { page }))
+    const { gym, seen, ask } = await openAssistant([open('Towels'), open('lockers'), say()])
+    const { data: app } = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { blueprint: 'locker-rentals' })
+    await gym.staff('POST', `/staff/apps/${app.app.id}/apply`, { revision: 1 })
+    expect((await ask('Show the lockers')).destination).toEqual({ id: 1, page: 'app_page', app_slug: 'locker-rentals', page_slug: 'lockers' })
+    expect(seen[1]).toContain('No page has this title. The pages are: Locker rentals: Lockers')
+  })
+
   it('runs an action of an app, and names the app records in it', async () => {
     let params = {}
     const { gym, ask } = await openAssistant([

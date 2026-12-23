@@ -22,6 +22,7 @@ export interface AssistantStub {
   claimChange(userId: string, chatId: string, changeId: string): Promise<ClaimAnswer>
   settleChange(caller: AgentCaller, chatId: string, changeId: string, answer: StaffAnswer): Promise<ChatAnswer>
   dismissChange(userId: string, chatId: string, changeId: string): Promise<ChatAnswer>
+  saveDraft(userId: string, chatId: string, draftId: string): Promise<ChatAnswer>
 }
 
 export interface AssistantNamespace {

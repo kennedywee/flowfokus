@@ -76,13 +76,17 @@ const inWords = (code: string) => {
 const labelOf = (key: string, known: ReadonlyMap<string, Known>) => {
   const name = isUuid(key) ? known.get(key)?.name : null
   if (name) return name
-  return inWords(key.replace(/_(id|ids|minor)$/, ''))
+  return inWords(key.replace(/_(id|ids|minor|days|minutes)$/, ''))
 }
 
 function show(key: string, value: unknown, gym: Gym, known: ReadonlyMap<string, Known>): string {
   if (value === null || value === undefined || value === '') return 'None'
   if (Predicate.isBoolean(value)) return value ? 'Yes' : 'No'
-  if (Predicate.isNumber(value)) return isMoney(key) ? formatMoney(value, gym.currency) : String(value)
+  if (Predicate.isNumber(value)) {
+    const unit = /_(day|minute)s$/.exec(key)?.[1]
+    if (unit) return `${value} ${unit}${value === 1 ? '' : 's'}`
+    return isMoney(key) ? formatMoney(value, gym.currency) : String(value)
+  }
   if (Predicate.isString(value)) return (isUuid(value) && known.get(value)?.name) || (isMoment(value) ? showMoment(value, gym.timezone) : isChoice(key, value) ? inWords(value) : value)
   if (Array.isArray(value)) {
     if (value.length === 0) return 'None'
@@ -90,8 +94,40 @@ function show(key: string, value: unknown, gym: Gym, known: ReadonlyMap<string, 
   }
   return Object.entries(value)
     .filter(([inner, item]) => inner !== 'id' || isUuid(item))
-    .map(([inner, item]) => `${labelOf(inner, known)}: ${show(inner, item, gym, known)}`)
+    .map(([inner, item]) => {
+      const text = show(inner, item, gym, known)
+      return inner === 'id' || recordOf(item) ? text : `${labelOf(inner, known)}: ${text}`
+    })
     .join(', ')
+}
+
+// WHY: A new amount or length ends every live price of the variant, and a price without a label is named after its length.
+function priceFacts(price: Record<string, unknown>, held: unknown, gym: Gym, known: ReadonlyMap<string, Known>): Fact[] {
+  const live = (Array.isArray(held) ? held.map(recordOf) : []).filter((item) => item && !textAt(item, 'archived_at'))
+  const current = live.find((item) => item?.available) ?? live[0] ?? null
+  const label = textAt(price, 'label')?.trim()
+  if (current && current.amount_minor === price.amount_minor && current.duration_days === price.duration_days) {
+    return factsOf(label ? { label } : {}, current, gym, known)
+  }
+  const others = live.flatMap((item) => (item && item !== current ? [nameRecord(item, null, gym)] : []))
+  return [
+    ...factsOf({ ...price, label: label || `${Number(price.duration_days)} days` }, current, gym, known),
+    ...(others.length > 0 ? [{ label: 'Other prices that end', value: others.join('\n'), before: null }] : []),
+  ]
+}
+
+// WHY: A variant that is left out stays as it is, so the card shows only what changes in the ones that are sent.
+function variantFacts(variants: readonly unknown[], current: unknown, gym: Gym, known: ReadonlyMap<string, Known>): Fact[] {
+  const held = Array.isArray(current) ? current.map(recordOf) : []
+  return variants.flatMap((item): Fact[] => {
+    const { id, price, ...change } = recordOf(item) ?? {}
+    const before = held.find((variant) => variant?.id === id)
+    if (!before) return [{ label: id ? 'Variant' : 'New variant', value: show('variants', item, gym, known), before: null }]
+    const name = held.length > 1 ? textAt(before, 'name') : null
+    const newPrice = recordOf(price)
+    const facts = [...factsOf(change, before, gym, known), ...(newPrice ? priceFacts(newPrice, before.prices, gym, known) : [])]
+    return facts.map((fact) => (name ? { ...fact, label: `${name} · ${fact.label}` } : fact))
+  })
 }
 
 function factsOf(
@@ -104,6 +140,7 @@ function factsOf(
     if (PLUMBING.has(key)) return []
     const inner = recordOf(value)
     if (inner) return factsOf(inner, recordOf(current?.[key]), gym, known)
+    if (key === 'variants' && Array.isArray(value)) return variantFacts(value, current?.[key], gym, known)
     const text = show(key, value, gym, known)
     const before = current && key in current && !Array.isArray(value) ? show(key, current[key], gym, known) : null
     return before === text ? [] : [{ label: labelOf(key, known), value: text, before }]

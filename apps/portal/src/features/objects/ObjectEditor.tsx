@@ -8,6 +8,7 @@ import { useToast } from "../../components/Toast";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { saveObject } from "../../lib/staff.functions";
+import { useDraftSaved } from "../assistant/useDraftSaved";
 import { EditorPage } from "../build/EditorPage";
 import { draftObject, editObject, objectBody, objectErrorText, objectProblems } from "./facts";
 import { FieldList } from "./FieldList";
@@ -20,6 +21,7 @@ export function ObjectEditor({ object, draft }: { object?: Schemas["ObjectDefini
   const save = useAction(sendObject);
   const navigate = useNavigate();
   const router = useRouter();
+  const draftSaved = useDraftSaved();
   const leaving = useRef(false);
   const [start] = useState(() => (draft ? draftObject(draft) : editObject(object)));
   const [edit, setEdit] = useState(start);
@@ -32,6 +34,7 @@ export function ObjectEditor({ object, draft }: { object?: Schemas["ObjectDefini
     if (Object.keys(found).length > 0) return;
     const result = await save.run({ slug, ...(object ? { id: object.id } : {}), ...objectBody(edit) });
     if (!result.ok) return;
+    draftSaved();
     toast.show({ tone: "success", title: `${object ? "Metaobject saved" : "Metaobject added"} · ${result.data.name}` });
     leaving.current = true;
     await navigate({ to: "/$org/metaobjects/$objectId", params: { org: slug, objectId: result.data.id }, replace: true });

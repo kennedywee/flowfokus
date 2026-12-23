@@ -14,13 +14,15 @@ export function Messages({
   chat,
   onOpen,
   onAnswer,
+  draftSaved = false,
 }: {
   chat: Pick<Chat, "messages" | "state" | "problem" | "destination">;
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
   onAnswer?: ComponentProps<typeof ChangeCard>["onAnswer"];
+  draftSaved?: boolean;
 }) {
   const { destination } = chat;
-  const draft = destinationText(destination?.page);
+  const draft = draftSaved || destination?.saved ? null : destinationText(destination?.page);
   const working = chat.state === "working";
   const messages = withoutRepeatedSteps(chat.messages);
   const stepRuns = messages.some(({ kind, state }) => kind === "step" && state === "running");
