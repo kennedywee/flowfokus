@@ -1,6 +1,6 @@
 ---
 name: flowfokus-review-screen
-description: Review a new or changed Flowfokus portal or gym-site screen for token use, component reuse, API state accuracy, and accessible interaction.
+description: Review a new or changed Flowfokus portal or public site screen for token use, component reuse, API state accuracy, and accessible interaction.
 ---
 
 Read `docs/design-system.md` and the target app's `DESIGN.md` from the repository

@@ -10,7 +10,7 @@ Use a title, clear controls, and direct actions. Cut taglines, routine helper
 text, and repeated labels. Keep facts and action consequences. The palette is
 zinc, with dark and light surfaces, thin borders, and restrained status color.
 The reference is the Paper file "Flowfokus Design". The live source is
-`src/styles/tokens.css`, not the older gym-site style or a component library's
+`src/styles/tokens.css`, not the older public site style or a component library's
 default theme. Read [the system guide](../../docs/design-system.md) first.
 
 ## Colors
@@ -129,7 +129,7 @@ icons (`paid`, `fulfilled`, `partlyFulfilled`, `partlyPaid`) also use
 `currentColor` for their mark; a tone class on the parent gives the status
 color, and a grey part uses `--color-ink-3`. An icon hides from assistive
 technology unless it has an `aria-label`, so put a text label beside it.
-There is no other icon library in the portal. The gym site keeps its own.
+There is no other icon library in the portal. The public site keeps its own.
 
 Add a new icon to the Paper page first, then to `icon.tsx`. Where the set has
 no icon for a job, use the closest one and say so here. These are the lucide

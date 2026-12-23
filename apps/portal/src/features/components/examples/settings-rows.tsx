@@ -20,10 +20,10 @@ export default function Example() {
           <SettingsRow title="Name" description="Staff and members see this name.">
             <span className="settings-row__value">Chainsaw</span>
           </SettingsRow>
-          <SettingsRow title="Public" description="Anyone can open the gym site and its shop." htmlFor="example-public">
+          <SettingsRow title="Public" description="Anyone can open the public site and its shop." htmlFor="example-public">
             <Switch id="example-public" checked={open} onCheckedChange={setOpen} />
           </SettingsRow>
-          <SettingsRow title="Gym site" description="Public pages, the shop, and the member area." htmlFor="example-labs" tag="Beta">
+          <SettingsRow title="Public site" description="Public pages, the shop, and the member area." htmlFor="example-labs" tag="Beta">
             <Switch id="example-labs" checked={trying} onCheckedChange={setTrying} />
           </SettingsRow>
         </SettingsSection>

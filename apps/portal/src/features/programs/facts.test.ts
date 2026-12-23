@@ -145,7 +145,7 @@ describe("program page", () => {
     expect(pricesOnSale({ ticket: null })).toEqual([]);
   });
 
-  test("links to the gym site schedule", () => {
+  test("links to the public site schedule", () => {
     expect(siteScheduleUrl("chainsaw", "localhost")).toBe("http://chainsaw.localhost:4002/schedule");
     expect(siteScheduleUrl("chainsaw", "portal.flowfokus.com")).toBe("https://chainsaw.flowfokus.com/schedule");
   });

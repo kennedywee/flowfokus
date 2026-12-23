@@ -235,7 +235,7 @@
 
 /* ---------- New product and Edit product ---------- */
 /*
- * The product page's layout, one column: name, type, gym site and description,
+ * The product page's layout, one column: name, type, public site and description,
  * then Variants. Each variant row opens to show its benefits. Variant and
  * benefit rows share one grid: column heads on wide screens, a label on each
  * field on phones.

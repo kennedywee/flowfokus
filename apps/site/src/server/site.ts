@@ -55,7 +55,7 @@ async function apiCall<T>(
   run: (api: FlowfokusClient) => Promise<{ data?: { data: T }; error?: unknown; response: Response }>,
 ): Promise<ActionResult<T>> {
   const host = currentHost();
-  if (host.kind !== "gym") return { ok: false, code: "not_found", message: "This address is not a gym site." };
+  if (host.kind !== "gym") return { ok: false, code: "not_found", message: "There is no site at this address." };
   const { currentAccessToken } = await import("./member-auth");
   const token = currentAccessToken();
   if (!token) return { ok: false, code: "signed_out", message: "Your session has ended. Sign in again." };
@@ -148,7 +148,7 @@ export type SchedulePage = { kind: "schedule"; schedule: Schemas["PublicSchedule
 
 export async function loadSchedulePage(): Promise<SchedulePage> {
   const host = currentHost();
-  if (host.kind !== "gym") return { kind: "error", message: "This address is not a gym site." };
+  if (host.kind !== "gym") return { kind: "error", message: "There is no site at this address." };
   const api = publicClient(host.slug);
   if (!api) return { kind: "error", message: "The site cannot reach Flowfokus right now." };
   try {

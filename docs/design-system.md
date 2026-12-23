@@ -1,10 +1,10 @@
 # Design system
 
-Read this page, then the target app's design file, before UI work: [portal](../apps/portal/DESIGN.md) or [gym site](../apps/site/DESIGN.md). The source CSS and component code hold the exact values and props.
+Read this page, then the target app's design file, before UI work: [portal](../apps/portal/DESIGN.md) or [public site](../apps/site/DESIGN.md). The source CSS and component code hold the exact values and props.
 
 ## Layers
 
-| Layer | Portal | Gym site |
+| Layer | Portal | Public site |
 | --- | --- | --- |
 | Raw palette | `apps/portal/src/styles/primitives.css` | `apps/site/src/styles/primitives.css` |
 | Semantic roles, type, space, radius, motion | `apps/portal/src/styles/tokens.css` | `apps/site/src/styles/tokens.css` |
@@ -12,7 +12,7 @@ Read this page, then the target app's design file, before UI work: [portal](../a
 | Blocks | `PageHead`, `Plate`, `StatusMark`, `ConfirmDialog`, and the shared parts in `components/parts/` | Opening, offer board, locations, member account |
 | Rules and review | `AGENTS.md`, the app's `DESIGN.md`, `.agents/skills/flowfokus-review-screen/` | Same |
 
-The portal follows the Paper file [Flowfokus Design](https://app.paper.design/file/01M7X4HENFQVWCFYKJH6A9QSXD/p-1-0): zinc colors in light and dark, Geist and Geist Mono, radius 6, 8, 10, and 12, and its own icon set. The gym site keeps its own look and stays light.
+The portal follows the Paper file [Flowfokus Design](https://app.paper.design/file/01M7X4HENFQVWCFYKJH6A9QSXD/p-1-0): zinc colors in light and dark, Geist and Geist Mono, radius 6, 8, 10, and 12, and its own icon set. The public site keeps its own look and stays light.
 
 ## Component gallery
 

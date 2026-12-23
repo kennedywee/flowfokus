@@ -17,7 +17,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#eef0f2" },
-      { title: data?.page.kind === "gym" ? data.page.organization.name : "Flowfokus gym site" },
+      { title: data?.page.kind === "gym" ? data.page.organization.name : "Flowfokus public site" },
       ...(data?.page.kind === "gym" ? [] : [{ name: "robots", content: "noindex" }]),
     ],
     links: [
@@ -105,7 +105,7 @@ function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
     const port = page.port ? `:${page.port}` : "";
     const example = `http://chainsaw.localhost${port}/`;
     return (
-      <Message title="Open a gym site by its address">
+      <Message title="Open a site by its address">
         <p>
           Put the gym's slug in front of <span className="code-line">localhost</span>.
         </p>
@@ -117,11 +117,11 @@ function HostMessage({ page }: { page: Exclude<SitePage, { kind: "gym" }> }) {
   }
   if (page.kind === "rejected") {
     return (
-      <Message title="This address is not a gym site">
+      <Message title="No site at this address">
         <p>
           {page.reason === "reserved"
             ? "This name is reserved by Flowfokus and cannot be a gym."
-            : "Gym sites use an address like chainsaw.flowfokus.com. Check the address and try again."}
+            : "Sites use an address like chainsaw.flowfokus.com. Check the address and try again."}
         </p>
       </Message>
     );

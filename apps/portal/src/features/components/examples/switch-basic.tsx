@@ -5,7 +5,7 @@ export default function Example() {
     <ul className="gallery-list">
       <li>
         <Switch id="example-publish" defaultChecked />
-        <label htmlFor="example-publish">Show on the gym site</label>
+        <label htmlFor="example-publish">Show on the public site</label>
       </li>
       <li>
         <Switch id="example-email" />

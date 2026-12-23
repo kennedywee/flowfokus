@@ -7,11 +7,11 @@ import { useAction } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
 import { updateOrganization } from "../../lib/staff.functions";
 import { LockLine, SettingsPage, SettingsRow, SettingsSection } from "./SettingsPage";
-import { gymSiteAddress } from "./facts";
+import { siteAddress } from "./facts";
 
 const sendOrganization = (input: Parameters<typeof updateOrganization>[0]["data"]) => updateOrganization({ data: input });
 
-export function GymSite() {
+export function PublicSite() {
   const organization = useOrganization();
   const can = useCan();
   const editable = can("settings:manage");
@@ -27,23 +27,23 @@ export function GymSite() {
     const result = await action.run({ slug: organization.slug, published: next });
     if (result.ok) {
       setOverride({ base: organization.published, value: result.data.published });
-      toast.show({ tone: "success", title: result.data.published ? "The gym site is public" : "The gym site is hidden" });
+      toast.show({ tone: "success", title: result.data.published ? "The site is public" : "The site is hidden" });
       void router.invalidate();
     } else {
       setOverride(null);
-      toast.show({ tone: "error", title: "Gym site not changed", body: failureMessage(result.error) });
+      toast.show({ tone: "error", title: "Site not changed", body: failureMessage(result.error) });
     }
   }
 
   return (
-    <SettingsPage title="Gym site">
+    <SettingsPage title="Public site">
       <SettingsSection title="Publication">
         <SettingsRow title="Address">
-          <span className="settings-row__value">{gymSiteAddress(organization.slug)}</span>
+          <span className="settings-row__value">{siteAddress(organization.slug)}</span>
         </SettingsRow>
-        <SettingsRow title="Public" htmlFor="gym-site-public">
+        <SettingsRow title="Public" htmlFor="site-public">
           <Switch
-            id="gym-site-public"
+            id="site-public"
             checked={published}
             disabled={!editable || action.pending}
             onCheckedChange={(value) => void publish(value)}

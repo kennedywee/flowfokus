@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/icon";
 
-const SETTINGS_SLUGS = ["appearance", "general", "sales", "gym-site", "locations", "labs", "staff", "roles", "features"] as const;
+const SETTINGS_SLUGS = ["appearance", "general", "sales", "site", "locations", "labs", "staff", "roles", "features"] as const;
 export type SettingsSlug = (typeof SETTINGS_SLUGS)[number];
 
 export type SettingsGroup = "You" | "Gym" | "Team" | "Developer";
@@ -17,7 +17,7 @@ export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { slug: "appearance", label: "Appearance", icon: "appearance", group: "You", keywords: ["theme", "dark", "light", "system"] },
   { slug: "general", label: "General", icon: "general", group: "Gym", keywords: ["name", "time zone", "timezone", "currency"] },
   { slug: "sales", label: "Sales", icon: "sales", group: "Gym", keywords: ["sale number", "invoice", "receipt", "prefix", "suffix"] },
-  { slug: "gym-site", label: "Gym site", icon: "gymSite", group: "Gym", keywords: ["website", "public", "publish", "address"] },
+  { slug: "site", label: "Public site", icon: "site", group: "Gym", keywords: ["website", "public", "publish", "address"] },
   { slug: "locations", label: "Locations", icon: "location", group: "Gym", keywords: ["address", "branch"] },
   { slug: "labs", label: "Labs", icon: "labs", group: "Gym", keywords: ["beta", "try", "early", "preview"] },
   { slug: "staff", label: "Staff", icon: "staff", group: "Team", keywords: ["invite", "team", "people", "access"] },
@@ -36,8 +36,8 @@ export interface SettingsReach {
 export function settingsPagesFor(reach: SettingsReach): SettingsPageInfo[] {
   return SETTINGS_PAGES.filter((page) => {
     switch (page.slug) {
-      case "gym-site":
-        return reach.features.includes("gym_site");
+      case "site":
+        return reach.features.includes("site");
       case "labs":
         return reach.labs.length > 0;
       case "features":
@@ -78,7 +78,8 @@ const OLD_NAMES: Record<string, SettingsSlug> = {
   staff: "staff",
   roles: "roles",
   appearance: "appearance",
-  "gym-site": "gym-site",
+  "gym-site": "site",
+  site: "site",
 };
 
 export function settingsFromOldLink(value: unknown): SettingsSlug | undefined {

@@ -1,6 +1,6 @@
-# Gym site member
+# Public site member
 
-The public gym site shows the gym's memberships, passes, and locations. A person signs
+The public site shows the gym's memberships, passes, and locations. A person signs
 in or signs up with their email, and sees their access. With test payments on, a member can
 buy online.
 

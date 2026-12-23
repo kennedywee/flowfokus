@@ -107,9 +107,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the time zone, gym site publication, or sale numbering. Needs settings:manage.
+         * Change the time zone, public site publication, or sale numbering. Needs settings:manage.
          * @description The name comes from WorkOS and cannot change here. The currency is fixed, because
-         *     prices and sales are recorded in it. Unpublishing hides the gym site and its offers.
+         *     prices and sales are recorded in it. Unpublishing hides the public site and its offers.
          */
         patch: operations["updateStaffOrganization"];
         trace?: never;
@@ -374,7 +374,7 @@ export interface paths {
         head?: never;
         /**
          * Change a member's name or email. Needs members:link.
-         * @description The email decides who can open the account on the gym site. A new email also lifts a
+         * @description The email decides who can open the account on the public site. A new email also lifts a
          *     sign-in block. A linked sign-in stays linked.
          */
         patch: operations["updateStaffMember"];
@@ -1573,7 +1573,7 @@ export interface paths {
          *     and `name` is required. Safe to repeat: a user with an account gets it back.
          *     An email that WorkOS did not verify returns 422 `email_not_verified`. An email whose
          *     member has another sign-in, or was unlinked by staff, returns 422 `join_refused`. So does
-         *     a new person while the gym site is not published.
+         *     a new person while the public site is not published.
          *     Limited to 10 tries per minute per user.
          */
         post: operations["joinGym"];
@@ -1832,7 +1832,7 @@ export interface components {
             };
         };
         PublicOrganization: {
-            /** @description True when members can pay online on the gym site. */
+            /** @description True when members can pay online on the public site. */
             online_payments: boolean;
             slug: string;
             name: string;
@@ -1861,7 +1861,7 @@ export interface components {
             name: string;
             timezone: string;
             currency: string;
-            /** @description True when the gym site is public. */
+            /** @description True when anyone can open the public site. */
             published: boolean;
             sale_number_prefix: string;
             sale_number_suffix: string;
@@ -1878,13 +1878,13 @@ export interface components {
         };
         /**
          * @description A feature flag. The list grows, so clients must accept a key they do not know.
-         *     - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
+         *     - `site`: the public site (public pages, shop, member area) and Settings, Public site.
          *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
          *     - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
          *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
          *     - `app_code`: code that an app may hold, for the actions that need it.
          */
-        FeatureKey: "gym_site" | "forms" | "objects" | "apps" | "app_code";
+        FeatureKey: "site" | "forms" | "objects" | "apps" | "app_code";
         /**
          * @description - `off`: the organization does not have the feature.
          *     - `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.
@@ -2463,7 +2463,7 @@ export interface components {
             kind?: "membership" | "pass";
             name: string;
             description?: string | null;
-            /** @description Shown on the gym site. Defaults to false. */
+            /** @description Shown on the public site. Defaults to false. */
             published?: boolean;
             benefits?: components["schemas"]["BenefitInput"][];
             /** @description Variants to add or change. A variant left out is kept; archive it on its own. */
@@ -2544,7 +2544,7 @@ export interface components {
         OrganizationUpdate: {
             /** @description IANA time zone, for example `Asia/Kuala_Lumpur`. */
             timezone?: string;
-            /** @description Shows the gym site and its published offers. */
+            /** @description Shows the public site and its published offers. */
             published?: boolean;
             /** @description Goes before the running number of new sales. Existing sales keep their numbers. */
             sale_number_prefix?: string;
@@ -2699,7 +2699,7 @@ export interface components {
             host_name: string | null;
             /** @description Staff who host the program, in order. */
             hosts: components["schemas"]["ProgramHost"][];
-            /** @description Shown on the gym site schedule. */
+            /** @description Shown on the public site schedule. */
             published: boolean;
             /** Format: date-time */
             created_at: string;
@@ -2951,7 +2951,7 @@ export interface components {
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         /**
-         * @description When the gym site asks a member to fill the form.
+         * @description When the public site asks a member to fill the form.
          *     - `never`: only staff record it.
          *     - `once`: at the first online booking. A record from staff counts too.
          *     - `every_booking`: at every online booking.
@@ -3722,7 +3722,7 @@ export interface components {
             status: components["schemas"]["CheckoutStatus"];
             /** @description `test` for the local test provider. `free` when nothing was due. */
             provider: string;
-            /** @description Where the provider takes payment. Null for the test provider, whose page the gym site shows. */
+            /** @description Where the provider takes payment. Null for the test provider, whose page the public site shows. */
             payment_url: string | null;
             /** @description The total for every spot. */
             amount_minor: number;
@@ -3872,7 +3872,7 @@ export interface components {
         /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
         IdempotencyKey: string;
         EntryIdPath: string;
-        /** @description A feature key, such as `gym_site`. */
+        /** @description A feature key, such as `site`. */
         FeatureKeyPath: string;
         InvitationIdPath: string;
         ScreenPath: components["schemas"]["ScreenName"];
@@ -4151,7 +4151,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A feature key, such as `gym_site`. */
+                /** @description A feature key, such as `site`. */
                 key: components["parameters"]["FeatureKeyPath"];
             };
             cookie?: never;
@@ -4184,7 +4184,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A feature key, such as `gym_site`. */
+                /** @description A feature key, such as `site`. */
                 key: components["parameters"]["FeatureKeyPath"];
             };
             cookie?: never;

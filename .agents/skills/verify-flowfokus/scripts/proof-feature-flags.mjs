@@ -1,7 +1,7 @@
-// Proof for issue #98: a Developer sets gym_site Off, Labs, and On for Chainsaw,
-// and the gym site and Settings follow each state. An Owner turns the Labs
+// Proof for issue #98: a Developer sets site Off, Labs, and On for Chainsaw,
+// and the public site and Settings follow each state. An Owner turns the Labs
 // feature on and off, cannot reach Developer features, and cannot grant Developer.
-// Recipe: features/feature-flags.md. Start with gym_site On for Chainsaw (the seed).
+// Recipe: features/feature-flags.md. Start with site On for Chainsaw (the seed).
 //   .agents/skills/verify-flowfokus/scripts/run-playwright \
 //     .agents/skills/verify-flowfokus/scripts/proof-feature-flags.mjs
 import { chromium } from "playwright";
@@ -25,7 +25,7 @@ async function assert(name, fn) {
 }
 const sql = (query) => execFileSync("docker", ["exec", "flowfokus-backend", "node",
   "apps/backend/scripts/query.mjs", "directory", query], { encoding: "utf8" }).trim();
-const flagRow = () => sql(`select f.state || ' enabled=' || f.enabled from features f join organizations o on o.id = f.organization_id where o.slug = 'chainsaw' and f.key = 'gym_site'`);
+const flagRow = () => sql(`select f.state || ' enabled=' || f.enabled from features f join organizations o on o.id = f.organization_id where o.slug = 'chainsaw' and f.key = 'site'`);
 const record = (label) => db.push(`${label}: ${flagRow()}`);
 
 async function signIn(page, email) {
@@ -63,7 +63,7 @@ async function expectSite(site, open, name) {
 }
 async function setState(page, label) {
   await dialog(page).getByRole("radio", { name: label }).click();
-  await page.getByRole("region", { name: /Notifications/ }).getByText(`Gym site · ${label}`, { exact: true }).waitFor();
+  await page.getByRole("region", { name: /Notifications/ }).getByText(`Public site · ${label}`, { exact: true }).waitFor();
   await page.waitForLoadState("networkidle");
 }
 
@@ -76,7 +76,7 @@ const owner = await ownerContext.newPage();
 const site = await siteContext.newPage();
 try {
   record("before");
-  await assert("Precondition: Chainsaw gym site is open with gym_site On", () => expectSite(site, true, "site-on-before"));
+  await assert("Precondition: Chainsaw public site is open with site On", () => expectSite(site, true, "site-on-before"));
 
   await assert("Dana (Developer) sees Developer › Features with the WorkOS ID", async () => {
     await signIn(dev, "dana@flowfokus.com");
@@ -84,29 +84,29 @@ try {
     await dialog(dev).getByRole("heading", { name: "Features", level: 2 }).waitFor();
     await dialog(dev).getByText("org_chainsaw", { exact: true }).waitFor();
     await dialog(dev).getByRole("radio", { name: "On" }).and(dev.locator("[aria-checked=true], [data-checked]")).first().waitFor();
-    await expectNav(dev, ["Gym site", "Features"], ["Labs"]);
+    await expectNav(dev, ["Public site", "Features"], ["Labs"]);
   });
   await shot(dev, "developer-features-on");
 
-  await assert("Off: the gym site shows No gym at this address", async () => {
+  await assert("Off: the public site shows No gym at this address", async () => {
     await setState(dev, "Off");
     record("after Off");
     await expectSite(site, false, "site-off-not-found");
   });
-  await assert("Off: Settings hides Gym site; its address opens General", async () => {
-    await expectNav(dev, ["Features"], ["Gym site", "Labs"]);
+  await assert("Off: Settings hides Public site; its address opens General", async () => {
+    await expectNav(dev, ["Features"], ["Public site", "Labs"]);
     await shot(dev, "developer-features-off");
-    await openSettings(dev, "gym-site");
+    await openSettings(dev, "site");
     await dialog(dev).getByRole("heading", { name: "General", level: 2 }).waitFor();
   });
-  await shot(dev, "gym-site-address-opens-general");
+  await shot(dev, "site-address-opens-general");
 
   await assert("Labs: the site stays hidden and Settings lists Labs", async () => {
     await openSettings(dev, "features");
     await setState(dev, "Labs");
     record("after Labs");
     await expectSite(site, false, "site-labs-not-found");
-    await expectNav(dev, ["Labs", "Features"], ["Gym site"]);
+    await expectNav(dev, ["Labs", "Features"], ["Public site"]);
   });
   await shot(dev, "developer-features-labs");
 
@@ -115,29 +115,29 @@ try {
     await openSettings(owner, "labs");
     await dialog(owner).getByRole("heading", { name: "Labs", level: 2 }).waitFor();
     await dialog(owner).getByText("Beta", { exact: true }).waitFor();
-    await expectNav(owner, ["Labs"], ["Features", "Gym site"]);
+    await expectNav(owner, ["Labs"], ["Features", "Public site"]);
     const groups = await nav(owner).locator(".settings-dialog__group-label").allTextContents();
     if (groups.includes("Developer")) throw new Error(`groups: ${groups}`);
   });
   await shot(owner, "owner-labs-off");
 
-  await assert("Owner turns Gym site on in Labs: the site opens, Gym site returns", async () => {
-    await dialog(owner).getByRole("switch", { name: "Gym site" }).click();
-    await owner.getByRole("region", { name: /Notifications/ }).getByText("Gym site turned on", { exact: true }).waitFor();
+  await assert("Owner turns Public site on in Labs: the site opens, Public site returns", async () => {
+    await dialog(owner).getByRole("switch", { name: "Public site" }).click();
+    await owner.getByRole("region", { name: /Notifications/ }).getByText("Public site turned on", { exact: true }).waitFor();
     await owner.waitForLoadState("networkidle");
     record("after Owner turns Labs on");
     await expectSite(site, true, "site-labs-on-open");
-    await expectNav(owner, ["Labs", "Gym site"], ["Features"]);
+    await expectNav(owner, ["Labs", "Public site"], ["Features"]);
   });
   await shot(owner, "owner-labs-on");
 
   await assert("Owner turns it off again: the site shows No gym at this address", async () => {
-    await dialog(owner).getByRole("switch", { name: "Gym site" }).click();
-    await owner.getByRole("region", { name: /Notifications/ }).getByText("Gym site turned off", { exact: true }).waitFor();
+    await dialog(owner).getByRole("switch", { name: "Public site" }).click();
+    await owner.getByRole("region", { name: /Notifications/ }).getByText("Public site turned off", { exact: true }).waitFor();
     await owner.waitForLoadState("networkidle");
     record("after Owner turns Labs off");
     await expectSite(site, false, "site-labs-off-not-found");
-    await expectNav(owner, ["Labs"], ["Gym site"]);
+    await expectNav(owner, ["Labs"], ["Public site"]);
   });
 
   await assert("Owner cannot reach Developer features: the address opens General", async () => {
@@ -158,12 +158,12 @@ try {
   });
   await shot(owner, "owner-invite-no-developer");
 
-  await assert("On: the site opens, Gym site shows, Labs leaves the list", async () => {
+  await assert("On: the site opens, Public site shows, Labs leaves the list", async () => {
     await openSettings(dev, "features");
     await setState(dev, "On");
     record("after On");
     await expectSite(site, true, "site-on-after");
-    await expectNav(dev, ["Gym site", "Features"], ["Labs"]);
+    await expectNav(dev, ["Public site", "Features"], ["Labs"]);
   });
   await shot(dev, "developer-features-on-again");
 } finally {

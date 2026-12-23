@@ -21,7 +21,7 @@ function seedGym(
   directory.query(
     `INSERT INTO features (id, organization_id, key, state, enabled, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run('feat-1', 'org-1', 'gym_site', featureState, featureEnabled ? 1 : 0, TS, TS)
+  ).run('feat-1', 'org-1', 'site', featureState, featureEnabled ? 1 : 0, TS, TS)
 
   db.query(
     `INSERT INTO locations (id, organization_id, name, address, created_at, updated_at)
@@ -67,7 +67,7 @@ describe('health and public API routes', () => {
     })
   })
 
-  it('enforces Flowfokus-Organization header, published flag, and gym_site feature', async () => {
+  it('enforces Flowfokus-Organization header, published flag, and site feature', async () => {
     const platform = setup()
     const { app, env } = platform
     seedGym(platform)
@@ -108,7 +108,7 @@ describe('health and public API routes', () => {
     })
   })
 
-  it('hides organization when gym_site is off or disabled in labs', async () => {
+  it('hides organization when site is off or disabled in labs', async () => {
     const offSetup = setup()
     seedGym(offSetup, { featureState: 'off', featureEnabled: false })
     const offRes = await offSetup.app.request(
@@ -410,7 +410,7 @@ describe('health and public API routes', () => {
         `INSERT INTO features (id, organization_id, key, state, enabled, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run('feat-uk', 'org-uk', 'gym_site', 'on', 0, TS, TS)
+      .run('feat-uk', 'org-uk', 'site', 'on', 0, TS, TS)
     db
       .query(
         `INSERT INTO locations (id, organization_id, name, created_at, updated_at)

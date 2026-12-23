@@ -226,7 +226,7 @@ const ICONS = {
       <circle cx="8" cy="8" r="1.75" />
     </>
   ),
-  gymSite: (
+  site: (
     <>
       <circle cx="8" cy="8" r="5.75" />
       <path d="M2.25 8h11.5" />

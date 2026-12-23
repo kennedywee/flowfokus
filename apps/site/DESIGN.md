@@ -1,11 +1,11 @@
 ---
-name: Flowfokus gym site
+name: Flowfokus public site
 description: Light aluminum surfaces with graphite offer boards and clear access states.
 ---
 
 ## Overview
 
-The gym site serves public visitors and signed-in members. Lead with the gym
+The public site serves public visitors and signed-in members. Lead with the gym
 name, schedule, offers, and account actions. Cut taglines, helper paragraphs,
 and duplicate status panels. The current site uses light aluminum surfaces. The gym name and offers come from the API. The staff
 portal has its own visual system. Read [the system guide](../../docs/design-system.md).

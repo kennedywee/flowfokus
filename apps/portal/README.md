@@ -13,7 +13,7 @@ bun run --cwd apps/portal dev                            # http://localhost:4001
 
 Open `http://localhost:4001` and sign in. The local WorkOS emulator holds fake staff users; see [Development](../../docs/development.md#fake-users). With one organization, the portal opens it. With more, it shows a list, and the top bar switches between them. Pages live under `/<organization slug>/…`, for example `/chainsaw/members`.
 
-`scripts/dev` from the repository root starts the API, the portal, and the gym site together. In `vite dev`, the variables below are also read from the shell.
+`scripts/dev` from the repository root starts the API, the portal, and the public site together. In `vite dev`, the variables below are also read from the shell.
 
 ## Configuration
 

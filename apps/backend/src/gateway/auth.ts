@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import type { Context } from 'hono'
 import { Directory } from '../directory/client.ts'
-import { requireGymSiteOrganization, requireOrganization } from '../directory/organizations.ts'
+import { requireOrganization, requireSiteOrganization } from '../directory/organizations.ts'
 import { organizationMemberships, users } from '../directory/schema.ts'
 import { type ApiError, apiError } from '../http/errors.ts'
 import { Workos } from '../integrations/workos.ts'
@@ -83,7 +83,7 @@ const observeStaffMembership = Effect.fnUntraced(function* (organizationId: stri
 
 export const authenticatePublic = effectMiddleware((c) =>
   Effect.gen(function* () {
-    const organization = yield* requireGymSiteOrganization(yield* organizationSlug(c), { published: true })
+    const organization = yield* requireSiteOrganization(yield* organizationSlug(c), { published: true })
     c.set('caller', { area: 'public', organization })
   }),
 )
@@ -94,7 +94,7 @@ export const authenticateMember = effectMiddleware((c) =>
     if (claims.demo) {
       return yield* apiError(403, 'forbidden', 'Demo actors are staff only and have no member access.')
     }
-    const organization = yield* requireGymSiteOrganization(yield* organizationSlug(c), { published: false })
+    const organization = yield* requireSiteOrganization(yield* organizationSlug(c), { published: false })
     const user = (yield* findUser(claims.userWorkosId)) ?? (yield* importUser(claims.userWorkosId))
     if (!user) return yield* accountUnavailable()
     if (user.workosDeletedAt !== null) {

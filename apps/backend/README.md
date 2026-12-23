@@ -32,7 +32,7 @@ A Cron Trigger runs `src/gateway/workos-sync/` every five minutes. It retries Wo
 
 ## Run it
 
-`docs/development.md` has the Docker setup with the portal and the gym site. To run the backend alone on the host:
+`docs/development.md` has the Docker setup with the portal and the public site. To run the backend alone on the host:
 
 ```sh
 cp apps/backend/.dev.vars.example apps/backend/.dev.vars

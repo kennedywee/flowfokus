@@ -190,7 +190,7 @@ function Form({ program, staff }: { program: Schemas["ProgramDetail"]; staff: re
       <div className="panel-group">
         <FieldBox id="program-visibility" label="Visibility" error={errors.visibility}>
           <span className="program-select">
-            {draft.published ? <Icon name="gymSite" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
+            {draft.published ? <Icon name="site" className="program-select__icon" {...icon} /> : <Icon name="visibility" className="program-select__icon" {...icon} />}
             <Select
               id="program-visibility"
               className="program-input program-select__control"

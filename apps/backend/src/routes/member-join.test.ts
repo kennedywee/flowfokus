@@ -9,7 +9,7 @@ afterEach(closeGyms)
 
 const forget = (gym: Awaited<ReturnType<typeof createGym>>) => gym.gym.exec("DELETE FROM members WHERE name LIKE 'Racer%'")
 
-describe('joining a gym from the gym site', () => {
+describe('joining a gym from the public site', () => {
   it('opens the account of the member the gym already has, and keeps the name staff wrote', async () => {
     const gym = await createGym()
     const [racer] = addMembers(gym, 1, false)
@@ -91,7 +91,7 @@ describe('joining a gym from the gym site', () => {
     expect((await gym.staff<Detail>('PATCH', path, { name: 'Racer Zero' })).data.name).toBe('Racer Zero')
   })
 
-  it('takes no new people while the gym site is not public', async () => {
+  it('takes no new people while the public site is not public', async () => {
     const gym = await createGym()
     addMembers(gym, 2, false)
     gym.gym.exec("DELETE FROM members WHERE name = 'Racer 1'")

@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../http/errors.ts'
 import { Directory } from './client.ts'
-import { gymSiteFeatureEnabledJoin } from './features.ts'
+import { siteFeatureEnabledJoin } from './features.ts'
 import { features, organizations } from './schema.ts'
 
 const notFound = () => apiError(404, 'not_found', 'The organization was not found.')
@@ -23,7 +23,7 @@ export const findOrganization = Effect.fn('Directory.findOrganization')(function
   return organization ?? null
 })
 
-export const requireGymSiteOrganization = Effect.fn('Directory.requireGymSiteOrganization')(function* (
+export const requireSiteOrganization = Effect.fn('Directory.requireSiteOrganization')(function* (
   slug: string,
   options: { published: boolean },
 ) {
@@ -32,7 +32,7 @@ export const requireGymSiteOrganization = Effect.fn('Directory.requireGymSiteOrg
     db
       .select({ organization: organizations })
       .from(organizations)
-      .innerJoin(features, gymSiteFeatureEnabledJoin())
+      .innerJoin(features, siteFeatureEnabledJoin())
       .where(and(eq(organizations.slug, slug), options.published ? eq(organizations.published, true) : undefined))
       .limit(1),
   )

@@ -1,4 +1,4 @@
-/* Gym site styles. Values live in styles/primitives.css and styles/tokens.css. */
+/* Public site styles. Values live in styles/primitives.css and styles/tokens.css. */
 @import "./styles/primitives.css";
 @import "./styles/tokens.css";
 

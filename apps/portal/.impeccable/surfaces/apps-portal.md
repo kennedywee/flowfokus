@@ -7,7 +7,7 @@ related_targets: ["apps/site"]
 
 # Surface brief: Flowfokus web apps (portal + site)
 
-Scope: `apps/portal` (staff portal, Operate mode) and `apps/site` (gym site, Persuade mode for public pages). One visual world for both.
+Scope: `apps/portal` (staff portal, Operate mode) and `apps/site` (public site, Persuade mode for public pages). One visual world for both.
 
 Audience and job: front-desk staff and owners complete member, sale, payment, fulfillment, and booking tasks while a customer waits. Public visitors read a gym's locations and offers.
 

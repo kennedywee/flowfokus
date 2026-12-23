@@ -122,7 +122,7 @@ export function ProgramDetails({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="sale-menu">
               <DropdownMenuItem disabled={publishing} onClick={() => void togglePublished()}>
-                {program.published ? <Icon name="visibility" {...icon} /> : <Icon name="gymSite" {...icon} />}
+                {program.published ? <Icon name="visibility" {...icon} /> : <Icon name="site" {...icon} />}
                 {program.published ? "Make staff only" : "Publish"}
                 <DropdownMenuShortcut>⇧P</DropdownMenuShortcut>
               </DropdownMenuItem>
@@ -360,7 +360,7 @@ function Panel({ program }: { program: Program }) {
             </Value>
           </PanelRow>
           <PanelRow label="Visibility">
-            <Value icon={program.published ? "gymSite" : "visibility"}>{program.published ? "Published" : "Staff only"}</Value>
+            <Value icon={program.published ? "site" : "visibility"}>{program.published ? "Published" : "Staff only"}</Value>
           </PanelRow>
           {organization.locations.length > 1 ? (
             <PanelRow label="Location">

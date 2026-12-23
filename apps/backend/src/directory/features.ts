@@ -5,8 +5,8 @@ import { Directory } from './client.ts'
 import { features, organizations } from './schema.ts'
 
 export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; description: string }> = {
-  gym_site: {
-    name: 'Gym site',
+  site: {
+    name: 'Public site',
     description: "Public pages, the shop, and the member area at the gym's own address.",
   },
   forms: {
@@ -31,10 +31,10 @@ export function isKnownFeatureKey(key: string): key is Schemas['FeatureKey'] {
   return Object.hasOwn(FEATURE_LIST, key)
 }
 
-export function gymSiteFeatureEnabledJoin() {
+export function siteFeatureEnabledJoin() {
   return and(
     eq(features.organizationId, organizations.id),
-    eq(features.key, 'gym_site'),
+    eq(features.key, 'site'),
     or(eq(features.state, 'on'), and(eq(features.state, 'labs'), eq(features.enabled, true))),
   )
 }

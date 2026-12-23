@@ -38,7 +38,7 @@ A PR with the `preview` label gets one [Boat](https://boat.dev) sandbox, `flowfo
 - A push updates a running preview. A `/preview` comment wakes a sleeping one.
 - Boat stops the sandbox 30 minutes after the last deploy or wake. Removing the label or closing the PR deletes it.
 - The workflow keeps one PR comment with the state and the portal link. The link holds an access token.
-- Previews cover the staff portal only. The gym site needs a host name per gym.
+- Previews cover the staff portal only. The public site needs a host name per gym.
 - `scripts/preview` holds the logic. A run limit and nightly clean-up are [#52](https://github.com/kennedywee/flowfokus/issues/52).
 
 ## Hosting
@@ -53,13 +53,13 @@ Use the Workers Paid plan in production. Custom gym domains are deferred. They n
 
 ## Staging
 
-The `staging` environment in each app's `wrangler.jsonc` runs the backend, the portal, and one gym site. It uses a real WorkOS environment. It never takes test payments.
+The `staging` environment in each app's `wrangler.jsonc` runs the backend, the portal, and one public site. It uses a real WorkOS environment. It never takes test payments.
 
 | App | Address |
 | --- | --- |
 | Backend | `staging-api.sewabro.com` |
 | Portal | `staging-portal.sewabro.com` |
-| Gym site | `chainsaw.staging-gym.sewabro.com` |
+| Public site | `chainsaw.staging-gym.sewabro.com` |
 
 ```sh
 bunx wrangler d1 migrations apply DB --remote --env staging   # in apps/backend

@@ -31,7 +31,7 @@ export function zoneLabel(zone: string, now: Date = new Date()): string {
   return offset && offset !== city ? `${city} (${offset})` : city;
 }
 
-export function gymSiteAddress(slug: string): string {
+export function siteAddress(slug: string): string {
   return `${slug}.flowfokus.com`;
 }
 

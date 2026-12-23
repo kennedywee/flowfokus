@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
-    // Gym sites answer on <slug>.<base domain>. Development also accepts <slug>.localhost.
+    // Public sites answer on <slug>.<base domain>. Development also accepts <slug>.localhost.
     "SITE_BASE_DOMAINS": "flowfokus.com"
   },
   "env": {

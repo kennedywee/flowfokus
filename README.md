@@ -1,6 +1,6 @@
 # Flowfokus
 
-A membership platform for service businesses, starting with gyms. Everything runs on Cloudflare Workers. The backend owns business rules and keeps each gym in its own database. The staff portal and the gym site use TanStack Start.
+A membership platform for service businesses, starting with gyms. Everything runs on Cloudflare Workers. The backend owns business rules and keeps each gym in its own database. The staff portal and the public site use TanStack Start.
 
 Flowfokus runs locally and on staging. Production is not deployed yet. Payments are records only; no money moves.
 
@@ -12,13 +12,13 @@ docker compose run --rm backend bun run --cwd apps/backend db:prepare:local
 docker compose up -d
 ```
 
-Open the staff portal at `http://localhost:4001` and sign in as `kennedy@flowfokus.com` with password `123123qwe`. The gym site is at `http://chainsaw.localhost:4002`.
+Open the staff portal at `http://localhost:4001` and sign in as `kennedy@flowfokus.com` with password `123123qwe`. The public site is at `http://chainsaw.localhost:4002`.
 
 ## Project
 
 - `apps/backend`: the API and business rules.
 - `apps/portal`: staff portal.
-- `apps/site`: gym site, with public pages and the member area.
+- `apps/site`: public site, with public pages and the member area.
 - `packages/api`: the OpenAPI contract, generated API types and the shared client.
 - `docs`: how the system works. Start with [docs/README.md](docs/README.md).
 

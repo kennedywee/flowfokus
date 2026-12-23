@@ -1,4 +1,4 @@
-# Gym site
+# Public site
 
 The public site and member area for each gym. One build serves every gym; the request host chooses which. TanStack Start (React) on Cloudflare Workers. The browser talks only to this app. This app calls `/public/*` on the API with no credential, and `/member/*` with the signed-in member's Bearer token. It never calls `/staff/*`.
 
@@ -32,7 +32,7 @@ Open `http://chainsaw.localhost:4002`. Browsers send every `*.localhost` name to
 | Name | Where | Purpose |
 | --- | --- | --- |
 | `API_BASE_URL` | Variable | API base URL. Development defaults to `http://127.0.0.1:4000`. Production has no default; without it, the site shows a "cannot load" page with status 503. |
-| `SITE_BASE_DOMAINS` | Variable | Gym site base domains. Set in `wrangler.jsonc`. |
+| `SITE_BASE_DOMAINS` | Variable | Public site base domains. Set in `wrangler.jsonc`. |
 | `WORKER_SECRET` | Secret | Sent as `Flowfokus-Worker-Secret` with `Flowfokus-Client-IP`. |
 | `WORKOS_CLIENT_ID` | Variable | Turns member sign-in on, with the settings below. |
 | `WORKOS_API_KEY` | Secret | WorkOS API key. |
@@ -53,7 +53,7 @@ Without the WorkOS settings, `/sign-in` says that sign-in is turned off and the 
 ## Member sign-in
 
 - `/sign-in` explains the account and starts sign-in at `/auth/start`. That route checks the gym host, sets the PKCE cookie, and sends the browser to AuthKit with this host's `/callback`.
-- `/callback` completes sign-in on the same host. The cookie is host-only, so each gym site has its own session.
+- `/callback` completes sign-in on the same host. The cookie is host-only, so each public site has its own session.
 - `/account` shows the member's membership, rights, visits, and purchases from `GET /member/account`. A signed-in person whose verified email the gym knows goes straight there. Anyone else gives a name to join.
 - `/sign-out` (POST) clears the cookie and ends the WorkOS session, then returns to this gym's home page.
 
