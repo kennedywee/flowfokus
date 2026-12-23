@@ -1,0 +1,245 @@
+import { afterEach, describe, expect, it } from 'bun:test'
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
+import type { Schemas } from '@flowfokus/api'
+import { filterRows, prune } from '../assistant/records.ts'
+import { call, type Chat, openAssistant, type ToolInput, use } from '../test/assistant.ts'
+import { addMembers, closeGyms, type Gym, KENNEDY_ID, MEMBER_ID, NOW, recordSale, testId } from '../test/gym.ts'
+import { CHAINSAW_ID } from '../test/platform.ts'
+
+afterEach(closeGyms)
+
+const say = (text = 'Done') => fauxAssistantMessage(text)
+const changesOf = ({ messages }: Chat) => messages.flatMap(({ change }) => (change ? [change] : []))
+const nameOf = (gym: Gym, id: string) => (gym.gym.query('SELECT name FROM members WHERE id = ?').get(id) as { name: string }).name
+const rename = (name: string, id = MEMBER_ID) =>
+  use(call('read_records', { action: 'getStaffMember', params: { id } }), call('propose_change', { action: 'updateStaffMember', params: { id }, body: { name } }))
+const answerTo = (chat: Chat, answer: 'confirm' | 'dismiss', index = 0) =>
+  `/staff/assistant/chats/${chat.id}/changes/${changesOf(chat)[index]!.id}/${answer}`
+
+function copySale({ gym }: Gym, saleId: string, times: number) {
+  const copy = (table: string, from: string, fresh: Record<string, string>) => {
+    const columns = (gym.query(`SELECT name FROM pragma_table_info('${table}')`).all() as { name: string }[]).map(({ name }) => name)
+    gym.exec(`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${times})
+      INSERT INTO ${table} (${columns.join(', ')}) SELECT ${columns.map((name) => fresh[name] ?? name).join(', ')} FROM ${table}, counter WHERE ${from} = '${saleId}'`)
+  }
+  const id = "'copy-' || n"
+  copy('sales', 'id', { id, idempotency_key: id, number_sequence: 'number_sequence + n', number: "number || '-' || n" })
+  copy('sale_line_items', 'sale_id', { id: "id || '-' || n", sale_id: id })
+}
+
+describe('what the assistant reads', () => {
+  it('reads records with the permissions of the person', async () => {
+    const { gym, seen, settle } = await openAssistant([
+      use(call('read_records', { action: 'listStaffMembers' }), call('read_records', { action: 'listStaffSales' })),
+      say(),
+    ])
+    addMembers(gym, 1)
+    const staff = gym.staffWith(['settings:manage', 'members:read'])
+    const { data } = await staff<Chat>('POST', '/staff/assistant/chats', { text: 'Who is here?' })
+    const { messages } = await settle(data.id)
+    expect(messages.filter(({ kind }) => kind === 'step').map(({ state }) => state)).toEqual(['done', 'failed'])
+    expect(seen[1]).toContain('Racer 0')
+  })
+
+  it('leaves out a day of the gym, not of UTC', () => {
+    const rows = [{ at: '2026-12-13T17:00:00.000Z' }, { at: '2026-12-14T17:00:00.000Z' }]
+    const on = (test: 'is' | 'is_not') => filterRows(rows, [{ field: 'at', test, value: '2026-12-14' }], 'Asia/Kuala_Lumpur')
+    expect([on('is'), on('is_not')]).toEqual([[rows[0]], [rows[1]]] as never)
+  })
+
+  it('never sends the link of an invitation or a file', () => {
+    const team = { invitations: [{ email: 'a@example.test', accept_url: 'https://example.test/secret' }] }
+    expect(prune(team, 'UTC')).toEqual({ invitations: [{ email: 'a@example.test' }] })
+  })
+
+  it('counts every sale, also past the first page of the list', async () => {
+    const { gym, seen, ask } = await openAssistant([
+      use(call('total_records', { action: 'listStaffSales', where: [{ field: 'purchased_at', test: 'from', value: '2026-12' }], sum: ['total_minor'], group_by: 'payment_status' })),
+      say(),
+    ])
+    const sale = await recordSale(gym)
+    const before = gym.count("sales WHERE created_at >= '2026-12'")
+    copySale(gym, sale.id, 230)
+    await ask('How many sales this month?')
+    expect(seen[1]).toContain(`\\"count\\":${before + 230}`)
+    expect(seen[1]).not.toContain('incomplete')
+    expect((await gym.staff('GET', '/staff/sales?offset=-1')).status).toBe(400)
+  })
+
+  it.each([
+    [{ action: 'listStaffMembers', where: [{ field: 'nickname', test: 'is', value: 'x' }] }, 'No record has the field nickname. The fields are id, name, email, created_at.'],
+    [{ action: 'getStaffMember', params: { id: '..' } }, 'must be an id that a read returned'],
+    [{ action: 'createStaffMember' }, 'is not an action that reads records'],
+  ])('says why it cannot read: %#', async (input, problem) => {
+    const { seen, ask } = await openAssistant([use(call('read_records', input as ToolInput)), say()])
+    await ask('Read')
+    expect(seen[1]).toContain(problem)
+  })
+
+  it('opens the page of a record that exists', async () => {
+    const { ask } = await openAssistant([
+      use(call('open_record', { page: 'member', record_id: testId(1) })),
+      use(call('open_record', { page: 'member', record_id: MEMBER_ID })),
+      say(),
+    ])
+    const chat = await ask('Show the member')
+    expect(chat.messages.slice(1, 3).map(({ state }) => state)).toEqual(['failed', 'done'])
+    expect(chat.destination).toEqual({ id: 1, page: 'member', record_id: MEMBER_ID })
+  })
+})
+
+describe('a change that the assistant prepares', () => {
+  it('waits for a person, and is made once', async () => {
+    const { gym, seen, ask, settle } = await openAssistant([rename('Aina Rahman'), say('Ready to confirm.'), say('It is changed.')])
+    const old = nameOf(gym, MEMBER_ID)
+    const chat = await ask('Rename this member')
+    expect(changesOf(chat)).toMatchObject([
+      {
+        title: "Change a member's name or email",
+        state: 'waiting',
+        destructive: false,
+        facts: [{ label: 'Member', value: old }, { label: 'Name', value: 'Aina Rahman', before: old }],
+      },
+    ])
+    expect(nameOf(gym, MEMBER_ID)).toBe(old)
+
+    expect((await gym.staff('POST', answerTo(chat, 'confirm'))).status).toBe(200)
+    expect(nameOf(gym, MEMBER_ID)).toBe('Aina Rahman')
+    const after = await settle(chat.id)
+    expect(changesOf(after)).toMatchObject([{ state: 'done', problem: null }])
+    expect(after.messages.slice(-2).map(({ kind, text }) => [kind, text])).toEqual([['person', 'Confirmed'], ['assistant', 'It is changed.']])
+    expect(seen[2]).toContain('The person confirmed this change, and it is made.')
+    for (const answer of ['confirm', 'dismiss'] as const) {
+      expect(await gym.staff('POST', answerTo(chat, answer))).toMatchObject({ status: 409, code: 'assistant_change_closed' })
+    }
+  })
+
+  it('records a payment once when two confirmations arrive together', async () => {
+    let saleId = ''
+    const { gym, ask } = await openAssistant([
+      () => use(
+        call('read_records', { action: 'getStaffSale', params: { id: saleId } }),
+        call('propose_change', { action: 'createStaffSalePayment', params: { id: saleId }, body: { amount_minor: 1000, method: 'cash' } }),
+      ),
+      say(),
+      say(),
+    ])
+    const sale = await recordSale(gym)
+    saleId = sale.id
+    const before = gym.count('payments')
+    const chat = await ask('They paid 10')
+    expect(changesOf(chat)[0]!.facts.find(({ label }) => label === 'Amount')!.value).toContain('10.00')
+    const path = answerTo(chat, 'confirm')
+    const answers = await Promise.all([gym.staff('POST', path), gym.staff('POST', path)])
+    expect(answers.map(({ status }) => status).sort((a, b) => a - b)).toEqual([200, 409])
+    expect(gym.count('payments')).toBe(before + 1)
+  })
+
+  it('runs an action of an app, and names the app records in it', async () => {
+    let params = {}
+    const { gym, ask } = await openAssistant([
+      use(call('read_records', { action: 'getStaffAppPage', params: { app: 'locker-rentals', page: 'lockers' } })),
+      () => use(
+        call('read_records', { action: 'getStaffMember', params: { id: MEMBER_ID } }),
+        call('propose_change', { action: 'runStaffObjectEntryAction', params: { ...params, id: MEMBER_ID }, body: { values: { member: MEMBER_ID } } }),
+        call('propose_change', { action: 'runStaffObjectEntryAction', params, body: { values: { member: MEMBER_ID, rented_until: '2027-03-31' } } }),
+      ),
+      say(),
+      say(),
+    ])
+    const { data: app } = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { blueprint: 'locker-rentals' })
+    await gym.staff('POST', `/staff/apps/${app.app.id}/apply`, { revision: 1 })
+    const page = async () => (await gym.staff<Schemas['AppPageView']>('GET', '/staff/app-pages/locker-rentals/lockers')).data.blocks.find(({ table }) => table)!.table!
+    const { object_id: id, actions } = await page()
+    await gym.staff('POST', `/staff/objects/${id}/entries`, { values: { number: 'A1', status: 'Free' } })
+    const entry = (await page()).entries[0]!
+    params = { id: id!, entryId: entry.id, actionId: entry.available_actions[0]! }
+    const chat = await ask('Rent A1 to this member until March')
+    expect(changesOf(chat)).toHaveLength(1)
+    expect(changesOf(chat)[0]!.facts.map(({ value }) => value)).toEqual(expect.arrayContaining(['A1', nameOf(gym, MEMBER_ID), actions.find(({ id: key }) => key === entry.available_actions[0])!.label]))
+    await gym.staff('POST', answerTo(chat, 'confirm'))
+    expect((await page()).entries[0]!.values.status).toBe('Rented')
+  })
+
+  it('is checked again with the permissions of the person who confirms', async () => {
+    const { gym, ask, read } = await openAssistant([rename('Someone else'), say(), say('You may not do that.')])
+    const old = nameOf(gym, MEMBER_ID)
+    const chat = await ask('Rename this member')
+    await gym.staffWith(['settings:manage'])('POST', answerTo(chat, 'confirm'))
+    expect(changesOf(await read(chat.id))).toMatchObject([{ state: 'failed', problem: expect.stringContaining('permission') }])
+    expect(nameOf(gym, MEMBER_ID)).toBe(old)
+  })
+
+  it('tells the model about a dismissal with the next message', async () => {
+    const { gym, seen, ask, settle } = await openAssistant([rename('Wrong'), say(), say('Fine.')])
+    const chat = await ask('Rename this member')
+    expect(changesOf((await gym.staff<Chat>('POST', answerTo(chat, 'dismiss'))).data)).toMatchObject([{ state: 'dismissed' }])
+    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/messages`, { text: 'No, leave it' })
+    await settle(chat.id)
+    expect(seen[2]).toContain('The person dismissed this change.')
+  })
+
+  it('takes the place of an earlier one, also when it names another record', async () => {
+    const { gym, seen, ask, settle, clock } = await openAssistant([rename('Ana'), say(), rename('Ana', testId(100)), say()], { clock: { now: NOW } })
+    addMembers(gym, 1)
+    const chat = await ask('Rename this member to Ana')
+    clock.now = new Date(NOW.getTime() + 1000)
+    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/messages`, { text: 'No, the other member' })
+    expect(changesOf(await settle(chat.id)).map(({ state }) => state)).toEqual(['dismissed', 'waiting'])
+    expect(seen[3]).toContain('no_longer_waiting')
+  })
+
+  it('goes on when the last of several changes has an answer', async () => {
+    const [first, second] = [testId(100), testId(101)]
+    const { gym, model, ask, settle } = await openAssistant([use(...rename('One', first).content as never[], ...rename('Two', second).content as never[]), say(), say('Both are changed.')])
+    addMembers(gym, 2)
+    const chat = await ask('Rename both')
+    await gym.staff('POST', answerTo(chat, 'confirm', 0))
+    expect(model.state.callCount).toBe(2)
+    await gym.staff('POST', answerTo(chat, 'confirm', 1))
+    expect((await settle(chat.id)).messages.at(-1)).toMatchObject({ text: 'Both are changed.' })
+    expect([nameOf(gym, first), nameOf(gym, second)]).toEqual(['One', 'Two'])
+  })
+
+  it('can be confirmed again when the first try was cut off', async () => {
+    const { gym, ask, read, clock } = await openAssistant([rename('Again'), say(), say()], { clock: { now: NOW } })
+    const chat = await ask('Rename this member')
+    const { server } = gym.assistant(CHAINSAW_ID)
+    expect(await (await server).claimChange(KENNEDY_ID, chat.id, changesOf(chat)[0]!.id)).toMatchObject({ ok: true })
+    expect(changesOf(await read(chat.id))).toMatchObject([{ state: 'running' }])
+    clock.now = new Date(NOW.getTime() + 61_000)
+    expect(changesOf(await read(chat.id))).toMatchObject([{ state: 'waiting' }])
+    expect((await gym.staff('POST', answerTo(chat, 'confirm'))).status).toBe(200)
+    expect(nameOf(gym, MEMBER_ID)).toBe('Again')
+  })
+
+  it('does not wait longer than a day', async () => {
+    const { gym, ask, read, clock } = await openAssistant([rename('Late'), say()], { clock: { now: NOW } })
+    const chat = await ask('Rename this member')
+    clock.now = new Date(NOW.getTime() + 25 * 60 * 60 * 1000)
+    expect(changesOf(await read(chat.id))).toMatchObject([{ state: 'dismissed' }])
+    expect((await gym.staff('POST', answerTo(chat, 'confirm'))).status).toBe(409)
+  })
+
+  it.each([
+    [{ action: 'updateStaffMember', params: { id: testId(9) }, body: { name: 'X' } }, 'Check that each id is of the right kind'],
+    [{ action: 'createStaffBooking', body: { member_id: MEMBER_ID, occurrence_id: testId(9), entitlement_id: testId(8) } }, 'Read the record with the id'],
+    [{ action: 'updateStaffMember', params: { id: MEMBER_ID }, body: { nickname: 'X' } }, 'is not a field of this action'],
+    [{ action: 'updateStaffMember', params: { id: `${MEMBER_ID}/link` }, body: { name: 'X' } }, 'must be an id that a read returned'],
+    [{ action: 'createStaffSale', body: { member_id: MEMBER_ID } }, 'is needed'],
+    [{ action: 'createStaffProduct', body: {} }, 'is not a change you can prepare'],
+    [{ action: 'confirmStaffAssistantChange' }, 'is not a change you can prepare'],
+  ])('is refused when it would not work: %#', async (input, problem) => {
+    const { seen, ask } = await openAssistant([use(call('propose_change', input as ToolInput)), say()])
+    const chat = await ask('Do it')
+    expect(changesOf(chat)).toEqual([])
+    expect(seen[1]).toContain(problem)
+  })
+
+  it('belongs to the person who started the chat', async () => {
+    const { gym, ask } = await openAssistant([rename('Taken'), say()])
+    const chat = await ask('Rename this member')
+    const { server } = gym.assistant(CHAINSAW_ID)
+    expect(await (await server).claimChange(testId(700), chat.id, changesOf(chat)[0]!.id)).toEqual({ ok: false, reason: 'not_found' })
+  })
+})

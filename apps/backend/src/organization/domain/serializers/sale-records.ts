@@ -19,6 +19,7 @@ export interface SaleSelection {
   saleId?: string
   memberId?: string
   limit?: number
+  offset?: number
   onlyOpen?: boolean
 }
 
@@ -39,6 +40,7 @@ export const loadSaleRecords = Effect.fn('Serializers.loadSaleRecords')(function
       .where(and(...conditions))
       .orderBy(desc(sales.createdAt), desc(sales.id))
       .limit(options.limit ?? 100)
+      .offset(options.offset ?? 0)
   const saleRows = yield* database.query((db) =>
     db
       .select()

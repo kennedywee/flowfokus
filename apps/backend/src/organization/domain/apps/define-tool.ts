@@ -33,7 +33,7 @@ export interface AppTool {
 
 export const NoInput = Schema.Struct({})
 // WHY: Effect describes an empty struct as "not null". Model providers only accept an object schema.
-const objectSchema = (input: Schema.Top) => {
+export const objectSchema = (input: Schema.Top) => {
   const { schema } = Schema.toJsonSchemaDocument(input)
   return schema.type === 'object' ? schema : { type: 'object', properties: {}, additionalProperties: false }
 }

@@ -42,9 +42,31 @@ function askedOf({ messages }: TranscriptContext): string {
   return typeof last === 'string' ? last : last?.type === 'text' ? last.text : ''
 }
 
+type Member = { id: string; name: string }
+
+function renameMember(results: Map<string, unknown>): AssistantMessage {
+  const members = results.get('read_records') as { records: Member[] } | undefined
+  if (!members) return use('read_records', { action: 'listStaffMembers' })
+  const [member] = members.records
+  if (!member) return fauxAssistantMessage(`${NOTE} The gym has no members.`)
+  if (results.has('propose_change')) return fauxAssistantMessage(`${NOTE} The new name is ready to confirm.`)
+  const name = member.name.endsWith(' Tan') ? member.name.slice(0, -4) : `${member.name} Tan`
+  return use('propose_change', { action: 'updateStaffMember', params: { id: member.id }, body: { name } })
+}
+
+function countSales(results: Map<string, unknown>): AssistantMessage {
+  const total = results.get('total_records') as { count: number; total_minor: string } | undefined
+  if (!total) return use('total_records', { action: 'listStaffSales', sum: ['total_minor'] })
+  return fauxAssistantMessage(`${NOTE} ${total.count} sales, ${total.total_minor}.`)
+}
+
 function answer(context: TranscriptContext): AssistantMessage {
   const results = resultsOf(context)
-  const page = PAGES.find(([asked]) => asked.test(askedOf(context)))
+  const asked = askedOf(context)
+  if (asked === 'Confirmed') return fauxAssistantMessage(`${NOTE} I saw what you confirmed.`)
+  if (/rename/i.test(asked)) return renameMember(results)
+  if (/how many|how much/i.test(asked)) return countSales(results)
+  const page = PAGES.find(([pattern]) => pattern.test(asked))
   if (page) return results.has(page[1]) ? fauxAssistantMessage(`${NOTE} The page is open. Check it, then save it.`) : use(page[1], page[2])
   const apps = results.get('list_apps') as Summary[] | undefined
   if (!apps || !BLUEPRINT) return use('list_apps')

@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Provider } from '@earendil-works/pi-ai/models'
 import type { EnvBindings } from '../env.ts'
+import type { StaffAnswer } from '../gateway/as-staff.ts'
 import type { AgentCaller } from '../organization/caller.ts'
 import { AssistantServer } from './server.ts'
 import type { AssistantStub, ChatInput } from './stub.ts'
@@ -37,6 +38,18 @@ export class AssistantObject extends DurableObject<EnvBindings> implements Assis
 
   async stop(userId: string, chatId: string) {
     return this.#server.stop(userId, chatId)
+  }
+
+  async claimChange(userId: string, chatId: string, changeId: string) {
+    return this.#server.claimChange(userId, chatId, changeId)
+  }
+
+  async settleChange(caller: AgentCaller, chatId: string, changeId: string, answer: StaffAnswer) {
+    return this.#server.settleChange(caller, chatId, changeId, answer)
+  }
+
+  async dismissChange(userId: string, chatId: string, changeId: string) {
+    return this.#server.dismissChange(userId, chatId, changeId)
   }
 
   override async alarm(): Promise<void> {

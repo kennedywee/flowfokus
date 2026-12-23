@@ -3,6 +3,8 @@ import type { Schemas } from "@flowfokus/api";
 import { callStaff } from "../server/api";
 import type { Result } from "./result";
 import {
+  assistantChangeInput,
+  type AssistantChangeInput,
   assistantChatInput,
   type AssistantChatInput,
   assistantSendInput,
@@ -52,4 +54,22 @@ export const stopAssistantChat = createServerFn({ method: "POST" })
   .handler(
     async ({ data: { slug, chatId } }): Promise<Chat> =>
       callStaff(slug, (api) => api.POST("/staff/assistant/chats/{chatId}/stop", { params: { path: { chatId } } })),
+  );
+
+export const confirmAssistantChange = createServerFn({ method: "POST" })
+  .validator((input: AssistantChangeInput) => assistantChangeInput(input))
+  .handler(
+    async ({ data: { slug, chatId, changeId } }): Promise<Chat> =>
+      callStaff(slug, (api) =>
+        api.POST("/staff/assistant/chats/{chatId}/changes/{changeId}/confirm", { params: { path: { chatId, changeId } } }),
+      ),
+  );
+
+export const dismissAssistantChange = createServerFn({ method: "POST" })
+  .validator((input: AssistantChangeInput) => assistantChangeInput(input))
+  .handler(
+    async ({ data: { slug, chatId, changeId } }): Promise<Chat> =>
+      callStaff(slug, (api) =>
+        api.POST("/staff/assistant/chats/{chatId}/changes/{changeId}/dismiss", { params: { path: { chatId, changeId } } }),
+      ),
   );

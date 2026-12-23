@@ -21,7 +21,7 @@
     "smoke:session": "bun run --cwd apps/portal smoke:session",
     "workos:sync": "node scripts/sync-workos.mjs",
     "organizations:migrate": "node scripts/migrate-organizations.mjs",
-    "contract:types": "node scripts/contract-types.mjs",
+    "contract:types": "node scripts/contract-types.mjs && node scripts/staff-actions.mjs",
     "contract:check": "bash scripts/contract-check",
     "typecheck": "bun run --cwd packages/api typecheck && bun run --cwd apps/portal typecheck && bun run --cwd apps/site typecheck && bun run --cwd apps/backend typecheck",
     "test:web": "bun run --cwd apps/portal test && bun run --cwd apps/site test",
@@ -46,7 +46,8 @@
     "openapi-typescript": "7.13.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --deny-warnings --no-error-on-unmatched-pattern"

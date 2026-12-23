@@ -108,6 +108,8 @@ export function failureMessage(error: Failure): string {
       return "This record was not found in this organization.";
     case "assistant_busy":
       return "The assistant is still answering. Wait for it, or stop it.";
+    case "assistant_change_closed":
+      return "This change was already answered. Ask the assistant to prepare it again.";
     case "assistant_budget_spent":
       return "Your gym used its assistant budget for this month.";
     case "assistant_unavailable":

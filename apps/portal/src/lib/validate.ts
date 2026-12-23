@@ -833,6 +833,15 @@ export function assistantChatInput(value: unknown): AssistantChatInput {
   return { slug: slugField(input), chatId: input.chatId };
 }
 
+export type AssistantChangeInput = AssistantChatInput & { changeId: string };
+
+export function assistantChangeInput(value: unknown): AssistantChangeInput {
+  const input = record(value);
+  const changeId = textField(input, "changeId", 100);
+  if (!changeId) throw new InputError("Invalid changeId");
+  return { ...assistantChatInput(input), changeId };
+}
+
 function assistantText(input: Record<string, unknown>): string {
   const text = textField(input, "text", 4000).trim();
   if (!text) throw new InputError("Invalid text");

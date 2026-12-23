@@ -1,15 +1,16 @@
 # Assistant
 
-The assistant is an AI chat in a panel beside every portal page. Staff say what they want to set up. The assistant fills in the right page, and the portal opens it. A person checks the page and saves it. `apps/backend/src/assistant/` holds the chats.
+The assistant is an AI chat in a panel beside every portal page. It can do what the person can do: answer questions about the gym's records, fill in a new page, and prepare a change. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
 
 ```mermaid
 flowchart LR
   person["Staff in the portal"] --> chats["Assistant object<br/>chats, budget"]
   chats --> model["Claude"]
   model -- "asks for a tool" --> chats
-  chats -- "as that person" --> gym["Organization object<br/>tools"]
-  gym -- "page and draft" --> chats
-  chats -- "destination" --> person
+  chats -- "reads as that person" --> gym["Organization object<br/>records, app tools"]
+  gym -- "records and drafts" --> chats
+  chats -- "page or change" --> person
+  person -- "confirms" --> gym
 ```
 
 ## What it can do
@@ -18,13 +19,30 @@ flowchart LR
 | --- | --- | --- |
 | `draft_form`, `draft_metaobject`, `draft_product`, `draft_program` | The New page, filled in | Nothing, until a person saves the page |
 | `create_app_draft`, `save_app_draft` | The preview of the app | An app draft. A person applies it |
-| `open_page` | A page of the sidebar | Nothing |
+| `open_page`, `open_record` | A page of the sidebar, or a record | Nothing |
 
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
 - The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them.
 - A tool needs the feature and permission of its page.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
-- It cannot change a product, program, form, or metaobject that exists.
+
+## Records and changes
+
+`bun run contract:types` writes the staff API as a list of actions, `packages/api/src/staff-actions.json`. The assistant works from that list, so a new endpoint needs no new tool. `gateway/as-staff.ts` sends each request as that person, and the route checks their permissions.
+
+| Tool | What it does |
+| --- | --- |
+| `read_records` | Runs a `GET` action. It can filter a list, and cuts a long one |
+| `total_records` | Counts, adds up, and groups a list in code. The model never adds up numbers |
+| `describe_action` | Shows what a change needs |
+| `propose_change` | Checks a change against the contract, and puts it in the chat |
+
+- A proposed change waits in the chat with Confirm and Dismiss. Nothing changes before a person confirms it.
+- The card shows the real request, with names in place of ids and the values that it replaces. It does not come from what the model says about it. A change with an id that has no name is refused.
+- Confirm sends the request with the session of the person, so their permissions of that moment count. Its idempotency key stays the same, so a second try does not record a payment twice.
+- After the last open change is confirmed, the assistant hears the result and can go on with the next step.
+- A change waits for a day. A change from a later message closes the ones that still wait, so an old version cannot be confirmed.
+- The chat keeps each change and its result.
 
 ## Who can use it
 
@@ -34,11 +52,11 @@ flowchart LR
 
 ## What the model receives
 
-- The messages of the chat, the date of today, and app designs: objects, fields, and manifests.
-- Never entries, members, sales, products, programs, forms, prices, or staff names. No tool returns them.
-- Staff can type anything into a chat, and the model receives that text.
+- The messages of the chat, the date of today, and app designs.
+- The records that it reads for a question: members, sales, programs, products, forms, entries, bookings, and staff. This includes names, emails, and form answers.
+- Never the link of an invitation, or any other field that ends in `url`.
 
-The only thing it saves is an app draft. It cannot apply, restore, or archive an app, or run an action on real entries. So text that members write never reaches it, and a bad answer changes nothing until a person applies it. Version history marks a draft that the assistant saved.
+Members write some of that text, such as names and form answers. It can try to give the model instructions. So the model can only save an app draft by itself. Every other change needs a person.
 
 ## Budget
 

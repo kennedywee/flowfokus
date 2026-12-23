@@ -354,7 +354,8 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   full screen on a phone, and it closes when the assistant opens a page.
   It stays open between pages and after a reload. A draft opens in the usual New page, filled in and
   not saved. An app draft opens as its preview, with Apply draft. A step of the assistant is a small
-  line with a spinner, then a check.
+  line with a spinner, then a check. A change to records is a card (`ChangeCard.tsx`) with its facts,
+  the old value struck through, Confirm, and Dismiss. Confirm is red when the change ends something.
 - **Page width.** The sidebar and the assistant both take room from the page. So page layouts use
   container queries (`@container page`, or a container on the section), not the window's width.
 - **Custom fields** that a gym adds to members, programs, and sales show as the last group of the

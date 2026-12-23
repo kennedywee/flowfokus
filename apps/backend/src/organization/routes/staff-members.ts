@@ -6,6 +6,7 @@ import { Database, type DatabaseError } from '../db/client.ts'
 import { type MemberRow, members } from '../db/schema.ts'
 import { getActor, requirePermission } from '../auth.ts'
 import { type ApiError, apiError } from '../../http/errors.ts'
+import { readOffset } from '../../http/paging.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
 import { loadMemberHighlights, recordNewMemberAnswers } from '../domain/forms/index.ts'
 import { allowSignIn, createMember, unlinkMember, updateMember } from '../domain/member-links/index.ts'
@@ -25,6 +26,7 @@ staffMemberRoutes.get(
       const database = yield* Database
       const organization = c.env.caller.organization
       const q = c.req.query('q')?.trim().toLowerCase() ?? ''
+      const offset = yield* readOffset(c)
 
       const matches = q
         ? or(
@@ -38,7 +40,8 @@ staffMemberRoutes.get(
           .from(members)
           .where(and(eq(members.organizationId, organization.id), matches))
           .orderBy(desc(members.createdAt), desc(members.id))
-          .limit(200),
+          .limit(200)
+          .offset(offset),
       )
 
       const data: Schemas['Member'][] = rows.map((m) => ({
