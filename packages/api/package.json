@@ -9,6 +9,10 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./staff-actions": {
+      "types": "./src/staff-actions.d.ts",
+      "default": "./src/staff-actions.json"
+    },
     "./schema": {
       "types": "./src/schema.d.ts"
     }

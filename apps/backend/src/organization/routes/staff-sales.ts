@@ -12,6 +12,7 @@ import {
 import { loadSales } from '../domain/serializers/index.ts'
 import { getActor, getStaff, requirePermission } from '../auth.ts'
 import { apiError } from '../../http/errors.ts'
+import { readOffset } from '../../http/paging.ts'
 import { readJsonObject, readOptionalJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
 import { staffBookingRoutes } from './staff-sales/bookings.ts'
 import { type AppContext, effectHandler } from '../runtime.ts'
@@ -26,7 +27,7 @@ staffSalesRoutes.get(
     Effect.gen(function* () {
       const organization = c.env.caller.organization
       const memberId = c.req.query('member_id')?.trim() || undefined
-      const { staff } = yield* loadSales(organization.id, { memberId, limit: 100 })
+      const { staff } = yield* loadSales(organization.id, { memberId, limit: 100, offset: yield* readOffset(c) })
       return c.json({ data: staff })
     }),
   ),

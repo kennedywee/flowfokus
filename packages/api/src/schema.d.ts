@@ -367,7 +367,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Members of the organization, newest first. Needs members:read. */
+        /** Up to 200 members of the organization, newest first. Needs members:read. */
         get: operations["listStaffMembers"];
         put?: never;
         /** Create a member without a login. Needs members:create. */
@@ -634,7 +634,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sales, newest first. Needs purchases:read. */
+        /** Up to 100 sales, newest first. Needs purchases:read. */
         get: operations["listStaffSales"];
         put?: never;
         /**
@@ -1274,7 +1274,7 @@ export interface paths {
         put?: never;
         /**
          * Start a chat with a first message. Needs settings:manage.
-         * @description The answer is `working`. Read the chat again until it is `idle`. The assistant only writes drafts.
+         * @description The answer is `working`. Read the chat again until it is `idle`. The assistant writes drafts, and prepares changes that a person confirms.
          */
         post: operations["startStaffAssistantChat"];
         delete?: never;
@@ -1328,6 +1328,47 @@ export interface paths {
         put?: never;
         /** Stop the answer in progress. Needs settings:manage. */
         post: operations["stopStaffAssistantChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats/{chatId}/changes/{changeId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a change that the assistant prepared. Needs settings:manage.
+         * @description Runs the change with the permissions that the caller has now. The change then is `done`, or `failed`
+         *     with a `problem`. A change that does not wait any more returns 409 `assistant_change_closed`.
+         */
+        post: operations["confirmStaffAssistantChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats/{chatId}/changes/{changeId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn down a change that the assistant prepared. Needs settings:manage.
+         * @description A change that does not wait any more returns 409 `assistant_change_closed`.
+         */
+        post: operations["dismissStaffAssistantChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1897,6 +1938,7 @@ export interface components {
          *     - `code_failed` (422): the code of an app did not work. `details.code` says why.
          *     - `code_unavailable` (503): app code is turned off, or cannot run here.
          *     - `assistant_busy` (409): the assistant is still answering in this chat.
+         *     - `assistant_change_closed` (409): the change was confirmed, dismissed, or replaced already.
          *     - `assistant_budget_spent` (422): the gym used its assistant budget of this month.
          *     - `assistant_unavailable` (503): no AI provider is connected.
          *     - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
@@ -1910,7 +1952,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "assistant_busy" | "assistant_budget_spent" | "assistant_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "assistant_busy" | "assistant_change_closed" | "assistant_budget_spent" | "assistant_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -3629,7 +3671,12 @@ export interface components {
         AssistantDestination: {
             /** @description Goes up each time the assistant opens a page in this chat. */
             id: number;
-            page: "app" | "new_form" | "new_metaobject" | "new_product" | "new_program" | "calendar" | "members" | "sales" | "programs" | "products" | "forms" | "metaobjects" | "apps" | "automations";
+            page: "app" | "new_form" | "new_metaobject" | "new_product" | "new_program" | "calendar" | "members" | "sales" | "programs" | "products" | "forms" | "metaobjects" | "apps" | "automations" | "member" | "sale" | "program" | "product" | "session";
+            /**
+             * Format: uuid
+             * @description The record of a `member`, `sale`, `program`, `product`, or `session` page.
+             */
+            record_id?: string;
             /**
              * Format: uuid
              * @description The app of an `app` page.
@@ -3679,6 +3726,25 @@ export interface components {
                 amount: components["schemas"]["AssistantAmount"];
             }[];
         };
+        /**
+         * @description A change to the records of the gym that the assistant prepared. Nothing changes until a person
+         *     confirms it. `facts` come from the request that a confirmation sends, not from the assistant's words.
+         */
+        AssistantChange: {
+            id: string;
+            title: string;
+            facts: {
+                label: string;
+                value: string;
+                /** @description The value now, when the change replaces one. */
+                before: string | null;
+            }[];
+            /** @description Ends, cancels, removes, or returns something. */
+            destructive: boolean;
+            state: "waiting" | "running" | "done" | "failed" | "dismissed";
+            /** @description Why a `failed` change was refused. */
+            problem: string | null;
+        };
         AssistantMessage: {
             id: string;
             /** @description A `person` or the `assistant` wrote it. A `step` is a tool that the assistant used. */
@@ -3688,6 +3754,8 @@ export interface components {
             /** @description The name of the tool of a step, such as `draft_form`. The list can grow. */
             tool: string | null;
             state: "running" | "done" | "failed";
+            /** @description The change that a step prepared. */
+            change: components["schemas"]["AssistantChange"] | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -4176,6 +4244,10 @@ export interface components {
     parameters: {
         /** @description Unique per logical request. 8 to 255 printable ASCII characters. A UUID works well. */
         IdempotencyKey: string;
+        /** @description How many of the newest records to skip. Read the next page with it. */
+        Offset: number;
+        /** @description The `id` of a change that a chat holds. */
+        AssistantChangePath: string;
         AssistantChatPath: string;
         EntryIdPath: string;
         /** @description A feature key, such as `site`. */
@@ -4752,6 +4824,8 @@ export interface operations {
             query?: {
                 /** @description Case-insensitive match on name or email. */
                 q?: string;
+                /** @description How many of the newest records to skip. Read the next page with it. */
+                offset?: components["parameters"]["Offset"];
             };
             header?: never;
             path?: never;
@@ -5270,6 +5344,8 @@ export interface operations {
         parameters: {
             query?: {
                 member_id?: string;
+                /** @description How many of the newest records to skip. Read the next page with it. */
+                offset?: components["parameters"]["Offset"];
             };
             header?: never;
             path?: never;
@@ -6541,6 +6617,66 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    confirmStaffAssistantChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+                /** @description The `id` of a change that a chat holds. */
+                changeId: components["parameters"]["AssistantChangePath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    dismissStaffAssistantChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+                /** @description The `id` of a change that a chat holds. */
+                changeId: components["parameters"]["AssistantChangePath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

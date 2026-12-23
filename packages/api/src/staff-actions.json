@@ -1,0 +1,3491 @@
+{
+ "actions": [
+  {
+   "id": "getStaffOrganization",
+   "method": "GET",
+   "path": "/staff/organization",
+   "summary": "The current organization, its locations, and the actor's permissions.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "updateStaffOrganization",
+   "method": "PATCH",
+   "path": "/staff/organization",
+   "summary": "Change the time zone, public site publication, or sale numbering. Needs settings:manage.",
+   "description": "The name comes from WorkOS and cannot change here. The currency is fixed, because prices and sales are recorded in it. Unpublishing hides the public site and its offers.",
+   "params": [],
+   "body": {
+    "$ref": "OrganizationUpdate"
+   },
+   "body_required": true
+  },
+  {
+   "id": "createStaffLocation",
+   "method": "POST",
+   "path": "/staff/locations",
+   "summary": "Add a location. Needs settings:manage.",
+   "params": [],
+   "body": {
+    "$ref": "LocationInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "updateStaffLocation",
+   "method": "PATCH",
+   "path": "/staff/locations/{id}",
+   "summary": "Rename a location or change its address. Needs settings:manage.",
+   "description": "Locations keep their history, so they cannot be deleted.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "LocationInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "listStaffFeatures",
+   "method": "GET",
+   "path": "/staff/features",
+   "summary": "Every feature with its state for this organization. Needs features:manage.",
+   "description": "Only the Developer role holds features:manage. A feature with no saved state is `off`.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "updateStaffFeature",
+   "method": "PATCH",
+   "path": "/staff/features/{key}",
+   "summary": "Set a feature to off, labs, or on for this organization. Needs features:manage.",
+   "description": "Moving a feature out of `labs` clears the organization's Labs choice. An unknown key is not found.",
+   "params": [
+    {
+     "name": "key",
+     "in": "path",
+     "required": true,
+     "description": "A feature key, such as `site`.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "FeatureStateInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "updateStaffLabsFeature",
+   "method": "PATCH",
+   "path": "/staff/labs/{key}",
+   "summary": "Turn a feature in Labs on or off for this organization. Needs settings:manage.",
+   "description": "A feature that is not in Labs is not found.",
+   "params": [
+    {
+     "name": "key",
+     "in": "path",
+     "required": true,
+     "description": "A feature key, such as `site`.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "LabsFeatureInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffTeam",
+   "method": "GET",
+   "path": "/staff/team",
+   "summary": "Staff members, pending invitations, and roles. Needs staff:manage.",
+   "description": "Members come from the synced copy. Roles and invitations come from WorkOS now. `grantable` marks roles whose permissions the actor holds. `manageable` marks members the actor may change.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffInvitation",
+   "method": "POST",
+   "path": "/staff/team/invitations",
+   "summary": "Invite someone to join the staff. Needs staff:manage.",
+   "description": "WorkOS sends the invitation. A role with permissions the actor lacks returns 422 `staff_change_refused`. WorkOS can refuse too: 422 `workos_rejected`. Returns the whole team.",
+   "params": [],
+   "body": {
+    "$ref": "InvitationInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "revokeStaffInvitation",
+   "method": "POST",
+   "path": "/staff/team/invitations/{invitation_id}/revoke",
+   "summary": "Revoke a pending invitation. Needs staff:manage.",
+   "params": [
+    {
+     "name": "invitation_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^invitation_[A-Za-z0-9]{1,100}$"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "updateStaffTeamMember",
+   "method": "PATCH",
+   "path": "/staff/team/members/{id}",
+   "summary": "Change a staff member's role. Needs staff:manage.",
+   "description": "Refused with 422 `staff_change_refused` when the actor changes themselves, grants or removes permissions they lack, or leaves nobody with staff:manage. The new role reaches the member's token at their next session refresh. Returns the whole team.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "RoleInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "removeStaffTeamMember",
+   "method": "DELETE",
+   "path": "/staff/team/members/{id}",
+   "summary": "Remove a member's staff access. Needs staff:manage.",
+   "description": "Deletes the WorkOS membership. The local copy stays as history. The same rules as a role change apply. Their current token works until it expires. Returns the whole team.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "getStaffOverview",
+   "method": "GET",
+   "path": "/staff/overview",
+   "summary": "Figures for the staff Home screen.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffMembers",
+   "method": "GET",
+   "path": "/staff/members",
+   "summary": "Up to 200 members of the organization, newest first. Needs members:read.",
+   "params": [
+    {
+     "name": "q",
+     "in": "query",
+     "required": false,
+     "description": "Case-insensitive match on name or email.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "offset",
+     "in": "query",
+     "required": false,
+     "description": "How many of the newest records to skip. Read the next page with it.",
+     "schema": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999999
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffMember",
+   "method": "POST",
+   "path": "/staff/members",
+   "summary": "Create a member without a login. Needs members:create.",
+   "params": [],
+   "body": {
+    "$ref": "MemberInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffMember",
+   "method": "GET",
+   "path": "/staff/members/{id}",
+   "summary": "One member with membership periods and current rights. Needs members:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "updateStaffMember",
+   "method": "PATCH",
+   "path": "/staff/members/{id}",
+   "summary": "Change a member's name or email. Needs members:link.",
+   "description": "The email decides who can open the account on the public site. A new email also lifts a sign-in block. A linked sign-in stays linked.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "MemberUpdateInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "renewStaffMembership",
+   "method": "POST",
+   "path": "/staff/members/{id}/renewals",
+   "summary": "Sell another period at the member's agreed terms. Needs purchases:create.",
+   "description": "Copies the price, amount, and terms of the line item behind the member's latest delivered period. It never uses the current catalog price, so it works after that price is archived. Pay and deliver the sale as usual. Delivery appends the new period after the last one. A member without a delivered membership gets 422 `renewal_unavailable`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "RenewalInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "allowStaffMemberSignIn",
+   "method": "POST",
+   "path": "/staff/members/{id}/allow_sign_in",
+   "summary": "Let the member's email open the account again after an unlink. Needs members:link.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "unlinkStaffMember",
+   "method": "DELETE",
+   "path": "/staff/members/{id}/link",
+   "summary": "Remove the member's link to a sign-in. Needs members:link.",
+   "description": "The member record and its history stay. The email cannot open the account again until staff change it or call `allow_sign_in`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffMemberFormRecords",
+   "method": "GET",
+   "path": "/staff/members/{id}/form_records",
+   "summary": "A member's form records, newest first. Needs members:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffMemberFormRecord",
+   "method": "POST",
+   "path": "/staff/members/{id}/form_records",
+   "summary": "Record a form for a member. Needs members:create.",
+   "description": "A record never changes. Add another record when something changes.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "FormAnswerInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "listStaffProducts",
+   "method": "GET",
+   "path": "/staff/products",
+   "summary": "All products with benefits and prices, including archived prices. Needs products:read.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffProduct",
+   "method": "POST",
+   "path": "/staff/products",
+   "summary": "Create a membership product with its benefits. Needs products:create.",
+   "description": "A product needs at least one benefit. Add prices separately.",
+   "params": [],
+   "body": {
+    "$ref": "ProductInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "updateStaffProduct",
+   "method": "PATCH",
+   "path": "/staff/products/{id}",
+   "summary": "Change a product. Needs products:update.",
+   "description": "Changes the name, description, or publication. `benefits`, when sent, replaces every benefit template. Past sales keep their snapshotted terms.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ProductUpdate"
+   },
+   "body_required": true
+  },
+  {
+   "id": "createStaffPrice",
+   "method": "POST",
+   "path": "/staff/products/{id}/prices",
+   "summary": "Add a price to a product. Needs products:update.",
+   "description": "Amount, currency, and duration never change after creation. The currency is the organization currency. Returns the whole product.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "PriceInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "listOfferedPrices",
+   "method": "GET",
+   "path": "/staff/prices",
+   "summary": "The prices that the gym offers now, of products and of program tickets. Needs products:read.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "updateStaffPrice",
+   "method": "PATCH",
+   "path": "/staff/prices/{id}",
+   "summary": "Change a price label or sale status. Needs products:update.",
+   "description": "Only `label` and `available` can change. An archived price stays off sale. Returns the whole product.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "PriceUpdate"
+   },
+   "body_required": true
+  },
+  {
+   "id": "archiveStaffPrice",
+   "method": "POST",
+   "path": "/staff/prices/{id}/archive",
+   "summary": "Archive a price. Needs products:update.",
+   "description": "Stops new sales for good. Past sales keep the price. Repeating the call changes nothing. Returns the whole product.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "archiveStaffVariant",
+   "method": "POST",
+   "path": "/staff/variants/{id}/archive",
+   "summary": "Archive a variant. Needs products:update.",
+   "description": "Stops new sales of the variant and archives its prices. Past sales keep their terms. A product keeps at least one live variant. Repeating the call changes nothing. Returns the whole product.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffSales",
+   "method": "GET",
+   "path": "/staff/sales",
+   "summary": "Up to 100 sales, newest first. Needs purchases:read.",
+   "params": [
+    {
+     "name": "member_id",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "offset",
+     "in": "query",
+     "required": false,
+     "description": "How many of the newest records to skip. Read the next page with it.",
+     "schema": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999999
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffSale",
+   "method": "POST",
+   "path": "/staff/sales",
+   "summary": "Record a desk sale of memberships and passes, or of one ticket. Needs purchases:create.",
+   "description": "Send `lines` for memberships and passes, or `price_id` for one line. A ticket is sold on its own with `price_id`. Each line snapshots the product name, price, and benefit terms. A retry with the same Idempotency-Key and body returns the first sale with status 200. The same key with a different body returns 409.",
+   "params": [],
+   "body": {
+    "$ref": "SaleInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffSale",
+   "method": "GET",
+   "path": "/staff/sales/{id}",
+   "summary": "One sale. Needs purchases:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffSalePayment",
+   "method": "POST",
+   "path": "/staff/sales/{id}/payments",
+   "summary": "Record a manual cash or bank-transfer payment. Needs payments:create.",
+   "description": "Partial payments are allowed. A payment above the balance returns 422 `overpayment`. Flowfokus does not move money; this records money received by staff. Returns the updated sale.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "PaymentInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "createStaffRefund",
+   "method": "POST",
+   "path": "/staff/sales/{id}/refunds",
+   "summary": "Record money returned against one payment. Needs purchases:refund.",
+   "description": "Refunds never edit the payment. The total refunded on a payment cannot exceed it: 422 `refund_exceeds_payment`. A refund keeps the member's access. Revoke access separately. Flowfokus does not move money. Returns the updated sale.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "RefundInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "voidStaffSale",
+   "method": "POST",
+   "path": "/staff/sales/{id}/void",
+   "summary": "Cancel a sale that delivered nothing and kept no money. Needs purchases:void.",
+   "description": "A delivered sale, or one that still keeps money, returns 422 `sale_not_voidable`. A void sale takes no payments and cannot be delivered (422 `sale_voided`). Repeating the call changes nothing. Returns the updated sale.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ReasonInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "revokeStaffSale",
+   "method": "POST",
+   "path": "/staff/sales/{id}/revoke",
+   "summary": "End the access delivered by this sale. Needs memberships:revoke.",
+   "description": "Revokes this delivery's membership period and entitlements now. Other periods, payments, and recorded usage stay. A revoked period no longer blocks new periods over the same dates. An undelivered sale returns 422 `sale_not_delivered`. Repeating the call changes nothing. Returns the updated sale.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ReasonInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "fulfillStaffSale",
+   "method": "POST",
+   "path": "/staff/sales/{id}/fulfill",
+   "summary": "Deliver a fully paid sale. Needs purchases:fulfill.",
+   "description": "Creates the membership (or adds a period to the existing one), the benefit grant, and entitlements in one transaction. A repeat call returns the existing fulfillment with status 200 and creates nothing. An unpaid balance returns 422 `sale_not_paid`, unless the body has an `early_reason` and the actor has purchases:fulfill_unpaid. Early delivery keeps the balance due and records the reason and the unpaid amount. `line_item_ids` delivers only those items. Without it, every item is delivered. An item that is not on the sale returns 404. Returns the updated sale.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "FulfillInput"
+   },
+   "body_required": false
+  },
+  {
+   "id": "listStaffForms",
+   "method": "GET",
+   "path": "/staff/forms",
+   "summary": "The gym's live forms, by name. Needs members:read.",
+   "description": "Returns 404 `not_found` while the `forms` feature is off.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffForm",
+   "method": "POST",
+   "path": "/staff/forms",
+   "summary": "Create a form. Needs settings:manage.",
+   "params": [],
+   "body": {
+    "$ref": "FormInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "updateStaffForm",
+   "method": "PATCH",
+   "path": "/staff/forms/{id}",
+   "summary": "Change a form. Needs settings:manage.",
+   "description": "Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it. The kind of a kept field cannot change. Records keep the fields they were answered with.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "FormInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "archiveStaffForm",
+   "method": "POST",
+   "path": "/staff/forms/{id}/archive",
+   "summary": "Stop using a form. Needs settings:manage.",
+   "description": "Its records stay.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffScreenFields",
+   "method": "GET",
+   "path": "/staff/screen-fields",
+   "summary": "The fields and app sections that the gym added to the member, program, and sale screens. Needs settings:manage.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "saveStaffScreenFields",
+   "method": "PUT",
+   "path": "/staff/screen-fields/{screen}",
+   "summary": "Replace the fields that the gym added to a screen, and order its app sections. Needs settings:manage.",
+   "description": "Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field is hidden, and its values are kept. An empty list removes every field. Send the `updated_at` you read. An older one gets `version_conflict`.",
+   "params": [
+    {
+     "name": "screen",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "ScreenName"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ScreenFieldsInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffRecordFields",
+   "method": "GET",
+   "path": "/staff/screen-fields/{screen}/{id}",
+   "summary": "The added fields of one member, program, or sale, with their values.",
+   "description": "Needs members:read, programs:read, or purchases:read, as the record itself does.",
+   "params": [
+    {
+     "name": "screen",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "ScreenName"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "saveStaffRecordFields",
+   "method": "PUT",
+   "path": "/staff/screen-fields/{screen}/{id}",
+   "summary": "Save the values of the added fields of one member, program, or sale.",
+   "description": "Needs members:create, programs:manage, or purchases:create. Send the `updated_at` you read. An older one gets `version_conflict`. The values never change a price, a payment, a spot, or a right.",
+   "params": [
+    {
+     "name": "screen",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "ScreenName"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "RecordFieldsInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "listStaffObjects",
+   "method": "GET",
+   "path": "/staff/objects",
+   "summary": "The gym's live metaobjects, by name. Needs members:read.",
+   "description": "Returns 404 `not_found` while the `objects` feature is off.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffObject",
+   "method": "POST",
+   "path": "/staff/objects",
+   "summary": "Define a metaobject. Needs settings:manage.",
+   "params": [],
+   "body": {
+    "$ref": "ObjectDefinitionInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "updateStaffObject",
+   "method": "PATCH",
+   "path": "/staff/objects/{id}",
+   "summary": "Change a metaobject. Needs settings:manage.",
+   "description": "Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it and its values. The `type` of an object and the kind of a kept field cannot change.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ObjectDefinitionInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "archiveStaffObject",
+   "method": "POST",
+   "path": "/staff/objects/{id}/archive",
+   "summary": "Stop using a metaobject. Its entries stay stored. Needs settings:manage.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffObjectEntries",
+   "method": "GET",
+   "path": "/staff/objects/{id}/entries",
+   "summary": "The live entries of a metaobject, by display name. Needs members:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffObjectEntry",
+   "method": "POST",
+   "path": "/staff/objects/{id}/entries",
+   "summary": "Add an entry. Needs members:create.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ObjectEntryInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "updateStaffObjectEntry",
+   "method": "PATCH",
+   "path": "/staff/objects/{id}/entries/{entryId}",
+   "summary": "Change an entry. Needs members:create.",
+   "description": "`values` replaces every value of the entry. Send the `updated_at` you read. When the entry changed since then, this returns 409 `version_conflict` and changes nothing.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "entryId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ObjectEntryUpdate"
+   },
+   "body_required": true
+  },
+  {
+   "id": "archiveStaffObjectEntry",
+   "method": "POST",
+   "path": "/staff/objects/{id}/entries/{entryId}/archive",
+   "summary": "Remove an entry from the list. Needs members:create.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "entryId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "runStaffObjectEntryAction",
+   "method": "POST",
+   "path": "/staff/objects/{id}/entries/{entryId}/actions/{actionId}",
+   "summary": "Run an action of an app on an entry. Needs members:create.",
+   "description": "The condition, the rules, and the save are one step. An entry that does not offer the action any more returns 409 `action_unavailable`. An action with code runs it first. Nothing is saved when the code refuses, fails, or takes too long, or when the entry changed meanwhile (409 `version_conflict`).",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "entryId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "actionId",
+     "in": "path",
+     "required": true,
+     "description": "The `id` of the action.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "EntryActionInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "listStaffAppBlueprints",
+   "method": "GET",
+   "path": "/staff/app-blueprints",
+   "summary": "Ready-made apps to start from. Needs settings:manage.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffApps",
+   "method": "GET",
+   "path": "/staff/apps",
+   "summary": "The apps of the gym. Needs settings:manage.",
+   "description": "An archived app is listed when it was live once, because it can be restored.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffApp",
+   "method": "POST",
+   "path": "/staff/apps",
+   "summary": "Start an app as a draft. Needs settings:manage.",
+   "description": "Send a `blueprint` or a `manifest`. A blueprint gets free names when its own are taken.",
+   "params": [],
+   "body": {
+    "$ref": "AppCreate"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffApp",
+   "method": "GET",
+   "path": "/staff/apps/{id}",
+   "summary": "An app with its draft and its versions. Needs settings:manage.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffAppRuns",
+   "method": "GET",
+   "path": "/staff/apps/{id}/runs",
+   "summary": "What the automations of an app did. Needs settings:manage and members:read.",
+   "description": "The latest 50 runs, newest first.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "saveStaffAppDraft",
+   "method": "PUT",
+   "path": "/staff/apps/{id}/draft",
+   "summary": "Save the draft of an app. Needs settings:manage.",
+   "description": "Staff keep the live version until the draft is applied. A draft that would not work is refused. Send the `revision` you read. An older one returns 409 `version_conflict`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "AppDraftInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "discardStaffAppDraft",
+   "method": "POST",
+   "path": "/staff/apps/{id}/draft/discard",
+   "summary": "Throw away the draft of an app. Needs settings:manage.",
+   "description": "An app that was never live is archived with it. Send the `revision` you read. An older one returns 409 `version_conflict`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "AppRevisionInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "applyStaffApp",
+   "method": "POST",
+   "path": "/staff/apps/{id}/apply",
+   "summary": "Make the draft live. Needs settings:manage.",
+   "description": "Entries stay when an object or a field leaves the app. They return with it. Send the `revision` you read. An older one returns 409 `version_conflict`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "AppRevisionInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "restoreStaffApp",
+   "method": "POST",
+   "path": "/staff/apps/{id}/restore",
+   "summary": "Make an earlier version live again. Needs settings:manage.",
+   "description": "The old manifest becomes a new version. This also brings back an archived app. Send the `revision` you read. An older one returns 409 `version_conflict`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "AppRestoreInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "archiveStaffApp",
+   "method": "POST",
+   "path": "/staff/apps/{id}/archive",
+   "summary": "Take an app away from staff. Needs settings:manage.",
+   "description": "Its entries are kept. Send the `revision` you read. An older one returns 409 `version_conflict`.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "AppRevisionInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffAppPage",
+   "method": "GET",
+   "path": "/staff/app-pages/{app}/{page}",
+   "summary": "A page of an app with its records. Needs members:read, or settings:manage for a draft.",
+   "params": [
+    {
+     "name": "app",
+     "in": "path",
+     "required": true,
+     "description": "The `slug` of the app.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "page",
+     "in": "path",
+     "required": true,
+     "description": "The `slug` of the page.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "draft",
+     "in": "query",
+     "required": false,
+     "description": "Shows the page as the draft would. Needs settings:manage.",
+     "schema": {
+      "type": "boolean"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffMemberAppPanels",
+   "method": "GET",
+   "path": "/staff/members/{id}/app-panels",
+   "summary": "What the apps of the gym show on a member. Needs members:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffProgramAppPanels",
+   "method": "GET",
+   "path": "/staff/programs/{id}/app-panels",
+   "summary": "What the apps of the gym show on a program. Needs members:read and programs:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffSaleAppPanels",
+   "method": "GET",
+   "path": "/staff/sales/{id}/app-panels",
+   "summary": "What the apps of the gym show on a sale. Needs members:read and purchases:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffHosts",
+   "method": "GET",
+   "path": "/staff/hosts",
+   "summary": "List active staff who can host a program. Needs programs:read.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "listStaffPrograms",
+   "method": "GET",
+   "path": "/staff/programs",
+   "summary": "List programs. Needs programs:read.",
+   "params": [],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffProgram",
+   "method": "POST",
+   "path": "/staff/programs",
+   "summary": "Add a program. Needs programs:manage.",
+   "description": "A retry with the same Idempotency-Key and body returns the first program with 200.",
+   "params": [],
+   "body": {
+    "$ref": "ProgramInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffProgram",
+   "method": "GET",
+   "path": "/staff/programs/{id}",
+   "summary": "One program with its times from today, tickets, and the offers that cover it. Needs programs:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "updateStaffProgram",
+   "method": "PATCH",
+   "path": "/staff/programs/{id}",
+   "summary": "Change a program. Needs programs:manage.",
+   "description": "The kind never changes. New capacity and duration apply to times added later.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ProgramUpdate"
+   },
+   "body_required": true
+  },
+  {
+   "id": "scheduleStaffProgram",
+   "method": "POST",
+   "path": "/staff/programs/{id}/occurrences",
+   "summary": "Add times to a program. Needs programs:manage.",
+   "description": "The date and time are in the gym's time zone. `weeks` repeats the time weekly. Times that already exist are skipped. A bad date, time, or week count returns 422 `schedule_invalid`. Returns the program.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ScheduleInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "addStaffProgramTicket",
+   "method": "POST",
+   "path": "/staff/programs/{id}/tickets",
+   "summary": "Add a ticket price for a program. Needs programs:manage.",
+   "description": "The first ticket price creates the program's ticket product. A ticket buys one spot at one time. Change or archive ticket prices with `/staff/prices/{id}`. Returns the program. A retry with the same Idempotency-Key and body adds nothing and returns 200.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "TicketInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "listStaffOccurrences",
+   "method": "GET",
+   "path": "/staff/occurrences",
+   "summary": "The schedule of every program. Needs programs:read.",
+   "params": [
+    {
+     "name": "from",
+     "in": "query",
+     "required": false,
+     "description": "First day, in the gym's time zone. Defaults to today.",
+     "schema": {
+      "type": "string",
+      "format": "date"
+     }
+    },
+    {
+     "name": "days",
+     "in": "query",
+     "required": false,
+     "description": "How many days to include.",
+     "schema": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 62,
+      "default": 14
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "getStaffOccurrence",
+   "method": "GET",
+   "path": "/staff/occurrences/{id}",
+   "summary": "The roster for one time. Needs programs:read.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "cancelStaffOccurrence",
+   "method": "POST",
+   "path": "/staff/occurrences/{id}/cancel",
+   "summary": "Cancel a time. Needs programs:manage.",
+   "description": "Cancels every live booking and returns each use. Refund ticket payments separately. A repeat call changes nothing.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "ReasonInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "getStaffBookingOptions",
+   "method": "GET",
+   "path": "/staff/occurrences/{id}/options",
+   "summary": "How a member could book this time. Needs programs:read.",
+   "description": "Lists the member's usable rights for the time and the program's ticket prices.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "member_id",
+     "in": "query",
+     "required": true,
+     "description": "The member.",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  },
+  {
+   "id": "createStaffBooking",
+   "method": "POST",
+   "path": "/staff/bookings",
+   "summary": "Book a member with a right they hold. Needs bookings:create.",
+   "description": "Uses one use of the right. The same member, time, and right again returns 200 and changes nothing. A full time returns 422 `occurrence_full`. A cancelled or started time returns 422 `occurrence_unavailable`. A right that does not cover the time returns 422 `booking_not_allowed`. To sell a ticket, record a sale with `occurrence_id`. Returns the roster.",
+   "params": [],
+   "body": {
+    "$ref": "StaffBookingInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "cancelStaffBooking",
+   "method": "POST",
+   "path": "/staff/bookings/{id}/cancel",
+   "summary": "Cancel a booking. Needs bookings:manage.",
+   "description": "Returns the use unless `return_use` is false. An attended booking cannot be cancelled. Returns the roster.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": {
+    "$ref": "BookingCancelInput"
+   },
+   "body_required": true
+  },
+  {
+   "id": "attendStaffBooking",
+   "method": "POST",
+   "path": "/staff/bookings/{id}/attend",
+   "summary": "Mark a member present. Needs bookings:manage.",
+   "description": "Only a confirmed booking can be marked present. A repeat call changes nothing. Returns the roster.",
+   "params": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "body": null,
+   "body_required": false
+  }
+ ],
+ "schemas": {
+  "OrganizationUpdate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "timezone": {
+     "type": "string",
+     "description": "IANA time zone, for example `Asia/Kuala_Lumpur`."
+    },
+    "published": {
+     "type": "boolean",
+     "description": "Shows the public site and its published offers."
+    },
+    "sale_number_prefix": {
+     "type": "string",
+     "maxLength": 12,
+     "pattern": "^[A-Za-z0-9#/._-]*$",
+     "description": "Goes before the running number of new sales. Existing sales keep their numbers."
+    },
+    "sale_number_suffix": {
+     "type": "string",
+     "maxLength": 12,
+     "pattern": "^[A-Za-z0-9#/._-]*$",
+     "description": "Goes after the running number of new sales."
+    },
+    "next_sale_number": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 999999999,
+     "description": "The number the next sale takes. It can only go up."
+    }
+   }
+  },
+  "LocationInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "address": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 300
+    }
+   }
+  },
+  "FeatureStateInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state"
+   ],
+   "properties": {
+    "state": {
+     "$ref": "FeatureState"
+    }
+   }
+  },
+  "FeatureState": {
+   "type": "string",
+   "description": "- `off`: the organization does not have the feature.\n- `labs`: Settings, Labs lists it, and staff with settings:manage turn it on or off.\n- `on`: the organization has the feature.\n",
+   "enum": [
+    "off",
+    "labs",
+    "on"
+   ]
+  },
+  "LabsFeatureInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "enabled"
+   ],
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    }
+   }
+  },
+  "InvitationInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "email",
+    "role"
+   ],
+   "properties": {
+    "email": {
+     "type": "string",
+     "format": "email",
+     "maxLength": 320
+    },
+    "role": {
+     "type": "string",
+     "description": "A role slug from `roles`."
+    }
+   }
+  },
+  "RoleInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "role"
+   ],
+   "properties": {
+    "role": {
+     "type": "string"
+    }
+   }
+  },
+  "MemberInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "email"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "email": {
+     "type": "string",
+     "format": "email",
+     "maxLength": 320
+    },
+    "answers": {
+     "type": "array",
+     "maxItems": 50,
+     "description": "Answers to the forms with `on_new_member`. Only `apps/backend` reads them. A missing or wrong answer\nreturns 422 `answers_invalid`, with details by field id.\n",
+     "items": {
+      "$ref": "FormAnswerInput"
+     }
+    }
+   }
+  },
+  "FormAnswerInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "form_id",
+    "version",
+    "values"
+   ],
+   "properties": {
+    "form_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "version": {
+     "type": "string",
+     "description": "The `version` of the form that was read. An older version returns 422 `answers_invalid` without `details`."
+    },
+    "values": {
+     "$ref": "FormValues"
+    }
+   }
+  },
+  "FormValues": {
+   "type": "object",
+   "description": "Answers by field id. Leave a field out when it has no answer. A date is `YYYY-MM-DD`.",
+   "additionalProperties": {
+    "$ref": "FormValue"
+   }
+  },
+  "FormValue": {
+   "oneOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "number"
+    },
+    {
+     "type": "boolean"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   ]
+  },
+  "MemberUpdateInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "email": {
+     "type": "string",
+     "format": "email",
+     "maxLength": 320
+    }
+   }
+  },
+  "RenewalInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "location_id"
+   ],
+   "properties": {
+    "location_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "Where the renewal is sold."
+    }
+   }
+  },
+  "ProductInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "description": "Send variants, or benefits for a product with one variant.",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "membership",
+      "pass"
+     ],
+     "description": "Defaults to membership. Tickets are added from a program."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "description": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 2000
+    },
+    "published": {
+     "type": "boolean",
+     "description": "Shown on the public site. Defaults to false."
+    },
+    "benefits": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "$ref": "BenefitInput"
+     }
+    },
+    "variants": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "description": "Variants to add or change. A variant left out is kept; archive it on its own.",
+     "items": {
+      "$ref": "VariantInput"
+     }
+    }
+   }
+  },
+  "BenefitInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "kind": {
+     "$ref": "BenefitKind"
+    },
+    "program_ids": {
+     "type": "array",
+     "maxItems": 50,
+     "description": "Program access only. Selected programs.",
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "program_kind": {
+     "allOf": [
+      {
+       "$ref": "ProgramKind"
+      }
+     ],
+     "nullable": true,
+     "description": "Program access only. Every program of this kind, when no programs are selected."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "usage_limit": {
+     "type": "integer",
+     "minimum": 1,
+     "nullable": true,
+     "description": "Uses per period. Null or absent means unlimited."
+    },
+    "location_id": {
+     "type": "string",
+     "format": "uuid",
+     "nullable": true,
+     "description": "Null or absent means every location."
+    }
+   }
+  },
+  "BenefitKind": {
+   "type": "string",
+   "description": "`gym_access` is gym access that a product grants. `program_access` books spots in programs.",
+   "enum": [
+    "gym_access",
+    "program_access"
+   ]
+  },
+  "ProgramKind": {
+   "type": "string",
+   "enum": [
+    "group_class",
+    "event",
+    "appointment"
+   ]
+  },
+  "VariantInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "A live variant to change. Absent adds a variant."
+    },
+    "name": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 200,
+     "description": "Needed when the product has more than one live variant."
+    },
+    "benefits": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "description": "Replaces the variant's benefits. Needed for a new variant.",
+     "items": {
+      "$ref": "BenefitInput"
+     }
+    },
+    "price": {
+     "$ref": "VariantPriceInput"
+    }
+   }
+  },
+  "VariantPriceInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "amount_minor",
+    "duration_days"
+   ],
+   "description": "The variant's price. A new amount or length archives the current price and adds a new one;\npast sales keep the old price. The same amount and length only changes the label.\n",
+   "properties": {
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Defaults to the length in days."
+    },
+    "amount_minor": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "duration_days": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3660
+    }
+   }
+  },
+  "ProductUpdate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "description": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 2000
+    },
+    "published": {
+     "type": "boolean"
+    },
+    "benefits": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "$ref": "BenefitInput"
+     }
+    },
+    "variants": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "description": "Variants to add or change. A variant left out is kept; archive it on its own.",
+     "items": {
+      "$ref": "VariantInput"
+     }
+    }
+   }
+  },
+  "PriceInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "label",
+    "amount_minor",
+    "duration_days"
+   ],
+   "properties": {
+    "variant_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "A live variant of the product. Absent means the first live variant."
+    },
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "amount_minor": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "duration_days": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3660
+    }
+   }
+  },
+  "PriceUpdate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "available": {
+     "type": "boolean"
+    }
+   }
+  },
+  "SaleInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "member_id",
+    "location_id"
+   ],
+   "description": "Send `lines`, or `price_id` for one line.",
+   "properties": {
+    "member_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "price_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "One product to sell. Use `lines` for several."
+    },
+    "lines": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 20,
+     "description": "Memberships and passes to sell, each price once. A sale holds at most one membership.\nA membership line is quantity 1. A pass line above 1 multiplies its limited uses.\n",
+     "items": {
+      "$ref": "SaleLineInput"
+     }
+    },
+    "location_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "Where the sale happened."
+    },
+    "occurrence_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "Required for a ticket, and only for a ticket. Delivery books this time."
+    },
+    "quantity": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10,
+     "default": 1,
+     "description": "How many to buy. Above 1 for a ticket, or for a pass with a use limit."
+    },
+    "attendees": {
+     "type": "array",
+     "maxItems": 10,
+     "description": "Who comes to each spot, one entry per spot. Omit for one spot taken by the buyer.\nThe buyer holds the right that pays for every spot.\n",
+     "items": {
+      "$ref": "AttendeeInput"
+     }
+    }
+   }
+  },
+  "SaleLineInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "price_id"
+   ],
+   "properties": {
+    "price_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "quantity": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10,
+     "default": 1
+    }
+   }
+  },
+  "AttendeeInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "A member of this gym, or a guest by name.",
+   "properties": {
+    "member_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "guest_name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "guest_email": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 320
+    }
+   }
+  },
+  "PaymentInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "amount_minor",
+    "method"
+   ],
+   "properties": {
+    "amount_minor": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "method": {
+     "$ref": "ManualPaymentMethod"
+    },
+    "reference": {
+     "type": "string",
+     "maxLength": 200,
+     "nullable": true,
+     "description": "Optional receipt or bank reference."
+    }
+   }
+  },
+  "ManualPaymentMethod": {
+   "type": "string",
+   "enum": [
+    "cash",
+    "bank_transfer"
+   ]
+  },
+  "RefundInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "payment_id",
+    "amount_minor",
+    "reason"
+   ],
+   "properties": {
+    "payment_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "amount_minor": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500
+    }
+   }
+  },
+  "ReasonInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "reason"
+   ],
+   "properties": {
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500
+    }
+   }
+  },
+  "FulfillInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "early_reason": {
+     "type": "string",
+     "maxLength": 500,
+     "description": "Why staff deliver before full payment. Needs purchases:fulfill_unpaid. Ignored when the sale is paid in full."
+    },
+    "line_item_ids": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 20,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "description": "The sale items to deliver. Leave it out to deliver every item."
+    }
+   }
+  },
+  "FormInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "body": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 20000
+    },
+    "asked": {
+     "$ref": "FormAsked"
+    },
+    "on_new_member": {
+     "type": "boolean"
+    },
+    "program_ids": {
+     "type": "array",
+     "maxItems": 100,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "fields": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "$ref": "FormFieldInput"
+     }
+    }
+   }
+  },
+  "FormAsked": {
+   "type": "string",
+   "description": "When the public site asks a member to fill the form.\n- `never`: only staff record it.\n- `once`: at the first online booking. A record from staff counts too.\n- `every_booking`: at every online booking.\n",
+   "enum": [
+    "never",
+    "once",
+    "every_booking"
+   ]
+  },
+  "FormFieldInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "label",
+    "kind"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "Send it for a field the form already has. Leave it out for a new field."
+    },
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "kind": {
+     "$ref": "FormFieldKind"
+    },
+    "required": {
+     "type": "boolean",
+     "default": false
+    },
+    "highlight": {
+     "type": "boolean",
+     "default": false
+    },
+    "options": {
+     "type": "array",
+     "maxItems": 30,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    },
+    "reference_target": {
+     "allOf": [
+      {
+       "$ref": "ReferenceTarget"
+      }
+     ],
+     "description": "Needed for a `reference` field, and only on metaobjects. It never changes."
+    }
+   }
+  },
+  "FormFieldKind": {
+   "type": "string",
+   "description": "The kind of answer. The list grows, so clients must accept a kind they do not know.",
+   "enum": [
+    "text",
+    "long_text",
+    "number",
+    "date",
+    "choice",
+    "choices",
+    "checkbox",
+    "reference"
+   ]
+  },
+  "ReferenceTarget": {
+   "type": "string",
+   "description": "The records a `reference` field points at. The list grows, so clients must accept a target they do not know.",
+   "enum": [
+    "member",
+    "program",
+    "price",
+    "sale"
+   ]
+  },
+  "ScreenName": {
+   "type": "string",
+   "description": "A built-in screen that a gym can add fields to. The list grows, so clients must accept one they do not know.",
+   "enum": [
+    "member",
+    "program",
+    "sale"
+   ]
+  },
+  "ScreenFieldsInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "fields",
+    "updated_at"
+   ],
+   "properties": {
+    "fields": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "$ref": "FormFieldInput"
+     }
+    },
+    "section_order": {
+     "type": "array",
+     "description": "The keys of the sections, in the order to show them. Leave it out to keep the order. A section you leave out, such as one of an archived app, keeps a place after them.",
+     "maxItems": 200,
+     "items": {
+      "type": "string",
+      "maxLength": 300
+     }
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time",
+     "nullable": true
+    }
+   }
+  },
+  "RecordFieldsInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "values",
+    "updated_at"
+   ],
+   "properties": {
+    "values": {
+     "$ref": "FormValues"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time",
+     "nullable": true
+    }
+   }
+  },
+  "ObjectDefinitionInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "type": {
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ],
+     "description": "Made from the name when left out."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "fields": {
+     "type": "array",
+     "description": "Needs at least one `text` field.",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "$ref": "FormFieldInput"
+     }
+    }
+   }
+  },
+  "ObjectKey": {
+   "type": "string",
+   "description": "Lowercase letters and digits, with single `-` or `_` between them.",
+   "minLength": 1,
+   "maxLength": 60
+  },
+  "ObjectEntryInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "handle": {
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ],
+     "description": "Made from the display name when left out."
+    },
+    "values": {
+     "$ref": "FormValues"
+    }
+   }
+  },
+  "ObjectEntryUpdate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "handle": {
+     "$ref": "ObjectKey"
+    },
+    "values": {
+     "$ref": "FormValues"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time",
+     "description": "The `updated_at` of the entry you changed. When left out, the change replaces any newer one."
+    }
+   }
+  },
+  "EntryActionInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "values": {
+     "allOf": [
+      {
+       "$ref": "FormValues"
+      }
+     ],
+     "description": "A value for each field that the action asks for."
+    }
+   }
+  },
+  "AppCreate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "blueprint": {
+     "type": "string",
+     "description": "The `key` of a blueprint."
+    },
+    "manifest": {
+     "$ref": "AppManifest"
+    }
+   }
+  },
+  "AppManifest": {
+   "type": "object",
+   "description": "Everything an app is made of. Pages and panels use the objects of the same app.",
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "name",
+    "icon",
+    "objects",
+    "pages",
+    "member_panels"
+   ],
+   "properties": {
+    "schema_version": {
+     "type": "integer",
+     "enum": [
+      1
+     ]
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "icon": {
+     "$ref": "AppIcon"
+    },
+    "objects": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "$ref": "AppObject"
+     }
+    },
+    "pages": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppPage"
+     }
+    },
+    "member_panels": {
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppRecordPanel"
+     }
+    },
+    "program_panels": {
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppRecordPanel"
+     }
+    },
+    "sale_panels": {
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppRecordPanel"
+     }
+    },
+    "site_pages": {
+     "type": "array",
+     "description": "The pages of the app on the public site. Nothing of the app is public when left out.",
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppSitePage"
+     }
+    },
+    "code": {
+     "type": "string",
+     "description": "JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default\nexport has one function for each. The function of an action gets `{ entry, answers, today, prices }` and\nreturns `{ set: { field: value } }`, or `{ refuse: \"reason\" }` to stop the action. `AppScreenBlock` says\nwhat the function of a screen gets. Code has no network, no storage, and little time.\n",
+     "minLength": 1,
+     "maxLength": 32768
+    }
+   }
+  },
+  "AppIcon": {
+   "type": "string",
+   "description": "The list grows, so clients must accept an icon they do not know.",
+   "enum": [
+    "item",
+    "activity",
+    "schedule",
+    "location",
+    "people",
+    "products",
+    "time"
+   ]
+  },
+  "AppObject": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "name",
+    "fields"
+   ],
+   "properties": {
+    "type": {
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ],
+     "description": "Unique in the gym, also among forms, metaobjects, and other apps."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "fields": {
+     "type": "array",
+     "description": "The first `text` field gives each entry its display name.",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "$ref": "AppField"
+     }
+    },
+    "rules": {
+     "type": "array",
+     "description": "What every save of an entry must keep to.",
+     "maxItems": 10,
+     "items": {
+      "$ref": "AppRule"
+     }
+    },
+    "actions": {
+     "type": "array",
+     "description": "The steps staff can take with an entry.",
+     "maxItems": 10,
+     "items": {
+      "$ref": "AppAction"
+     }
+    },
+    "automations": {
+     "type": "array",
+     "description": "The actions that run without a person.",
+     "maxItems": 10,
+     "items": {
+      "$ref": "AppAutomation"
+     }
+    }
+   }
+  },
+  "AppField": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "label",
+    "kind",
+    "required",
+    "options"
+   ],
+   "properties": {
+    "id": {
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ],
+     "description": "Names the value in each entry. Its kind and target never change, also after the field was removed."
+    },
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "kind": {
+     "$ref": "FormFieldKind"
+    },
+    "required": {
+     "type": "boolean"
+    },
+    "options": {
+     "type": "array",
+     "description": "What a `choice` or `choices` field offers. Empty for other kinds.",
+     "maxItems": 30,
+     "items": {
+      "type": "string"
+     }
+    },
+    "reference_target": {
+     "allOf": [
+      {
+       "$ref": "ReferenceTarget"
+      }
+     ],
+     "description": "Needed for a `reference` field."
+    }
+   }
+  },
+  "AppRule": {
+   "oneOf": [
+    {
+     "$ref": "AppUniqueRule"
+    },
+    {
+     "$ref": "AppNeededRule"
+    }
+   ]
+  },
+  "AppUniqueRule": {
+   "type": "object",
+   "description": "No two entries have the same value. Empty values do not count. Upper and lower case are the same.",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "field"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "unique"
+     ]
+    },
+    "field": {
+     "type": "string",
+     "description": "A `text`, `number`, `date`, `choice`, or `reference` field of the object."
+    }
+   }
+  },
+  "AppNeededRule": {
+   "type": "object",
+   "description": "The field cannot be empty in the entries that `when` keeps.",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "field",
+    "when"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "needed_when"
+     ]
+    },
+    "field": {
+     "type": "string",
+     "description": "Any field of the object that is not a `checkbox`."
+    },
+    "when": {
+     "$ref": "AppFilter"
+    }
+   }
+  },
+  "AppFilter": {
+   "type": "object",
+   "description": "Keeps the entries whose field has this value. An empty checkbox counts as false.",
+   "additionalProperties": false,
+   "required": [
+    "field",
+    "value"
+   ],
+   "properties": {
+    "field": {
+     "type": "string",
+     "description": "A `choice` or `checkbox` field of the object."
+    },
+    "value": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  "AppAction": {
+   "type": "object",
+   "description": "A named step, such as Rent. It asks for some values and sets others, all in one save.",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "label",
+    "asks",
+    "sets"
+   ],
+   "properties": {
+    "id": {
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ],
+     "description": "Unique in the object."
+    },
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "when": {
+     "allOf": [
+      {
+       "$ref": "AppFilter"
+      }
+     ],
+     "description": "The entries that offer the action. Every entry when left out."
+    },
+    "asks": {
+     "type": "array",
+     "description": "The fields staff fill in. Each one is needed.",
+     "maxItems": 10,
+     "items": {
+      "type": "string"
+     }
+    },
+    "sets": {
+     "type": "array",
+     "description": "The fields the action fills in itself.",
+     "maxItems": 10,
+     "items": {
+      "$ref": "AppSet"
+     }
+    },
+    "code": {
+     "$ref": "AppActionCode"
+    }
+   }
+  },
+  "AppSet": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "field",
+    "value"
+   ],
+   "properties": {
+    "field": {
+     "type": "string"
+    },
+    "value": {
+     "description": "An option for a `choice` field, true or false for a `checkbox` field, or `today` for a `date` field.\nA required `checkbox` can only be true. Null empties a field of any kind that is not required.\n",
+     "oneOf": [
+      {
+       "type": "string",
+       "nullable": true
+      },
+      {
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  "AppActionCode": {
+   "type": "object",
+   "description": "Lets the code of the app decide some fields. The function in `code` with the name of the action's `id` runs.\nIt can only receive what `reads` lists and only set the fields in `sets`. An automation cannot run it.\n",
+   "additionalProperties": false,
+   "required": [
+    "reads",
+    "sets"
+   ],
+   "properties": {
+    "reads": {
+     "type": "array",
+     "description": "The records of the gym that the function receives.",
+     "maxItems": 1,
+     "items": {
+      "$ref": "AppCodeFact"
+     }
+    },
+    "sets": {
+     "type": "array",
+     "description": "The fields the function may set. None of them is also in `asks` or in the action's `sets`.",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "AppCodeFact": {
+   "type": "string",
+   "description": "- `prices`: the prices the gym offers now. Running the action then also needs products:read.\n",
+   "enum": [
+    "prices"
+   ]
+  },
+  "AppAutomation": {
+   "type": "object",
+   "description": "Runs an action on an entry that offers it. It keeps to the rules, like a person.\nA change made by an automation does not start another `added` or `changed` automation.\n",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "start",
+    "action"
+   ],
+   "properties": {
+    "id": {
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ],
+     "description": "Unique in the object."
+    },
+    "start": {
+     "$ref": "AppStart"
+    },
+    "action": {
+     "type": "string",
+     "description": "The `id` of an action of the object that asks for nothing."
+    }
+   }
+  },
+  "AppStart": {
+   "oneOf": [
+    {
+     "$ref": "AppDateStart"
+    },
+    {
+     "$ref": "AppAddedStart"
+    },
+    {
+     "$ref": "AppChangedStart"
+    }
+   ]
+  },
+  "AppDateStart": {
+   "type": "object",
+   "description": "Starts at the beginning of a day in the time zone of the gym, once for each entry and date.\nA date that has passed already starts it too.\n",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "field",
+    "days"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "date"
+     ]
+    },
+    "field": {
+     "type": "string",
+     "description": "A `date` field of the object."
+    },
+    "days": {
+     "type": "integer",
+     "minimum": -365,
+     "maximum": 365,
+     "description": "Days after the date. Zero is the day itself, and a negative number is before it."
+    }
+   }
+  },
+  "AppAddedStart": {
+   "type": "object",
+   "description": "Starts when a person adds an entry.",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "added"
+     ]
+    }
+   }
+  },
+  "AppChangedStart": {
+   "type": "object",
+   "description": "Starts when a person changes the values of an entry, also with an action.",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "changed"
+     ]
+    }
+   }
+  },
+  "AppPage": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "slug",
+    "title",
+    "blocks"
+   ],
+   "properties": {
+    "slug": {
+     "$ref": "ObjectKey"
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "blocks": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 12,
+     "items": {
+      "$ref": "AppBlock"
+     }
+    }
+   }
+  },
+  "AppBlock": {
+   "oneOf": [
+    {
+     "$ref": "AppMetricBlock"
+    },
+    {
+     "$ref": "AppTableBlock"
+    },
+    {
+     "$ref": "AppScreenBlock"
+    }
+   ]
+  },
+  "AppMetricBlock": {
+   "type": "object",
+   "description": "The number of entries.",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "title",
+    "object_type"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "metric"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "object_type": {
+     "type": "string"
+    },
+    "filter": {
+     "$ref": "AppFilter"
+    }
+   }
+  },
+  "AppTableBlock": {
+   "type": "object",
+   "description": "A list of entries.",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "title",
+    "object_type",
+    "columns"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "table"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "object_type": {
+     "type": "string"
+    },
+    "columns": {
+     "type": "array",
+     "description": "Field ids, in order.",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "type": "string"
+     }
+    },
+    "filter": {
+     "$ref": "AppFilter"
+    }
+   }
+  },
+  "AppScreenBlock": {
+   "type": "object",
+   "description": "A screen that the code of the app describes, such as a floor plan. The function `draw` gets\n`{ entries, today }` and returns a list of `AppScreenNode`. Each entry has `id`, `name`, `values`,\n`names` of the records it points at, and the ids of the `actions` it offers now.\n",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "title",
+    "object_type",
+    "draw"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "screen"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "object_type": {
+     "type": "string"
+    },
+    "filter": {
+     "$ref": "AppFilter"
+    },
+    "draw": {
+     "description": "The function in `code`. It cannot have the id of an action.",
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ]
+    }
+   }
+  },
+  "AppRecordPanel": {
+   "type": "object",
+   "description": "Shows the entries that point at a member, a program, or a sale on the page of that record.",
+   "additionalProperties": false,
+   "required": [
+    "title",
+    "object_type",
+    "reference_field",
+    "columns"
+   ],
+   "properties": {
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "object_type": {
+     "type": "string"
+    },
+    "reference_field": {
+     "type": "string",
+     "description": "A `reference` field of the object that points at a record of that page."
+    },
+    "columns": {
+     "type": "array",
+     "description": "Field ids, in order.",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "AppSitePage": {
+   "type": "object",
+   "description": "A list of entries that anyone can open on the public site. A column cannot be a field that points\nat a member, a price, or a sale. The name of a program shows only while the program is published.\n",
+   "additionalProperties": false,
+   "required": [
+    "slug",
+    "title",
+    "object_type",
+    "columns"
+   ],
+   "properties": {
+    "slug": {
+     "$ref": "ObjectKey"
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "object_type": {
+     "type": "string"
+    },
+    "columns": {
+     "type": "array",
+     "description": "Field ids, in order. Everyone sees these.",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "type": "string"
+     }
+    },
+    "filter": {
+     "$ref": "AppFilter"
+    },
+    "own_entries": {
+     "$ref": "AppOwnEntries"
+    }
+   }
+  },
+  "AppOwnEntries": {
+   "type": "object",
+   "description": "Also shows a signed-in member the entries that point at them. The filter of the page does not apply.",
+   "additionalProperties": false,
+   "required": [
+    "member_field",
+    "columns"
+   ],
+   "properties": {
+    "member_field": {
+     "type": "string",
+     "description": "A `reference` field of the object that points at a member."
+    },
+    "columns": {
+     "type": "array",
+     "description": "Field ids, in order. The same kinds of field as on the page.",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "AppDraftInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "revision",
+    "manifest"
+   ],
+   "properties": {
+    "revision": {
+     "type": "integer"
+    },
+    "manifest": {
+     "$ref": "AppManifest"
+    }
+   }
+  },
+  "AppRevisionInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "revision"
+   ],
+   "properties": {
+    "revision": {
+     "type": "integer"
+    }
+   }
+  },
+  "AppRestoreInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "revision",
+    "version"
+   ],
+   "properties": {
+    "revision": {
+     "type": "integer"
+    },
+    "version": {
+     "type": "integer",
+     "description": "The number of a version that was live."
+    }
+   }
+  },
+  "ProgramInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "kind",
+    "location_id",
+    "capacity",
+    "duration_minutes"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "description": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 2000
+    },
+    "kind": {
+     "$ref": "ProgramKind"
+    },
+    "location_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "capacity": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10000
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1440
+    },
+    "host_ids": {
+     "type": "array",
+     "description": "Staff membership IDs from /staff/hosts, in order. An empty list removes every host.",
+     "maxItems": 20,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "published": {
+     "type": "boolean"
+    }
+   }
+  },
+  "ProgramUpdate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "description": {
+     "type": "string",
+     "nullable": true,
+     "maxLength": 2000
+    },
+    "location_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "capacity": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10000
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1440
+    },
+    "host_ids": {
+     "type": "array",
+     "description": "Staff membership IDs from /staff/hosts, in order. An empty list removes every host.",
+     "maxItems": 20,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "published": {
+     "type": "boolean"
+    }
+   }
+  },
+  "ScheduleInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "date",
+    "time"
+   ],
+   "properties": {
+    "date": {
+     "type": "string",
+     "format": "date",
+     "description": "The first day, in the gym's time zone."
+    },
+    "time": {
+     "type": "string",
+     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+     "description": "Start time, HH:MM, in the gym's time zone."
+    },
+    "weeks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 26,
+     "default": 1,
+     "description": "Repeat for this many weeks, counted from date."
+    },
+    "weekdays": {
+     "type": "array",
+     "description": "Days of the week to add, 0 for Sunday to 6 for Saturday. Leave it out to use the weekday of date.",
+     "minItems": 1,
+     "maxItems": 7,
+     "uniqueItems": true,
+     "items": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+     }
+    }
+   }
+  },
+  "TicketInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "label",
+    "amount_minor"
+   ],
+   "properties": {
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "amount_minor": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "StaffBookingInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "occurrence_id",
+    "member_id",
+    "entitlement_id"
+   ],
+   "properties": {
+    "occurrence_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "member_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "entitlement_id": {
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
+  "BookingCancelInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "reason"
+   ],
+   "properties": {
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500
+    },
+    "return_use": {
+     "type": "boolean",
+     "default": true,
+     "description": "Give the use back to the member's pass or membership."
+    }
+   }
+  }
+ }
+}

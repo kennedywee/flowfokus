@@ -12,6 +12,7 @@
         "oxlint": "^1.96.0",
         "oxlint-tsgolint": "^7.0.2009",
         "typescript": "5.9.3",
+        "yaml": "2.9.1",
       },
     },
     "apps/backend": {

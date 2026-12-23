@@ -656,7 +656,7 @@ paths:
     get:
       tags: [staff]
       operationId: listStaffMembers
-      summary: Members of the organization, newest first. Needs members:read.
+      summary: Up to 200 members of the organization, newest first. Needs members:read.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -667,6 +667,7 @@ paths:
           description: Case-insensitive match on name or email.
           schema:
             type: string
+        - $ref: "#/components/parameters/Offset"
       responses:
         "200":
           description: Members.
@@ -1265,7 +1266,7 @@ paths:
     get:
       tags: [staff]
       operationId: listStaffSales
-      summary: Sales, newest first. Needs purchases:read.
+      summary: Up to 100 sales, newest first. Needs purchases:read.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1276,6 +1277,7 @@ paths:
           schema:
             type: string
             format: uuid
+        - $ref: "#/components/parameters/Offset"
       responses:
         "200":
           description: Sales.
@@ -2607,7 +2609,7 @@ paths:
       operationId: startStaffAssistantChat
       summary: Start a chat with a first message. Needs settings:manage.
       description: |
-        The answer is `working`. Read the chat again until it is `idle`. The assistant only writes drafts.
+        The answer is `working`. Read the chat again until it is `idle`. The assistant writes drafts, and prepares changes that a person confirms.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -2731,6 +2733,73 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats/{chatId}/changes/{changeId}/confirm:
+    post:
+      tags: [staff]
+      operationId: confirmStaffAssistantChange
+      summary: Make a change that the assistant prepared. Needs settings:manage.
+      description: |
+        Runs the change with the permissions that the caller has now. The change then is `done`, or `failed`
+        with a `problem`. A change that does not wait any more returns 409 `assistant_change_closed`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AssistantChatPath"
+        - $ref: "#/components/parameters/AssistantChangePath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats/{chatId}/changes/{changeId}/dismiss:
+    post:
+      tags: [staff]
+      operationId: dismissStaffAssistantChange
+      summary: Turn down a change that the assistant prepared. Needs settings:manage.
+      description: |
+        A change that does not wait any more returns 409 `assistant_change_closed`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AssistantChatPath"
+        - $ref: "#/components/parameters/AssistantChangePath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
@@ -3824,6 +3893,24 @@ components:
         type: string
         minLength: 8
         maxLength: 255
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: How many of the newest records to skip. Read the next page with it.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 9999999
+    AssistantChangePath:
+      name: changeId
+      in: path
+      required: true
+      description: The `id` of a change that a chat holds.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
     AssistantChatPath:
       name: chatId
       in: path
@@ -3959,6 +4046,7 @@ components:
         - `code_failed` (422): the code of an app did not work. `details.code` says why.
         - `code_unavailable` (503): app code is turned off, or cannot run here.
         - `assistant_busy` (409): the assistant is still answering in this chat.
+        - `assistant_change_closed` (409): the change was confirmed, dismissed, or replaced already.
         - `assistant_budget_spent` (422): the gym used its assistant budget of this month.
         - `assistant_unavailable` (503): no AI provider is connected.
         - `validation_failed`, `price_unavailable`, `renewal_unavailable`, `overpayment`, `sale_not_paid`,
@@ -3987,6 +4075,7 @@ components:
         - code_failed
         - code_unavailable
         - assistant_busy
+        - assistant_change_closed
         - assistant_budget_spent
         - assistant_unavailable
         - validation_failed
@@ -7772,6 +7861,15 @@ components:
             - metaobjects
             - apps
             - automations
+            - member
+            - sale
+            - program
+            - product
+            - session
+        record_id:
+          type: string
+          format: uuid
+          description: The record of a `member`, `sale`, `program`, `product`, or `session` page.
         app_id:
           type: string
           format: uuid
@@ -7885,10 +7983,48 @@ components:
               amount:
                 $ref: "#/components/schemas/AssistantAmount"
 
+    AssistantChange:
+      type: object
+      description: |
+        A change to the records of the gym that the assistant prepared. Nothing changes until a person
+        confirms it. `facts` come from the request that a confirmation sends, not from the assistant's words.
+      additionalProperties: false
+      required: [id, title, facts, destructive, state, problem]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        facts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, value, before]
+            properties:
+              label:
+                type: string
+              value:
+                type: string
+              before:
+                type: string
+                nullable: true
+                description: The value now, when the change replaces one.
+        destructive:
+          type: boolean
+          description: Ends, cancels, removes, or returns something.
+        state:
+          type: string
+          x-extensible-enum: [waiting, running, done, failed, dismissed]
+        problem:
+          type: string
+          nullable: true
+          description: Why a `failed` change was refused.
+
     AssistantMessage:
       type: object
       additionalProperties: false
-      required: [id, kind, text, tool, state, created_at]
+      required: [id, kind, text, tool, state, change, created_at]
       properties:
         id:
           type: string
@@ -7906,6 +8042,11 @@ components:
         state:
           type: string
           x-extensible-enum: [running, done, failed]
+        change:
+          nullable: true
+          description: The change that a step prepared.
+          allOf:
+            - $ref: "#/components/schemas/AssistantChange"
         created_at:
           type: string
           format: date-time
