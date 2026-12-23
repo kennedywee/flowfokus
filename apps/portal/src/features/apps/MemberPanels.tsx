@@ -49,7 +49,7 @@ function Panel({ id, panel, member, onChanged }: { id: string; panel: Schemas["A
         ) : null
       }
     >
-      {table.entries.length ? <AppTable table={table} onOpen={setEditing} /> : <Empty>No entries yet.</Empty>}
+      {table.entries.length ? <AppTable table={table} onOpen={setEditing} onChanged={onChanged} /> : <Empty>No entries yet.</Empty>}
       {editing ? (
         <EntryDialog
           object={{ id: table.object_id, name: table.object_name, fields: table.fields }}

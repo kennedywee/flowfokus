@@ -1,0 +1,151 @@
+import type { Schemas } from "@flowfokus/api";
+import { type FieldDraft, optionLines } from "../forms/facts";
+import type { ObjectEdit } from "./facts";
+
+type Filter = Schemas["AppFilter"];
+type Fields = Pick<ObjectEdit, "fields">;
+
+export const NO_FILTER = "all";
+export const filterKey = ({ field, value }: Filter) => JSON.stringify([field, value]);
+
+export function readFilter(key: string): Filter | undefined {
+  if (key === NO_FILTER) return undefined;
+  const [field, value] = JSON.parse(key) as [string, string | boolean];
+  return { field, value };
+}
+
+export function filterOptions(object: Pick<ObjectEdit, "fields"> | undefined): { value: string; label: string }[] {
+  const filters = (object?.fields ?? []).flatMap(({ key: field, label, kind, options }) => {
+    if (kind === "choice") return optionLines(options).map((value) => ({ value: filterKey({ field, value }), label: `${label}: ${value}` }));
+    if (kind !== "checkbox") return [];
+    return [true, false].map((value) => ({ value: filterKey({ field, value }), label: `${label}: ${value ? "Yes" : "No"}` }));
+  });
+  return [{ value: NO_FILTER, label: "Every entry" }, ...filters];
+}
+
+export const RULE_LABEL: Record<Schemas["AppRule"]["kind"], string> = { unique: "Unique", needed_when: "Needed if" };
+
+export interface RuleEdit {
+  key: string;
+  kind: Schemas["AppRule"]["kind"];
+  field: string;
+  when: string;
+}
+
+export interface ActionEdit {
+  key: string;
+  id: string | null;
+  label: string;
+  when: string;
+  asks: string[];
+  sets: string[];
+}
+
+type SetValue = Schemas["AppSet"];
+const setKey = ({ field, value }: SetValue) => JSON.stringify([field, value]);
+function readSet(key: string): SetValue {
+  const [field, value] = JSON.parse(key) as [string, SetValue["value"]];
+  return { field, value };
+}
+
+const UNIQUE_KINDS: ReadonlySet<FieldDraft["kind"]> = new Set(["text", "number", "date", "choice", "reference"]);
+
+export const ruleFields = (object: Fields, kind: RuleEdit["kind"]) =>
+  object.fields.filter((field) => (kind === "unique" ? UNIQUE_KINDS.has(field.kind) : field.kind !== "checkbox"));
+
+export const conditionOptions = (object: Fields) => filterOptions(object).filter(({ value }) => value !== NO_FILTER);
+
+export function setOptions({ fields }: Fields): { value: string; label: string }[] {
+  return fields.flatMap(({ key: field, label, kind, options, required }) => {
+    const offers: [SetValue["value"], string][] = [];
+    if (kind === "choice") offers.push(...optionLines(options).map((option): [string, string] => [option, option]));
+    if (kind === "checkbox") offers.push([true, "Yes"], [false, "No"]);
+    if (kind === "date") offers.push(["today", "Today"]);
+    if (!required) offers.push([null, "Empty"]);
+    return offers.map(([value, text]) => ({ value: setKey({ field, value }), label: `${label}: ${text}` }));
+  });
+}
+
+export function chooseSets(before: readonly string[], next: readonly string[]): string[] {
+  const added = next.filter((key) => !before.includes(key)).map((key) => readSet(key).field);
+  return next.filter((key) => !before.includes(key) || !added.includes(readSet(key).field));
+}
+
+export const newRule = (object: Fields): RuleEdit => ({
+  key: crypto.randomUUID(),
+  kind: "unique",
+  field: ruleFields(object, "unique")[0]?.key ?? "",
+  when: "",
+});
+
+export const newAction = (): ActionEdit => ({ key: crypto.randomUUID(), id: null, label: "", when: NO_FILTER, asks: [], sets: [] });
+
+export const editLogic = ({ rules = [], actions = [] }: Pick<Schemas["AppObject"], "rules" | "actions">) => ({
+  rules: rules.map((rule): RuleEdit => ({
+    key: crypto.randomUUID(),
+    kind: rule.kind,
+    field: rule.field,
+    when: rule.kind === "needed_when" ? filterKey(rule.when) : "",
+  })),
+  actions: actions.map((action): ActionEdit => ({
+    key: crypto.randomUUID(),
+    id: action.id,
+    label: action.label,
+    when: action.when ? filterKey(action.when) : NO_FILTER,
+    asks: action.asks,
+    sets: action.sets.map(setKey),
+  })),
+});
+
+export function fitLogic(object: ObjectEdit): ObjectEdit {
+  const known = new Set(object.fields.map(({ key }) => key));
+  return {
+    ...object,
+    actions: object.actions.map((action) => ({
+      ...action,
+      asks: action.asks.filter((field) => known.has(field)),
+      sets: action.sets.filter((key) => known.has(readSet(key).field)),
+    })),
+  };
+}
+
+export function logicManifest(
+  { rules, actions }: Pick<ObjectEdit, "rules" | "actions">,
+  slugFor: (label: string, taken: ReadonlySet<string>) => string,
+): Pick<Schemas["AppObject"], "rules" | "actions"> {
+  const taken = new Set(actions.flatMap(({ id }) => id ?? []));
+  const written = {
+    rules: rules.flatMap(({ kind, field, when }): Schemas["AppRule"][] => {
+      if (kind === "unique") return [{ kind, field }];
+      const filter = readFilter(when);
+      return filter ? [{ kind, field, when: filter }] : [];
+    }),
+    actions: actions.map(({ id: kept, label, when, asks, sets }) => {
+      const id = kept ?? slugFor(label, taken);
+      taken.add(id);
+      const filter = readFilter(when);
+      return { id, label: label.trim(), ...(filter ? { when: filter } : {}), asks, sets: sets.map(readSet) };
+    }),
+  };
+  return {
+    ...(written.rules.length ? { rules: written.rules } : {}),
+    ...(written.actions.length ? { actions: written.actions } : {}),
+  };
+}
+
+const offers = (options: readonly { value: string }[], value: string) => options.some((option) => option.value === value);
+
+export function ruleProblem(object: ObjectEdit, { kind, field, when }: RuleEdit): string | null {
+  if (!ruleFields(object, kind).some(({ key }) => key === field)) return "Choose a field";
+  return kind === "needed_when" && !offers(conditionOptions(object), when) ? "Choose when it is needed" : null;
+}
+
+export function actionProblem(object: ObjectEdit, { label, when, asks, sets }: ActionEdit): string | null {
+  if (!label.trim()) return "Enter a name, for example Rent";
+  if (!offers(filterOptions(object), when)) return "Choose which entries offer it";
+  if (asks.length + sets.length === 0) return "Choose what it asks for or sets";
+  const options = setOptions(object);
+  if (sets.some((key) => !offers(options, key))) return "Choose again what it sets";
+  const twice = object.fields.find(({ key }) => asks.includes(key) && sets.some((set) => readSet(set).field === key));
+  return twice ? `It cannot both ask for and set ${twice.label}` : null;
+}

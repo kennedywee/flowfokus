@@ -3,19 +3,28 @@ import { Link } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { ListTable, ListTableBody, ListTableCell, ListTableEmpty, ListTableRow } from "@/components/parts/ListTable";
 import { ListPager } from "../../components/ListPager";
+import { Button } from "@/components/ui/button";
 import { useCan, useOrganization } from "../../lib/organization";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import { entryText } from "../objects/facts";
+import { ActionDialog } from "./ActionDialog";
+import { actionsWidth } from "./facts";
 
 type Table = Schemas["AppTable"];
 type Entry = Schemas["ObjectEntry"];
 
-export function AppTable({ table, onOpen }: { table: Table; onOpen: ((entry: Entry) => void) | undefined }) {
+export function AppTable({ table, onOpen, onChanged }: { table: Table; onOpen: ((entry: Entry) => void) | undefined; onChanged: () => void }) {
+  const canRun = useCan()("members:create");
+  const [running, setRunning] = useState<{ action: Schemas["AppAction"]; entry: Entry } | null>(null);
   const [chosen, setPage] = useState(1);
   const { from, to, pages } = pageRange(chosen, PAGE_SIZE, table.entries.length);
   const page = Math.min(chosen, pages);
   const fields = table.columns.flatMap((id) => table.fields.find((field) => field.id === id) ?? []);
-  const columns = fields.map(({ id, label }) => ({ id, label, width: "minmax(112px, 1fr)" }));
+  const showActions = canRun && table.entries.some(({ available_actions }) => available_actions.length > 0);
+  const columns = [
+    ...fields.map(({ id, label }) => ({ id, label, width: "minmax(112px, 1fr)" })),
+    ...(showActions ? [{ id: "actions", label: "Actions", width: actionsWidth(table), hideLabel: true }] : []),
+  ];
   return (
     <>
       <div className="app-table">
@@ -35,6 +44,27 @@ export function AppTable({ table, onOpen }: { table: Table; onOpen: ((entry: Ent
                       )}
                     </ListTableCell>
                   ))}
+                  {showActions ? (
+                    <ListTableCell align="end" className="app-table__pinned">
+                      <span className="app-table__actions">
+                        {table.actions
+                          .filter(({ id }) => entry.available_actions.includes(id))
+                          .map((action) => (
+                            <Button
+                              key={action.id}
+                              type="button"
+                              variant="secondary"
+                              size="compact"
+                              aria-label={`${action.label} ${entry.display_name}`}
+                              disabled={!onOpen}
+                              onClick={() => setRunning({ action, entry })}
+                            >
+                              {action.label}
+                            </Button>
+                          ))}
+                      </span>
+                    </ListTableCell>
+                  ) : null}
                 </ListTableRow>
               ))}
             </ListTableBody>
@@ -50,6 +80,16 @@ export function AppTable({ table, onOpen }: { table: Table; onOpen: ((entry: Ent
           page={page}
           pages={pages}
           onPage={setPage}
+        />
+      ) : null}
+      {running && table.object_id ? (
+        <ActionDialog
+          objectId={table.object_id}
+          action={running.action}
+          entry={running.entry}
+          fields={table.fields}
+          onClose={() => setRunning(null)}
+          onRan={onChanged}
         />
       ) : null}
     </>
