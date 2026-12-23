@@ -102,6 +102,37 @@ describe('app sections on built-in screens', () => {
     expect((await shown()).at(-1)).toBe('App third')
   })
 
+  it('starts with the app that went live first, whatever its name is', async () => {
+    const gym = await createGym()
+    const later = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { manifest: manifestOf('alpha') })
+    await openApp(gym, 'zulu')
+    gym.gym.exec("UPDATE app_versions SET applied_at = '2020-01-01T00:00:00.000Z' WHERE status = 'live'")
+    await gym.staff('POST', `/staff/apps/${later.data.app.id}/apply`, { revision: 1 })
+    expect((await screenOf(gym, 'program')).sections.map(({ app_name }) => app_name)).toEqual(['App zulu', 'App alpha'])
+  })
+
+  it('orders two sections of the same object on their own', async () => {
+    const gym = await createGym()
+    const manifest = { ...manifestOf('note'), program_panels: [panel('note', 'program'), { ...panel('note', 'program'), title: 'Short list' }] }
+    const { data } = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { manifest })
+    await gym.staff('POST', `/staff/apps/${data.app.id}/apply`, { revision: 1 })
+    const keys = (await screenOf(gym, 'program')).sections.map(({ key }) => key)
+    expect(new Set(keys).size).toBe(2)
+    await gym.staff('PUT', `${PATH}/program`, { fields: [], section_order: [...keys].reverse(), updated_at: null })
+    const shown = await gym.staff<Panel[]>('GET', `/staff/programs/${PROGRAM_ID}/app-panels`)
+    expect(shown.data.map(({ table }) => table.title)).toEqual(['Short list', 'note of the program'])
+  })
+
+  it('says that a draft moves a field', async () => {
+    const gym = await createGym()
+    const { id } = await openApp(gym, 'note')
+    const manifest = manifestOf('note')
+    const [object] = manifest.objects
+    const moved = { ...manifest, objects: [{ ...object!, fields: [...object!.fields].reverse() }] }
+    const { data } = await gym.staff<Schemas['AppDetail']>('PUT', `/staff/apps/${id}/draft`, { revision: 2, manifest: moved })
+    expect(data.changes).toMatchObject([{ action: 'changed', subject: 'object', name: 'note' }])
+  })
+
   it('refuses a section whose field points at another kind of record', async () => {
     const gym = await createGym()
     const manifest = { ...manifestOf('note'), sale_panels: [panel('note', 'program')] }

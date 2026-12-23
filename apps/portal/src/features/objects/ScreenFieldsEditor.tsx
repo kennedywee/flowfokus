@@ -63,7 +63,7 @@ export function ScreenFieldsEditor({ screen, fields: saved, sections: savedSecti
         <fieldset className="form-dialog__fields" disabled={save.pending}>
           <legend>App sections</legend>
           {sections.map(({ key, title, app_name }, index) => (
-            <div key={`${key}/${title}`} className="section-order">
+            <div key={key} className="section-order">
               <CellStack title={title} sub={app_name} />
               <MoveUp name={title} onMove={index > 0 ? () => setSections((current) => moveUp(current, index)) : undefined} />
             </div>

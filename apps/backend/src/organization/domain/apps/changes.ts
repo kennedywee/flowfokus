@@ -45,10 +45,15 @@ export function listChanges(
     ? []
     : compare('app', [identity(before)], [identity(draft)], { key: () => 'app', name: ({ name }) => name })
 
+  // WHY: Only the fields in both versions show whether someone moved a field. Added and removed fields have their own line.
+  const summarize = ({ type, name, fields }: StoredManifest['objects'][number], other: StoredManifest) => {
+    const others = new Set(other.objects.find((object) => object.type === type)?.fields.map(({ id }) => id))
+    return { type, name, order: fields.map(({ id }) => id).filter((id) => others.has(id)) }
+  }
   const objects = compare(
     'object',
-    before.objects.map(({ type, name }) => ({ type, name })),
-    draft.objects.map(({ type, name }) => ({ type, name })),
+    before.objects.map((object) => summarize(object, draft)),
+    draft.objects.map((object) => summarize(object, before)),
     { key: ({ type }) => type, name: ({ name }) => name },
     { entries: ({ type }) => entryCounts.get(type) ?? 0 },
   )

@@ -114,7 +114,7 @@ A gym can define its own kinds of record, such as coach profiles or lockers. The
 - Each member, program, or sale has one row of values in `object_records`. Its handle is the ID of the record.
 - A change to the fields or the values sends the `updated_at` it read. An older one gets `version_conflict`.
 - A removed field is hidden, and its values are kept.
-- The [sections of apps](apps.md) follow the built-in parts, in the order the gym chooses. A new section comes last.
+- The [sections of apps](apps.md) follow the built-in parts, in the order the gym chooses. Sections without a place come last, in the order their apps went live.
 - The built-in parts of a screen stay in place. A custom field never changes a price, a payment, a spot, or a right.
 
 ## Refund, revoke, and void

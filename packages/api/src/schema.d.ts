@@ -2997,7 +2997,7 @@ export interface components {
         ScreenFields: {
             screen: components["schemas"]["ScreenName"];
             fields: components["schemas"]["FormField"][];
-            /** @description What the live apps show on the screen, in the order of the gym. A section that has no place yet comes last. */
+            /** @description What the live apps show on the screen, in the order of the gym. Sections without a place come last, in the order their apps went live. */
             sections: components["schemas"]["ScreenSection"][];
             /**
              * Format: date-time

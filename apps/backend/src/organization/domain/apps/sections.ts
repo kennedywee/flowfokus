@@ -1,16 +1,30 @@
 import type { Permission, Schemas } from '@flowfokus/api'
+import { eq, min } from 'drizzle-orm'
 import { Effect } from 'effect'
+import { Database } from '../../db/client.ts'
+import { appVersions } from '../../db/schema.ts'
 import { requireRecord, type StoredScreen } from '../objects/index.ts'
 import { loadTables } from './pages.ts'
-import { inOrder, listPanels, sectionKey } from './panels.ts'
+import { inOrder, listSections } from './panels.ts'
 import { liveOf, loadOpenApps } from './store.ts'
 
 const loadSections = Effect.fnUntraced(function* (organizationId: string) {
-  return (yield* loadOpenApps(organizationId)).flatMap((loaded) => {
+  const database = yield* Database
+  const opened = yield* database.query((db) =>
+    db
+      .select({ appId: appVersions.appId, at: min(appVersions.appliedAt) })
+      .from(appVersions)
+      .where(eq(appVersions.organizationId, organizationId))
+      .groupBy(appVersions.appId),
+  )
+  const openedAt = new Map(opened.map(({ appId, at }) => [appId, at ?? '']))
+  const live = (yield* loadOpenApps(organizationId)).flatMap((loaded) => {
     const manifest = liveOf(loaded)?.manifest
-    if (!manifest) return []
-    return listPanels(manifest).map(({ target, panel }) => ({ key: sectionKey(loaded.app.id, panel), appId: loaded.app.id, target, panel, manifest }))
+    return manifest ? [{ id: loaded.app.id, manifest }] : []
   })
+  return live
+    .sort((a, b) => (openedAt.get(a.id) ?? '').localeCompare(openedAt.get(b.id) ?? ''))
+    .flatMap(({ id, manifest }) => listSections(id, manifest))
 })
 
 export const describeScreens = Effect.fn('Apps.describeScreens')(function* (
