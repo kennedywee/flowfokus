@@ -16,11 +16,13 @@ export function useDates() {
   const { organization } = useGym();
   const timeZone = organization.timezone;
   const date = new Intl.DateTimeFormat("en-MY", { dateStyle: "medium", timeZone });
+  const calendarDate = new Intl.DateTimeFormat("en-MY", { dateStyle: "medium", timeZone: "UTC" });
   const dateTime = new Intl.DateTimeFormat("en-MY", { dateStyle: "medium", timeStyle: "short", timeZone });
   const time = new Intl.DateTimeFormat("en-MY", { timeStyle: "short", timeZone });
   const day = new Intl.DateTimeFormat("en-MY", { weekday: "long", day: "numeric", month: "long", timeZone });
   const key = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone });
   return {
+    calendarDate: (day: string) => calendarDate.format(new Date(day)),
     date: (iso: string) => date.format(new Date(iso)),
     dateTime: (iso: string) => dateTime.format(new Date(iso)),
     time: (iso: string) => time.format(new Date(iso)),

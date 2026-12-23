@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from "react";
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import type { Schemas } from "@flowfokus/api";
 import { LogIn, UserRound } from "lucide-react";
 import legendFont from "@fontsource/barlow-semi-condensed/600.css?url";
 import { getSession, getSitePage } from "../lib/site.functions";
@@ -36,7 +37,7 @@ function RootComponent() {
   return (
     <RootDocument>
       {page.kind === "gym" ? (
-        <GymFrame name={page.organization.name} signedIn={session.person !== null}>
+        <GymFrame name={page.organization.name} pages={page.organization.pages} signedIn={session.person !== null}>
           <Outlet />
         </GymFrame>
       ) : (
@@ -60,7 +61,17 @@ function RootDocument({ children }: { children: ReactNode }) {
   );
 }
 
-function GymFrame({ name, signedIn, children }: { name: string; signedIn: boolean; children: ReactNode }) {
+function GymFrame({
+  name,
+  pages,
+  signedIn,
+  children,
+}: {
+  name: string;
+  pages: Schemas["PublicPageLink"][];
+  signedIn: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="site">
       <a className="skip-link" href="#main">
@@ -79,6 +90,11 @@ function GymFrame({ name, signedIn, children }: { name: string; signedIn: boolea
             <Link to="/" hash="locations">
               Locations
             </Link>
+            {pages.map(({ app, page, title }) => (
+              <Link key={`${app}/${page}`} to="/pages/$app/$page" params={{ app, page }}>
+                {title}
+              </Link>
+            ))}
             {signedIn ? (
               <Link to="/account">
                 <UserRound aria-hidden="true" />

@@ -1,5 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
 import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
+import { isSiteField } from './fields.ts'
 import { AppAction, AppAutomation, AppRule, checkLogic } from './logic.ts'
 import { listPanels } from './panels.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
@@ -57,6 +58,17 @@ const AppPanels = list(
   5,
 )
 
+const siteColumns = list(key, 1, 6)
+
+const AppSitePage = Schema.Struct({
+  slug: key,
+  title: text(100),
+  object_type: key,
+  columns: siteColumns,
+  filter: Schema.optionalKey(AppFilter),
+  own_entries: Schema.optionalKey(Schema.Struct({ member_field: key, columns: siteColumns })),
+})
+
 export const ManifestSchema = Schema.Struct({
   schema_version: Schema.Literal(1),
   name: text(60),
@@ -66,6 +78,7 @@ export const ManifestSchema = Schema.Struct({
   member_panels: AppPanels,
   program_panels: Schema.optionalKey(AppPanels),
   sale_panels: Schema.optionalKey(AppPanels),
+  site_pages: Schema.optionalKey(list(AppSitePage, 0, 5)),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 
@@ -142,6 +155,33 @@ function checkUses(manifest: Manifest, problems: Problems): void {
   }
 }
 
+function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems: Problems): void {
+  for (const index of findRepeats(pages.map(({ slug }) => slug))) add(problems, `site_pages.${index}.slug`, 'is used twice')
+  for (const [p, page] of pages.entries()) {
+    const path = `site_pages.${p}`
+    const fields = objects.find(({ type }) => type === page.object_type)?.fields
+    if (!fields) {
+      add(problems, `${path}.object_type`, 'is not an object of this app')
+      continue
+    }
+    const checkPublic = (columns: readonly string[], place: string) => {
+      checkColumns(fields, columns, place, problems)
+      for (const [index, column] of columns.entries()) {
+        const field = fields.find(({ id }) => id === column)
+        if (field && !isSiteField(field)) add(problems, `${place}.${index}`, `cannot show a ${field.reference_target} on the public site`)
+      }
+    }
+    checkPublic(page.columns, `${path}.columns`)
+    if (page.filter) checkFilter(fields, page.filter, `${path}.filter`, problems)
+    if (!page.own_entries) continue
+    const { member_field, columns } = page.own_entries
+    if (fields.find(({ id }) => id === member_field)?.reference_target !== 'member') {
+      add(problems, `${path}.own_entries.member_field`, 'is not a field that points at a member')
+    }
+    checkPublic(columns, `${path}.own_entries.columns`)
+  }
+}
+
 function checkCode({ objects, pages, code }: Manifest, problems: Problems): void {
   const uses = objects.flatMap(({ actions = [] }, o) =>
     actions.flatMap(({ id, code: used }, a) => (used ? [{ id, path: `objects.${o}.actions.${a}` }] : [])),
@@ -172,6 +212,7 @@ export function readManifest(raw: unknown): Read {
   }
   checkObjects(manifest, problems)
   checkUses(manifest, problems)
+  checkSitePages(manifest, problems)
   checkCode(manifest, problems)
   return Object.keys(problems).length > 0 ? { ok: false, problems } : { ok: true, manifest }
 }

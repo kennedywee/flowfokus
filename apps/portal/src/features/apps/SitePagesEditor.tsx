@@ -1,0 +1,103 @@
+import { Select } from "@/components/ui/select";
+import {
+  type AppEdit,
+  memberFields,
+  newSitePage,
+  NO_MEMBER_FIELD,
+  siteFields,
+  type SitePageEdit,
+} from "./facts";
+import { filterOptions } from "./logic";
+import { AddButton, EditorCard } from "./ObjectsEditor";
+import { Columns, fieldOptions, objectOptions } from "./PagesEditor";
+
+const MAX_PAGES = 5;
+const MAX_COLUMNS = 6;
+
+export function SitePagesEditor({
+  edit: { objects, sitePages },
+  problems,
+  onChange,
+}: {
+  edit: AppEdit;
+  problems: Record<string, string>;
+  onChange: (pages: SitePageEdit[]) => void;
+}) {
+  const put = (key: string, next: Partial<SitePageEdit>) => onChange(sitePages.map((page) => (page.key === key ? { ...page, ...next } : page)));
+  return (
+    <>
+      {sitePages.map((page, index) => {
+        const name = `public page ${index + 1}`;
+        const object = objects.find(({ type }) => type === page.objectType);
+        const columns = fieldOptions({ fields: siteFields(object) });
+        const owners = memberFields(object).map(({ key, label }) => ({ value: key, label: `Their own, by ${label.trim() || "unnamed field"}` }));
+        return (
+          <EditorCard
+            key={page.key}
+            id={`site-page-${page.key}`}
+            noun="Public page"
+            number={index + 1}
+            name={page.title}
+            problem={problems[page.key]}
+            onName={(title) => put(page.key, { title })}
+            onRemove={() => onChange(sitePages.filter(({ key }) => key !== page.key))}
+          >
+            <div className="app-use" role="group" aria-label="Everyone sees">
+              <p className="app-use__title app-card__title">Everyone sees</p>
+              <Select
+                className="settings-select"
+                aria-label={`Object of ${name}`}
+                value={page.objectType}
+                options={objectOptions(objects)}
+                placeholder="Object"
+                searchable={false}
+                onValueChange={(value) => {
+                  const next = newSitePage(objects.find(({ type }) => type === value));
+                  put(page.key, { ...next, key: page.key, slug: page.slug, title: page.title });
+                }}
+              />
+              <Select
+                className="settings-select"
+                aria-label={`Entries in ${name}`}
+                value={page.filter}
+                options={filterOptions(object)}
+                placeholder="Entries"
+                onValueChange={(filter) => put(page.key, { filter })}
+              />
+              <Columns name={name} options={columns} max={MAX_COLUMNS} values={page.columns} onChange={(next) => put(page.key, { columns: next })} />
+            </div>
+            {owners.length || page.memberField !== NO_MEMBER_FIELD ? (
+              <div className="app-use" role="group" aria-label="Members also see">
+                <p className="app-use__title app-card__title">Members also see</p>
+                <Select
+                  className="settings-select"
+                  aria-label={`Member entries in ${name}`}
+                  value={page.memberField}
+                  options={[{ value: NO_MEMBER_FIELD, label: "Nothing more" }, ...owners]}
+                  placeholder="Member field"
+                  searchable={false}
+                  onValueChange={(memberField) =>
+                    put(page.key, { memberField, ...(page.memberColumns.length ? {} : { memberColumns: page.columns }) })
+                  }
+                />
+                {page.memberField === NO_MEMBER_FIELD ? null : (
+                  <Columns
+                    name={name}
+                    label="Member columns"
+                    options={columns}
+                    max={MAX_COLUMNS}
+                    values={page.memberColumns}
+                    onChange={(memberColumns) => put(page.key, { memberColumns })}
+                  />
+                )}
+              </div>
+            ) : null}
+          </EditorCard>
+        );
+      })}
+      <AddButton disabled={sitePages.length >= MAX_PAGES} onClick={() => onChange([...sitePages, newSitePage(objects[0])])}>
+        Add public page
+      </AddButton>
+    </>
+  );
+}

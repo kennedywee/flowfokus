@@ -37,6 +37,13 @@ export function describeBenefit(benefit: Schemas["PublicBenefit"]): string {
   return `${benefit.name}: ${uses} for ${programs}`;
 }
 
+export function formatValue(value: Schemas["FormValue"] | undefined, kind: Schemas["FormFieldKind"], date: (iso: string) => string): string {
+  if (kind === "checkbox") return value === true ? "Yes" : "No";
+  if (value === undefined) return "—";
+  if (kind === "date" && typeof value === "string") return date(value);
+  return Array.isArray(value) ? value.join(", ") || "—" : String(value);
+}
+
 export function listNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? "";
   if (names.length === 2) return `${names[0]} and ${names[1]}`;

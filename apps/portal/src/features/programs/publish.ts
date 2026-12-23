@@ -1,9 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { useToast } from "../../components/Toast";
 import { failureMessage } from "../../lib/format";
-import { siteLive, useOrganization } from "../../lib/organization";
+import { siteLive, siteUrl, useOrganization } from "../../lib/organization";
 import { updateProgram } from "../../lib/staff.functions";
-import { siteScheduleUrl } from "./facts";
 
 export function usePublishProgram() {
   const organization = useOrganization();
@@ -28,7 +27,7 @@ export function usePublishProgram() {
     }
     void router.invalidate();
     if (result.data.published) {
-      const url = siteScheduleUrl(organization.slug, window.location.hostname);
+      const url = siteUrl(organization.slug, "/schedule", window.location.hostname);
       const live = siteLive(organization);
       toast.show({
         tone: "success",

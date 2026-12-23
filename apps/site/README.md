@@ -45,7 +45,7 @@ Without the WorkOS settings, `/sign-in` says that sign-in is turned off and the 
 
 ## Request boundary
 
-- Server functions live in `src/lib/site.functions.ts` and take no gym or path input. The gym slug comes from the host. `getSitePage`, `getSession`, and `getAccountPage` read; `submitJoin` sends only the name.
+- Server functions live in `src/lib/site.functions.ts` and take no gym input. The gym slug comes from the host. `getSitePage`, `getSession`, `getAccountPage`, and `getAppPage` read; `submitJoin` sends only the name.
 - Pages accept GET and HEAD. `/sign-out` accepts POST only. Server function writes need POST with `application/json`. Server functions and the sign-out form must be same-origin (`createCsrfMiddleware`); page loads are not checked. In development, only this app's `*.functions.ts` exports can be called, so the SDK's own server functions stay unreachable.
 - The access token stays in the encrypted session cookie and in server code. It is never sent to the browser.
 - Responses carry `Cache-Control: private, no-store`, a Content Security Policy with a per-response script nonce, and frame, referrer, and content-type headers.
@@ -55,6 +55,7 @@ Without the WorkOS settings, `/sign-in` says that sign-in is turned off and the 
 - `/sign-in` explains the account and starts sign-in at `/auth/start`. That route checks the gym host, sets the PKCE cookie, and sends the browser to AuthKit with this host's `/callback`.
 - `/callback` completes sign-in on the same host. The cookie is host-only, so each public site has its own session.
 - `/account` shows the member's membership, rights, visits, and purchases from `GET /member/account`. A signed-in person whose verified email the gym knows goes straight there. Anyone else gives a name to join.
+- `/pages/<app>/<page>` shows a [public page of an app](../../docs/apps.md#public-pages). It adds the member's own entries from `GET /member/pages/…`. Opening it never links or creates an account.
 - `/sign-out` (POST) clears the cookie and ends the WorkOS session, then returns to this gym's home page.
 
 See [Member sign-in](../../docs/development.md#member-sign-in) for the local walkthrough.

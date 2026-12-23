@@ -1008,3 +1008,48 @@ a:hover {
   grid-column: 2;
   margin: var(--space-2) 0 0;
 }
+
+/* ---------- Pages of a gym's apps ---------- */
+
+.app-page {
+  padding: clamp(var(--space-6), 6vw, 4rem) 0;
+}
+.app-page .wrap,
+.app-page__own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.app-page h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+.app-page__own {
+  margin-bottom: var(--space-4);
+}
+.app-page__own h2 {
+  font-size: var(--step-2);
+}
+.entries {
+  overflow-x: auto;
+}
+.entries table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.entries th,
+.entries td {
+  min-width: 7rem;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.entries th {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.entries tbody tr {
+  border-top: 1px solid var(--edge);
+}

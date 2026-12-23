@@ -12,6 +12,8 @@ import {
   openFirst,
   pageFields,
   newPanel,
+  newSitePage,
+  siteFields,
 } from "./facts";
 import { filterOptions } from "./logic";
 
@@ -75,7 +77,7 @@ describe("the app editor", () => {
       { ...page!, title: "Écran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
       { ...page!, key: "second", title: "Ecran", blocks: [{ ...page!.blocks[0]!, title: "All" }] },
     ];
-    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {} });
+    expect(appProblems(named)).toEqual({ app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {}, site: {} });
     expect(appManifest(named).pages.map(({ slug }) => slug)).toEqual(["ecran", "ecran-2"]);
   });
 
@@ -121,6 +123,40 @@ describe("sections on built-in pages", () => {
     expect(appManifest(edit)).toMatchObject({ member_panels: manifest.member_panels, program_panels: [panel("class")], sale_panels: [panel("order")] });
     const six = Array.from({ length: 6 }, (_, index) => ({ ...edit.panels[1]!, key: `p${index}` }));
     expect(appProblems({ ...edit, panels: six }).panels).toEqual({ p5: "Show at most 5 sections on the program page" });
+  });
+});
+
+describe("pages on the public site", () => {
+  const page = {
+    slug: "lockers",
+    title: "Lockers",
+    object_type: "locker",
+    columns: ["number", "status"],
+    filter: { field: "status", value: "Free" },
+    own_entries: { member_field: "member", columns: ["number"] },
+  };
+
+  test("saves them as they were, and leaves them out when there are none", () => {
+    const wide = { ...manifest, site_pages: [page, { slug: "all", title: "All", object_type: "locker", columns: ["number"] }] };
+    expect(appManifest(editApp(wide, wide))).toEqual(wide);
+    expect(appManifest(editApp(manifest, manifest))).not.toHaveProperty("site_pages");
+  });
+
+  test("offers no field that points at a member, and starts with only the name", () => {
+    const [locker] = editApp(manifest, manifest).objects;
+    expect(siteFields(locker).map(({ key }) => key)).toEqual(["number", "status", "paid"]);
+    expect(newSitePage(locker)).toMatchObject({ title: "Locker", columns: ["number"], memberField: "none" });
+  });
+
+  test("gives a new page its own address and names what is not finished", () => {
+    const edit = editApp({ ...manifest, site_pages: [page] }, manifest);
+    const [first] = edit.sitePages;
+    const added = { ...newSitePage(edit.objects[0]), key: "new", title: "Lockers" };
+    expect(appManifest({ ...edit, sitePages: [first!, added] }).site_pages?.map(({ slug }) => slug)).toEqual(["lockers", "lockers-2"]);
+    const [locker] = edit.objects;
+    const withoutMember = fitUses({ ...edit, objects: [{ ...locker!, fields: locker!.fields.filter(({ key }) => key !== "member") }] });
+    expect(appProblems(withoutMember).site).toEqual({ lockers: "Choose a Member field" });
+    expect(appProblems({ ...edit, sitePages: [{ ...added, columns: [] }] }).site).toEqual({ new: "Choose at least one column" });
   });
 });
 

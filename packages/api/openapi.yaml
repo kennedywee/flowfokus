@@ -110,6 +110,34 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
+  /public/pages/{app}/{page}:
+    get:
+      tags: [public]
+      operationId: getPublicPage
+      summary: One public page of a live app.
+      description: |
+        Shows only the fields the gym chose for the public. 404 `not_found` when no live app has this public page.
+      security:
+        - organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AppSlugPath"
+        - $ref: "#/components/parameters/PageSlugPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /public/schedule:
     get:
       tags: [public]
@@ -3202,6 +3230,38 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /member/pages/{app}/{page}:
+    get:
+      tags: [member]
+      operationId: getMemberPage
+      summary: The member's own entries on a public page of a live app.
+      description: |
+        The entries that point at the signed-in member, also those that the public list leaves out.
+        404 `not_found` when the page has no part for members.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AppSlugPath"
+        - $ref: "#/components/parameters/PageSlugPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /member/join:
     post:
       tags: [member]
@@ -3633,6 +3693,20 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/ScreenName"
+    AppSlugPath:
+      name: app
+      in: path
+      required: true
+      description: The `slug` of the app.
+      schema:
+        type: string
+    PageSlugPath:
+      name: page
+      in: path
+      required: true
+      description: The `slug` of the page.
+      schema:
+        type: string
     IdPath:
       name: id
       in: path
@@ -3868,8 +3942,13 @@ components:
     PublicOrganization:
       type: object
       additionalProperties: false
-      required: [slug, name, timezone, currency, online_payments, locations]
+      required: [slug, name, timezone, currency, online_payments, locations, pages]
       properties:
+        pages:
+          type: array
+          description: The public pages of the live apps, by title.
+          items:
+            $ref: "#/components/schemas/PublicPageLink"
         online_payments:
           type: boolean
           description: True when members can pay online on the public site.
@@ -7144,6 +7223,116 @@ components:
           items:
             type: string
 
+    AppSitePage:
+      type: object
+      description: |
+        A list of entries that anyone can open on the public site. A column cannot be a field that points
+        at a member, a price, or a sale. The name of a program shows only while the program is published.
+      additionalProperties: false
+      required: [slug, title, object_type, columns]
+      properties:
+        slug:
+          $ref: "#/components/schemas/ObjectKey"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        object_type:
+          type: string
+        columns:
+          type: array
+          description: Field ids, in order. Everyone sees these.
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+        filter:
+          $ref: "#/components/schemas/AppFilter"
+        own_entries:
+          $ref: "#/components/schemas/AppOwnEntries"
+
+    AppOwnEntries:
+      type: object
+      description: Also shows a signed-in member the entries that point at them. The filter of the page does not apply.
+      additionalProperties: false
+      required: [member_field, columns]
+      properties:
+        member_field:
+          type: string
+          description: A `reference` field of the object that points at a member.
+        columns:
+          type: array
+          description: Field ids, in order. The same kinds of field as on the page.
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+
+    PublicPageLink:
+      type: object
+      additionalProperties: false
+      required: [app, page, title]
+      properties:
+        app:
+          type: string
+        page:
+          type: string
+        title:
+          type: string
+
+    PageTable:
+      type: object
+      additionalProperties: false
+      required: [columns, rows]
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, kind]
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              kind:
+                $ref: "#/components/schemas/FormFieldKind"
+        rows:
+          type: array
+          description: One for each entry, with its values by column. The value of a `reference` column is a name.
+          items:
+            $ref: "#/components/schemas/FormValues"
+
+    PublicPage:
+      type: object
+      additionalProperties: false
+      required: [title, table, has_own_entries]
+      properties:
+        title:
+          type: string
+        table:
+          $ref: "#/components/schemas/PageTable"
+        has_own_entries:
+          type: boolean
+          description: True when a signed-in member can also see their own entries.
+
+    PublicPageResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/PublicPage"
+
+    MemberPageResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/PageTable"
+
     AppManifest:
       type: object
       description: Everything an app is made of. Pages and panels use the objects of the same app.
@@ -7186,6 +7375,12 @@ components:
           maxItems: 5
           items:
             $ref: "#/components/schemas/AppRecordPanel"
+        site_pages:
+          type: array
+          description: The pages of the app on the public site. Nothing of the app is public when left out.
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppSitePage"
         code:
           type: string
           description: |
@@ -7297,7 +7492,7 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, code]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code]
         name:
           type: string
         parent:

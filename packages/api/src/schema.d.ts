@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/pages/{app}/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One public page of a live app.
+         * @description Shows only the fields the gym chose for the public. 404 `not_found` when no live app has this public page.
+         */
+        get: operations["getPublicPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/schedule": {
         parameters: {
             query?: never;
@@ -1557,6 +1577,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/pages/{app}/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's own entries on a public page of a live app.
+         * @description The entries that point at the signed-in member, also those that the public list leaves out.
+         *     404 `not_found` when the page has no part for members.
+         */
+        get: operations["getMemberPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/join": {
         parameters: {
             query?: never;
@@ -1832,6 +1873,8 @@ export interface components {
             };
         };
         PublicOrganization: {
+            /** @description The public pages of the live apps, by title. */
+            pages: components["schemas"]["PublicPageLink"][];
             /** @description True when members can pay online on the public site. */
             online_payments: boolean;
             slug: string;
@@ -3336,6 +3379,52 @@ export interface components {
             /** @description Field ids, in order. */
             columns: string[];
         };
+        /**
+         * @description A list of entries that anyone can open on the public site. A column cannot be a field that points
+         *     at a member, a price, or a sale. The name of a program shows only while the program is published.
+         */
+        AppSitePage: {
+            slug: components["schemas"]["ObjectKey"];
+            title: string;
+            object_type: string;
+            /** @description Field ids, in order. Everyone sees these. */
+            columns: string[];
+            filter?: components["schemas"]["AppFilter"];
+            own_entries?: components["schemas"]["AppOwnEntries"];
+        };
+        /** @description Also shows a signed-in member the entries that point at them. The filter of the page does not apply. */
+        AppOwnEntries: {
+            /** @description A `reference` field of the object that points at a member. */
+            member_field: string;
+            /** @description Field ids, in order. The same kinds of field as on the page. */
+            columns: string[];
+        };
+        PublicPageLink: {
+            app: string;
+            page: string;
+            title: string;
+        };
+        PageTable: {
+            columns: {
+                id: string;
+                label: string;
+                kind: components["schemas"]["FormFieldKind"];
+            }[];
+            /** @description One for each entry, with its values by column. The value of a `reference` column is a name. */
+            rows: components["schemas"]["FormValues"][];
+        };
+        PublicPage: {
+            title: string;
+            table: components["schemas"]["PageTable"];
+            /** @description True when a signed-in member can also see their own entries. */
+            has_own_entries: boolean;
+        };
+        PublicPageResponse: {
+            data: components["schemas"]["PublicPage"];
+        };
+        MemberPageResponse: {
+            data: components["schemas"]["PageTable"];
+        };
         /** @description Everything an app is made of. Pages and panels use the objects of the same app. */
         AppManifest: {
             /** @enum {integer} */
@@ -3347,6 +3436,8 @@ export interface components {
             member_panels: components["schemas"]["AppRecordPanel"][];
             program_panels?: components["schemas"]["AppRecordPanel"][];
             sale_panels?: components["schemas"]["AppRecordPanel"][];
+            /** @description The pages of the app on the public site. Nothing of the app is public when left out. */
+            site_pages?: components["schemas"]["AppSitePage"][];
             /**
              * @description JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default
              *     export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
@@ -3401,7 +3492,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "code";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -3876,6 +3967,10 @@ export interface components {
         FeatureKeyPath: string;
         InvitationIdPath: string;
         ScreenPath: components["schemas"]["ScreenName"];
+        /** @description The `slug` of the app. */
+        AppSlugPath: string;
+        /** @description The `slug` of the page. */
+        PageSlugPath: string;
         IdPath: string;
     };
     requestBodies: never;
@@ -3973,6 +4068,35 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getPublicSchedule: {
@@ -6628,6 +6752,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberAccountResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMemberPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPageResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

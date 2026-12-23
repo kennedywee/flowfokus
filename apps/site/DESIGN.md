@@ -63,6 +63,7 @@ portal's ui-sdk component wrappers. Keep that boundary until both apps need the 
 | No records | `.empty` with `.empty__title` | Distinguish no offers from a failed gym load. |
 | Offer | `Offer` in `src/routes/index.tsx` | Lists API benefits, immutable prices, currency, and terms; parent owns empty offers. |
 | Member account | `src/routes/account.tsx` | Handles sign-in/linking and account results. Preserve server ownership of access rules. |
+| Page of an app | `Entries` in `src/routes/pages/$app.$page.tsx` | A table that scrolls inside its plate. Handles no entries, signed out, no account yet, and a failed load of the member's own entries. |
 | Host/load failure | `HostMessage` in `src/routes/__root.tsx` | Keeps unknown hosts and unavailable gym data distinct. |
 
 Good: the home page reads `organization.online_payments` to select payment

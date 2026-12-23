@@ -17,12 +17,13 @@ import { AutomationsEditor } from "./AutomationsEditor";
 import { CodeEditor } from "./CodeEditor";
 import { ObjectsEditor } from "./ObjectsEditor";
 import { PagesEditor, PanelsEditor } from "./PagesEditor";
+import { SitePagesEditor } from "./SitePagesEditor";
 import { APP_ICON, APP_ICON_LABEL, type AppEdit, appErrorText, appManifest, appProblems, editApp, type EditorPart, fitUses } from "./facts";
 
 type Detail = Schemas["AppDetail"];
 
-export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", code: "Code", pages: "Pages", panels: "Sections" };
-const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {} };
+export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", code: "Code", pages: "Pages", panels: "Sections", site: "Public site" };
+const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {}, site: {} };
 
 type Save = { slug: string; manifest: Schemas["AppManifest"]; app: Schemas["AppSummary"] | undefined };
 const sendApp = ({ slug, manifest, app }: Save) =>
@@ -43,8 +44,9 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
   const [part, setPart] = useState(first);
   const [checked, setChecked] = useState(false);
   const hasCode = features.includes("app_code") || Boolean(start.code);
+  const hasSite = features.includes("site") || start.sitePages.length > 0;
   const problems = checked ? appProblems(edit) : NO_PROBLEMS;
-  const parts = (Object.keys(PARTS) as EditorPart[]).filter((name) => name !== "code" || hasCode);
+  const parts = (Object.keys(PARTS) as EditorPart[]).filter((name) => (name !== "code" || hasCode) && (name !== "site" || hasSite));
   const change = (next: Partial<AppEdit>) => setEdit((current) => fitUses({ ...current, ...next }));
   async function submit() {
     const found = appProblems(edit);
@@ -118,6 +120,7 @@ export function AppEditor({ detail, first = "objects" }: { detail?: Detail; firs
         {part === "code" ? <CodeEditor edit={edit} problem={problems.code.code} onChange={change} /> : null}
         {part === "pages" ? <PagesEditor hasCode={hasCode} edit={edit} problems={problems.pages} onChange={(pages) => change({ pages })} /> : null}
         {part === "panels" ? <PanelsEditor edit={edit} problems={problems.panels} onChange={(panels) => change({ panels })} /> : null}
+        {part === "site" ? <SitePagesEditor edit={edit} problems={problems.site} onChange={(sitePages) => change({ sitePages })} /> : null}
       </fieldset>
     </EditorPage>
   );

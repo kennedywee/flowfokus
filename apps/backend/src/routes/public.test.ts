@@ -105,6 +105,7 @@ describe('health and public API routes', () => {
         { name: 'Annex Studio', address: null },
         { name: 'Main Floor', address: '88 Jalan Bangsar' },
       ],
+      pages: [],
     })
   })
 

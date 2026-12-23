@@ -21,6 +21,11 @@ export function siteLive(organization: { published: boolean; features: readonly 
   return organization.published && organization.features.includes("site");
 }
 
+export function siteUrl(slug: string, path: string, portalHostname: string): string {
+  const local = portalHostname === "localhost" || portalHostname === "127.0.0.1" || portalHostname.endsWith(".localhost");
+  return `${local ? `http://${slug}.localhost:4002` : `https://${slug}.flowfokus.com`}${path}`;
+}
+
 export function useLocationName() {
   const organization = useOrganization();
   return (id: string | null) =>

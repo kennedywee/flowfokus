@@ -54,6 +54,7 @@ const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["su
   member_panel: "section on the member page",
   program_panel: "section on the program page",
   sale_panel: "section on the sale page",
+  site_page: "public page",
 };
 
 export function changeText({ action, subject, name, parent, entry_count }: Schemas["AppChange"]): string {
@@ -97,6 +98,17 @@ export interface PanelEdit {
   columns: string[];
 }
 
+export interface SitePageEdit {
+  key: string;
+  slug: string | null;
+  title: string;
+  objectType: string;
+  columns: string[];
+  filter: string;
+  memberField: string;
+  memberColumns: string[];
+}
+
 export interface ObjectEdit {
   type: string;
   name: string;
@@ -112,6 +124,7 @@ export interface AppEdit {
   objects: ObjectEdit[];
   pages: PageEdit[];
   panels: PanelEdit[];
+  sitePages: SitePageEdit[];
   code: string;
 }
 
@@ -131,6 +144,14 @@ export const pageFields = (object: ObjectEdit | undefined) =>
 
 const targetOf = ({ objects }: AppEdit, { objectType, referenceField }: PanelEdit) =>
   pageFields(objects.find(({ type }) => type === objectType)).find(({ key }) => key === referenceField)?.target;
+
+// WHY: The public site never shows a member, a price, or a sale, so the API refuses these fields as columns.
+export const siteFields = (object: ObjectEdit | undefined) =>
+  (object?.fields ?? []).filter(({ kind, reference_target: target }) => kind !== "reference" || target === "program");
+
+export const NO_MEMBER_FIELD = "none";
+
+export const memberFields = (object: ObjectEdit | undefined) => pageFields(object).filter(({ target }) => target === "member");
 
 export function newObject(): ObjectEdit {
   return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [], automations: [] };
@@ -166,10 +187,23 @@ export function newPanel(object: ObjectEdit): PanelEdit {
   };
 }
 
+export function newSitePage(object: ObjectEdit | undefined): SitePageEdit {
+  return {
+    key: crypto.randomUUID(),
+    slug: null,
+    title: object?.name ?? "",
+    objectType: object?.type ?? "",
+    columns: siteFields(object).slice(0, 1).map(({ key }) => key),
+    filter: NO_FILTER,
+    memberField: NO_MEMBER_FIELD,
+    memberColumns: [],
+  };
+}
+
 export function editApp(manifest: Manifest | null, live: Manifest | null): AppEdit {
   if (!manifest) {
     const object = newObject();
-    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], code: "" };
+    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], sitePages: [], code: "" };
   }
   const applied = new Set(live?.objects.flatMap(({ type, fields }) => fields.map(({ id }) => `${type}/${id}`)));
   return {
@@ -204,6 +238,16 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       referenceField: panel.reference_field,
       columns: panel.columns,
     })),
+    sitePages: (manifest.site_pages ?? []).map((page) => ({
+      key: page.slug,
+      slug: page.slug,
+      title: page.title,
+      objectType: page.object_type,
+      columns: page.columns,
+      filter: page.filter ? filterKey(page.filter) : NO_FILTER,
+      memberField: page.own_entries?.member_field ?? NO_MEMBER_FIELD,
+      memberColumns: page.own_entries?.columns ?? [],
+    })),
     code: manifest.code ?? "",
   };
 }
@@ -217,6 +261,8 @@ export function fitUses(edit: AppEdit): AppEdit {
   const objects = new Map(edit.objects.map((object) => [object.type, object]));
   const keep = (type: string, columns: string[]) =>
     columns.filter((column) => objects.get(type)?.fields.some(({ key }) => key === column));
+  const keepPublic = (type: string, columns: string[]) =>
+    columns.filter((column) => siteFields(objects.get(type)).some(({ key }) => key === column));
   return {
     ...edit,
     objects: edit.objects.map(fitLogic),
@@ -228,6 +274,11 @@ export function fitUses(edit: AppEdit): AppEdit {
       })),
     })),
     panels: edit.panels.map((panel) => ({ ...panel, columns: keep(panel.objectType, panel.columns) })),
+    sitePages: edit.sitePages.map((page) => ({
+      ...page,
+      columns: keepPublic(page.objectType, page.columns),
+      memberColumns: keepPublic(page.objectType, page.memberColumns),
+    })),
   };
 }
 
@@ -247,6 +298,7 @@ function slugFor(title: string, fallback: string, taken: ReadonlySet<string>): s
 
 export function appManifest(edit: AppEdit): Manifest {
   const slugs = new Set(edit.pages.flatMap(({ slug }) => slug ?? []));
+  const siteSlugs = new Set(edit.sitePages.flatMap(({ slug }) => slug ?? []));
   // WHY: The code has one function per action and per screen, so their names are unique in the whole app.
   const names = new Set([
     ...edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])),
@@ -300,11 +352,28 @@ export function appManifest(edit: AppEdit): Manifest {
     member_panels: panelsOf("member"),
     ...(panelsOf("program").length ? { program_panels: panelsOf("program") } : {}),
     ...(panelsOf("sale").length ? { sale_panels: panelsOf("sale") } : {}),
+    ...(edit.sitePages.length
+      ? {
+          site_pages: edit.sitePages.map(({ slug: kept, title, objectType, columns, filter: key, memberField, memberColumns }) => {
+            const slug = kept ?? slugFor(title, "page", siteSlugs);
+            siteSlugs.add(slug);
+            const filter = readFilter(key);
+            return {
+              slug,
+              title: title.trim(),
+              object_type: objectType,
+              columns,
+              ...(filter ? { filter } : {}),
+              ...(memberField === NO_MEMBER_FIELD ? {} : { own_entries: { member_field: memberField, columns: memberColumns } }),
+            };
+          }),
+        }
+      : {}),
     ...(edit.code.trim() ? { code: edit.code } : {}),
   };
 }
 
-export type EditorPart = "objects" | "rules" | "actions" | "automations" | "code" | "pages" | "panels";
+export type EditorPart = "objects" | "rules" | "actions" | "automations" | "code" | "pages" | "panels" | "site";
 
 export const fieldProblemKey = (type: string, field: string) => `${type}/${field}`;
 
@@ -317,6 +386,7 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   const code: Record<string, string> = {};
   const pages: Record<string, string> = {};
   const panels: Record<string, string> = {};
+  const site: Record<string, string> = {};
   if (!edit.name.trim()) app.name = "Enter a name, for example Locker rentals";
   for (const object of edit.objects) {
     if (!object.name.trim()) objects[object.type] = "Enter a name, for example Locker";
@@ -356,12 +426,22 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (shown[target] > MAX_PANELS) panels[panel.key] = `Show at most ${MAX_PANELS} sections on the ${target} page`;
     else if (panel.columns.length === 0) panels[panel.key] = "Choose at least one column";
   }
+  for (const page of edit.sitePages) {
+    const object = edit.objects.find(({ type }) => type === page.objectType);
+    const shows = page.memberField !== NO_MEMBER_FIELD;
+    if (!page.title.trim()) site[page.key] = "Enter a page name";
+    else if (!object) site[page.key] = "Choose an object";
+    else if (!filterOptions(object).some(({ value }) => value === page.filter)) site[page.key] = "Choose which entries to show";
+    else if (page.columns.length === 0) site[page.key] = "Choose at least one column";
+    else if (shows && !memberFields(object).some(({ key }) => key === page.memberField)) site[page.key] = "Choose a Member field";
+    else if (shows && page.memberColumns.length === 0) site[page.key] = "Choose at least one column for the member";
+  }
   const runsCode =
     edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0)) ||
     edit.pages.some(({ blocks }) => blocks.some(({ kind }) => kind === "screen"));
   if (runsCode && !edit.code.trim()) code.code = "Enter the code that the app runs";
   if (!runsCode && edit.code.trim()) code.code = "Use the code in an action or a screen, or remove the code";
-  return { app, objects, rules, actions, automations, code, pages, panels };
+  return { app, objects, rules, actions, automations, code, pages, panels, site };
 }
 
 const PART_NAME: Record<string, string> = {
@@ -375,6 +455,7 @@ const PART_NAME: Record<string, string> = {
   member_panels: "member section",
   program_panels: "program section",
   sale_panels: "sale section",
+  site_pages: "public page",
 };
 
 export function appErrorText(details: Record<string, string[]> | undefined): string | undefined {

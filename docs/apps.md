@@ -11,6 +11,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
 | Pages | Counts, tables, and [screens](app-code.md#screens) of those objects. Staff open them from the sidebar. |
 | Sections | The entries that point at a member, a program, or a sale, shown on the page of that record. The manifest calls them `member_panels`, `program_panels`, and `sale_panels`. |
+| Public pages | The entries that anyone can see on the [public site](#public-pages). The manifest calls them `site_pages`. |
 
 - An app shows only its own objects. Its fields can point at members, programs, prices, and sales.
 - Money and capacity stay in the core tables. An app cannot change a sale, a booking, or access.
@@ -30,6 +31,19 @@ An object can hold two kinds of logic. Both are part of the manifest.
 - An action checks its condition, checks the rules, and saves in one transaction. When two staff rent the same locker, the second one gets `action_unavailable`.
 - An action can set a choice, a checkbox, or the date of today in the gym's time zone. It can empty a field that is not required. It cannot untick a required checkbox.
 - An action changes one entry. It cannot change another entry, a sale, or a booking.
+
+## Public pages
+
+An app is private until a gym adds a public page to it and applies the draft. The page is at `/pages/<app>/<page>` on the public site, with a link in the menu.
+
+| Who | What they see |
+| --- | --- |
+| Visitor | The fields that the gym chose, for the entries that fit the filter |
+| Signed-in member | Also the entries that point at them, with their own choice of fields. The filter does not apply. |
+
+- A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
+- The name of a program shows only while the program is published.
+- Nobody can run an action or change an entry there. Screens stay in the portal.
 
 ## Automations
 
@@ -85,7 +99,7 @@ Staff build apps on the Apps page of the sidebar. The list, an app, and its edit
 
 ## Limits
 
-A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
+A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, 5 public pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
 
 ## Agents
 
@@ -102,4 +116,4 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 | Rules | `apps/backend/src/organization/domain/apps/` |
 | Tables | `apps`, `app_versions`, `automation_runs`, and `object_definitions.app_id` |
 | Blueprints | `domain/apps/blueprints.ts` |
-| Screens | `apps/portal/src/features/apps/` |
+| Screens | `apps/portal/src/features/apps/`, and `apps/site/src/routes/pages/` for the public site |
