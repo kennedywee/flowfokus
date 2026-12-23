@@ -1,6 +1,7 @@
-import { Select } from "@/components/ui/select";
+import { MultiSelect, Select } from "@/components/ui/select";
 import {
   type AppEdit,
+  memberActions,
   memberFields,
   newSitePage,
   NO_MEMBER_FIELD,
@@ -13,9 +14,10 @@ import { Columns, fieldOptions, objectOptions } from "./PagesEditor";
 
 const MAX_PAGES = 5;
 const MAX_COLUMNS = 6;
+const MAX_ACTIONS = 10;
 
 export function SitePagesEditor({
-  edit: { objects, sitePages },
+  edit,
   problems,
   onChange,
 }: {
@@ -23,6 +25,7 @@ export function SitePagesEditor({
   problems: Record<string, string>;
   onChange: (pages: SitePageEdit[]) => void;
 }) {
+  const { objects, sitePages } = edit;
   const put = (key: string, next: Partial<SitePageEdit>) => onChange(sitePages.map((page) => (page.key === key ? { ...page, ...next } : page)));
   return (
     <>
@@ -31,6 +34,8 @@ export function SitePagesEditor({
         const object = objects.find(({ type }) => type === page.objectType);
         const columns = fieldOptions({ fields: siteFields(object) });
         const owners = memberFields(object).map(({ key, label }) => ({ value: key, label: `Their own, by ${label.trim() || "unnamed field"}` }));
+        const allowed = memberActions(edit, page.objectType);
+        const offered = (object?.actions ?? []).filter((action) => allowed.includes(action) || page.memberActions.includes(action.key));
         return (
           <EditorCard
             key={page.key}
@@ -88,6 +93,16 @@ export function SitePagesEditor({
                     max={MAX_COLUMNS}
                     values={page.memberColumns}
                     onChange={(memberColumns) => put(page.key, { memberColumns })}
+                  />
+                )}
+                {page.memberField === NO_MEMBER_FIELD || offered.length === 0 ? null : (
+                  <MultiSelect
+                    className="settings-select"
+                    aria-label={`Actions for members on ${name}`}
+                    values={page.memberActions}
+                    options={offered.map(({ key, label }) => ({ value: key, label: label.trim() || "Unnamed action" }))}
+                    placeholder="No actions"
+                    onValuesChange={(next) => put(page.key, { memberActions: next.slice(0, MAX_ACTIONS) })}
                   />
                 )}
               </div>

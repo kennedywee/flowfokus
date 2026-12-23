@@ -1,9 +1,11 @@
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
+import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { LogIn } from "lucide-react";
+import { EntryAction } from "../../components/EntryAction";
 import { formatValue } from "../../lib/format";
 import { useDates, useSession } from "../../lib/site";
-import { getAppPage } from "../../lib/site.functions";
+import { getAppPage, submitPageAction } from "../../lib/site.functions";
 import type { OwnEntries } from "../../server/site";
 
 export const Route = createFileRoute("/pages/$app/$page")({
@@ -78,7 +80,7 @@ function Own({ own }: { own: OwnEntries }) {
           <p className="notice__body">Reload the page to try again.</p>
         </div>
       ) : own.table.rows.length ? (
-        <Entries table={own.table} labelledBy="own-heading" />
+        <OwnTable table={own.table} />
       ) : (
         <p className="empty">You have none right now.</p>
       )}
@@ -86,7 +88,59 @@ function Own({ own }: { own: OwnEntries }) {
   );
 }
 
-function Entries({ table: { columns, rows }, labelledBy }: { table: Schemas["PageTable"]; labelledBy: string }) {
+function OwnTable({ table }: { table: Schemas["MemberPage"] }) {
+  const page = Route.useParams();
+  const router = useRouter();
+  const [chosen, setChosen] = useState<{ entryId: string; name: string; action: Schemas["MemberAction"] } | null>(null);
+  const nameOf = (index: number) => {
+    const naming = table.columns.find(({ kind }) => kind === "text");
+    const value = naming && table.rows[index]?.[naming.id];
+    return typeof value === "string" ? value : "";
+  };
+  const buttons = (index: number) => {
+    const entry = table.entries[index];
+    return table.actions
+      .filter(({ id }) => entry?.available_actions.includes(id))
+      .map((action) => (
+        <button
+          key={action.id}
+          type="button"
+          className="button button--quiet"
+          aria-label={`${action.label} ${nameOf(index)}`.trim()}
+          onClick={() => entry && setChosen({ entryId: entry.id, name: nameOf(index), action })}
+        >
+          {action.label}
+        </button>
+      ));
+  };
+  return (
+    <>
+      <Entries table={table} labelledBy="own-heading" buttons={table.actions.length ? buttons : undefined} />
+      {chosen ? (
+        <EntryAction
+          title={`${chosen.action.label} ${chosen.name}`.trim()}
+          action={chosen.action}
+          onClose={() => setChosen(null)}
+          onRun={async (values) => {
+            const result = await submitPageAction({ data: { ...page, entryId: chosen.entryId, actionId: chosen.action.id, values } });
+            if (result.ok) await router.invalidate({ sync: true });
+            return result;
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Entries({
+  table: { columns, rows },
+  labelledBy,
+  buttons,
+}: {
+  table: Schemas["PageTable"];
+  labelledBy: string;
+  buttons?: ((index: number) => ReactNode) | undefined;
+}) {
   const { calendarDate } = useDates();
   return (
     <div className="plate entries" role="region" aria-labelledby={labelledBy} tabIndex={0}>
@@ -98,6 +152,11 @@ function Entries({ table: { columns, rows }, labelledBy }: { table: Schemas["Pag
                 {label}
               </th>
             ))}
+            {buttons ? (
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -106,6 +165,11 @@ function Entries({ table: { columns, rows }, labelledBy }: { table: Schemas["Pag
               {columns.map(({ id, kind }) => (
                 <td key={id}>{formatValue(row[id], kind, calendarDate)}</td>
               ))}
+              {buttons ? (
+                <td>
+                  <div className="actions">{buttons(index)}</div>
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>

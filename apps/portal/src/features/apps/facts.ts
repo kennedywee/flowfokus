@@ -98,6 +98,7 @@ export interface SitePageEdit {
   filter: string;
   memberField: string;
   memberColumns: string[];
+  memberActions: string[];
 }
 
 export interface ObjectEdit {
@@ -144,6 +145,18 @@ export const siteFields = (object: ObjectEdit | undefined) =>
 export const NO_MEMBER_FIELD = "none";
 
 export const memberFields = (object: ObjectEdit | undefined) => pageFields(object).filter(({ target }) => target === "member");
+
+// WHY: The API refuses these, because a member could sell, choose a record, or write text that everyone reads.
+export function memberActions({ objects, sitePages }: Pick<AppEdit, "objects" | "sitePages">, type: string): ActionEdit[] {
+  const object = objects.find((candidate) => candidate.type === type);
+  const shown = new Set(sitePages.flatMap(({ objectType, columns }) => (objectType === type ? columns : [])));
+  const closed = new Set(
+    object?.fields.flatMap(({ key, kind }) => (kind === "reference" || ((kind === "text" || kind === "long_text") && shown.has(key)) ? [key] : [])),
+  );
+  return (object?.actions ?? []).filter(
+    ({ asks, codeSets, sale, updates = [] }) => !sale && codeSets.length + updates.length === 0 && !asks.some((field) => closed.has(field)),
+  );
+}
 
 export function newObject(): ObjectEdit {
   return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [], automations: [] };
@@ -198,6 +211,7 @@ export function newSitePage(object: ObjectEdit | undefined): SitePageEdit {
     filter: NO_FILTER,
     memberField: NO_MEMBER_FIELD,
     memberColumns: [],
+    memberActions: [],
   };
 }
 
@@ -207,17 +221,15 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
     return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], sitePages: [], code: "", business: NO_BUSINESS };
   }
   const applied = new Set(live?.objects.flatMap(({ type, fields }) => fields.map(({ id }) => `${type}/${id}`)));
+  const objects = manifest.objects.map(({ type, name, fields, rules, actions, automations }) => ({
+    type,
+    name,
+    ...editObjectLogic({ rules, actions, automations }, readFields(fields, (id) => applied.has(`${type}/${id}`))),
+  }));
   return {
     name: manifest.name,
     icon: manifest.icon,
-    objects: manifest.objects.map(({ type, name, fields, rules, actions, automations }) => ({
-      type,
-      name,
-      ...editObjectLogic(
-        { rules, actions, automations },
-        readFields(fields, (id) => applied.has(`${type}/${id}`)),
-      ),
-    })),
+    objects,
     pages: manifest.pages.map(({ slug, title, blocks }) => ({
       key: slug,
       slug,
@@ -249,6 +261,9 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       filter: page.filter ? filterKey(page.filter) : NO_FILTER,
       memberField: page.own_entries?.member_field ?? NO_MEMBER_FIELD,
       memberColumns: page.own_entries?.columns ?? [],
+      memberActions: (objects.find(({ type }) => type === page.object_type)?.actions ?? []).flatMap(({ id, key }) =>
+        id && page.own_entries?.actions?.includes(id) ? [key] : [],
+      ),
     })),
     code: manifest.code ?? "",
     business: editBusiness(manifest, live),
@@ -290,6 +305,7 @@ export function fitUses(edit: AppEdit): AppEdit {
       ...page,
       columns: keepPublic(page.objectType, page.columns),
       memberColumns: keepPublic(page.objectType, page.memberColumns),
+      memberActions: page.memberActions.filter((key) => objects.get(page.objectType)?.actions.some((action) => action.key === key)),
     })),
     business: fitBusiness(edit.business, edit.objects, edit.pages),
   };
@@ -333,16 +349,20 @@ export function appManifest(edit: AppEdit): Manifest {
         reference_field: referenceField,
         columns,
       }));
+  const objects = edit.objects.map(({ type, name, fields, rules, actions, automations }) => ({
+    type,
+    name: name.trim(),
+    fields: writeFields(fields),
+    ...logicManifest({ fields, rules, actions, automations }, (label, taken) => newName(label, "action", taken)),
+  }));
+  const actionIds = new Map(
+    edit.objects.flatMap(({ actions }, index) => actions.map(({ key }, position) => [key, objects[index]?.actions?.[position]?.id ?? ""] as const)),
+  );
   return {
     schema_version: 1,
     name: edit.name.trim(),
     icon: edit.icon,
-    objects: edit.objects.map(({ type, name, fields, rules, actions, automations }) => ({
-      type,
-      name: name.trim(),
-      fields: writeFields(fields),
-      ...logicManifest({ fields, rules, actions, automations }, (label, taken) => newName(label, "action", taken)),
-    })),
+    objects,
     pages: edit.pages.map(({ key, slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);
       slugs.add(slug);
@@ -363,17 +383,19 @@ export function appManifest(edit: AppEdit): Manifest {
     ...(panelsOf("sale").length ? { sale_panels: panelsOf("sale") } : {}),
     ...(edit.sitePages.length
       ? {
-          site_pages: edit.sitePages.map(({ slug: kept, title, objectType, columns, filter: key, memberField, memberColumns }) => {
+          site_pages: edit.sitePages.map(({ slug: kept, title, objectType, columns, filter: key, memberField, memberColumns, memberActions: offered }) => {
             const slug = kept ?? slugFor(title, "page", siteSlugs);
             siteSlugs.add(slug);
             const filter = readFilter(key);
+            const actions = offered.flatMap((action) => actionIds.get(action) || []);
+            const own = { member_field: memberField, columns: memberColumns, ...(actions.length ? { actions } : {}) };
             return {
               slug,
               title: title.trim(),
               object_type: objectType,
               columns,
               ...(filter ? { filter } : {}),
-              ...(memberField === NO_MEMBER_FIELD ? {} : { own_entries: { member_field: memberField, columns: memberColumns } }),
+              ...(memberField === NO_MEMBER_FIELD ? {} : { own_entries: own }),
             };
           }),
         }
@@ -446,6 +468,11 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
     else if (page.columns.length === 0) site[page.key] = "Choose at least one column";
     else if (shows && !memberFields(object).some(({ key }) => key === page.memberField)) site[page.key] = "Choose a Member field";
     else if (shows && page.memberColumns.length === 0) site[page.key] = "Choose at least one column for the member";
+    else if (shows) {
+      const allowed = new Set(memberActions(edit, page.objectType).map(({ key }) => key));
+      const refused = object.actions.find(({ key }) => page.memberActions.includes(key) && !allowed.has(key));
+      if (refused) site[page.key] = `Members cannot use ${refused.label}`;
+    }
   }
   const runsCode =
     edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0)) ||

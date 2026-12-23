@@ -64,7 +64,7 @@ const AppSitePage = Schema.Struct({
   object_type: key,
   columns: siteColumns,
   filter: Schema.optionalKey(AppFilter),
-  own_entries: Schema.optionalKey(Schema.Struct({ member_field: key, columns: siteColumns })),
+  own_entries: Schema.optionalKey(Schema.Struct({ member_field: key, columns: siteColumns, actions: Schema.optionalKey(list(key, 0, 10)) })),
 })
 
 export const ManifestSchema = Schema.Struct({
@@ -152,12 +152,45 @@ function checkUses(manifest: Manifest, problems: Problems): void {
   }
 }
 
+// WHY: Everyone reads a public column, so a member must not be able to write free text into one.
+function listOpenText({ type, fields }: Schemas['AppObject'], pages: readonly Schemas['AppSitePage'][]): ReadonlySet<string> {
+  const shown = new Set(pages.flatMap(({ object_type, columns }) => (object_type === type ? columns : [])))
+  return new Set(fields.flatMap(({ id, kind }) => ((kind === 'text' || kind === 'long_text') && shown.has(id) ? [id] : [])))
+}
+
+function findAskProblem(object: Schemas['AppObject'], pages: readonly Schemas['AppSitePage'][], asks: readonly string[]): string | null {
+  const asked = object.fields.filter(({ id }) => asks.includes(id))
+  const open = listOpenText(object, pages)
+  if (asked.some(({ kind }) => kind === 'reference')) return 'asks for a record, which a member cannot choose'
+  return asked.some(({ id }) => open.has(id)) ? 'asks for text that everyone can see on a public page' : null
+}
+
+function checkMemberActions(
+  { object, pages, ids }: { object: Schemas['AppObject']; pages: readonly Schemas['AppSitePage'][]; ids: readonly string[] },
+  path: string,
+  problems: Problems,
+): void {
+  for (const index of findRepeats(ids)) add(problems, `${path}.${index}`, 'is used twice')
+  for (const [index, id] of ids.entries()) {
+    const action = object.actions?.find((candidate) => candidate.id === id)
+    if (!action) add(problems, `${path}.${index}`, 'is not an action of this object')
+    else if (action.sale) add(problems, `${path}.${index}`, 'makes a sale, which only staff can do')
+    else if (action.code) add(problems, `${path}.${index}`, 'runs code, which only staff can do')
+    else if (action.updates?.length) add(problems, `${path}.${index}`, 'updates another record, which only staff can do')
+    else {
+      const problem = findAskProblem(object, pages, action.asks)
+      if (problem) add(problems, `${path}.${index}`, problem)
+    }
+  }
+}
+
 function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems: Problems): void {
   for (const index of findRepeats(pages.map(({ slug }) => slug))) add(problems, `site_pages.${index}.slug`, 'is used twice')
   for (const [p, page] of pages.entries()) {
     const path = `site_pages.${p}`
-    const fields = objects.find(({ type }) => type === page.object_type)?.fields
-    if (!fields) {
+    const object = objects.find(({ type }) => type === page.object_type)
+    const fields = object?.fields
+    if (!object || !fields) {
       add(problems, `${path}.object_type`, 'is not an object of this app')
       continue
     }
@@ -176,6 +209,7 @@ function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems:
       add(problems, `${path}.own_entries.member_field`, 'is not a field that points at a member')
     }
     checkPublic(columns, `${path}.own_entries.columns`)
+    checkMemberActions({ object, pages, ids: page.own_entries.actions ?? [] }, `${path}.own_entries.actions`, problems)
   }
 }
 

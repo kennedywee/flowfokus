@@ -9,7 +9,7 @@ export function SchemaForm({
   disabled,
   onChange,
 }: {
-  form: Schemas["Form"];
+  form: Pick<Schemas["Form"], "name" | "body" | "fields">;
   draft: FormDraft;
   problems: Record<string, string>;
   disabled: boolean;

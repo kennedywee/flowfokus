@@ -3671,6 +3671,14 @@
      "items": {
       "type": "string"
      }
+    },
+    "actions": {
+     "type": "array",
+     "description": "The `id` of each action that members can run on their own entries. Not an action that makes a sale, runs code,\nupdates another record, or asks for a record or for text that everyone can see.\n",
+     "maxItems": 10,
+     "items": {
+      "$ref": "ObjectKey"
+     }
     }
    }
   },

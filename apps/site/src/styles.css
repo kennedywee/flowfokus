@@ -1053,3 +1053,40 @@ a:hover {
 .entries tbody tr {
   border-top: 1px solid var(--edge);
 }
+.entries tr:has(.actions) td {
+  vertical-align: middle;
+}
+.entries:has(.actions) :is(th, td) {
+  min-width: 5.5rem;
+}
+.entries .button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.entry-action .schema-form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.entry-action legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.entry-action {
+  width: min(30rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  padding: var(--space-5);
+  color: var(--ink);
+}
+.entry-action form {
+  display: grid;
+  gap: var(--space-4);
+}
+.entry-action h2 {
+  font-size: var(--step-2);
+  overflow-wrap: anywhere;
+}

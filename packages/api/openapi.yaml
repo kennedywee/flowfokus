@@ -3713,6 +3713,56 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /member/pages/{app}/{page}/entries/{entryId}/actions/{actionId}:
+    post:
+      tags: [member]
+      operationId: runMemberEntryAction
+      summary: Run an action on the member's own entry.
+      description: |
+        Only an action that the page offers to members, on an entry that points at the signed-in member. The rules and
+        automations of the app apply. An entry that does not offer the action any more returns 409 `action_unavailable`.
+        Returns the member's entries after it.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AppSlugPath"
+        - $ref: "#/components/parameters/PageSlugPath"
+        - $ref: "#/components/parameters/EntryIdPath"
+        - name: actionId
+          in: path
+          required: true
+          description: The `id` of the action.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberEntryInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /member/join:
     post:
       tags: [member]
@@ -8052,6 +8102,14 @@ components:
           maxItems: 6
           items:
             type: string
+        actions:
+          type: array
+          description: |
+            The `id` of each action that members can run on their own entries. Not an action that makes a sale, runs code,
+            updates another record, or asks for a record or for text that everyone can see.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ObjectKey"
 
     PublicPageLink:
       type: object
@@ -8110,13 +8168,80 @@ components:
         data:
           $ref: "#/components/schemas/PublicPage"
 
+    MemberPage:
+      type: object
+      additionalProperties: false
+      required: [columns, rows, actions, entries]
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, kind]
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              kind:
+                $ref: "#/components/schemas/FormFieldKind"
+        rows:
+          type: array
+          description: One for each entry, with its values by column. The value of a `reference` column is a name.
+          items:
+            $ref: "#/components/schemas/FormValues"
+        actions:
+          type: array
+          description: What the member can do with their own entries.
+          items:
+            $ref: "#/components/schemas/MemberAction"
+        entries:
+          type: array
+          description: The entry of each row, in the same order.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, available_actions]
+            properties:
+              id:
+                type: string
+                format: uuid
+              available_actions:
+                type: array
+                description: The `id` of each action that the entry offers now.
+                items:
+                  type: string
+
+    MemberEntryInput:
+      type: object
+      additionalProperties: false
+      properties:
+        values:
+          $ref: "#/components/schemas/FormValues"
+
+    MemberAction:
+      type: object
+      additionalProperties: false
+      required: [id, label, asks]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        asks:
+          type: array
+          description: What the member fills in.
+          items:
+            $ref: "#/components/schemas/FormField"
+
     MemberPageResponse:
       type: object
       additionalProperties: false
       required: [data]
       properties:
         data:
-          $ref: "#/components/schemas/PageTable"
+          $ref: "#/components/schemas/MemberPage"
 
     AppManifest:
       type: object

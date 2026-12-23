@@ -6,11 +6,12 @@ export {
   serializeObject,
   updateObject,
 } from './definitions.ts'
-export { runEntryAction } from './actions.ts'
+export { askedFields, runEntryAction, runMemberAction } from './actions.ts'
 export { decide, requireRealRecords, usesCode } from './decide.ts'
 export { loadRuns, runDateAutomations, scheduleAutomations } from './automations.ts'
 export { describeAutomation, describeRule, fitsFilter, listAvailable } from './logic.ts'
 export { archiveEntry, createEntry, loadEntries, updateEntry } from './entries.ts'
 export { loadRecordFields, loadScreenFields, replaceRecordFields, requireRecord, saveRecordFields, saveScreenFields, type StoredScreen } from './screens.ts'
+export type { Moment } from './step.ts'
 export { loadOfferedPrices } from './prices.ts'
 export { loadLiveRows, nameOf, readableTargets, serializeEntries } from './rows.ts'

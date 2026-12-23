@@ -54,12 +54,19 @@ An app is private until a business adds a public page to it and applies the draf
 | Who | What they see |
 | --- | --- |
 | Visitor | The fields that the business chose, for the entries that fit the filter |
-| Signed-in member | Also the entries that point at them, with their own choice of fields. The filter does not apply. |
+| Signed-in member | Also the entries that point at them, with their own choice of fields. The filter does not apply. They can run the [actions](#actions-for-members) that the page offers. |
 
 - A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
 - The name of a program shows only while the program is published.
 - A public column cannot be a field that an automation fills with the name of a member or a program, now or in an earlier version.
-- Nobody can run an action or change an entry there. Screens stay in the portal.
+- Screens stay in the portal.
+
+### Actions for members
+
+- A page can offer `actions` on the member's own entries, such as Extend. Nothing is offered until the business chooses it.
+- The entry must point at the signed-in member. This is checked again in the same save. Rules and automations work as they do for staff.
+- An action that makes a sale, runs code, or updates another record is for staff only.
+- It cannot ask for a member, a program, a price, or a sale. It also cannot ask for text that is a public column, because everyone would read what a member writes.
 
 ## Automations
 
