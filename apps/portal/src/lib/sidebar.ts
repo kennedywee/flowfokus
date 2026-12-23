@@ -1,5 +1,5 @@
 import type { Permission, Schemas } from "@flowfokus/api";
-import { type Page, PAGES, pageGroups, readablePages } from "./pages";
+import { ASSISTANT_PAGE, type Page, PAGES, pageGroups, readablePages } from "./pages";
 
 type AppNav = NonNullable<Schemas["StaffOrganization"]["apps"]>[number];
 type Organization = Pick<Schemas["StaffOrganization"], "apps" | "sidebar"> & { actor: { permissions: readonly Permission[] } };
@@ -13,6 +13,9 @@ export interface NavGroup {
 }
 
 const toItem = (page: Page): NavItem => ({ key: page.to, label: page.label, path: page.path, page });
+
+export const assistantItem = ({ actor }: Organization): NavItem | null =>
+  actor.permissions.includes(ASSISTANT_PAGE.permission) ? toItem(ASSISTANT_PAGE) : null;
 
 const toAppItem = (app: AppNav, { slug, title }: AppNav["pages"][number]): NavItem => ({
   key: `${app.slug}/${slug}`,

@@ -1,4 +1,4 @@
-/* The assistant: a panel beside every page. It takes a column of the window, and the page gets narrower. A window under 900px has no room for that, so it is a sheet over the page. On a phone it fills the screen. Keep 900px in step with AssistantPanel.tsx. */
+/* The assistant: a panel beside every page, and a page of its own. It takes a column of the window, and the page gets narrower. A window under 900px has no room for that, so it is a sheet over the page. On a phone it fills the screen. Keep 900px in step with useDestination.ts. */
 
 .assistant {
   display: flex;
@@ -73,21 +73,142 @@
     right: calc(clamp(300px, 32vw, 360px) + 24px);
   }
 }
-.topbar__assistant svg {
-  display: none;
+
+/* The button that opens the panel. The page and the toasts keep their last row clear of it. */
+.assistant-button {
+  --assistant-button-size: 44px;
+  position: fixed;
+  right: calc(24px + env(safe-area-inset-right));
+  bottom: 24px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: var(--assistant-button-size);
+  height: var(--assistant-button-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-on-ink);
+  cursor: pointer;
+  transition: transform var(--duration-press) var(--ease-out);
+}
+.assistant-button:hover {
+  background: var(--gradient-primary-hover);
+}
+.assistant-button:active {
+  transform: translateY(1px);
+}
+.assistant-button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.assistant-button svg {
+  width: 18px;
+  height: 18px;
+}
+@media (min-width: 768px) {
+  .shell:has(.assistant-button) .main {
+    padding-bottom: 92px;
+  }
+  body:has(.assistant-button) .toaster[data-side="bottom"] {
+    bottom: 80px;
+  }
 }
 @media (max-width: 767.98px) {
-  .topbar__assistant svg {
-    display: block;
+  .assistant-button {
+    right: var(--space-4);
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   }
-  .topbar__assistant .topbar__assistant-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .shell:has(.tab-bar) .assistant-button {
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-4));
   }
+  /* The Save bar of a program form is fixed at the foot, 69px high. */
+  .shell:has(.program-form) .assistant-button {
+    bottom: calc(69px + env(safe-area-inset-bottom) + var(--space-4));
+  }
+  .shell:has(.assistant-button) .main {
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 76px);
+  }
+}
+
+/* The full page. A new chat starts in the middle, and a chat fills the height and scrolls inside. */
+.assistant-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 720px;
+  min-height: 100%;
+  margin-inline: auto;
+}
+.main:has(> .assistant-page[data-chat]) {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: calc(100dvh - var(--topbar-height));
+  padding-block: var(--space-4) var(--space-5);
+}
+.assistant-page[data-chat] {
+  flex: 1;
+  min-height: 0;
+}
+@media (max-width: 767.98px) {
+  .main:has(> .assistant-page[data-chat]) {
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3));
+  }
+}
+.assistant-page__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.assistant-page__head h1 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-start {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-top: clamp(var(--space-5), 14dvh, 160px);
+}
+.assistant-start h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.assistant-start .composer {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+.assistant-start .composer__text.input {
+  min-height: 96px;
+}
+.assistant-start__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-start__chats {
+  width: 100%;
+  margin-top: var(--space-6);
+}
+.assistant-start__chats .member-section {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The reversed column keeps the latest message in view while an answer grows. */
@@ -212,6 +333,7 @@
   font-size: var(--text-xs);
 }
 .chat-link {
+  text-decoration: none;
   display: flex;
   align-items: baseline;
   justify-content: space-between;

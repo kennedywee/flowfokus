@@ -1,9 +1,9 @@
 import type { Permission } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 
-export type PagePath = "/$org/calendar" | "/$org/members" | "/$org/sales" | "/$org/programs" | "/$org/products" | "/$org/forms" | "/$org/metaobjects" | "/$org/apps" | "/$org/automations";
+export type PagePath = "/$org/calendar" | "/$org/members" | "/$org/sales" | "/$org/programs" | "/$org/products" | "/$org/forms" | "/$org/metaobjects" | "/$org/apps" | "/$org/automations" | "/$org/assistant";
 
-export type PageGroup = "Desk" | "Catalog" | "Customize";
+export type PageGroup = "Assistant" | "Desk" | "Catalog" | "Customize";
 
 export type Page = {
   group: PageGroup;
@@ -25,6 +25,15 @@ export const PAGES: readonly Page[] = [
   { group: "Customize", label: "Apps", icon: "developer", to: "/$org/apps", path: "/apps", permission: "settings:manage" },
   { group: "Customize", label: "Automations", icon: "activity", to: "/$org/automations", path: "/automations", permission: "settings:manage" },
 ];
+
+export const ASSISTANT_PAGE: Page = {
+  group: "Assistant",
+  label: "Assistant",
+  icon: "send",
+  to: "/$org/assistant",
+  path: "/assistant",
+  permission: "settings:manage",
+};
 
 export function readablePages(permissions: readonly Permission[], pages: readonly Page[] = PAGES): Page[] {
   return pages.filter((page) => permissions.includes(page.permission));

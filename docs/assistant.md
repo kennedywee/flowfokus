@@ -1,6 +1,6 @@
 # Assistant
 
-The assistant is an AI chat in a panel beside every portal page. It can do what the person can do: answer questions about the business's records, fill in a new page, and prepare a change. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
+The assistant is an AI chat. It has its own page in the sidebar, and a panel beside every other portal page. It can do what the person can do: answer questions about the business's records, fill in a new page, and prepare a change. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
 
 ```mermaid
 flowchart LR
@@ -23,6 +23,7 @@ flowchart LR
 
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
 - The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them. After a save, the chat stops offering that draft.
+- The page and the panel share the same chats. When a chat on the assistant page opens another page, it goes on in the panel there.
 - A tool needs the permission of its page.
 - For a request such as "turn this into a golf club", it starts from the closest [blueprint](apps.md#where-it-lives) and changes it to fit the business. The result is one app draft.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
