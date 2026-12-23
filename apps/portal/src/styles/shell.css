@@ -111,6 +111,16 @@
   height: 36px;
   padding-inline: 6px;
 }
+/* From 768px the logo shares the top bar's row. The bar's 1px hairline is not part of that row. */
+@media (min-width: 768px) {
+  .sidebar {
+    gap: 9px;
+    padding-top: 0;
+  }
+  .sidebar__brand {
+    height: calc(var(--topbar-height) - 1px);
+  }
+}
 .sidebar__logo {
   display: inline-flex;
   align-items: center;
@@ -1255,9 +1265,6 @@
     height: 32px;
     background: transparent;
     box-shadow: none;
-  }
-  .shell[data-collapsed="true"] .main {
-    padding-inline: var(--space-6);
   }
 
   /* The collapse button is the logo on the rail. Hover or focus shows the expand icon. */
