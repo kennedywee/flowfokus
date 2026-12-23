@@ -55,12 +55,25 @@ const requireScreen = Effect.fnUntraced(function* (screen: string) {
   return SCREENS.find((known) => known.screen === screen) ?? (yield* notFound())
 })
 
+const versionOf = (row: Pick<ObjectRecordRow, 'createdAt' | 'updatedAt'> | null) => (row ? (row.updatedAt ?? row.createdAt) : null)
+
+const serializeScreen = (
+  screen: ScreenName,
+  definition: Pick<ObjectDefinitionRow, 'fields' | 'createdAt' | 'updatedAt'> | null,
+): Schemas['ScreenFields'] => ({ screen, fields: definition?.fields ?? [], updated_at: versionOf(definition) })
+
+const requireVersion = Effect.fnUntraced(function* (given: unknown, current: string | null) {
+  if (given !== null && !Predicate.isString(given)) {
+    return yield* apiError(422, 'validation_failed', 'The request is invalid.', { updated_at: ['is needed'] })
+  }
+  if (given !== current) {
+    return yield* apiError(409, 'version_conflict', 'These fields changed at the same time. Load them again.')
+  }
+})
+
 export const loadScreenFields = Effect.fn('Objects.loadScreenFields')(function* (organizationId: string) {
   const definitions = yield* loadDefinitions(organizationId)
-  return SCREENS.map(({ screen }): Schemas['ScreenFields'] => ({
-    screen,
-    fields: definitions.find(({ type }) => type === typeOf(screen))?.fields ?? [],
-  }))
+  return SCREENS.map(({ screen }) => serializeScreen(screen, definitions.find(({ type }) => type === typeOf(screen)) ?? null))
 })
 
 export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* (
@@ -71,6 +84,7 @@ export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* 
 ) {
   const { screen, name: title } = yield* requireScreen(name)
   const current = yield* loadDefinition(organizationId, screen)
+  yield* requireVersion(body.updated_at, versionOf(current))
   const empty = Array.isArray(body.fields) && body.fields.length === 0
   const fields = empty ? ({ ok: true, value: [] } as const) : readFields(body.fields, current?.fields ?? [], { references: true })
   if (!fields.ok) return yield* apiError(422, 'validation_failed', 'The fields are invalid.', { fields: [fields.error] })
@@ -83,7 +97,7 @@ export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* 
     const row = { id: crypto.randomUUID(), organizationId, purpose: 'screen' as const, type: typeOf(screen), name: title, createdAt: nowIso, ...change }
     yield* database.query((db) => db.insert(objectDefinitions).values(row))
   }
-  return { screen, fields: change.fields } satisfies Schemas['ScreenFields']
+  return serializeScreen(screen, { ...change, createdAt: nowIso })
 }, transact)
 
 const requireTarget = Effect.fnUntraced(function* (
@@ -136,7 +150,7 @@ const serialize = Effect.fnUntraced(function* (
     fields,
     values,
     references: serializeReferences(fields, values, names, readableTargets(permissions)),
-    updated_at: row ? (row.updatedAt ?? row.createdAt) : null,
+    updated_at: versionOf(row),
   } satisfies Schemas['RecordFields']
 })
 
@@ -152,13 +166,8 @@ export const saveRecordFields = Effect.fn('Objects.saveRecordFields')(function* 
 ) {
   const definition = yield* requireTarget(target, 'write')
   if (!definition || definition.fields.length === 0) return yield* notFound()
-  if (body.updated_at !== null && !Predicate.isString(body.updated_at)) {
-    return yield* apiError(422, 'validation_failed', 'The values are invalid.', { updated_at: ['is needed'] })
-  }
   const row = yield* loadRow(target, definition)
-  if (body.updated_at !== (row ? (row.updatedAt ?? row.createdAt) : null)) {
-    return yield* apiError(409, 'version_conflict', 'These fields changed at the same time. Load them again.')
-  }
+  yield* requireVersion(body.updated_at, versionOf(row))
   const known = new Set(definition.fields.map(({ id }) => id))
   const removed = Object.fromEntries(Object.entries(row?.values ?? {}).filter(([id]) => !known.has(id)))
   const values = { ...removed, ...(yield* readEntryValues(definition, body.values)) }

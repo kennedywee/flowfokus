@@ -691,12 +691,19 @@ export function objectInput(value: unknown): ObjectInput {
   };
 }
 
-export type ScreenFieldsInput = SlugInput & { screen: string } & Schemas["ScreenFieldsInput"];
+export type ScreenFieldsInput = SlugInput & { screen: string; updatedAt: string | null; fields: Schemas["FormFieldInput"][] };
+
+const versionField = (input: Record<string, unknown>) => (input.updatedAt === null ? null : textField(input, "updatedAt", 40));
 
 export function screenFieldsInput(value: unknown): ScreenFieldsInput {
   const input = record(value);
   if (!Array.isArray(input.fields) || input.fields.length > 20) throw new InputError("Invalid fields");
-  return { slug: slugField(input), screen: textField(input, "screen", 40), fields: input.fields.map(formField) };
+  return {
+    slug: slugField(input),
+    screen: textField(input, "screen", 40),
+    updatedAt: versionField(input),
+    fields: input.fields.map(formField),
+  };
 }
 
 export type RecordFieldsIdInput = IdInput & { screen: string };
@@ -712,7 +719,7 @@ export function recordFieldsInput(value: unknown): RecordFieldsInput {
   const input = record(value);
   return {
     ...recordFieldsIdInput(input),
-    updatedAt: input.updatedAt === null ? null : textField(input, "updatedAt", 40),
+    updatedAt: versionField(input),
     values: formValues(input.values),
   };
 }

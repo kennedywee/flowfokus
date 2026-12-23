@@ -14,7 +14,7 @@ import { SCREENS } from "./screens";
 
 const send = (input: Parameters<typeof saveScreenFields>[0]["data"]) => saveScreenFields({ data: input });
 
-export function ScreenFieldsEditor({ screen, fields: saved }: Schemas["ScreenFields"]) {
+export function ScreenFieldsEditor({ screen, fields: saved, updated_at }: Schemas["ScreenFields"]) {
   const { slug } = useOrganization();
   const toast = useToast();
   const save = useAction(send);
@@ -30,7 +30,7 @@ export function ScreenFieldsEditor({ screen, fields: saved }: Schemas["ScreenFie
     const found = fieldProblems(fields, "Enter a field name");
     setProblems(found);
     if (Object.keys(found).length > 0) return;
-    const result = await save.run({ slug, screen, fields: fieldsBody(fields) });
+    const result = await save.run({ slug, screen, updatedAt: updated_at, fields: fieldsBody(fields) });
     if (!result.ok) return;
     toast.show({ tone: "success", title: `${name} fields saved` });
     leaving.current = true;

@@ -219,7 +219,7 @@ describe("metaobjects", () => {
   });
 
   test("fields on a built-in screen may be empty, and their values say what was read", () => {
-    expect(screenFieldsInput({ slug: "chainsaw", screen: "member", fields: [], extra: "x" })).toEqual({ slug: "chainsaw", screen: "member", fields: [] });
+    expect(screenFieldsInput({ slug: "chainsaw", screen: "member", updatedAt: null, fields: [], extra: "x" })).toEqual({ slug: "chainsaw", screen: "member", updatedAt: null, fields: [] });
     const saved = { slug: "chainsaw", screen: "member", id, updatedAt: null, values: { a: "Blue" } };
     expect(recordFieldsInput({ ...saved, extra: "x" })).toEqual(saved);
     expect(() => recordFieldsInput({ ...saved, updatedAt: undefined })).toThrow();

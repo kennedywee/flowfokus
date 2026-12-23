@@ -13,7 +13,9 @@ const COACH = { label: 'Coach', kind: 'reference', reference_target: 'member' }
 const member = `${PATH}/member/${MEMBER_ID}`
 
 async function addFields({ staff }: Gym, screen = 'member', fields: object[] = [BELT, COACH]) {
-  const { status, data } = await staff<Screen>('PUT', `${PATH}/${screen}`, { fields })
+  const { data: screens } = await staff<Screen[]>('GET', PATH)
+  const { updated_at } = screens.find((known) => known.screen === screen)!
+  const { status, data } = await staff<Screen>('PUT', `${PATH}/${screen}`, { fields, updated_at })
   expect(status).toBe(200)
   return data.fields
 }
@@ -22,7 +24,7 @@ describe('fields that a gym adds to a built-in screen', () => {
   it('starts without fields on the three screens', async () => {
     const gym = await createGym()
     const { data } = await gym.staff<Screen[]>('GET', PATH)
-    expect(data).toEqual((['member', 'program', 'sale'] as const).map((screen) => ({ screen, fields: [] })))
+    expect(data).toEqual((['member', 'program', 'sale'] as const).map((screen) => ({ screen, fields: [], updated_at: null })))
     expect((await gym.staff<Fields>('GET', member)).data).toEqual({ fields: [], values: {}, references: {}, updated_at: null })
     expect(await gym.staff('PUT', member, { values: {}, updated_at: null })).toMatchObject({ status: 404 })
   })
@@ -50,14 +52,24 @@ describe('fields that a gym adds to a built-in screen', () => {
     expect((await gym.staff<Fields>('GET', member)).data.fields).toEqual([])
   })
 
+  it('refuses fields that are based on an older list', async () => {
+    const gym = await createGym()
+    const [belt] = await addFields(gym, 'member', [BELT])
+    const late = await gym.staff('PUT', `${PATH}/member`, { fields: [COACH], updated_at: null })
+    expect(late).toMatchObject({ status: 409, code: 'version_conflict' })
+    expect((await gym.staff('PUT', `${PATH}/member`, { fields: [COACH] })).status).toBe(422)
+    expect((await gym.staff<Fields>('GET', member)).data.fields).toEqual([belt!])
+  })
+
   it('refuses values and fields that do not fit', async () => {
     const gym = await createGym()
     const [belt, coach] = await addFields(gym)
     const wrong = [{ [belt!.id]: 'Pink' }, { [coach!.id]: testId(999) }, { other: 'x' }]
     for (const values of wrong) expect((await gym.staff('PUT', member, { values, updated_at: null })).status).toBe(422)
     expect((await gym.staff('PUT', member, { values: {} })).status).toBe(422)
-    expect((await gym.staff('PUT', `${PATH}/member`, { fields: [{ ...BELT, id: belt!.id, kind: 'text' }] })).status).toBe(422)
-    expect((await gym.staff('PUT', `${PATH}/member`, {})).status).toBe(422)
+    const { updated_at } = (await gym.staff<Screen[]>('GET', PATH)).data[0]!
+    expect((await gym.staff('PUT', `${PATH}/member`, { updated_at, fields: [{ ...BELT, id: belt!.id, kind: 'text' }] })).status).toBe(422)
+    expect((await gym.staff('PUT', `${PATH}/member`, { updated_at })).status).toBe(422)
     expect((await gym.staff('PUT', `${PATH}/booking`, { fields: [BELT] })).status).toBe(404)
     expect(gym.count('object_records')).toBe(0)
   })

@@ -1701,6 +1701,7 @@ paths:
       description: |
         Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
         is hidden, and its values are kept. An empty list removes every field.
+        Send the `updated_at` you read. An older one gets `version_conflict`.
       security:
         - bearerAuth: []
           organizationHeader: []
@@ -1727,6 +1728,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
         "503":
@@ -6339,7 +6342,7 @@ components:
     ScreenFields:
       type: object
       additionalProperties: false
-      required: [screen, fields]
+      required: [screen, fields, updated_at]
       properties:
         screen:
           $ref: "#/components/schemas/ScreenName"
@@ -6347,17 +6350,26 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FormField"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null when the gym never added a field.
 
     ScreenFieldsInput:
       type: object
       additionalProperties: false
-      required: [fields]
+      required: [fields, updated_at]
       properties:
         fields:
           type: array
           maxItems: 20
           items:
             $ref: "#/components/schemas/FormFieldInput"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
 
     RecordFields:
       type: object

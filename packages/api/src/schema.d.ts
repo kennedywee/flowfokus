@@ -836,6 +836,7 @@ export interface paths {
          * Replace the fields that the gym added to a screen. Needs settings:manage.
          * @description Keep the `id` of a field to keep it and its values. The kind of a kept field cannot change. A removed field
          *     is hidden, and its values are kept. An empty list removes every field.
+         *     Send the `updated_at` you read. An older one gets `version_conflict`.
          */
         put: operations["saveStaffScreenFields"];
         post?: never;
@@ -2957,9 +2958,16 @@ export interface components {
         ScreenFields: {
             screen: components["schemas"]["ScreenName"];
             fields: components["schemas"]["FormField"][];
+            /**
+             * Format: date-time
+             * @description Null when the gym never added a field.
+             */
+            updated_at: string | null;
         };
         ScreenFieldsInput: {
             fields: components["schemas"]["FormFieldInput"][];
+            /** Format: date-time */
+            updated_at: string | null;
         };
         RecordFields: {
             fields: components["schemas"]["FormField"][];
@@ -5284,6 +5292,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
