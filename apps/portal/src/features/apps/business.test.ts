@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
 import { codeUses, startCode } from "./code";
-import { appManifest, appProblems, changeText, editApp, fitUses } from "./facts";
+import { newField } from "../forms/facts";
+import { addItem, chooseReads, newCheck, startSidebar, unusedPages } from "./business";
+import { appManifest, appProblems, blockObjects, changeText, editApp, fitUses, newPage } from "./facts";
 import { businessOutline } from "./outline";
 
 const field = { required: false, options: [] };
@@ -67,9 +69,9 @@ describe("an app that shapes the whole business, in the editor", () => {
   test("says in words what it adds and what its code reads", () => {
     const lines = businessOutline(manifest, ({ label, page, app_page }) => label ?? page ?? app_page ?? "");
     expect(lines).toEqual([
-      { label: "Member fields", text: "Handicap" },
-      { label: "Before a booking", text: "Playing rights" },
-      { label: "Sidebar", text: "tee_sheet, Golfers, buggies" },
+      { part: "objects", label: "Member fields", text: "Handicap" },
+      { part: "checks", label: "Before a booking", text: "Playing rights" },
+      { part: "sidebar", label: "Sidebar", text: "tee_sheet, Golfers, buggies" },
     ]);
     const uses = codeUses(manifest);
     expect(uses.map(({ name }) => name)).toEqual(["Tee sheet", "Playing rights"]);
@@ -81,8 +83,59 @@ describe("an app that shapes the whole business, in the editor", () => {
     expect(changeText({ ...change, subject: "sidebar", name: "sidebar" })).toBe("Added sidebar");
   });
 
+  test("adds a field, a check, and a page, and saves them under new names", () => {
+    const belt = { ...newField(), key: "belt", label: " Belt " };
+    const check = { ...newCheck(), key: "new", label: "May play", asked: "sale" as const, reads: chooseReads([], ["buggy", "$bookings"], blockObjects(edit)) };
+    const page = { ...newPage(edit.objects[0]), key: "new-page", title: "Greens" };
+    const pages = [...edit.pages, page];
+    const [main, shop] = edit.business.sidebar;
+    const saved = appManifest(
+      fitUses({
+        ...edit,
+        pages,
+        business: {
+          recordFields: { ...edit.business.recordFields, program: [belt] },
+          checks: [...edit.business.checks, check],
+          sidebar: [main!, { ...shop!, label: "", items: addItem(shop!.items, unusedPages(edit.business.sidebar, pages)) }],
+        },
+      }),
+    );
+    expect(saved.record_fields).toEqual({ ...manifest.record_fields, program: [{ ...field, id: "belt", label: "Belt", kind: "text" }] });
+    expect(saved.decisions?.[1]).toEqual({ id: "may-play", label: "May play", asked: "sale", reads: [{ as: "buggy", object_type: "buggy" }, { as: "bookings", object_type: "$bookings" }] });
+    expect(saved.sidebar?.groups[1]).toEqual({ items: [{ app_page: "buggies" }, { app_page: "greens" }] });
+  });
+
+  test("keeps the name that the code uses for records it already reads", () => {
+    const before = [{ as: "carts", object_type: "buggy" }];
+    expect(chooseReads(before, ["$members", "buggy"], blockObjects(edit))).toEqual([{ as: "members", object_type: "$members" }, ...before]);
+  });
+
+  test("starts a sidebar with the usual pages, and loses it with the last group", () => {
+    const groups = startSidebar(edit.pages);
+    expect(groups.map(({ items }) => items.length)).toEqual([5, 2, 4]);
+    expect(unusedPages(groups, edit.pages)).toEqual([]);
+    expect(appManifest({ ...edit, business: { ...edit.business, sidebar: [] } })).not.toHaveProperty("sidebar");
+  });
+
+  test("loses the columns and updates of a removed field, and what a check reads of a removed object", () => {
+    const checks = [{ ...edit.business.checks[0]!, reads: [{ as: "buggies", object_type: "buggy" }] }];
+    const saved = appManifest(fitUses({ ...edit, business: { ...edit.business, checks, recordFields: { member: [], program: [], sale: [] } } }));
+    expect(saved.pages[0]!.blocks[0]).toMatchObject({ columns: ["name"] });
+    expect(saved.objects[0]!.actions?.[1]).not.toHaveProperty("updates");
+    expect(saved.decisions?.[0]?.reads).toHaveLength(1);
+    expect(appManifest(fitUses({ ...edit, objects: [], business: { ...edit.business, checks } })).decisions?.[0]?.reads).toEqual([]);
+  });
+
+  test("locks the kind of a live field only, and names what is not finished", () => {
+    expect(edit.business.recordFields.member[0]).toHaveProperty("id", "handicap");
+    expect(editApp(manifest, null).business.recordFields.member[0]).not.toHaveProperty("id");
+    const business = { ...edit.business, checks: [{ ...newCheck(), key: "new" }], recordFields: { ...edit.business.recordFields, sale: [{ ...newField(), key: "blank" }] } };
+    expect(appProblems({ ...edit, business })).toMatchObject({ checks: { new: "Enter a name, for example Playing rights" }, objects: { "$sales/blank": "Enter a field name" } });
+  });
+
   test("starts with a function for each decision", async () => {
     const { default: app } = (await import(`data:text/javascript;base64,${btoa(startCode(edit))}`)) as { default: Record<string, (input: object) => unknown> };
-    expect(app.may_play!({})).toEqual({ allow: true });
+    expect(app.may_play!({ records: {} })).toEqual({ allow: true });
+    expect(startCode(edit)).toContain('"member": { "Handicap": "handicap" }');
   });
 });

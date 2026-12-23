@@ -1,7 +1,19 @@
-import { findRecordKind, RECORD_KINDS, type Schemas } from "@flowfokus/api";
+import { RECORD_KINDS, type Schemas } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 import type { FieldDraft } from "../forms/facts";
-import { editFields, fieldProblems, newField, optionLines, hasOptions } from "../forms/facts";
+import { editFields, fieldProblems, newField } from "../forms/facts";
+import {
+  type BusinessEdit,
+  businessManifest,
+  checkProblems,
+  editBusiness,
+  type FieldRecord,
+  fitBusiness,
+  NO_BUSINESS,
+  readFields,
+  recordFieldProblems,
+  writeFields,
+} from "./business";
 import { type AutomationEdit, automationProblem, editAutomations } from "./automations";
 import {
   type ActionEdit,
@@ -131,11 +143,8 @@ export interface AppEdit {
   panels: PanelEdit[];
   sitePages: SitePageEdit[];
   code: string;
-  business: Business;
+  business: BusinessEdit;
 }
-
-// WHY: The editor has no fields for these parts, so it keeps them as they are. The assistant changes them.
-type Business = Pick<Manifest, "record_fields" | "decisions" | "sidebar">;
 
 const PANEL_PARTS = { member: "member_panels", program: "program_panels", sale: "sale_panels" } as const;
 type PanelTarget = keyof typeof PANEL_PARTS;
@@ -166,28 +175,10 @@ export function newObject(): ObjectEdit {
   return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [], automations: [] };
 }
 
-const keepBusiness = ({ record_fields, decisions, sidebar }: Business): Business => ({
-  ...(record_fields ? { record_fields } : {}),
-  ...(decisions ? { decisions } : {}),
-  ...(sidebar ? { sidebar } : {}),
-});
-
-function fitBusiness({ business, pages }: AppEdit): Business {
-  const { sidebar } = business;
-  if (!sidebar) return business;
-  const slugs = new Set(pages.map(({ slug }) => slug));
-  const groups = sidebar.groups
-    .map((group) => ({ ...group, items: group.items.filter(({ app_page: page }) => page === undefined || slugs.has(page)) }))
-    .filter(({ items }) => items.length > 0);
-  const { sidebar: _old, ...others } = business;
-  return groups.length ? { ...others, sidebar: { groups } } : others;
-}
-
 function recordObjects({ business }: Pick<AppEdit, "business">): ObjectEdit[] {
   return RECORD_KINDS.map(({ type, name, record, fields }) => {
-    const added = record === "session" || record === "booking" ? [] : (business.record_fields?.[record] ?? []);
-    const all = [...fields, ...added.map((field) => ({ ...field, highlight: false }))];
-    return { type, name: `All ${name.toLowerCase()}s`, fields: editFields(all), rules: [], actions: [], automations: [] };
+    const added = record === "session" || record === "booking" ? [] : business.recordFields[record];
+    return { type, name: `All ${name.toLowerCase()}s`, fields: [...editFields(fields), ...added], rules: [], actions: [], automations: [] };
   });
 }
 
@@ -239,7 +230,7 @@ export function newSitePage(object: ObjectEdit | undefined): SitePageEdit {
 export function editApp(manifest: Manifest | null, live: Manifest | null): AppEdit {
   if (!manifest) {
     const object = newObject();
-    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], sitePages: [], code: "", business: {} };
+    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], sitePages: [], code: "", business: NO_BUSINESS };
   }
   const applied = new Set(live?.objects.flatMap(({ type, fields }) => fields.map(({ id }) => `${type}/${id}`)));
   return {
@@ -250,9 +241,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       name,
       ...editObjectLogic(
         { rules, actions, automations },
-        editFields(fields.map((field) => ({ ...field, highlight: false }))).map(({ id, ...field }) =>
-          id !== undefined && applied.has(`${type}/${id}`) ? { ...field, id } : field,
-        ),
+        readFields(fields, (id) => applied.has(`${type}/${id}`)),
       ),
     })),
     pages: manifest.pages.map(({ slug, title, blocks }) => ({
@@ -288,7 +277,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       memberColumns: page.own_entries?.columns ?? [],
     })),
     code: manifest.code ?? "",
-    business: keepBusiness(manifest),
+    business: editBusiness(manifest, live),
   };
 }
 
@@ -297,20 +286,29 @@ function editObjectLogic({ automations, ...logic }: Pick<Schemas["AppObject"], "
   return { ...edit, fields, automations: editAutomations(automations, { actions: edit.actions, fields }) };
 }
 
+function fitUpdates(object: ObjectEdit, { recordFields }: BusinessEdit): ObjectEdit {
+  const targets = new Map(object.fields.map(({ key, reference_target: target }) => [key, target]));
+  const isKept = ({ record, field }: Schemas["AppActionUpdate"]) => {
+    const target = targets.get(record);
+    return target !== undefined && target !== "price" && recordFields[target satisfies FieldRecord].some(({ key }) => key === field);
+  };
+  return { ...object, actions: object.actions.map((action) => (action.updates ? { ...action, updates: action.updates.filter(isKept) } : action)) };
+}
+
 export function fitUses(edit: AppEdit): AppEdit {
-  const objects = new Map(edit.objects.map((object) => [object.type, object]));
+  const objects = new Map(blockObjects(edit).map((object) => [object.type, object]));
   const keep = (type: string, columns: string[]) =>
     columns.filter((column) => objects.get(type)?.fields.some(({ key }) => key === column));
   const keepPublic = (type: string, columns: string[]) =>
     columns.filter((column) => siteFields(objects.get(type)).some(({ key }) => key === column));
   return {
     ...edit,
-    objects: edit.objects.map(fitLogic),
+    objects: edit.objects.map((object) => fitUpdates(fitLogic(object), edit.business)),
     pages: edit.pages.map((page) => ({
       ...page,
       blocks: page.blocks.map((block) => ({
         ...block,
-        columns: findRecordKind(block.objectType) ? block.columns : keep(block.objectType, block.columns),
+        columns: keep(block.objectType, block.columns),
       })),
     })),
     panels: edit.panels.map((panel) => ({ ...panel, columns: keep(panel.objectType, panel.columns) })),
@@ -319,6 +317,7 @@ export function fitUses(edit: AppEdit): AppEdit {
       columns: keepPublic(page.objectType, page.columns),
       memberColumns: keepPublic(page.objectType, page.memberColumns),
     })),
+    business: fitBusiness(edit.business, edit.objects, edit.pages),
   };
 }
 
@@ -343,8 +342,9 @@ export function appManifest(edit: AppEdit): Manifest {
   const names = new Set([
     ...edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])),
     ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, draw }) => (kind === "screen" && draw ? [draw] : []))),
-    ...(edit.business.decisions ?? []).map(({ id }) => id),
+    ...edit.business.checks.flatMap(({ id }) => id ?? []),
   ]);
+  const pageSlugs = new Map<string, string>();
   const newName = (label: string, fallback: string, taken: ReadonlySet<string> = new Set()) => {
     const name = slugFor(label, fallback, new Set([...names, ...taken]));
     names.add(name);
@@ -366,19 +366,13 @@ export function appManifest(edit: AppEdit): Manifest {
     objects: edit.objects.map(({ type, name, fields, rules, actions, automations }) => ({
       type,
       name: name.trim(),
-      fields: fields.map(({ key, label, kind, required, options, reference_target }) => ({
-        id: key,
-        label: label.trim(),
-        kind,
-        required,
-        options: hasOptions(kind) ? optionLines(options) : [],
-        ...(kind === "reference" && reference_target ? { reference_target } : {}),
-      })),
+      fields: writeFields(fields),
       ...logicManifest({ fields, rules, actions, automations }, (label, taken) => newName(label, "action", taken)),
     })),
-    pages: edit.pages.map(({ slug: kept, title, blocks }) => {
+    pages: edit.pages.map(({ key, slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);
       slugs.add(slug);
+      pageSlugs.set(key, slug);
       return {
         slug,
         title: title.trim(),
@@ -410,12 +404,12 @@ export function appManifest(edit: AppEdit): Manifest {
           }),
         }
       : {}),
-    ...fitBusiness(edit),
+    ...businessManifest(edit.business, { pageSlugs, nameCheck: (label) => newName(label, "check") }),
     ...(edit.code.trim() ? { code: edit.code } : {}),
   };
 }
 
-export type EditorPart = "objects" | "rules" | "actions" | "automations" | "code" | "pages" | "panels" | "site";
+export type EditorPart = "objects" | "rules" | "actions" | "automations" | "checks" | "code" | "pages" | "panels" | "sidebar" | "site";
 
 export const fieldProblemKey = (type: string, field: string) => `${type}/${field}`;
 
@@ -429,6 +423,7 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   const pages: Record<string, string> = {};
   const panels: Record<string, string> = {};
   const site: Record<string, string> = {};
+  for (const [field, problem] of recordFieldProblems(edit.business)) objects[field] = problem;
   if (!edit.name.trim()) app.name = "Enter a name, for example Locker rentals";
   for (const object of edit.objects) {
     if (!object.name.trim()) objects[object.type] = "Enter a name, for example Locker";
@@ -481,10 +476,10 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   const runsCode =
     edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0)) ||
     edit.pages.some(({ blocks }) => blocks.some(({ kind }) => kind === "screen")) ||
-    (edit.business.decisions ?? []).length > 0;
+    edit.business.checks.length > 0;
   if (runsCode && !edit.code.trim()) code.code = "Enter the code that the app runs";
-  if (!runsCode && edit.code.trim()) code.code = "Use the code in an action or a screen, or remove the code";
-  return { app, objects, rules, actions, automations, code, pages, panels, site };
+  if (!runsCode && edit.code.trim()) code.code = "Use the code in an action, a screen, or a check, or remove the code";
+  return { app, objects, rules, actions, automations, checks: checkProblems(edit.business.checks), code, pages, panels, sidebar: {}, site };
 }
 
 const PART_NAME: Record<string, string> = {
@@ -512,6 +507,7 @@ export function appErrorText(details: Record<string, string[]> | undefined): str
   const [found] = Object.entries(details ?? {});
   const message = found?.[1][0];
   if (!found || !message) return undefined;
+  if (found[0] === "sidebar") return `The sidebar ${message}.`;
   const steps = found[0].split(".");
   const place = steps.flatMap((step, index) => {
     const number = Number(steps[index + 1]);

@@ -1,5 +1,6 @@
 import type { Schemas } from "@flowfokus/api";
 import { automationName } from "./automationList";
+import { ASKED_LINE, RECORD_FIELDS_LABEL, RECORDS } from "./business";
 import type { EditorPart } from "./facts";
 
 type Item = Schemas["AppObject"];
@@ -29,15 +30,14 @@ export function outline(object: Item): OutlineLine[] {
   ];
 }
 
-const RECORD_LINE = { member: "Member fields", program: "Program fields", sale: "Sale fields" } as const;
-const ASKED_LINE = { booking: "Before a booking", sale: "Before a sale" } as const;
 
-export function businessOutline({ record_fields: added = {}, decisions = [], sidebar }: Schemas["AppManifest"], pageName: (item: Schemas["AppSidebarItem"]) => string) {
-  const fields = (["member", "program", "sale"] as const).map((record) => ({ label: RECORD_LINE[record], names: (added[record] ?? []).map(({ label }) => label) }));
+export function businessOutline({ record_fields: added = {}, decisions = [], sidebar }: Schemas["AppManifest"], pageName: (item: Schemas["AppSidebarItem"]) => string): OutlineLine[] {
+  const fields = RECORDS.map((record) => ({ part: "objects" as const, label: RECORD_FIELDS_LABEL[record], names: (added[record] ?? []).map(({ label }) => label) }));
   const checks = (["booking", "sale"] as const).map((asked) => ({
+    part: "checks" as const,
     label: ASKED_LINE[asked],
     names: decisions.filter((decision) => decision.asked === asked).map(({ label }) => label),
   }));
-  const pages = { label: "Sidebar", names: (sidebar?.groups ?? []).flatMap(({ items }) => items.map(pageName)) };
-  return [...fields, ...checks, pages].flatMap(({ label, names }) => (names.length ? [{ label, text: names.join(", ") }] : []));
+  const pages = { part: "sidebar" as const, label: "Sidebar", names: (sidebar?.groups ?? []).flatMap(({ items }) => items.map(pageName)) };
+  return [...fields, ...checks, pages].flatMap(({ part, label, names }) => (names.length ? [{ part, label, text: names.join(", ") }] : []));
 }

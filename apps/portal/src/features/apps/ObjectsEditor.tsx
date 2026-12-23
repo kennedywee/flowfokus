@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { newField } from "../forms/facts";
 import { FieldRow, MAX_FIELDS } from "../forms/FieldRow";
-import { moveUp } from "../forms/MoveUp";
+import { MoveUp, moveUp } from "../forms/MoveUp";
 import { fieldProblemKey, newObject, type ObjectEdit } from "./facts";
 
 const MAX_OBJECTS = 10;
@@ -13,9 +13,11 @@ const MAX_OBJECTS = 10;
 export function ObjectsEditor({
   objects,
   problems,
+  optional,
   onChange,
 }: {
   objects: ObjectEdit[];
+  optional: boolean;
   problems: Record<string, string>;
   onChange: (objects: ObjectEdit[]) => void;
 }) {
@@ -32,7 +34,7 @@ export function ObjectsEditor({
           name={object.name}
           problem={problems[object.type]}
           onName={(name) => put(object.type, { name })}
-          onRemove={objects.length > 1 ? () => onChange(objects.filter(({ type }) => type !== object.type)) : undefined}
+          onRemove={optional || objects.length > 1 ? () => onChange(objects.filter(({ type }) => type !== object.type)) : undefined}
         >
           {object.fields.map((field, position) => (
             <FieldRow
@@ -80,7 +82,9 @@ export function EditorCard({
   number,
   name,
   problem,
+  maxLength = 100,
   onName,
+  onMoveUp,
   onRemove,
   children,
 }: {
@@ -89,7 +93,9 @@ export function EditorCard({
   number: number;
   name: string;
   problem: string | undefined;
+  maxLength?: number;
   onName: (name: string) => void;
+  onMoveUp?: (() => void) | undefined;
   onRemove: (() => void) | undefined;
   children: ReactNode;
 }) {
@@ -101,12 +107,13 @@ export function EditorCard({
           className="settings-input"
           aria-label={`Name of ${noun.toLowerCase()} ${number}`}
           placeholder={`${noun} ${number}`}
-          maxLength={100}
+          maxLength={maxLength}
           value={name}
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? `${id}-error` : undefined}
           onChange={(event) => onName(event.target.value)}
         />
+        {noun === "Group" ? <MoveUp name={`${noun.toLowerCase()} ${number}`} onMove={onMoveUp} /> : null}
         <Button
           type="button"
           variant="ghost"
