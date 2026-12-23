@@ -1,5 +1,9 @@
 # Architecture
 
+![Browsers call the portal or the public site. Both call the gateway Worker, which checks the caller and forwards to the Durable Object of one business. That object holds the core records and the business's own apps. A second object runs the assistant with Claude. App code runs in a sandbox. WorkOS handles sign-in and staff roles. A shared D1 directory holds businesses, users, and staff memberships.](images/architecture.svg)
+
+Each business has its own backend and database. Flowfokus owns the core. A business shapes the layer on top of it with [apps](apps.md#from-draft-to-live).
+
 ## Technology
 
 | Concern | Choice |
