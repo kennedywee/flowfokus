@@ -51,11 +51,16 @@ export async function signInMembers(now: Date) {
   memberSigner ??= createRsaSigner('kid-members', now)
   const signer = await memberSigner
   const originalFetch = globalThis.fetch
-  globalThis.fetch = (async (input: RequestInfo | URL) =>
-    new Request(input).url === JWKS_URL
-      ? Response.json(signer.jwks)
-      : new Response('not found', { status: 404 })) as typeof fetch
+  const users = new Map<string, { email: string; email_verified: boolean }>()
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const { url } = new Request(input)
+    if (url === JWKS_URL) return Response.json(signer.jwks)
+    const id = /\/user_management\/users\/(user_racer_(\d+))$/.exec(url)
+    if (!id) return new Response('not found', { status: 404 })
+    return Response.json({ id: id[1], ...(users.get(id[1]!) ?? { email: `racer${id[2]}@example.test`, email_verified: true }) })
+  }) as typeof fetch
   return {
+    users,
     env: { WORKOS_CLIENT_ID: CLIENT_ID, WORKOS_ISSUER: ISSUER, WORKOS_JWKS_URL: JWKS_URL, WORKOS_API_KEY: 'sk_test_mock' },
     headers: async (userWorkosId: string, extra: Record<string, string> = {}, claims: object = {}) => ({
       Authorization: `Bearer ${await signer.sign({ sub: userWorkosId, ...claims })}`,

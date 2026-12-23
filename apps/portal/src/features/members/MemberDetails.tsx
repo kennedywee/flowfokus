@@ -21,7 +21,7 @@ import { useShortcut } from "../../lib/shortcuts";
 import { useNow } from "../../lib/use-now";
 import { useMonthYear, useShortDate } from "./dates";
 import type { MemberRecord } from "../../lib/staff.functions";
-import { createLinkCode, renewMembership, unlinkMember } from "../../lib/staff.functions";
+import { allowSignIn, renewMembership, unlinkMember } from "../../lib/staff.functions";
 import {
   balanceDue,
   formatSpan,
@@ -38,6 +38,7 @@ import { answerText, formatDay } from "../forms/facts";
 import { RecordPanels } from "../apps/RecordPanels";
 import { RecordFields } from "../objects/RecordFields";
 import { MemberForms } from "../forms/MemberForms";
+import { EditMember } from "./EditMember";
 import { Horizon } from "./Horizon";
 import { Empty, Section } from "./Section";
 import { horizonFor } from "./timeline";
@@ -55,8 +56,7 @@ import {
   type ListColumn,
 } from "@/components/parts/ListTable";
 import { CreditRing, StatusMark, TimeMark } from "@/components/parts/marks";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,7 +64,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const sendLinkCode = (input: Parameters<typeof createLinkCode>[0]["data"]) => createLinkCode({ data: input });
+const sendAllow = (input: Parameters<typeof allowSignIn>[0]["data"]) => allowSignIn({ data: input });
 const sendUnlink = (input: Parameters<typeof unlinkMember>[0]["data"]) => unlinkMember({ data: input });
 const sendRenewal = (input: Parameters<typeof renewMembership>[0]["data"]) => renewMembership({ data: input });
 
@@ -130,8 +130,8 @@ function MemberActions({ record }: { record: MemberRecord }) {
   const toast = useToast();
   const [renewing, setRenewing] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
-  const [code, setCode] = useState<Schemas["MemberLinkCode"] | null>(null);
-  const issue = useAction(sendLinkCode);
+  const [editing, setEditing] = useState(false);
+  const allow = useAction(sendAllow);
   const unlink = useAction(sendUnlink);
   const canSell = can("purchases:create");
   const canRenew = member.renewal !== null && canSell;
@@ -141,10 +141,12 @@ function MemberActions({ record }: { record: MemberRecord }) {
     void navigate({ to: "/$org/sales/new", params: { org: organization.slug }, search: { member: member.id } });
   useShortcut("s", sell, { enabled: canSell });
 
-  async function createCode() {
-    const result = await issue.run({ slug: organization.slug, id: member.id });
-    if (result.ok) setCode(result.data);
-    else toast.show({ tone: "error", title: "No code was created", body: failureMessage(result.error) });
+  async function allowAgain() {
+    const result = await allow.run({ slug: organization.slug, id: member.id });
+    if (result.ok) {
+      toast.show({ tone: "success", title: "Sign-in allowed" });
+      void router.invalidate();
+    } else toast.show({ tone: "error", title: "The sign-in is still blocked", body: failureMessage(result.error) });
   }
 
   return (
@@ -168,6 +170,12 @@ function MemberActions({ record }: { record: MemberRecord }) {
               <Icon name="more" {...icon} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {canLink ? (
+                <DropdownMenuItem onClick={() => setEditing(true)}>
+                  <Icon name="edit" {...icon} />
+                  Edit member…
+                </DropdownMenuItem>
+              ) : null}
               {canRenew ? (
                 <DropdownMenuItem onClick={() => setRenewing(true)}>
                   <Icon name="sort" {...icon} />
@@ -180,10 +188,10 @@ function MemberActions({ record }: { record: MemberRecord }) {
                   Unlink sign-in…
                 </DropdownMenuItem>
               ) : null}
-              {canLink && !linked ? (
-                <DropdownMenuItem disabled={issue.pending} onClick={() => void createCode()}>
+              {canLink && member.sign_in_blocked ? (
+                <DropdownMenuItem disabled={allow.pending} onClick={() => void allowAgain()}>
                   <Icon name="profile" {...icon} />
-                  Create link code
+                  Allow sign-in
                 </DropdownMenuItem>
               ) : null}
             </DropdownMenuContent>
@@ -193,7 +201,7 @@ function MemberActions({ record }: { record: MemberRecord }) {
       {member.renewal && canRenew ? (
         <RenewDialog member={member} renewal={member.renewal} open={renewing} onClose={() => setRenewing(false)} />
       ) : null}
-      {code && canLink && !linked ? <LinkCodeDialog member={member} code={code} onClose={() => setCode(null)} /> : null}
+      {editing ? <EditMember member={member} onClose={() => setEditing(false)} /> : null}
       <ConfirmDialog
         open={unlinking}
         tone="critical"
@@ -214,29 +222,6 @@ function MemberActions({ record }: { record: MemberRecord }) {
         onCancel={() => setUnlinking(false)}
       />
     </>
-  );
-}
-
-function LinkCodeDialog({ member, code, onClose }: { member: Schemas["MemberDetail"]; code: Schemas["MemberLinkCode"]; onClose: () => void }) {
-  const organization = useOrganization();
-  return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogBody>
-          <DialogTitle>Link code for {member.name}</DialogTitle>
-          <DialogDescription>
-            <p role="status">
-              <strong className="link-code">{code.code}</strong> expires {formatDate(code.expires_at, organization.timezone)}.
-            </p>
-          </DialogDescription>
-        </DialogBody>
-        <DialogFooter>
-          <Button type="button" onClick={onClose}>
-            Done
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -526,8 +511,12 @@ function Activity({ record, now }: { record: MemberRecord; now: number }) {
   return <ActivityFeed items={items} visible={RECENT} />;
 }
 
+function gymSiteLabel({ email, linked_email: linked, sign_in_blocked: blocked }: Schemas["MemberDetail"]): string {
+  if (linked) return linked.toLowerCase() === email.toLowerCase() ? "Linked" : `Linked · ${linked}`;
+  return blocked ? "Blocked" : "No sign-in yet";
+}
+
 function Contact({ member }: { member: Schemas["MemberDetail"] }) {
-  const linked = member.linked_email;
   return (
     <PanelGroup title="Contact">
       <PanelRows>
@@ -536,7 +525,7 @@ function Contact({ member }: { member: Schemas["MemberDetail"] }) {
             {member.email}
           </a>
         </PanelRow>
-        <PanelRow label="Gym site">{linked ? `Linked · ${linked}` : "Not linked"}</PanelRow>
+        <PanelRow label="Gym site">{gymSiteLabel(member)}</PanelRow>
       </PanelRows>
     </PanelGroup>
   );

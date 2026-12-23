@@ -36,13 +36,22 @@ function publicClient(slug: string, token?: string): FlowfokusClient | null {
 export type AccountPage =
   | { kind: "off"; reason: "sign_in_not_configured" | "sign_in_misconfigured" | "sign_in_not_verified" }
   | { kind: "signed_out" }
-  | { kind: "not_linked"; person: SignedInPerson }
+  | { kind: "joining"; joining: Joining }
   | { kind: "account"; person: SignedInPerson; account: Schemas["MemberAccount"] }
   | { kind: "error"; message: string };
 
-export type LinkResult = { ok: true } | { ok: false; code: string; message: string };
+export interface Joining {
+  person: SignedInPerson;
+  refusal: string | null;
+}
 
-async function memberCall<T>(
+export type JoinResult = { ok: true } | { ok: false; code: string; message: string };
+
+const JOIN_REFUSALS = new Set(["join_refused", "email_not_verified"]);
+const mustJoin = (code: string) => code === "member_not_linked" || JOIN_REFUSALS.has(code);
+const refusalFor = (code: string, message: string) => (JOIN_REFUSALS.has(code) ? message : null);
+
+async function apiCall<T>(
   run: (api: FlowfokusClient) => Promise<{ data?: { data: T }; error?: unknown; response: Response }>,
 ): Promise<ActionResult<T>> {
   const host = currentHost();
@@ -65,6 +74,15 @@ async function memberCall<T>(
   return { ok: false, code: "api_unreachable", message: "Flowfokus did not respond. Try again in a moment." };
 }
 
+// WHY: A person the gym already knows by their verified email never sees a join step.
+async function memberCall<T>(run: Parameters<typeof apiCall<T>>[0]): Promise<ActionResult<T>> {
+  const result = await apiCall(run);
+  if (result.ok || result.code !== "member_not_linked") return result;
+  const joined = await apiCall((api) => api.POST("/member/join", { body: {} }));
+  if (joined.ok) return apiCall(run);
+  return joined.code === "validation_failed" ? result : joined;
+}
+
 export async function loadAccountPage(): Promise<AccountPage> {
   const { currentMemberAccess, signedInPerson } = await import("./member-auth");
   const access = currentMemberAccess();
@@ -74,13 +92,13 @@ export async function loadAccountPage(): Promise<AccountPage> {
 
   const result = await memberCall((api) => api.GET("/member/account"));
   if (result.ok) return { kind: "account", person, account: result.data };
-  if (result.code === "member_not_linked") return { kind: "not_linked", person };
+  if (mustJoin(result.code)) return { kind: "joining", joining: { person, refusal: refusalFor(result.code, result.message) } };
   if (result.code === "signed_out" || result.code === "unauthenticated" || result.code === "invalid_token") return { kind: "signed_out" };
   return { kind: "error", message: result.message };
 }
 
-export async function linkMember(code: string): Promise<LinkResult> {
-  const result = await memberCall((api) => api.POST("/member/link", { body: { code } }));
+export async function joinGym(name: string): Promise<JoinResult> {
+  const result = await apiCall((api) => api.POST("/member/join", { body: { name } }));
   return result.ok ? { ok: true } : { ok: false, code: result.code, message: result.message };
 }
 
@@ -145,11 +163,15 @@ export async function loadSchedulePage(): Promise<SchedulePage> {
 type MemberGate =
   | { kind: "off" }
   | { kind: "signed_out" }
-  | { kind: "not_linked" }
+  | { kind: "joining"; joining: Joining }
   | { kind: "error"; message: string };
 
-function gateFor(code: string, message: string): MemberGate {
-  if (code === "member_not_linked") return { kind: "not_linked" };
+async function gateFor(code: string, message: string): Promise<MemberGate> {
+  if (mustJoin(code)) {
+    const { signedInPerson } = await import("./member-auth");
+    const person = signedInPerson();
+    return person ? { kind: "joining", joining: { person, refusal: refusalFor(code, message) } } : { kind: "signed_out" };
+  }
   if (code === "signed_out" || code === "unauthenticated" || code === "invalid_token") return { kind: "signed_out" };
   if (code === "not_found") return { kind: "error", message: "This page was not found. It may have been removed." };
   return { kind: "error", message };

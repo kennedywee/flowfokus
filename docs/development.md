@@ -49,9 +49,8 @@ Change users and roles in `workos-emulate.config.yaml`, then run `docker compose
 
 ## Member sign-in
 
-1. In the portal, open the member Patrick Ng and choose **Create link code**.
-2. Open `http://chainsaw.localhost:4002/sign-in` and sign in as `patrick@example.com`.
-3. Enter the code. The account page shows what the desk recorded.
+1. Open `http://chainsaw.localhost:4002/sign-in` and sign in as `patrick@example.com`. The gym knows this email, so the account page opens.
+2. Sign in with an email the gym does not know, such as `ravi@flowfokus.com`, to see **Join Chainsaw**.
 
 ## Optional settings
 

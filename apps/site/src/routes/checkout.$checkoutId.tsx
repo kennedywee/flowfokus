@@ -32,6 +32,7 @@ function CheckoutPage() {
   return (
     <Shell title="This payment cannot be shown">
       {page.kind === "error" ? <p>{page.message}</p> : null}
+      {page.kind === "joining" && page.joining.refusal ? <p>{page.joining.refusal}</p> : null}
       <p>
         <Link to="/account">Go to your account</Link>
       </p>

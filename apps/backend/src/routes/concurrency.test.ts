@@ -192,14 +192,13 @@ describe('requests that race', () => {
     for (const [i, period] of periods.slice(1).entries()) expect(period.startsAt).toBe(periods[i]!.endsAt)
   })
 
-  it('links one sign-in when several redeem the same code', async () => {
+  it('links one sign-in when several with the same email join at once', async () => {
     const gym = await createGym()
-    const [target] = addMembers(gym, 3, false)
-    const issued = await gym.staff<{ code: string }>('POST', `/staff/members/${target!.id}/link`, {})
-    const results = await Promise.all(
-      [0, 1, 2].map((n) => gym.member(n)('POST', '/member/link', { code: issued.data.code })),
-    )
-    expect(statuses(results)).toEqual([201, 422, 422])
+    addMembers(gym, 3, false)
+    gym.gym.exec("DELETE FROM members WHERE name IN ('Racer 1', 'Racer 2')")
+    for (const n of [0, 1, 2]) gym.workosUsers.set(`user_racer_${n}`, { email: 'racer0@example.test', email_verified: true })
+    const results = await Promise.all([0, 1, 2].map((n) => gym.member(n)('POST', '/member/join', { name: 'Racer' })))
+    expect(statuses(results)).toEqual([200, 422, 422])
     expect(gym.count("members WHERE user_id IS NOT NULL AND name LIKE 'Racer%'")).toBe(1)
   })
 

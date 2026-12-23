@@ -1,20 +1,18 @@
 import type { Schemas } from '@flowfokus/api'
 import { and, desc, eq, or, sql } from 'drizzle-orm'
 import { DateTime, Effect, Predicate } from 'effect'
-import { Hono } from 'hono'
-import { Database } from '../db/client.ts'
-import { members } from '../db/schema.ts'
+import { type Context, Hono } from 'hono'
+import { Database, type DatabaseError } from '../db/client.ts'
+import { type MemberRow, members } from '../db/schema.ts'
 import { getActor, requirePermission } from '../auth.ts'
-import { apiError } from '../../http/errors.ts'
+import { type ApiError, apiError } from '../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
 import { loadMemberHighlights, recordNewMemberAnswers } from '../domain/forms/index.ts'
-import { issueLinkCode, unlinkMember } from '../domain/member-links/index.ts'
+import { allowSignIn, createMember, unlinkMember, updateMember } from '../domain/member-links/index.ts'
 import { loadMemberDetail, loadSales } from '../domain/serializers/index.ts'
 import { recordRenewalSale } from '../domain/sales/index.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler } from '../runtime.ts'
 import { detectForms } from './forms-feature.ts'
-
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 export const staffMemberRoutes = new Hono<AppContext>()
 
@@ -87,46 +85,9 @@ staffMemberRoutes.post(
   detectForms,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
-      const database = yield* Database
-      const organization = c.env.caller.organization
-      const name = Predicate.isString(body.name) ? body.name.trim().replace(/\s+/g, ' ') : ''
-      const email = Predicate.isString(body.email) ? body.email.trim().toLowerCase() : ''
-
-      const errors: Record<string, string[]> = {}
-      if (!name) errors.name = ["can't be blank"]
-      else if (name.length > 200) errors.name = ['is too long (maximum is 200 characters)']
-      if (!email) errors.email = ["can't be blank"]
-      else if (email.length > 320 || !EMAIL_RE.test(email)) errors.email = ['is not a valid email address']
-
-      if (Object.keys(errors).length > 0) {
-        return yield* apiError(422, 'validation_failed', 'Member is invalid.', errors)
-      }
-
-      const existing = yield* database.query((db) =>
-        db
-          .select({ id: members.id })
-          .from(members)
-          .where(and(eq(members.organizationId, organization.id), sql`lower(${members.email}) = ${email}`))
-          .limit(1),
-      )
-      if (existing[0]) {
-        return yield* apiError(422, 'validation_failed', 'Member is invalid.', {
-          email: ['is already used by another member'],
-        })
-      }
-
-      const id = crypto.randomUUID()
+      const { organization } = c.env.caller
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      yield* database.query((db) =>
-        db.insert(members).values({
-          id,
-          organizationId: organization.id,
-          name,
-          email,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        }),
-      )
+      const { id, name, email } = yield* createMember(organization.id, { name: body.name, email: body.email }, nowIso)
 
       if (c.get('hasForms')) {
         const actor = yield* getActor(c)
@@ -143,31 +104,42 @@ staffMemberRoutes.post(
   ),
 )
 
-staffMemberRoutes.post(
-  '/:member_id/link',
-  requirePermission('members:link'),
-  effectHandler((c) =>
-    Effect.gen(function* () {
-      const { organization } = c.env.caller
-      const actor = yield* getActor(c)
-      const data = yield* issueLinkCode(organization.id, c.req.param('member_id'), actor.id, yield* DateTime.now)
-      return c.json({ data }, 201)
-    }),
-  ),
-)
-
-staffMemberRoutes.delete(
-  '/:member_id/link',
-  requirePermission('members:link'),
-  effectHandler((c) =>
+const changeMember = (
+  change: (
+    organizationId: string,
+    memberId: string,
+    c: Context<AppContext>,
+    nowIso: string,
+  ) => Effect.Effect<MemberRow, ApiError | DatabaseError, Database>,
+) =>
+  effectHandler<'/:member_id'>((c) =>
     Effect.gen(function* () {
       const { organization } = c.env.caller
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const member = yield* unlinkMember(organization.id, c.req.param('member_id'), nowIso)
+      const member = yield* change(organization.id, c.req.param('member_id'), c, nowIso)
       const { detail } = yield* loadMemberDetail(organization.id, member, nowIso)
       return c.json({ data: detail })
     }),
+  )
+
+const canManageAccess = requirePermission('members:link')
+
+staffMemberRoutes.patch(
+  '/:member_id',
+  canManageAccess,
+  changeMember((organizationId, id, c, nowIso) =>
+    readJsonObject(c).pipe(Effect.flatMap((body) => updateMember(organizationId, id, body, nowIso))),
   ),
+)
+staffMemberRoutes.delete(
+  '/:member_id/link',
+  canManageAccess,
+  changeMember((organizationId, id, _c, nowIso) => unlinkMember(organizationId, id, nowIso)),
+)
+staffMemberRoutes.post(
+  '/:member_id/allow_sign_in',
+  canManageAccess,
+  changeMember((organizationId, id, _c, nowIso) => allowSignIn(organizationId, id, nowIso)),
 )
 
 staffMemberRoutes.post(

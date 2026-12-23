@@ -36,7 +36,7 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
     closeTestPlatforms()
   })
 
-  it('runs member link, bookings, cancel, and test-payment checkout end to end', async () => {
+  it('runs member join, bookings, cancel, and test-payment checkout end to end', async () => {
     const { app, env, gym } = setup()
     const signer = await createRsaSigner('kid-member-flow', NOW)
 
@@ -47,7 +47,7 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
       }
       if (url === `${WORKOS_API_BASE}/user_management/users/user_member_1`) {
         return new Response(
-          JSON.stringify({ id: 'user_member_1', email: 'maya@example.test', first_name: 'Maya', last_name: 'Tan' }),
+          JSON.stringify({ id: 'user_member_1', email: 'maya@example.test', email_verified: true, first_name: 'Maya', last_name: 'Tan' }),
           { status: 200 },
         )
       }
@@ -68,14 +68,6 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
     expect(createdMemberRes.status).toBe(201)
     const memberId = ((await createdMemberRes.json()) as { data: Schemas['Member'] }).data.id
 
-    const linkCodeRes = await app.request(
-      `/staff/members/${memberId}/link`,
-      { method: 'POST', headers: staffHdr, body: JSON.stringify({}) },
-      env,
-    )
-    expect(linkCodeRes.status).toBe(201)
-    const linkCode = ((await linkCodeRes.json()) as { data: { code: string } }).data.code
-
     const demoBlocked = await app.request('/member/profile', { headers: staffHdr }, env)
     expect(demoBlocked.status).toBe(403)
 
@@ -86,23 +78,16 @@ describe('member area, JWT auth, permissions, and staff team flows', () => {
       'Content-Type': 'application/json',
     }
 
-    const beforeLink = await app.request('/member/profile', { headers: memberHdr }, env)
-    expect(beforeLink.status).toBe(403)
-    expect(((await beforeLink.json()) as { error: { code: string } }).error.code).toBe('member_not_linked')
+    const beforeJoin = await app.request('/member/profile', { headers: memberHdr }, env)
+    expect(beforeJoin.status).toBe(403)
+    expect(((await beforeJoin.json()) as { error: { code: string } }).error.code).toBe('member_not_linked')
 
-    const linkRes = await app.request(
-      '/member/link',
-      { method: 'POST', headers: memberHdr, body: JSON.stringify({ code: linkCode }) },
+    const joinRes = await app.request(
+      '/member/join',
+      { method: 'POST', headers: memberHdr, body: JSON.stringify({}) },
       env,
     )
-    expect(linkRes.status).toBe(201)
-
-    const reuseLink = await app.request(
-      '/member/link',
-      { method: 'POST', headers: memberHdr, body: JSON.stringify({ code: linkCode }) },
-      env,
-    )
-    expect(reuseLink.status).toBe(422)
+    expect(joinRes.status).toBe(200)
 
     const profileRes = await app.request('/member/profile', { headers: memberHdr }, env)
     expect(profileRes.status).toBe(200)

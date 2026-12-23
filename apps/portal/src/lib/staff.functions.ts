@@ -73,7 +73,9 @@ import {
   optionalMemberInput,
   recordPaymentInput,
   slugInput,
+  updateMemberInput,
   type CreateMemberInput,
+  type UpdateMemberInput,
   type CreateSaleInput,
   type FulfillInput,
   type IdInput,
@@ -282,6 +284,13 @@ export const createMember = createServerFn({ method: "POST" })
   .handler(
     async ({ data: { slug, ...body } }): Promise<Result<Schemas["Member"]>> =>
       callStaff(slug, (api) => api.POST("/staff/members", { body })),
+  );
+
+export const updateMember = createServerFn({ method: "POST" })
+  .validator((input: UpdateMemberInput) => updateMemberInput(input))
+  .handler(
+    async ({ data: { slug, id, ...body } }): Promise<Result<Schemas["MemberDetail"]>> =>
+      callStaff(slug, (api) => api.PATCH("/staff/members/{id}", { params: { path: { id } }, body })),
   );
 
 export interface MemberRecord {
@@ -494,18 +503,18 @@ export const removeStaff = createServerFn({ method: "POST" })
       callStaff(data.slug, (api) => api.DELETE("/staff/team/members/{id}", { params: { path: { id: data.id } } })),
   );
 
-export const createLinkCode = createServerFn({ method: "POST" })
-  .validator((input: IdInput) => idInput(input))
-  .handler(
-    async ({ data }): Promise<Result<Schemas["MemberLinkCode"]>> =>
-      callStaff(data.slug, (api) => api.POST("/staff/members/{id}/link", { params: { path: { id: data.id } } })),
-  );
-
 export const unlinkMember = createServerFn({ method: "POST" })
   .validator((input: IdInput) => idInput(input))
   .handler(
     async ({ data }): Promise<Result<Schemas["MemberDetail"]>> =>
       callStaff(data.slug, (api) => api.DELETE("/staff/members/{id}/link", { params: { path: { id: data.id } } })),
+  );
+
+export const allowSignIn = createServerFn({ method: "POST" })
+  .validator((input: IdInput) => idInput(input))
+  .handler(
+    async ({ data }): Promise<Result<Schemas["MemberDetail"]>> =>
+      callStaff(data.slug, (api) => api.POST("/staff/members/{id}/allow_sign_in", { params: { path: { id: data.id } } })),
   );
 
 export const listPrograms = createServerFn({ method: "GET" })

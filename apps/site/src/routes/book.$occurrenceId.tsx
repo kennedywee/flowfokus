@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { formProblems, toFormValues, type FormDraft, type Schemas } from "@flowfokus/api";
 import { LogIn } from "lucide-react";
+import { Join } from "../components/Join";
 import { SchemaForm } from "../components/SchemaForm";
 import { formatMoney, PROGRAM_KIND_LABEL } from "../lib/format";
 import { useDates, useGym } from "../lib/site";
@@ -41,15 +42,10 @@ function Book() {
       </Shell>
     );
   }
-  if (page.kind === "not_linked") {
+  if (page.kind === "joining") {
     return (
-      <Shell title={`Link your account to ${organization.name} first`}>
-        <p>Get a link code from the front desk.</p>
-        <div className="actions">
-          <Link to="/account" className="button">
-            Enter a link code
-          </Link>
-        </div>
+      <Shell title={page.joining.refusal ? "No account for this email" : `Join ${organization.name} to book`}>
+        <Join joining={page.joining} />
       </Shell>
     );
   }

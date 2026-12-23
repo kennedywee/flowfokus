@@ -100,7 +100,7 @@ Every password is `123123qwe`. The emulator seed is `workos-emulate.config.yaml`
 | `rachel@flowfokus.com` | Both | Owner at Irongate, Manager at Chainsaw. Must pick an organization. |
 | `aiman@flowfokus.com` | Chainsaw | Receptionist. Reads, books members, and marks them as here. Cannot create members or sales. |
 | `dana@flowfokus.com` | Chainsaw | Developer. Owner permissions plus `features:manage`: sets feature flags in Settings, Developer, Features. |
-| `patrick@example.com` | Gym site | No staff access. Matches the seeded member Patrick Ng after a link code. |
+| `patrick@example.com` | Gym site | No staff access. Matches the seeded member Patrick Ng by its verified email. |
 
 Chainsaw starts with one location, Main Floor. Its products are All-Access Membership, Single
 drop-in, and the ticket for the program Morning Muay Thai, which has one session tomorrow. Its one

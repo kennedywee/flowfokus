@@ -80,6 +80,25 @@ describe('organization migrations', () => {
     expect(() => sqlite.exec("UPDATE object_definitions SET app_id = 'gone'")).toThrow('FOREIGN KEY')
   })
 
+  it('keeps out only the members that staff unlinked before sign-in blocks existed', () => {
+    const { sqlite, storage } = createTestStorage()
+    const migrations = loadOrganizationMigrations()
+    const { entries } = migrations.journal
+    const block = entries.findIndex(({ tag }) => tag === '0009_member_sign_in_block')
+    applyMigrations(storage, { ...migrations, journal: { entries: entries.slice(0, block) } }, OPTIONS)
+    sqlite.exec(`
+      INSERT INTO members (id, organization_id, user_id, name, email, created_at, updated_at) VALUES
+        ('unlinked', 'o1', NULL, 'A', 'a@example.test', 'now', 'later'), ('linked', 'o1', 'u2', 'B', 'b@example.test', 'now', 'later'),
+        ('open code', 'o1', NULL, 'C', 'c@example.test', 'now', 'later'), ('never', 'o1', NULL, 'D', 'd@example.test', 'now', 'later');
+      INSERT INTO member_link_codes (id, organization_id, member_id, created_by_user_id, code_digest, expires_at, used_at, created_at, updated_at) VALUES
+        ('1', 'o1', 'unlinked', 's', 'x1', 'now', 'now', 'now', 'now'), ('2', 'o1', 'linked', 's', 'x2', 'now', 'now', 'now', 'now'),
+        ('3', 'o1', 'open code', 's', 'x3', 'now', NULL, 'now', 'now');
+    `)
+    applyMigrations(storage, migrations, OPTIONS)
+    const blocked = sqlite.query('SELECT id, sign_in_blocked_at AS since FROM members WHERE sign_in_blocked_at IS NOT NULL').all()
+    expect(blocked).toEqual([{ id: 'unlinked', since: 'later' }])
+  })
+
   it('rebuilds a table that other records point to and keeps its rows', () => {
     const { sqlite, storage } = objectWithNotes()
     applyMigrations(storage, source(CREATE, REBUILD), { ...OPTIONS, restorePoint: 'bookmark-1' })

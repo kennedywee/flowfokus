@@ -127,6 +127,18 @@ export function createMemberInput(value: unknown): CreateMemberInput {
   };
 }
 
+export type UpdateMemberInput = SlugInput & { id: string; name: string; email: string };
+
+export function updateMemberInput(value: unknown): UpdateMemberInput {
+  const input = record(value);
+  return {
+    slug: slugField(input),
+    id: uuidField(input, "id"),
+    name: textField(input, "name", 200),
+    email: textField(input, "email", 320),
+  };
+}
+
 export type CreateSaleInput = IdempotentInput & Omit<Schemas["SaleInput"], "quantity"> & { quantity?: number };
 
 function attendeesField(input: Record<string, unknown>): Schemas["AttendeeInput"][] | undefined {

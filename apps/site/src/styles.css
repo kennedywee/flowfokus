@@ -677,15 +677,15 @@ a:hover {
     grid-column: 2;
   }
 }
-.account__link {
+.account__join {
   display: grid;
   gap: var(--space-2);
   max-width: 22rem;
 }
-.account__link label {
+.account__join label {
   font-weight: 600;
 }
-.account__link .input {
+.account__join .input {
   min-height: 2.75rem;
   padding: 0 var(--space-3);
   border: 1px solid var(--edge-strong);
@@ -693,9 +693,6 @@ a:hover {
   background: var(--plate);
   color: var(--ink);
   font: inherit;
-  font-family: var(--font-data);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .account__error {
   color: var(--denied-ink);

@@ -79,13 +79,13 @@ export function currentAccessToken(): string | null {
   return auth()?.accessToken ?? null;
 }
 
-export async function signInUrl(request: Request, returnTo: string | null): Promise<string | null> {
+export async function signInUrl(request: Request, returnTo: string | null, newPerson: boolean): Promise<string | null> {
   if (!isGymHost(request)) return null;
   const origins = gymAuthOrigins(request.url, { dev, env: siteEnv() });
   if (!origins) return null;
   configureWorkos();
   const authkit = await getAuthkit();
-  const { url } = await authkit.createSignIn(undefined, {
+  const { url } = await authkit[newPerson ? "createSignUp" : "createSignIn"](undefined, {
     returnPathname: safeReturnPath(returnTo),
     redirectUri: origins.redirectUri,
   });

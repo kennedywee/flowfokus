@@ -160,7 +160,7 @@ function BuyButton({ price, label }: { price: Schemas["PublicPrice"]; label: str
     try {
       const result = await submitCheckout({ data: { key, priceId: price.id } });
       if (!result.ok) {
-        setProblem({ message: result.message, link: result.code === "member_not_linked" });
+        setProblem({ message: result.message, link: ["member_not_linked", "join_refused", "email_not_verified"].includes(result.code) });
         setPending(false);
         return;
       }
@@ -183,7 +183,7 @@ function BuyButton({ price, label }: { price: Schemas["PublicPrice"]; label: str
       </button>
       {problem ? (
         <span className="price__problem" role="alert">
-          {problem.message} {problem.link ? <Link to="/account">Enter your link code</Link> : null}
+          {problem.message} {problem.link ? <Link to="/account">Open your account</Link> : null}
         </span>
       ) : null}
     </>

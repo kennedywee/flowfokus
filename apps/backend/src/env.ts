@@ -19,7 +19,7 @@ export interface EnvBindings {
   WORKER_SECRET_PREVIOUS?: string
   OPERATIONS_SECRET?: string
   PUBLIC_RATE_LIMIT?: RateLimitBinding
-  MEMBER_LINK_RATE_LIMIT?: RateLimitBinding
+  MEMBER_JOIN_RATE_LIMIT?: RateLimitBinding
   MEMBER_CHECKOUT_RATE_LIMIT?: RateLimitBinding
   WORKOS_CLIENT_ID?: string
   WORKOS_ISSUER?: string
