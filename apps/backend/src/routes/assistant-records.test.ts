@@ -265,13 +265,17 @@ describe('a change that the assistant prepares', () => {
   it('makes a draft live after a person sees what changes', async () => {
     let id = ''
     const apply = (revision: number) => call('propose_change', { action: 'applyStaffApp', params: { id }, body: { revision } } as unknown as ToolInput)
-    const { gym, seen, ask } = await openAssistant([() => use(apply(7), apply(1)), say(), say()])
+    const { gym, seen, ask } = await openAssistant([() => use(apply(7), apply(2)), say(), say()])
     const { data } = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { blueprint: 'locker-rentals' })
     id = data.app.id
+    const [locker] = data.draft!.objects
+    const automations = [{ id: 'ends', start: { kind: 'date' as const, field: 'rented_until', days: 0 }, action: 'release' }]
+    const saved = await gym.staff('PUT', `/staff/apps/${id}/draft`, { revision: 1, manifest: { ...data.draft, objects: [{ ...locker!, automations }] } })
+    expect(saved.status).toBe(200)
     const chat = await ask('Make it live')
-    expect(seen[1]).toContain('The app is at revision 1 now.')
+    expect(seen[1]).toContain('The app is at revision 2 now.')
     expect(changesOf(chat)).toMatchObject([{ state: 'waiting', facts: [{ label: 'App', value: 'Locker rentals' }, { label: 'Changes' }] }])
-    expect(changesOf(chat)[0]!.facts[1]!.value.split('\n')).toEqual(expect.arrayContaining(['Added object Locker', 'Added page Lockers']))
+    expect(changesOf(chat)[0]!.facts[1]!.value.split('\n')).toEqual(expect.arrayContaining(['Added object Locker', expect.stringMatching(/^Added automation Release .* in Locker$/), 'Added page Lockers']))
     const live = async () => (await gym.staff<Schemas['AppDetail']>('GET', `/staff/apps/${id}`)).data.app.live_version
     expect(await live()).toBeNull()
     await gym.staff('POST', answerTo(chat, 'confirm'))

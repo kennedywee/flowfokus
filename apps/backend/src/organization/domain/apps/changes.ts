@@ -37,6 +37,16 @@ function compare<T>(
   ]
 }
 
+// WHY: An automation acts without a person, so it has its own line also when its whole object is new.
+function listAutomations(object: StoredManifest['objects'][number], old: StoredManifest['objects'][number] | undefined): Change[] {
+  const both = {
+    fields: [...object.fields, ...(old?.fields ?? [])],
+    actions: [...(object.actions ?? []), ...(old?.actions ?? [])],
+  }
+  const read = { key: ({ id }: StoredAutomation) => id, name: (item: StoredAutomation) => describeAutomation(both, item) }
+  return compare<StoredAutomation>('automation', old?.automations ?? [], object.automations ?? [], read, { parent: object.name })
+}
+
 export function listChanges(
   live: StoredManifest | undefined,
   draft: StoredManifest,
@@ -62,25 +72,17 @@ export function listChanges(
   )
   const parts = draft.objects.flatMap((object) => {
     const old = before.objects.find(({ type }) => type === object.type)
-    if (!old) return []
+    if (!old) return listAutomations(object, undefined)
     const read = { key: ({ id }: Field) => id, name: ({ label }: Field) => label }
     const parent = { parent: object.name }
     const ruleName = (rule: StoredRule) => describeRule([...object.fields, ...old.fields], rule)
     const rule = { key: ruleName, name: ruleName }
     const action = { key: ({ id }: StoredAction) => id, name: ({ label }: StoredAction) => label }
-    const both = {
-      fields: [...object.fields, ...old.fields],
-      actions: [...(object.actions ?? []), ...(old.actions ?? [])],
-    }
-    const automation = {
-      key: ({ id }: StoredAutomation) => id,
-      name: (item: StoredAutomation) => describeAutomation(both, item),
-    }
     return [
       ...compare<Field>('field', old.fields, object.fields, read, parent),
       ...compare<StoredRule>('rule', old.rules ?? [], object.rules ?? [], rule, parent),
       ...compare<StoredAction>('action', old.actions ?? [], object.actions ?? [], action, parent),
-      ...compare<StoredAutomation>('automation', old.automations ?? [], object.automations ?? [], automation, parent),
+      ...listAutomations(object, old),
     ]
   })
   const panel = {
