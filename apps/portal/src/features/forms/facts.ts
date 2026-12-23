@@ -64,6 +64,17 @@ export function editForm(form: Schemas["Form"] | undefined): FormEdit {
   };
 }
 
+export const draftFields = (fields: readonly Schemas["FormFieldInput"][] = []): FieldDraft[] =>
+  fields.map(({ options = [], ...field }) => ({
+    ...field,
+    key: crypto.randomUUID(),
+    options: options.join("\n"),
+  }));
+
+export function draftForm({ name = "", body, asked = "once", on_new_member = false, fields }: Schemas["FormInput"]): FormEdit {
+  return { name, body: body ?? "", asked, onNewMember: on_new_member, programIds: [], fields: draftFields(fields) };
+}
+
 export const optionLines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 export const fieldsBody = (fields: readonly FieldDraft[]): Schemas["FormFieldInput"][] =>

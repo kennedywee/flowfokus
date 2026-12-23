@@ -266,6 +266,32 @@ export function startDraft(product: Product | undefined): ProductDraft {
   };
 }
 
+export function draftProduct({ name, kind, description, variants }: Schemas["AssistantProductDraft"]): ProductDraft {
+  let key = 1;
+  return {
+    name,
+    kind,
+    published: false,
+    description: description ?? "",
+    variants: variants.map((variant) => ({
+      key: key++,
+      name: variant.name ?? "",
+      amount: variant.amount ?? "",
+      days: String(variant.duration_days),
+      benefits: variant.benefits.map((benefit) => ({
+        key: key++,
+        kind: benefit.kind,
+        name: benefit.name,
+        usage: benefit.usage_limit ? String(benefit.usage_limit) : "",
+        locationId: "",
+        scope: benefit.program_kind ?? "all",
+        programIds: [],
+      })),
+    })),
+    nextKey: key,
+  };
+}
+
 export function showsVariants(draft: ProductDraft): boolean {
   return draft.variants.length > 1 || draft.variants.some((variant) => variant.name.trim());
 }

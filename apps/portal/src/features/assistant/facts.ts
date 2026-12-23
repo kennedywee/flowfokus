@@ -3,6 +3,11 @@ import { formatMoney, type Schemas } from "@flowfokus/api";
 type Message = Schemas["AssistantMessage"];
 
 const STEP: Record<string, readonly [running: string, done: string]> = {
+  open_page: ["Opening the page", "Opened the page"],
+  draft_form: ["Filling in the form", "Filled in the form"],
+  draft_metaobject: ["Filling in the metaobject", "Filled in the metaobject"],
+  draft_product: ["Filling in the product", "Filled in the product"],
+  draft_program: ["Filling in the program", "Filled in the program"],
   inspect_workspace: ["Reading the objects", "Read the objects"],
   list_blueprints: ["Reading the blueprints", "Read the blueprints"],
   list_apps: ["Reading the apps", "Read the apps"],
@@ -20,6 +25,16 @@ export function stepText({ tool, state }: Pick<Message, "tool" | "state">): stri
   if (state === "failed") return `${running} did not work`;
   return state === "running" ? `${running}…` : done;
 }
+
+const DESTINATION: Record<string, string> = {
+  app: "Open the app draft",
+  new_form: "Open the form draft",
+  new_metaobject: "Open the metaobject draft",
+  new_product: "Open the product draft",
+  new_program: "Open the program draft",
+};
+
+export const destinationText = (page: string | undefined): string | null => (page && DESTINATION[page]) || null;
 
 const PROBLEM: Record<string, string> = {
   stopped: "Stopped",

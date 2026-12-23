@@ -1,0 +1,49 @@
+import { useState, useSyncExternalStore } from "react";
+import type { Schemas } from "@flowfokus/api";
+import { FormNotice } from "../../components/FormNotice";
+import { getAssistantChat, sendAssistantMessage, stopAssistantChat } from "../../lib/assistant.functions";
+import { useAction } from "../../lib/hooks";
+import { useOrganization } from "../../lib/organization";
+import { createChatStore } from "./chatStore";
+import { Composer } from "./Composer";
+import { Messages } from "./Messages";
+
+const sendMessage = (input: Parameters<typeof sendAssistantMessage>[0]["data"]) => sendAssistantMessage({ data: input });
+const sendStop = (input: Parameters<typeof stopAssistantChat>[0]["data"]) => stopAssistantChat({ data: input });
+
+export function Conversation({
+  chat: loaded,
+  opened,
+  onOpen,
+}: {
+  chat: Schemas["AssistantChat"];
+  opened: number | null;
+  onOpen: (destination: Schemas["AssistantDestination"]) => void;
+}) {
+  const { slug } = useOrganization();
+  const target = { slug, chatId: loaded.id };
+  const [store] = useState(() => createChatStore({ chat: loaded, opened, read: () => getAssistantChat({ data: target }), onOpen }));
+  const { chat, error } = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
+  const send = useAction(sendMessage);
+  const stop = useAction(sendStop);
+
+  async function submit(text: string, idempotencyKey: string) {
+    const result = await send.run({ ...target, text, idempotencyKey });
+    if (result.ok) store.receive(result.data);
+    return result;
+  }
+  async function halt() {
+    const result = await stop.run(target);
+    if (result.ok) store.receive(result.data);
+  }
+
+  return (
+    <>
+      <Messages chat={chat} onOpen={onOpen} />
+      {error ? <FormNotice title="The chat is not up to date" error={error} /> : null}
+      {send.error ? <FormNotice title="The message was not sent" error={send.error} /> : null}
+      {stop.error ? <FormNotice title="The assistant was not stopped" error={stop.error} /> : null}
+      <Composer placeholder="Reply" disabled={send.pending} onSend={submit} onStop={chat.state === "working" ? () => void halt() : undefined} />
+    </>
+  );
+}

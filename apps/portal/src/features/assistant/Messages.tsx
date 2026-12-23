@@ -1,13 +1,22 @@
 import type { Schemas } from "@flowfokus/api";
+import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { problemText, stepText } from "./facts";
+import { destinationText, problemText, stepText } from "./facts";
 
 type Chat = Schemas["AssistantChat"];
 const icon = { "aria-hidden": true, focusable: false } as const;
 
 const WRITER: Record<string, string> = { person: "You", assistant: "Assistant" };
 
-export function Messages({ chat }: { chat: Pick<Chat, "messages" | "state" | "problem"> }) {
+export function Messages({
+  chat,
+  onOpen,
+}: {
+  chat: Pick<Chat, "messages" | "state" | "problem" | "destination">;
+  onOpen: (destination: Schemas["AssistantDestination"]) => void;
+}) {
+  const { destination } = chat;
+  const draft = destinationText(destination?.page);
   const working = chat.state === "working";
   const stepRuns = chat.messages.some(({ kind, state }) => kind === "step" && state === "running");
   return (
@@ -37,6 +46,13 @@ export function Messages({ chat }: { chat: Pick<Chat, "messages" | "state" | "pr
         {chat.problem ? (
           <li className="message" data-kind="problem">
             {problemText(chat.problem)}.
+          </li>
+        ) : null}
+        {destination && draft && !working ? (
+          <li>
+            <Button type="button" variant="secondary" size="compact" onClick={() => onOpen(destination)}>
+              {draft}
+            </Button>
           </li>
         ) : null}
       </ol>

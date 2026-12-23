@@ -17,6 +17,8 @@ import { Blocked } from "../../components/Blocked";
 import { CommandMenu, type CommandPage } from "../../components/CommandMenu";
 import { ContextSwitcher } from "../../components/ContextSwitcher";
 import { KeyboardShortcuts } from "../../components/KeyboardShortcuts";
+import { AssistantPanel, AssistantToggle } from "../../features/assistant/AssistantPanel";
+import { AssistantPanelProvider, useAssistantPanel } from "../../features/assistant/panel";
 import { SettingsDialog, useSettings } from "../../features/settings/SettingsDialog";
 import { APP_ICON } from "../../features/apps/facts";
 import { readSettingsSearch } from "../../features/settings/sections";
@@ -25,6 +27,7 @@ import { SignOutForm, roleLabel, signInHref } from "../../components/Session";
 import { TabBar } from "../../components/TabBar";
 import { useToast } from "../../components/Toast";
 import { Kbd, initials } from "../../components/ui";
+import { getAssistantPanel } from "../../lib/assistant-panel.functions";
 import { getDeskLocation, setDeskLocation } from "../../lib/desk.functions";
 import { ALL_LOCATIONS, useLocationScope } from "../../lib/organization";
 import { useModKeyLabel, useShortcut } from "../../lib/shortcuts";
@@ -70,17 +73,18 @@ export const Route = createFileRoute("/$org")({
   loader: async ({ params, location }) => {
     const { access, user } = await getAccess();
     const email = user?.email ?? null;
-    if (access.kind === "unavailable") return { access, email, organization: null, organizations: null, deskLocationId: null };
+    if (access.kind === "unavailable") return { access, email, organization: null, organizations: null, deskLocationId: null, panel: null };
     const toSignIn = () => redirect({ href: signInHref(location.href), reloadDocument: true });
 
     // WHY: Load organization first because it switches the active WorkOS session org before sibling loaders run.
     const organization = await getStaffOrganization({ data: { slug: params.org } });
     if (!organization.ok && organization.error.code === "signed_out") throw toSignIn();
-    const [organizations, deskLocationId] = await Promise.all([
+    const [organizations, deskLocationId, panel] = await Promise.all([
       access.kind === "workos" ? listMyOrganizations() : null,
       getDeskLocation({ data: { slug: params.org } }),
+      getAssistantPanel({ data: { slug: params.org } }),
     ]);
-    return { access, email, organization, organizations: organizations?.ok ? organizations.data : null, deskLocationId };
+    return { access, email, organization, organizations: organizations?.ok ? organizations.data : null, deskLocationId, panel };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -100,7 +104,7 @@ type RoutedPath = PagePath;
 const APP_PAGE = "/$org/apps/$appSlug/$pageSlug";
 
 function OrganizationLayout() {
-  const { access, email, organization, organizations } = Route.useLoaderData();
+  const { access, email, organization, organizations, panel } = Route.useLoaderData();
   const { org } = Route.useParams();
 
   if (access.kind === "unavailable") return <AccessUnavailable reason={access.reason} />;
@@ -119,7 +123,11 @@ function OrganizationLayout() {
     );
   }
 
-  return <Shell organization={organization.data} organizations={organizations} canSignOut={access.kind === "workos"} />;
+  return (
+    <AssistantPanelProvider start={panel}>
+      <Shell organization={organization.data} organizations={organizations} canSignOut={access.kind === "workos"} />
+    </AssistantPanelProvider>
+  );
 }
 
 function OrgTile({ name, current }: { name: string; current: boolean }) {
@@ -192,6 +200,8 @@ function Shell({
   useShortcut("k", () => setSearching((open) => !open), { mod: true });
   const settings = useSettings();
   useShortcut(",", () => settings.open("general"), { mod: true });
+  const assistant = useAssistantPanel();
+  useShortcut("i", () => assistant.show({ open: !assistant.state.open }), { mod: true, enabled: assistant.allowed });
   useShortcut("?", () => setShortcuts(true));
 
   async function chooseLocation(id: string) {
@@ -384,6 +394,7 @@ function Shell({
                 <span className="visually-hidden">Search</span>
                 <Kbd>{modKey}K</Kbd>
               </button>
+              <AssistantToggle modKey={modKey} />
               <div className="topbar__actions" ref={setActionsSlot} data-reserve={actionsSlot || allowedTopbarLink ? undefined : actionsReserve}>
                 {allowedTopbarLink ? (
                   <Link
@@ -407,6 +418,7 @@ function Shell({
           </main>
           <TabBar slug={data.slug} />
         </SidebarInset>
+        <AssistantPanel />
       </div>
       <SettingsDialog />
       <KeyboardShortcuts open={shortcuts} onOpenChange={setShortcuts} />

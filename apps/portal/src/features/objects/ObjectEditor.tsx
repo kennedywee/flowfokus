@@ -9,19 +9,19 @@ import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { saveObject } from "../../lib/staff.functions";
 import { EditorPage } from "../build/EditorPage";
-import { editObject, objectBody, objectErrorText, objectProblems } from "./facts";
+import { draftObject, editObject, objectBody, objectErrorText, objectProblems } from "./facts";
 import { FieldList } from "./FieldList";
 
 const sendObject = (input: Parameters<typeof saveObject>[0]["data"]) => saveObject({ data: input });
 
-export function ObjectEditor({ object }: { object?: Schemas["ObjectDefinition"] }) {
+export function ObjectEditor({ object, draft }: { object?: Schemas["ObjectDefinition"]; draft?: Schemas["ObjectDefinitionInput"] }) {
   const { slug } = useOrganization();
   const toast = useToast();
   const save = useAction(sendObject);
   const navigate = useNavigate();
   const router = useRouter();
   const leaving = useRef(false);
-  const [start] = useState(() => editObject(object));
+  const [start] = useState(() => (draft ? draftObject(draft) : editObject(object)));
   const [edit, setEdit] = useState(start);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const clearProblem = (key: string) => setProblems(({ [key]: _fixed, ...others }) => others);
@@ -55,7 +55,7 @@ export function ObjectEditor({ object }: { object?: Schemas["ObjectDefinition"] 
           className="settings-input"
           value={edit.name}
           maxLength={100}
-          autoFocus
+          autoFocus={!draft}
           disabled={save.pending}
           aria-invalid={problems.name ? true : undefined}
           aria-describedby={problems.name ? "object-name-error" : undefined}

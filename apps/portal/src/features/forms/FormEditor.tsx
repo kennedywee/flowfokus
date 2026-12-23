@@ -17,6 +17,7 @@ import { ArchiveMenu } from "../build/ArchiveMenu";
 import { EditorPage } from "../build/EditorPage";
 import {
   ASKED_LABEL,
+  draftForm,
   editForm,
   type FieldDraft,
   formBody,
@@ -29,9 +30,11 @@ const sendForm = (input: Parameters<typeof saveForm>[0]["data"]) => saveForm({ d
 
 export function FormEditor({
   form,
+  draft,
   programs,
 }: {
   form?: Schemas["Form"];
+  draft?: Schemas["FormInput"];
   programs: Schemas["ProgramListItem"][];
 }) {
   const { slug } = useOrganization();
@@ -40,7 +43,7 @@ export function FormEditor({
   const navigate = useNavigate();
   const router = useRouter();
   const leaving = useRef(false);
-  const [start] = useState(() => editForm(form));
+  const [start] = useState(() => (draft ? draftForm(draft) : editForm(form)));
   const [edit, setEdit] = useState(start);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const change = (next: Partial<typeof edit>) => setEdit((current) => ({ ...current, ...next }));
@@ -96,7 +99,7 @@ export function FormEditor({
           className="settings-input"
           value={edit.name}
           maxLength={100}
-          autoFocus
+          autoFocus={!draft}
           disabled={save.pending}
           aria-invalid={problems.name ? true : undefined}
           aria-describedby={problems.name ? "form-name-error" : undefined}

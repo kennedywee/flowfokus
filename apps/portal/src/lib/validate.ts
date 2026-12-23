@@ -857,3 +857,30 @@ export function assistantSendInput(value: unknown): AssistantSendInput {
   const input = record(value);
   return { ...assistantChatInput(input), idempotencyKey: idempotencyKeyField(input), text: assistantText(input) };
 }
+
+export interface AssistantPanel {
+  open: boolean;
+  chatId: string | null;
+  opened: number | null;
+}
+
+function readPanel({ open, chatId, opened }: Record<string, unknown>): AssistantPanel {
+  return {
+    open: open === true,
+    chatId: isChatId(chatId) ? chatId : null,
+    opened: typeof opened === "number" && Number.isSafeInteger(opened) ? opened : null,
+  };
+}
+
+export function assistantPanelInput(value: unknown): SlugInput & AssistantPanel {
+  const input = record(value);
+  return { slug: slugField(input), ...readPanel(input) };
+}
+
+export function parseAssistantPanel(cookie: string | undefined): AssistantPanel {
+  try {
+    return readPanel(record(JSON.parse(cookie ?? "{}")));
+  } catch {
+    return readPanel({});
+  }
+}

@@ -348,10 +348,11 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   with ⌘↵ and ask before discarding changes. After a create, the record opens
   with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
   A form has no other page, so its editor returns to the list.
-- **Assistant** (`features/assistant/`): the message box is on New app, and an app has Ask the assistant.
-  A chat is at `/<org>/assistant/<id>`: a 400px chat column, then the draft as `AppPage`, with Apply
-  draft in the top bar. Below 1100px a Chat and Preview switch shows one side. A step of the
-  assistant is a small line with a spinner, then a check.
+- **Assistant** (`features/assistant/`): a 360px panel at the right of every page, from the
+  Assistant button in the top bar or ⌘I. From 1280px it takes its own column. Below that it covers
+  the page, so it closes when the assistant opens a page. It stays open between pages and after a
+  reload. A draft opens in the usual New page, filled in and not saved. An app draft opens as its
+  preview, with Apply draft. A step of the assistant is a small line with a spinner, then a check.
 - **Custom fields** that a gym adds to members, programs, and sales show as the last group of the
   right panel, with Edit (`features/objects/RecordFields.tsx`). Without fields, the group is not
   there. Metaobjects lists the three records under Built-in for people who can change them.

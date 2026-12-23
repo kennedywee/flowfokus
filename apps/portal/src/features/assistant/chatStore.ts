@@ -17,25 +17,32 @@ export interface ChatStore {
 interface ChatSource {
   chat: Chat;
   read: () => Promise<Result<Chat>>;
-  onDraft: () => void;
+  opened: number | null;
+  onOpen: (destination: Schemas["AssistantDestination"]) => void;
   every?: number;
 }
 
-const LOST: Failure = { status: 0, code: "api_unreachable", message: "Flowfokus did not respond." };
+export const LOST: Failure = { status: 0, code: "api_unreachable", message: "Flowfokus did not respond." };
 const SLOWER_AFTER_FAILURE = 4;
 
-export function createChatStore({ chat, read, onDraft, every = 1000 }: ChatSource): ChatStore {
+export function createChatStore({ chat, read, opened, onOpen, every = 1000 }: ChatSource): ChatStore {
   const listeners = new Set<() => void>();
   let current: ChatSnapshot = { chat, error: null };
   let turn = 0;
+  let seen = opened ?? chat.destination?.id ?? 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function show(next: ChatSnapshot) {
-    const before = current.chat.app;
     current = next;
     for (const listener of listeners) listener();
-    const { app } = next.chat;
-    if (app && (app.id !== before?.id || app.revision !== before.revision)) onDraft();
+    openNew();
+  }
+
+  function openNew() {
+    const { destination } = current.chat;
+    if (!destination || destination.id <= seen) return;
+    seen = destination.id;
+    onOpen(destination);
   }
 
   function schedule() {
@@ -56,6 +63,7 @@ export function createChatStore({ chat, read, onDraft, every = 1000 }: ChatSourc
   return {
     subscribe(listener) {
       listeners.add(listener);
+      openNew();
       schedule();
       return () => {
         listeners.delete(listener);

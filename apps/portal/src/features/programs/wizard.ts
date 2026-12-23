@@ -1,6 +1,7 @@
 import type { Schemas } from "@flowfokus/api";
 import { formatMoney, parseAmountToMinor } from "../../lib/format";
-import { checkDraft, checkPlan, checkTicket, planSummary, type DraftErrors, type PlanErrors, type ProgramDraft, type TicketErrors } from "./facts";
+import { createIdempotencyKey } from "../../lib/idempotency";
+import { checkDraft, checkPlan, checkTicket, kindCapacity, planSummary, type DraftErrors, type PlanErrors, type ProgramDraft, type TicketErrors } from "./facts";
 
 type Kind = Schemas["ProgramKind"];
 
@@ -42,6 +43,28 @@ export interface WizardDraft {
   program: ProgramDraft;
   schedule: SchedulePlan;
   ticket: TicketPlan;
+}
+
+export function newTicketRow(label = "", amount = ""): TicketRow {
+  return { key: createIdempotencyKey(), label, amount };
+}
+
+export function fillWizard(blank: WizardDraft, draft: Schemas["AssistantProgramDraft"]): WizardDraft {
+  const { name, kind, description, capacity, duration_minutes, schedule, tickets } = draft;
+  return {
+    program: {
+      ...blank.program,
+      name,
+      kind,
+      description: description ?? "",
+      capacity: kindCapacity(kind, String(capacity)),
+      duration: String(duration_minutes),
+    },
+    schedule: schedule
+      ? { on: true, date: schedule.start_date, time: schedule.time, weeks: String(schedule.weeks), weekdays: schedule.weekdays }
+      : { ...blank.schedule, on: false, weeks: WEEKS_FOR_KIND[kind] },
+    ticket: tickets.length ? { on: true, rows: tickets.map((ticket) => newTicketRow(ticket.name, ticket.amount ?? "")) } : { ...blank.ticket, on: false },
+  };
 }
 
 export type WizardErrors = DraftErrors & PlanErrors & TicketErrors;
