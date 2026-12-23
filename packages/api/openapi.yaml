@@ -1057,6 +1057,39 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/prices:
+    get:
+      tags: [staff]
+      operationId: listOfferedPrices
+      summary: The prices that the gym offers now, of products and of program tickets. Needs products:read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: Prices.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OfferedPrice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/prices/{id}:
     patch:
       tags: [staff]
@@ -6556,6 +6589,32 @@ components:
           maxItems: 10
           items:
             type: string
+
+    OfferedPrice:
+      type: object
+      additionalProperties: false
+      required: [id, product, variant, label, amount_minor, currency, duration_days]
+      properties:
+        id:
+          type: string
+          format: uuid
+        product:
+          type: string
+          description: The name of the product.
+        variant:
+          type: string
+          nullable: true
+          description: The name of the variant. Null when the product has one unnamed variant.
+        label:
+          type: string
+        amount_minor:
+          type: integer
+        currency:
+          type: string
+        duration_days:
+          type: integer
+          nullable: true
+          description: Null for a price that does not expire by days, such as a program ticket.
 
     AppCodeFact:
       type: string

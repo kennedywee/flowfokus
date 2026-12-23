@@ -508,6 +508,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The prices that the gym offers now, of products and of program tickets. Needs products:read. */
+        get: operations["listOfferedPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/prices/{id}": {
         parameters: {
             query?: never;
@@ -3057,6 +3074,19 @@ export interface components {
             /** @description The fields the function may set. None of them is also in `asks` or in the action's `sets`. */
             sets: string[];
         };
+        OfferedPrice: {
+            /** Format: uuid */
+            id: string;
+            /** @description The name of the product. */
+            product: string;
+            /** @description The name of the variant. Null when the product has one unnamed variant. */
+            variant: string | null;
+            label: string;
+            amount_minor: number;
+            currency: string;
+            /** @description Null for a price that does not expire by days, such as a program ticket. */
+            duration_days: number | null;
+        };
         /** @description - `prices`: the prices the gym offers now. Running the action then also needs products:read. */
         AppCodeFact: "prices";
         AppSet: {
@@ -4470,6 +4500,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listOfferedPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OfferedPrice"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

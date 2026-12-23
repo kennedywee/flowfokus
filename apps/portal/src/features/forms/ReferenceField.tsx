@@ -3,7 +3,7 @@ import type { Schemas } from "@flowfokus/api";
 import { Combobox, type ComboboxOption } from "../../components/Combobox";
 import { useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
-import { listProducts, listPrograms } from "../../lib/staff.functions";
+import { listOfferedPrices, listPrograms } from "../../lib/staff.functions";
 import { useMemberSearch } from "../schedule/useMemberSearch";
 import { priceOptions, REFERENCE_LABEL } from "./facts";
 
@@ -68,7 +68,7 @@ function ProgramPicker({ chosen, ...props }: PickerProps) {
 
 function PricePicker({ chosen, ...props }: PickerProps) {
   const { slug } = useOrganization();
-  const load = useCallback(() => listProducts({ data: { slug } }), [slug]);
+  const load = useCallback(() => listOfferedPrices({ data: { slug } }), [slug]);
   const { data, loaderRef } = useLoaded(load);
   return (
     <div ref={loaderRef}>
