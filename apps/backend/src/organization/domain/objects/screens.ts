@@ -1,0 +1,184 @@
+import type { Permission, Schemas } from '@flowfokus/api'
+import { and, eq } from 'drizzle-orm'
+import { Effect, Predicate } from 'effect'
+import { apiError } from '../../../http/errors.ts'
+import { Database, transact } from '../../db/client.ts'
+import { members, type ObjectDefinitionRow, objectDefinitions, type ObjectRecordRow, objectRecords, programs, sales } from '../../db/schema.ts'
+import { readFields } from '../forms/fields.ts'
+import { readEntryValues } from './entries.ts'
+import { loadReferenceNames, serializeReferences } from './references.ts'
+import { readableTargets } from './rows.ts'
+
+type ScreenName = Schemas['ScreenName']
+
+interface Screen {
+  screen: ScreenName
+  name: string
+  table: typeof members | typeof programs | typeof sales
+  read: Permission
+  write: Permission
+}
+
+const SCREENS: readonly Screen[] = [
+  { screen: 'member', name: 'Member', table: members, read: 'members:read', write: 'members:create' },
+  { screen: 'program', name: 'Program', table: programs, read: 'programs:read', write: 'programs:manage' },
+  { screen: 'sale', name: 'Sale', table: sales, read: 'purchases:read', write: 'purchases:create' },
+]
+
+interface Target {
+  organizationId: string
+  permissions: readonly Permission[]
+  screen: string
+  id: string
+}
+
+const notFound = () => apiError(404, 'not_found', 'The record was not found.')
+
+// WHY: A gym cannot name an object like this, so its own types never take the type of a screen.
+const typeOf = (screen: ScreenName) => `$${screen}`
+
+const loadDefinitions = Effect.fnUntraced(function* (organizationId: string) {
+  const database = yield* Database
+  return yield* database.query((db) =>
+    db
+      .select()
+      .from(objectDefinitions)
+      .where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.purpose, 'screen'))),
+  )
+})
+
+const loadDefinition = Effect.fnUntraced(function* (organizationId: string, screen: ScreenName) {
+  return (yield* loadDefinitions(organizationId)).find(({ type }) => type === typeOf(screen)) ?? null
+})
+
+const requireScreen = Effect.fnUntraced(function* (screen: string) {
+  return SCREENS.find((known) => known.screen === screen) ?? (yield* notFound())
+})
+
+export const loadScreenFields = Effect.fn('Objects.loadScreenFields')(function* (organizationId: string) {
+  const definitions = yield* loadDefinitions(organizationId)
+  return SCREENS.map(({ screen }): Schemas['ScreenFields'] => ({
+    screen,
+    fields: definitions.find(({ type }) => type === typeOf(screen))?.fields ?? [],
+  }))
+})
+
+export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* (
+  organizationId: string,
+  name: string,
+  body: Record<string, unknown>,
+  nowIso: string,
+) {
+  const { screen, name: title } = yield* requireScreen(name)
+  const current = yield* loadDefinition(organizationId, screen)
+  const empty = Array.isArray(body.fields) && body.fields.length === 0
+  const fields = empty ? ({ ok: true, value: [] } as const) : readFields(body.fields, current?.fields ?? [], { references: true })
+  if (!fields.ok) return yield* apiError(422, 'validation_failed', 'The fields are invalid.', { fields: [fields.error] })
+  const database = yield* Database
+  const change = { fields: [...fields.value], updatedAt: nowIso }
+  if (current) {
+    const own = and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, current.id))
+    yield* database.query((db) => db.update(objectDefinitions).set(change).where(own))
+  } else {
+    const row = { id: crypto.randomUUID(), organizationId, purpose: 'screen' as const, type: typeOf(screen), name: title, createdAt: nowIso, ...change }
+    yield* database.query((db) => db.insert(objectDefinitions).values(row))
+  }
+  return { screen, fields: change.fields } satisfies Schemas['ScreenFields']
+}, transact)
+
+const requireTarget = Effect.fnUntraced(function* (
+  { organizationId, permissions, screen, id }: Target,
+  use: 'read' | 'write',
+) {
+  const { table, screen: name, ...needs } = yield* requireScreen(screen)
+  if (!permissions.includes(needs[use])) {
+    return yield* apiError(403, 'forbidden', `This action needs the ${needs[use]} permission.`)
+  }
+  const database = yield* Database
+  const [found] = yield* database.query((db) =>
+    db
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.organizationId, organizationId), eq(table.id, id)))
+      .limit(1),
+  )
+  if (!found) return yield* notFound()
+  return yield* loadDefinition(organizationId, name)
+})
+
+const loadRow = Effect.fnUntraced(function* ({ organizationId, id }: Target, definition: ObjectDefinitionRow) {
+  const database = yield* Database
+  const [row] = yield* database.query((db) =>
+    db
+      .select()
+      .from(objectRecords)
+      .where(
+        and(
+          eq(objectRecords.organizationId, organizationId),
+          eq(objectRecords.definitionId, definition.id),
+          eq(objectRecords.handle, id),
+        ),
+      )
+      .limit(1),
+  )
+  return row ?? null
+})
+
+const serialize = Effect.fnUntraced(function* (
+  { organizationId, permissions }: Target,
+  definition: ObjectDefinitionRow | null,
+  row: Pick<ObjectRecordRow, 'values' | 'createdAt' | 'updatedAt'> | null,
+) {
+  const fields = definition?.fields ?? []
+  const values = Object.fromEntries(fields.flatMap(({ id }) => (row?.values[id] === undefined ? [] : [[id, row.values[id]]])))
+  const names = yield* loadReferenceNames(organizationId, fields, [{ values }])
+  return {
+    fields,
+    values,
+    references: serializeReferences(fields, values, names, readableTargets(permissions)),
+    updated_at: row ? (row.updatedAt ?? row.createdAt) : null,
+  } satisfies Schemas['RecordFields']
+})
+
+export const loadRecordFields = Effect.fn('Objects.loadRecordFields')(function* (target: Target) {
+  const definition = yield* requireTarget(target, 'read')
+  return yield* serialize(target, definition, definition && (yield* loadRow(target, definition)))
+})
+
+export const saveRecordFields = Effect.fn('Objects.saveRecordFields')(function* (
+  target: Target,
+  body: Record<string, unknown>,
+  { nowIso, userId }: { nowIso: string; userId: string },
+) {
+  const definition = yield* requireTarget(target, 'write')
+  if (!definition || definition.fields.length === 0) return yield* notFound()
+  if (body.updated_at !== null && !Predicate.isString(body.updated_at)) {
+    return yield* apiError(422, 'validation_failed', 'The values are invalid.', { updated_at: ['is needed'] })
+  }
+  const row = yield* loadRow(target, definition)
+  if (body.updated_at !== (row ? (row.updatedAt ?? row.createdAt) : null)) {
+    return yield* apiError(409, 'version_conflict', 'These fields changed at the same time. Load them again.')
+  }
+  const known = new Set(definition.fields.map(({ id }) => id))
+  const removed = Object.fromEntries(Object.entries(row?.values ?? {}).filter(([id]) => !known.has(id)))
+  const values = { ...removed, ...(yield* readEntryValues(definition, body.values)) }
+  const change = { values, fields: definition.fields, updatedAt: nowIso }
+  const database = yield* Database
+  if (row) {
+    const own = and(eq(objectRecords.organizationId, target.organizationId), eq(objectRecords.id, row.id))
+    yield* database.query((db) => db.update(objectRecords).set(change).where(own))
+  } else {
+    const added = {
+      id: crypto.randomUUID(),
+      organizationId: target.organizationId,
+      definitionId: definition.id,
+      handle: target.id,
+      name: definition.name,
+      recordedByUserId: userId,
+      createdAt: nowIso,
+      ...change,
+    }
+    yield* database.query((db) => db.insert(objectRecords).values(added))
+  }
+  return yield* serialize(target, definition, { ...change, createdAt: nowIso })
+}, transact)
