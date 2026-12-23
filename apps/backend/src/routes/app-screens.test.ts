@@ -86,6 +86,7 @@ describe('screens that code describes', () => {
     await add({ number: 'A2', status: 'Rented', member: MEMBER_ID, rented_until: '2027-03-01' })
     expect((await show()).table.entries.map(({ id }) => id)).toEqual([free.id])
     expect(asked.at(-1)!.input).toEqual({
+      records: {},
       today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       entries: [{ id: free.id, name: 'A1', values: { number: 'A1', status: 'Free' }, names: {}, actions: ['rent'] }],
     })

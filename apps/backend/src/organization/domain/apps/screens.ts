@@ -79,6 +79,14 @@ function readNodes(answer: unknown, entries: readonly Entry[]): Drawn {
   return { ok: true, nodes: decoded.value }
 }
 
+const toFacts = ({ id, display_name, values, references, available_actions }: Entry) => ({
+  id,
+  name: shorten(display_name),
+  values,
+  names: Object.fromEntries(Object.entries(references).map(([field, { name }]) => [field, shorten(name)])),
+  actions: available_actions,
+})
+
 export const listEntries = (entries: readonly Entry[]): Node[] => [
   { kind: 'list', items: entries.map(({ id, display_name }) => ({ title: shorten(display_name), entry: id })) },
 ]
@@ -87,17 +95,10 @@ export const drawScreen = Effect.fn('Apps.drawScreen')(function* (
   reader: { scope: string; permissions: readonly Permission[]; today: string },
   { source, draw }: { source: string; draw: string },
   entries: readonly Entry[],
+  more: Readonly<Record<string, readonly Entry[]>> = {},
 ) {
-  const input = {
-    today: reader.today,
-    entries: entries.map(({ id, display_name, values, references, available_actions }) => ({
-      id,
-      name: shorten(display_name),
-      values,
-      names: Object.fromEntries(Object.entries(references).map(([field, { name }]) => [field, shorten(name)])),
-      actions: available_actions,
-    })),
-  }
+  const records = Object.fromEntries(Object.entries(more).map(([name, list]) => [name, list.map(toFacts)]))
+  const input = { today: reader.today, entries: entries.map(toFacts), records }
   const reads = ['screen', ...readableTargets(reader.permissions)]
   const answer = yield* (yield* AppCode).run({ scope: reader.scope, reads, source, action: draw, input })
   return answer.ok ? readNodes(answer.value, entries) : { ok: false as const, reason: answer.reason }

@@ -3,8 +3,9 @@ import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { members, type ObjectDefinitionRow, objectDefinitions, type ObjectRecordRow, objectRecords, programs, sales } from '../../db/schema.ts'
+import { members, type ObjectDefinitionRow, objectDefinitions, type ObjectRecordRow, objectRecords, programs, sales, type StoredField, type StoredValues } from '../../db/schema.ts'
 import { readFields } from '../forms/fields.ts'
+import { loadLiveApps } from '../live-apps.ts'
 import { readEntryValues } from './entries.ts'
 import { loadReferenceNames, serializeReferences } from './references.ts'
 import { readableTargets } from './rows.ts'
@@ -88,13 +89,30 @@ const MAX_SECTIONS = 200
 const isOrder = (value: unknown): value is string[] =>
   Array.isArray(value) && value.length <= MAX_SECTIONS && value.every((key) => Predicate.isString(key) && key.length <= 300)
 
+const writeDefinition = Effect.fnUntraced(function* (
+  organizationId: string,
+  { screen, name }: Screen,
+  current: ObjectDefinitionRow | null,
+  change: Pick<ObjectDefinitionRow, 'fields' | 'sectionOrder' | 'updatedAt'>,
+) {
+  const database = yield* Database
+  if (current) {
+    const own = and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, current.id))
+    yield* database.query((db) => db.update(objectDefinitions).set(change).where(own))
+  } else {
+    const row = { id: crypto.randomUUID(), organizationId, purpose: 'screen' as const, type: typeOf(screen), name, createdAt: change.updatedAt, ...change }
+    yield* database.query((db) => db.insert(objectDefinitions).values(row))
+  }
+})
+
 export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* (
   organizationId: string,
   name: string,
   body: Record<string, unknown>,
   nowIso: string,
 ) {
-  const { screen, name: title } = yield* requireScreen(name)
+  const known = yield* requireScreen(name)
+  const { screen } = known
   const current = yield* loadDefinition(organizationId, screen)
   yield* requireVersion(body.updated_at, versionOf(current))
   const empty = Array.isArray(body.fields) && body.fields.length === 0
@@ -103,17 +121,50 @@ export const saveScreenFields = Effect.fn('Objects.saveScreenFields')(function* 
   const old = current?.sectionOrder ?? []
   const order = body.section_order === undefined ? old : body.section_order
   if (!isOrder(order)) return yield* apiError(422, 'validation_failed', 'The order is invalid.', { section_order: ['is invalid'] })
-  const database = yield* Database
+  yield* requireAppFields(organizationId, screen, fields.value)
   const change = { fields: [...fields.value], sectionOrder: [...new Set([...order, ...old])].slice(0, MAX_SECTIONS), updatedAt: nowIso }
-  if (current) {
-    const own = and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, current.id))
-    yield* database.query((db) => db.update(objectDefinitions).set(change).where(own))
-  } else {
-    const row = { id: crypto.randomUUID(), organizationId, purpose: 'screen' as const, type: typeOf(screen), name: title, createdAt: nowIso, ...change }
-    yield* database.query((db) => db.insert(objectDefinitions).values(row))
-  }
+  yield* writeDefinition(organizationId, known, current, change)
   return serializeScreen(screen, { ...change, createdAt: nowIso })
 }, transact)
+
+export const replaceRecordFields = Effect.fn('Objects.replaceRecordFields')(function* (
+  organizationId: string,
+  screen: ScreenName,
+  { drop, add }: { drop: ReadonlySet<string>; add: readonly StoredField[] },
+  nowIso: string,
+) {
+  const current = yield* loadDefinition(organizationId, screen)
+  const fields = [...(current?.fields ?? []).filter(({ id }) => !drop.has(id)), ...add]
+  yield* writeDefinition(organizationId, yield* requireScreen(screen), current, { fields, sectionOrder: current?.sectionOrder ?? [], updatedAt: nowIso })
+})
+
+const requireAppFields = Effect.fnUntraced(function* (organizationId: string, screen: ScreenName, fields: readonly StoredField[]) {
+  const shape = ({ id, label, kind, required, options, reference_target: target }: Omit<StoredField, 'highlight'>) =>
+    JSON.stringify([id, label, kind, required, options, target])
+  const given = new Set(fields.map(shape))
+  for (const { manifest } of yield* loadLiveApps(organizationId)) {
+    const changed = (manifest.record_fields?.[screen] ?? []).find((field) => !given.has(shape(field)))
+    if (changed) {
+      return yield* apiError(422, 'validation_failed', 'The fields are invalid.', {
+        fields: [`${changed.label} belongs to the app ${manifest.name}. Change it there`],
+      })
+    }
+  }
+})
+
+export const setRecordValues = Effect.fn('Objects.setRecordValues')(function* (
+  target: Target,
+  changes: Readonly<Record<string, StoredValues[string] | undefined>>,
+  options: { nowIso: string; userId: string },
+) {
+  const definition = yield* requireRecord(target, 'write')
+  if (!definition) return yield* notFound()
+  const row = yield* loadRow(target, definition)
+  const values = Object.fromEntries(
+    Object.entries({ ...row?.values, ...changes }).flatMap(([id, value]) => (value === undefined ? [] : [[id, value]])),
+  )
+  yield* writeRow(target, definition, row, values, options)
+})
 
 export const requireRecord = Effect.fnUntraced(function* (
   { organizationId, permissions, screen, id }: Target,
@@ -153,6 +204,33 @@ const loadRow = Effect.fnUntraced(function* ({ organizationId, id }: Target, def
   return row ?? null
 })
 
+const writeRow = Effect.fnUntraced(function* (
+  target: Target,
+  definition: ObjectDefinitionRow,
+  row: ObjectRecordRow | null,
+  values: StoredValues,
+  { nowIso, userId }: { nowIso: string; userId: string },
+) {
+  const change = { values, fields: definition.fields, updatedAt: nowIso }
+  const database = yield* Database
+  if (row) {
+    const own = and(eq(objectRecords.organizationId, target.organizationId), eq(objectRecords.id, row.id))
+    yield* database.query((db) => db.update(objectRecords).set(change).where(own))
+    return
+  }
+  const added = {
+    id: crypto.randomUUID(),
+    organizationId: target.organizationId,
+    definitionId: definition.id,
+    handle: target.id,
+    name: definition.name,
+    recordedByUserId: userId,
+    createdAt: nowIso,
+    ...change,
+  }
+  yield* database.query((db) => db.insert(objectRecords).values(added))
+})
+
 const serialize = Effect.fnUntraced(function* (
   { organizationId, permissions }: Target,
   definition: ObjectDefinitionRow | null,
@@ -189,23 +267,6 @@ export const saveRecordFields = Effect.fn('Objects.saveRecordFields')(function* 
   const known = new Set(definition.fields.map(({ id }) => id))
   const removed = Object.fromEntries(Object.entries(row?.values ?? {}).filter(([id]) => !known.has(id)))
   const values = { ...removed, ...(yield* readEntryValues(definition, body.values)) }
-  const change = { values, fields: definition.fields, updatedAt: nowIso }
-  const database = yield* Database
-  if (row) {
-    const own = and(eq(objectRecords.organizationId, target.organizationId), eq(objectRecords.id, row.id))
-    yield* database.query((db) => db.update(objectRecords).set(change).where(own))
-  } else {
-    const added = {
-      id: crypto.randomUUID(),
-      organizationId: target.organizationId,
-      definitionId: definition.id,
-      handle: target.id,
-      name: definition.name,
-      recordedByUserId: userId,
-      createdAt: nowIso,
-      ...change,
-    }
-    yield* database.query((db) => db.insert(objectRecords).values(added))
-  }
-  return yield* serialize(target, definition, { ...change, createdAt: nowIso })
+  yield* writeRow(target, definition, row, values, { nowIso, userId })
+  return yield* serialize(target, definition, { values, createdAt: nowIso, updatedAt: nowIso })
 }, transact)

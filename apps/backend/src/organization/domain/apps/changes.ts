@@ -1,6 +1,9 @@
 import type { Schemas } from '@flowfokus/api'
 import type { StoredAction, StoredAutomation, StoredManifest, StoredRule } from '../../db/schema.ts'
+import { RECORD_NAMES } from './business.ts'
 import { describeAutomation, describeRule } from '../objects/index.ts'
+
+const RECORD_LABEL = { member: 'Member', program: 'Program', sale: 'Sale' } as const
 
 type Change = Schemas['AppChange']
 type Subject = Change['subject']
@@ -39,7 +42,7 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], code: undefined }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], record_fields: {}, decisions: [], sidebar: undefined, code: undefined }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
@@ -84,11 +87,19 @@ export function listChanges(
     key: ({ object_type, reference_field, title }: Schemas['AppRecordPanel']) => `${object_type}/${reference_field}/${title}`,
     name: ({ title }: Schemas['AppRecordPanel']) => title,
   }
+  const field = { key: ({ id }: Field) => id, name: ({ label }: Field) => label }
+  const added = RECORD_NAMES.flatMap((record) =>
+    compare<Field>('record_field', before.record_fields?.[record] ?? [], draft.record_fields?.[record] ?? [], field, { parent: RECORD_LABEL[record] }),
+  )
+  const sidebar = ({ sidebar: shown }: StoredManifest) => (shown === undefined ? [] : [shown])
   const code = ({ code: source }: StoredManifest) => (source === undefined ? [] : [source])
   return [
     ...app,
     ...objects,
     ...parts,
+    ...added,
+    ...compare('decision', before.decisions ?? [], draft.decisions ?? [], { key: ({ id }) => id, name: ({ label }) => label }),
+    ...compare('sidebar', sidebar(before), sidebar(draft), { key: () => 'sidebar', name: () => 'sidebar' }),
     ...compare('code', code(before), code(draft), { key: () => 'code', name: () => 'code' }),
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
     ...compare('member_panel', before.member_panels, draft.member_panels, panel),

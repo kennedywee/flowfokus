@@ -1,4 +1,3 @@
-import type { Permission } from '@flowfokus/api'
 import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { type ApiError, apiError } from '../../../http/errors.ts'
@@ -6,6 +5,9 @@ import { AppCode } from '../../../sandbox/service.ts'
 import { Database } from '../../db/client.ts'
 import { appVersions, type StoredAction, type StoredField, type StoredValues } from '../../db/schema.ts'
 import { checkValues } from '../forms/values.ts'
+import { findRecordKind } from '../records/fields.ts'
+import { loadRecords } from '../records/load.ts'
+import type { RecordReader } from '../records/reader.ts'
 import { loadOfferedPrices, loadOfferedPriceIds } from './prices.ts'
 import { findMissingReferences, loadReferenceNames } from './references.ts'
 
@@ -15,6 +17,11 @@ export type CodeAction = StoredAction & Required<Pick<StoredAction, 'code'>>
 export interface Decision {
   values: StoredValues
   emptied: string[]
+}
+
+interface Facts {
+  prices?: unknown
+  members?: Record<string, { id: string; name: string; values: StoredValues }>
 }
 
 export const usesCode = (action: StoredAction): action is CodeAction => action.code !== undefined
@@ -33,15 +40,35 @@ export const loadLiveCode = Effect.fnUntraced(function* (organizationId: string,
 })
 
 export const loadFacts = Effect.fnUntraced(function* (
-  organizationId: string,
   { code }: CodeAction,
-  permissions: readonly Permission[],
+  reader: RecordReader,
+  { fields, values }: { fields: readonly StoredField[]; values: StoredValues },
 ) {
-  if (!code.reads.includes('prices')) return {}
-  if (!permissions.includes('products:read')) {
-    return yield* apiError(403, 'forbidden', 'This action needs the products:read permission.')
+  const needed = { prices: 'products:read', members: 'members:read' } as const
+  for (const fact of code.reads) {
+    if (reader.permissions.includes(needed[fact])) continue
+    return yield* apiError(403, 'forbidden', `This action needs the ${needed[fact]} permission.`)
   }
-  return { prices: yield* loadOfferedPrices(organizationId) }
+  const facts: Facts = {}
+  if (code.reads.includes('prices')) facts.prices = yield* loadOfferedPrices(reader.organization.id)
+  if (code.reads.includes('members')) facts.members = yield* loadMembers(reader, fields, values)
+  return facts
+})
+
+const loadMembers = Effect.fnUntraced(function* (reader: RecordReader, fields: readonly StoredField[], values: StoredValues) {
+  const kind = findRecordKind('$members')
+  const linked = fields.flatMap(({ id, reference_target: target }) => {
+    const member = values[id]
+    return target === 'member' && Predicate.isString(member) ? [{ id, member }] : []
+  })
+  if (!kind || linked.length === 0) return {}
+  const { entries } = yield* loadRecords(reader, kind, { ids: linked.map(({ member }) => member) })
+  return Object.fromEntries(
+    linked.flatMap(({ id, member }) => {
+      const found = entries.find((entry) => entry.id === member)
+      return found ? [[id, { id: member, name: found.display_name, values: found.values }]] : []
+    }),
+  )
 })
 
 const failed = ({ label }: StoredAction, reason: string, details: Record<string, string[]> = {}) =>
@@ -70,7 +97,7 @@ function readDecision(fields: readonly StoredField[], action: CodeAction, answer
 export const decide = Effect.fn('Objects.decide')(function* (
   scope: string,
   { source, fields, action }: { source: string; fields: readonly StoredField[]; action: CodeAction },
-  input: { entry: StoredValues; answers: StoredValues; today: string; prices?: unknown },
+  input: { entry: StoredValues; answers: StoredValues; today: string } & Facts,
 ) {
   const answer = yield* (yield* AppCode).run({ scope, reads: action.code.reads, source, action: action.id, input })
   if (!answer.ok) return yield* failed(action, answer.reason)

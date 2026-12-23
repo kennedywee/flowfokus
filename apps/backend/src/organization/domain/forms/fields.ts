@@ -3,7 +3,7 @@ import type { StoredField } from '../../db/schema.ts'
 
 const FIELD_KINDS = ['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox', 'reference'] as const
 const REFERENCE_TARGETS = ['member', 'program', 'price', 'sale'] as const
-const MAX_FIELDS = 20
+export const MAX_FIELDS = 20
 const MAX_LABEL = 200
 const MAX_OPTIONS = 30
 const MAX_OPTION = 100

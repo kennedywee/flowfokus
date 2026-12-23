@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { loadObjects } from '../objects/index.ts'
 import { BLUEPRINTS } from './blueprints.ts'
-import { requireWorkingCode, tryAction, tryScreen } from './code.ts'
+import { requireWorkingCode, tryAction, tryDecision, tryScreen } from './code.ts'
 import { checkManifest } from './check.ts'
 import { loadAppDetail, loadApps } from './detail.ts'
 import { type AppTool, defineTool, NoInput, requireNeeds, todayOf, type ToolCaller } from './define-tool.ts'
@@ -14,10 +14,13 @@ import { requireApp } from './store.ts'
 
 const REQUIRED: Permission = 'settings:manage'
 
+// WHY: The whole schema is long, and every question to the model pays for it again. Only check_manifest repeats it.
+const ManifestObject = Schema.Record(Schema.String, Schema.Unknown).annotate({ description: 'The whole manifest. check_manifest describes its parts.' })
+
 // WHY: checkManifest names the path of each problem from the manifest down, so the tools hand it over unread.
 const withManifest = <F extends Schema.Struct.Fields>(fields: F) => ({
   input: Schema.Struct({ ...fields, manifest: Schema.Unknown }),
-  documented: Schema.Struct({ ...fields, manifest: ManifestSchema }),
+  documented: Schema.Struct({ ...fields, manifest: ManifestObject }),
 })
 const SamplePrice = Schema.Struct({
   id: Schema.String.check(Schema.isUUID()),
@@ -28,6 +31,9 @@ const SamplePrice = Schema.Struct({
   currency: Schema.String,
   duration_days: Schema.NullOr(Schema.Int),
 })
+const SampleDate = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/))
+const SampleValues = Schema.Record(Schema.String, Schema.Unknown)
+const SampleEntries = Schema.Array(SampleValues).check(Schema.isMaxLength(50))
 const requireManifest = (manifest: unknown) => {
   const read = readManifest(manifest)
   return read.ok ? Effect.succeed(read.manifest) : apiError(422, 'validation_failed', 'The app would not work like this.', read.problems)
@@ -79,9 +85,18 @@ const TOOLS: readonly AppTool[] = [
   }),
   defineTool({
     name: 'list_blueprints',
-    description: 'Ready-made app manifests. Read one before writing a manifest.',
+    description: 'Ready-made apps and setups for kinds of businesses, by key. Read the closest one with get_blueprint before you write a manifest.',
     input: NoInput,
-    run: () => Effect.succeed(BLUEPRINTS),
+    run: () => Effect.succeed(BLUEPRINTS.map(({ key, description, manifest }) => ({ key, name: manifest.name, description }))),
+  }),
+  defineTool({
+    name: 'get_blueprint',
+    description: 'The whole manifest of one ready-made app.',
+    input: Schema.Struct({ key: Schema.String }),
+    run: (_caller, { key }) => {
+      const found = BLUEPRINTS.find((blueprint) => blueprint.key === key)
+      return found ? Effect.succeed(found) : apiError(404, 'not_found', 'The record was not found.')
+    },
   }),
   defineTool({
     name: 'list_apps',
@@ -99,6 +114,7 @@ const TOOLS: readonly AppTool[] = [
     name: 'check_manifest',
     description: 'Says whether a manifest would work in this business, without saving it. Send app_id for an app that exists.',
     ...withManifest({ app_id: Schema.optionalKey(Schema.String) }),
+    documented: Schema.Struct({ app_id: Schema.optionalKey(Schema.String), manifest: ManifestSchema }),
     run: ({ organizationId }, { app_id, manifest }) =>
       Effect.gen(function* () {
         const current = app_id === undefined ? null : yield* requireApp(organizationId, app_id)
@@ -110,20 +126,21 @@ const TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'try_action',
     description:
-      'Runs the code of one action on values you make up, without saving. Code is an ES module: export default { action_id(input) { return { set: { field_id: value } } } }. Input has entry, answers, today, and prices when the action reads them. Send prices you make up. Return { refuse: "reason" } to stop the action. It has no network, and 50 ms of CPU time.',
+      'Runs the code of one action on values you make up, without saving. Code is an ES module: export default { action_id(input) { return { set: { field_id: value } } } }. Input has entry, answers, today, and prices or members when the action reads them. members[field_id] is { id, name, values }. Send prices and members you make up. Return { refuse: "reason" } to stop the action. It has no network, and 50 ms of CPU time.',
     ...withManifest({
       object_type: Schema.String,
       action: Schema.String,
       values: Schema.Record(Schema.String, Schema.Unknown),
       answers: Schema.Record(Schema.String, Schema.Unknown),
       prices: Schema.optionalKey(Schema.Array(SamplePrice).check(Schema.isMaxLength(50))),
+      members: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     }),
     run: (caller, { manifest, ...sample }) =>
       Effect.flatMap(requireManifest(manifest), (app) => tryAction({ ...caller, today: todayOf(caller) }, app, sample)),
   }),
   defineTool({
     name: 'try_screen',
-    description: `Draws one screen block with entries you make up, without saving. The function gets { entries, today }. An entry has id, name, values, names of linked records, and the ids of the actions it offers now. It returns a list of nodes:
+    description: `Draws one screen block with entries you make up, without saving. The function gets { entries, records, today }. records[as] has the entries of each item in reads. Send them in records by the same name. An entry has id, name, values, names of linked records, and the ids of the actions it offers now. It returns a list of nodes:
 { kind: "text", text, tone? }
 { kind: "stats", items: [{ label, value }] }
 { kind: "grid", columns: 1-12, items: [tile or null for a gap] }
@@ -134,10 +151,26 @@ A tile is { title, text?, tone?, entry? }. entry is the id of the entry it opens
     ...withManifest({
       object_type: Schema.String,
       draw: Schema.String,
-      entries: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)).check(Schema.isMaxLength(50)),
+      entries: SampleEntries,
+      records: Schema.optionalKey(Schema.Record(Schema.String, SampleEntries)),
     }),
     run: (caller, { manifest, ...sample }) =>
       Effect.flatMap(requireManifest(manifest), (app) => tryScreen({ ...caller, today: todayOf(caller) }, app, sample)),
+  }),
+  defineTool({
+    name: 'try_decision',
+    description:
+      'Asks the code of one decision about values you make up, without saving. The function gets { member, program, session, price, today, records }. member and program are { id, name, values }, with the built-in fields and the record_fields of the app. session is { date, time, weekday }, where weekday 0 is Sunday. A booking has a program and a session. A sale has a price. It returns { allow: true } or { refuse: "reason" }.',
+    ...withManifest({
+      decision: Schema.String,
+      member: SampleValues,
+      program: Schema.optionalKey(SampleValues),
+      session: Schema.optionalKey(Schema.Struct({ date: SampleDate, time: Schema.String })),
+      price: Schema.optionalKey(SamplePrice),
+      records: Schema.optionalKey(Schema.Record(Schema.String, SampleEntries)),
+    }),
+    run: (caller, { manifest, ...sample }) =>
+      Effect.flatMap(requireManifest(manifest), (app) => tryDecision({ ...caller, today: todayOf(caller) }, app, sample)),
   }),
   defineTool({
     name: 'create_app_draft',

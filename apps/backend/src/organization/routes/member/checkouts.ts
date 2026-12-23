@@ -6,10 +6,12 @@ import {
   createMemberCheckout,
   requireMemberCheckout,
 } from '../../domain/checkouts/index.ts'
+import { askSale, decideThen } from '../../domain/decisions/index.ts'
 import { loadCheckout } from '../../domain/serializers/index.ts'
 import { ApiEnv, isTestPaymentsEnabled } from '../../../env.ts'
 import { getMember, requireMember } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
+import { dayInTimeZone } from '../../../http/time.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../../http/idempotency.ts'
 import { detectForms } from '../detect-forms.ts'
 import { type AppContext, effectHandler, transactionHandler } from '../../runtime.ts'
@@ -35,12 +37,27 @@ memberCheckoutRoutes.post(
       if (!priceId) return yield* apiError(400, 'bad_request', 'price_id is required.')
 
       const now = yield* DateTime.now
-      const { data, created } = yield* createMemberCheckout(
-        organization,
-        member,
-        idempotencyKey,
-        { priceId, occurrenceId, quantity, attendeesRaw, answersRaw: body.answers, hasForms: c.get('hasForms') === true },
-        now,
+      const { data, created } = yield* decideThen(
+        {
+          organization,
+          moment: { nowIso: DateTime.formatIso(now), today: dayInTimeZone(now, organization.timezone) },
+          showCause: false,
+          asked: askSale(organization.id, {
+            memberId: member.id,
+            priceIds: [priceId],
+            session: occurrenceId ? { id: occurrenceId } : null,
+            attendees: attendeesRaw,
+            key: idempotencyKey,
+            through: 'site',
+          }),
+        },
+        createMemberCheckout(
+          organization,
+          member,
+          idempotencyKey,
+          { priceId, occurrenceId, quantity, attendeesRaw, answersRaw: body.answers, hasForms: c.get('hasForms') === true },
+          now,
+        ),
       )
       return c.json({ data }, created ? 201 : 200)
     }),

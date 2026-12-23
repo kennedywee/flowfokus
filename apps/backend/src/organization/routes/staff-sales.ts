@@ -1,6 +1,7 @@
 import { DateTime, Effect, Predicate } from 'effect'
 import { Hono } from 'hono'
 import { readOpenTime } from '../domain/availability/index.ts'
+import { askSale, decideThen } from '../domain/decisions/index.ts'
 import { requireSaleById } from '../domain/queries.ts'
 import {
   fulfillSaleItems,
@@ -13,6 +14,7 @@ import {
 import { loadSales } from '../domain/serializers/index.ts'
 import { getActor, getStaff, requirePermission } from '../auth.ts'
 import { apiError } from '../../http/errors.ts'
+import { dayInTimeZone } from '../../http/time.ts'
 import { readOffset } from '../../http/paging.ts'
 import { readJsonObject, readOptionalJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
 import { staffBookingRoutes } from './staff-sales/bookings.ts'
@@ -71,22 +73,34 @@ staffSalesRoutes.post(
       }
 
       const openTime = 'open_time' in body ? yield* readOpenTime(organization.id, body.open_time) : null
-      const { saleId, created } = yield* recordDeskSale(
-        organization,
-        actor.id,
-        idempotencyKey,
+      const now = yield* DateTime.now
+      const occurrenceId = Predicate.isString(body.occurrence_id) && body.occurrence_id.trim() ? body.occurrence_id.trim() : null
+      const sale = {
+        memberId: Predicate.isString(body.member_id) ? body.member_id : '',
+        locationId: Predicate.isString(body.location_id) ? body.location_id : '',
+        priceId: Predicate.isString(body.price_id) ? body.price_id : null,
+        lines,
+        occurrenceId,
+        openTime,
+        quantity: Predicate.isNumber(body.quantity) ? body.quantity : 1,
+        attendees: 'attendees' in body ? body.attendees : null,
+      }
+      const { permissions } = yield* getStaff(c)
+      const { saleId, created } = yield* decideThen(
         {
-          memberId: Predicate.isString(body.member_id) ? body.member_id : '',
-          locationId: Predicate.isString(body.location_id) ? body.location_id : '',
-          priceId: Predicate.isString(body.price_id) ? body.price_id : null,
-          lines,
-          occurrenceId:
-            Predicate.isString(body.occurrence_id) && body.occurrence_id.trim() ? body.occurrence_id.trim() : null,
-          openTime,
-          quantity: Predicate.isNumber(body.quantity) ? body.quantity : 1,
-          attendees: 'attendees' in body ? body.attendees : null,
+          organization,
+          moment: { nowIso: DateTime.formatIso(now), today: dayInTimeZone(now, organization.timezone) },
+          showCause: permissions.includes('settings:manage'),
+          asked: askSale(organization.id, {
+            memberId: sale.memberId,
+            priceIds: lines ? lines.map((line) => line.price_id) : [sale.priceId ?? ''],
+            session: openTime ?? (occurrenceId ? { id: occurrenceId } : null),
+            attendees: sale.attendees,
+            key: idempotencyKey,
+            through: 'desk',
+          }),
         },
-        yield* DateTime.now,
+        recordDeskSale(organization, actor.id, idempotencyKey, sale, now),
       )
 
       const { staff } = yield* loadSales(organization.id, { saleId })

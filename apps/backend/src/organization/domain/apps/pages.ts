@@ -2,6 +2,10 @@ import type { Permission, Schemas } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import type { StoredManifest } from '../../db/schema.ts'
+import { loadLiveApps } from '../live-apps.ts'
+import { findRecordKind, mayRead } from '../records/fields.ts'
+import { loadRecords } from '../records/load.ts'
+import type { RecordReader } from '../records/reader.ts'
 import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
@@ -13,9 +17,11 @@ interface Reader {
   permissions: readonly Permission[]
 }
 
-interface PageReader extends Reader {
+interface PageReader extends Reader, RecordReader {
   today: string
 }
+
+const MAX_SHOWN = 500
 
 type TableData = Omit<Schemas['AppTable'], 'title' | 'columns'>
 
@@ -43,14 +49,36 @@ export const loadTables = Effect.fnUntraced(function* (
   return tables
 })
 
+const loadBuiltIn = Effect.fnUntraced(function* (reader: PageReader, manifest: StoredManifest, types: ReadonlySet<string>) {
+  const tables = new Map<string, TableData>()
+  for (const type of types) {
+    const kind = findRecordKind(type)
+    if (!kind || !mayRead(kind, reader.permissions)) continue
+    const { fields, entries } = yield* loadRecords(reader, kind)
+    const known = new Set(fields.map(({ id }) => id))
+    // WHY: A draft can show a field that it adds itself, before the field exists.
+    const own = kind.record === 'session' || kind.record === 'booking' ? [] : (manifest.record_fields?.[kind.record] ?? [])
+    const drafted = toStoredFields(own.filter(({ id }) => !known.has(id)))
+    tables.set(type, { object_id: null, object_name: kind.name, fields: [...fields, ...drafted], actions: [], entries, record: kind.record })
+  }
+  return tables
+})
+
+const cut = <T extends { entries: Schemas['ObjectEntry'][] }>(table: T) => {
+  const left = table.entries.length - MAX_SHOWN
+  return left > 0 ? { ...table, entries: table.entries.slice(0, MAX_SHOWN), left_out: left } : table
+}
+
 const showScreen = Effect.fnUntraced(function* (
   reader: PageReader,
   manifest: StoredManifest,
-  { draw }: Extract<Schemas['AppBlock'], { kind: 'screen' }>,
+  { draw, reads = [] }: Extract<Schemas['AppBlock'], { kind: 'screen' }>,
   table: Schemas['AppTable'],
+  tables: ReadonlyMap<string, TableData>,
 ) {
+  const more = Object.fromEntries(reads.map(({ as, object_type: type }) => [as, (tables.get(type)?.entries ?? []).slice(0, MAX_SHOWN)]))
   // WHY: Staff keep working with the entries when the code of a screen breaks or cannot run.
-  const drawn = yield* drawScreen({ ...reader, scope: reader.organizationId }, { source: manifest.code ?? '', draw }, table.entries).pipe(
+  const drawn = yield* drawScreen({ ...reader, scope: reader.organizationId }, { source: manifest.code ?? '', draw }, table.entries, more).pipe(
     Effect.catchTag('ApiError', ({ message }) => Effect.succeed({ ok: false as const, reason: message })),
   )
   if (drawn.ok) return { table, nodes: drawn.nodes, problem: null }
@@ -58,20 +86,26 @@ const showScreen = Effect.fnUntraced(function* (
   return { table, nodes: listEntries(table.entries), problem }
 })
 
+const typesOf = (block: Schemas['AppBlock']) => [
+  block.object_type,
+  ...(block.kind === 'screen' ? (block.reads ?? []).map(({ object_type: type }) => type) : []),
+]
+
 const buildBlock = Effect.fnUntraced(function* (
   reader: PageReader,
   manifest: StoredManifest,
   block: Schemas['AppBlock'],
   tables: ReadonlyMap<string, TableData>,
 ) {
-  const table = tables.get(block.object_type)
-  if (!table) throw new Error('A block shows an object that the app does not have.')
-  const entries = table.entries.filter(({ values }) => fitsFilter(block.filter, values))
   const view: Schemas['AppPageBlock'] = { metric: null, table: null, screen: null }
+  const table = tables.get(block.object_type)
+  // WHY: A count or a screen with missing records would say something wrong, so nothing shows instead.
+  if (!table || typesOf(block).some((type) => !tables.has(type))) return view
+  const entries = table.entries.filter(({ values }) => fitsFilter(block.filter, values))
   if (block.kind === 'metric') return { ...view, metric: { title: block.title, value: entries.length } }
-  const shown = { ...table, title: block.title, columns: block.kind === 'table' ? block.columns : [], entries }
+  const shown = cut({ ...table, title: block.title, columns: block.kind === 'table' ? block.columns : [], entries })
   if (block.kind === 'table') return { ...view, table: shown }
-  return { ...view, screen: yield* showScreen(reader, manifest, block, shown) }
+  return { ...view, screen: yield* showScreen(reader, manifest, block, shown, tables) }
 })
 
 export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
@@ -88,8 +122,9 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
   const manifest = (options.draft ? draftOf(loaded) : liveOf(loaded))?.manifest
   const page = manifest?.pages.find(({ slug }) => slug === names.page)
   if (!manifest || !page) return yield* notFound()
-  const types = new Set(page.blocks.map(({ object_type }) => object_type))
-  const tables = yield* loadTables(reader, loaded.app.id, manifest, types)
+  const types = new Set(page.blocks.flatMap(typesOf))
+  const own = yield* loadTables(reader, loaded.app.id, manifest, types)
+  const tables = new Map([...own, ...(yield* loadBuiltIn(reader, manifest, types))])
   const view: Schemas['AppPageView'] = {
     app_id: loaded.app.id,
     app_name: manifest.name,
@@ -99,6 +134,11 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
     blocks: yield* Effect.forEach(page.blocks, (block) => buildBlock(reader, manifest, block, tables), { concurrency: 'unbounded' }),
   }
   return view
+})
+
+export const loadSidebar = Effect.fn('Apps.loadSidebar')(function* (organizationId: string) {
+  const app = (yield* loadLiveApps(organizationId)).find(({ manifest }) => manifest.sidebar)
+  return app?.manifest.sidebar ? { app: app.slug, groups: app.manifest.sidebar.groups } : null
 })
 
 export const loadAppNav = Effect.fn('Apps.loadAppNav')(function* (organizationId: string) {
