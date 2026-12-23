@@ -18,7 +18,7 @@ describe("readablePages", () => {
     expect(readablePages(all).map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products"]);
   });
 
-  test("shows Apps and Automations to a role that manages settings, when the gym has apps", () => {
+  test("shows Apps and Automations to a role that manages settings, when the business has apps", () => {
     expect(readablePages(["settings:manage"], ["apps"]).map((page) => page.label)).toEqual(["Apps", "Automations"]);
     expect(readablePages(["settings:manage"], ["forms"])).toEqual([]);
     expect(readablePages(["members:read"], ["objects", "forms", "apps"]).map((page) => page.label)).toEqual(["Members", "Forms", "Metaobjects"]);

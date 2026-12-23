@@ -27,13 +27,13 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 - A ticket has one unnamed variant and can have several prices, such as Drop-in and Member guest. A ticket is made from a program and keeps it. A ticket price has no duration.
 - A price's amount, currency, variant, and terms never change. Only its label and availability can change.
 - Never delete a price or a variant. Archive it to stop new sales. Archiving a variant archives its prices.
-- A benefit is a template, not a usable right. `gym_access` grants gym access. No screen records a visit against it. `program_access` books every program, every program of one kind, or selected programs.
+- A benefit is a template, not a usable right. `gym_access` grants general access. No screen records a visit against it. `program_access` books every program, every program of one kind, or selected programs.
 
 ## Program
 
 - A program is a group class, an event, or an appointment at one location. It has a default capacity, a length, and a published flag.
-- A program has zero or more hosts. A host is an active staff member of the gym.
-- An occurrence is one dated time of a program, with its own capacity. Staff enter times in the gym's time zone, repeated weekly for up to 26 weeks. Existing times are skipped.
+- A program has zero or more hosts. A host is an active staff member of the business.
+- An occurrence is one dated time of a program, with its own capacity. Staff enter times in the business's time zone, repeated weekly for up to 26 weeks. Existing times are skipped.
 - A program needs a ticket on sale before it can be published.
 - Cancelling a time cancels every booking on it and returns each use. Ticket payments stay; staff refund them from each sale.
 
@@ -80,7 +80,7 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 
 ## Forms
 
-A gym can define its own forms, such as a waiver or an intake form. They are behind the `forms` feature.
+A business can define its own forms, such as a waiver or an intake form. They are behind the `forms` feature.
 
 - A form has a name, optional text to read, and 1 to 20 questions. An answer's kind never changes after the question is saved.
 - A form is filled in by staff only, once per member, or at every online booking. It can cover every program or selected ones.
@@ -94,12 +94,12 @@ A gym can define its own forms, such as a waiver or an intake form. They are beh
 
 ## Metaobjects
 
-A gym can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature. The API and the code call them objects.
+A business can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature. The API and the code call them objects.
 
 - An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
 - An object needs at least one short text field. The first one names each entry.
 - An entry has a handle that is unique in its object. The backend checks every value against the object's fields.
-- A field can point at a member, a program, a price, or a sale of the same gym. A form cannot have such a field.
+- A field can point at a member, a program, a price, or a sale of the same business. A form cannot have such a field.
 - A change to an entry sends the `updated_at` it read. An older one gets `version_conflict`, so two people cannot undo each other's work.
 - Staff with `members:read` see objects and entries. Staff with `members:create` change entries. Staff with `settings:manage` change objects.
 - An [app](apps.md) owns its objects. They change only through the app.
@@ -109,12 +109,12 @@ A gym can define its own kinds of record, such as coach profiles or lockers. The
 
 ### Custom fields and app sections on built-in screens
 
-- A gym can add up to 20 fields to the member, program, and sale screens. They use the same field kinds as metaobjects, and the same feature.
+- A business can add up to 20 fields to the member, program, and sale screens. They use the same field kinds as metaobjects, and the same feature.
 - Staff with `settings:manage` choose the fields. Reading and changing the values needs the permission of the record: `members:create`, `programs:manage`, or `purchases:create` to change them.
 - Each member, program, or sale has one row of values in `object_records`. Its handle is the ID of the record.
 - A change to the fields or the values sends the `updated_at` it read. An older one gets `version_conflict`.
 - A removed field is hidden, and its values are kept.
-- The [sections of apps](apps.md) follow the built-in parts, in the order the gym chooses. Sections without a place come last, in the order their apps went live.
+- The [sections of apps](apps.md) follow the built-in parts, in the order the business chooses. Sections without a place come last, in the order their apps went live.
 - The built-in parts of a screen stay in place. A custom field never changes a price, a payment, a spot, or a right.
 
 ## Refund, revoke, and void

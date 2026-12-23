@@ -46,7 +46,7 @@ describe("workosSetting", () => {
 });
 
 describe("gymAuthOrigins", () => {
-  test("each gym host gets its own callback", () => {
+  test("each business host gets its own callback", () => {
     expect(gymAuthOrigins("http://ironworks.localhost:4002/auth/start", { dev: true, env: local })).toEqual({
       redirectUri: "http://ironworks.localhost:4002/callback",
       home: "http://ironworks.localhost:4002/",

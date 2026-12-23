@@ -16,7 +16,7 @@ export default function Example() {
   return (
     <div className="gallery-fill settings-dialog__column">
       <SettingsPage title="General" action={<SettingsPageAction onClick={() => {}}>New location</SettingsPageAction>}>
-        <SettingsSection title="Gym">
+        <SettingsSection title="Business">
           <SettingsRow title="Name" description="Staff and members see this name.">
             <span className="settings-row__value">Chainsaw</span>
           </SettingsRow>

@@ -4,7 +4,7 @@ import { CHAINSAW_ID, IRONGATE_ID } from '../test/platform.ts'
 
 afterEach(closeGyms)
 
-it('keeps the records of each gym in its own database', async () => {
+it('keeps the records of each business in its own database', async () => {
   const gym = await createGym()
   await recordSale(gym)
   const names = (id: string) => gym.organization(id).sqlite.query('SELECT id FROM members').values().flat()

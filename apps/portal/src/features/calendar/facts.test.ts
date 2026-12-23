@@ -171,7 +171,7 @@ describe("groups", () => {
 });
 
 describe("Day grid layout", () => {
-  test("minutes are read in the gym's time zone", () => {
+  test("minutes are read in the business's time zone", () => {
     expect(minutesOfDay(at("19:22"), TZ)).toBe(19 * 60 + 22);
   });
 

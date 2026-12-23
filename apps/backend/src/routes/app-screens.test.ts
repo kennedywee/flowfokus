@@ -137,7 +137,7 @@ describe('screens that code describes', () => {
     const { problem } = await show(gym.staffWith(['members:read']))
     expect(problem).toBe('Ask someone who manages apps to look at it.')
     gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'app_code'")
-    expect(await show()).toMatchObject({ nodes, problem: 'App code is turned off for this gym.' })
+    expect(await show()).toMatchObject({ nodes, problem: 'App code is turned off for this business.' })
   })
 
   it('draws every kind of part', async () => {

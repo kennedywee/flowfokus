@@ -7,7 +7,7 @@ import { features, organizations } from './schema.ts'
 export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; description: string }> = {
   site: {
     name: 'Public site',
-    description: "Public pages, the shop, and the member area at the gym's own address.",
+    description: "Public pages, the shop, and the member area at the business's own address.",
   },
   forms: {
     name: 'Forms',
@@ -15,7 +15,7 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
   },
   apps: {
     name: 'Apps',
-    description: 'Pages and records that the gym puts together for its own work, such as locker rentals.',
+    description: 'Pages and records that the business puts together for its own work, such as locker rentals.',
   },
   app_code: {
     name: 'Code in apps',
@@ -27,7 +27,7 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
   },
   objects: {
     name: 'Metaobjects',
-    description: 'Records with fields the gym chooses, such as coach profiles or equipment.',
+    description: 'Records with fields the business chooses, such as supplier contacts or equipment.',
   },
 }
 

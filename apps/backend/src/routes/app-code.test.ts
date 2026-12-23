@@ -62,7 +62,7 @@ const raw = async (gym: Awaited<ReturnType<typeof createGym>>, path: string, val
 }
 
 describe('app code', () => {
-  it('picks one of the prices of the gym', async () => {
+  it('picks one of the prices of the business', async () => {
     const { rent, gym } = await openCode()
     const cheapest = gym.gym.query('SELECT id FROM prices WHERE available = 1 AND archived_at IS NULL ORDER BY amount_minor LIMIT 1').get() as { id: string }
     const { status, data } = await rent()
@@ -98,7 +98,7 @@ describe('app code', () => {
     }
   })
 
-  it('only takes a price that the gym offers now', async () => {
+  it('only takes a price that the business offers now', async () => {
     const { gym, rent, release } = await openCode()
     await release(`export default { rent: () => ({ set: { price: '${TICKET_PRICE_ID}' } }) }`)
     gym.gym.exec(`UPDATE prices SET available = 0 WHERE id = '${TICKET_PRICE_ID}'`)
@@ -162,7 +162,7 @@ describe('app code', () => {
     expect(runs).toBe(before)
   })
 
-  it('takes any offered price, however many the gym has', async () => {
+  it('takes any offered price, however many the business has', async () => {
     const { gym, rent, release } = await openCode()
     const names = gym.gym.query("SELECT name FROM pragma_table_info('prices')").all() as { name: string }[]
     const changed: Record<string, string> = { id: "'many-' || i", amount_minor: 'i' }

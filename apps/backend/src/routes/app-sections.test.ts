@@ -78,7 +78,7 @@ describe('app sections on built-in screens', () => {
     expect((await gym.staff('GET', `/staff/sales/${PROGRAM_ID}/app-panels`)).status).toBe(404)
   })
 
-  it('shows the sections in the order of the gym', async () => {
+  it('shows the sections in the order of the business', async () => {
     const gym = await createGym()
     const first = await openApp(gym, 'first')
     const second = await openApp(gym, 'second')

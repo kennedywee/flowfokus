@@ -1,6 +1,6 @@
 # Assistant
 
-The assistant is an AI chat in a panel beside every portal page. It can do what the person can do: answer questions about the gym's records, fill in a new page, and prepare a change. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
+The assistant is an AI chat in a panel beside every portal page. It can do what the person can do: answer questions about the business's records, fill in a new page, and prepare a change. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ flowchart LR
 
 ## Who can use it
 
-- The gym needs the `apps` and `assistant` features. The person needs `settings:manage`.
+- The business needs the `apps` and `assistant` features. The person needs `settings:manage`.
 - A person sees only the chats that they started.
 - A tool runs with the permissions of the person who wrote the message. It refuses a message older than 15 minutes.
 
@@ -60,11 +60,11 @@ Members write some of that text, such as names and form answers. It can try to g
 
 ## Budget
 
-Each gym can spend US$10 in a calendar month (UTC), counted from the tokens of each answer.
+Each business can spend US$10 in a calendar month (UTC), counted from the tokens of each answer.
 
 - Before a request, the budget holds the highest cost that it can have. After the answer, the real cost replaces the hold.
 - An answer that is stopped or cut off keeps its hold, because its real cost is not known.
-- A request that does not fit in the rest of the budget is refused. The gym can use the assistant again next month.
+- A request that does not fit in the rest of the budget is refused. The business can use the assistant again next month.
 
 ## The model
 

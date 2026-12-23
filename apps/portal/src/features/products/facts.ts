@@ -209,7 +209,7 @@ export interface ProductDraft {
 }
 
 export const BENEFIT_KIND_OPTIONS = [
-  { value: "gym_access", label: "Gym access" },
+  { value: "gym_access", label: "General access" },
   { value: "program_access", label: "Program bookings" },
 ];
 
@@ -217,7 +217,7 @@ export function benefitDraft(key: number, benefit?: Schemas["Benefit"]): Benefit
   return {
     key,
     kind: benefit?.kind ?? "gym_access",
-    name: benefit?.name ?? "Gym access",
+    name: benefit?.name ?? "General access",
     usage: benefit?.usage_limit ? String(benefit.usage_limit) : "",
     locationId: benefit?.location_id ?? "",
     scope: benefit?.program_ids.length ? "selected" : (benefit?.program_kind ?? "all"),

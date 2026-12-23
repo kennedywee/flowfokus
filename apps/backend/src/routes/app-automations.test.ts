@@ -176,7 +176,7 @@ describe('automations on a date', () => {
     expect(gym.count('scheduled_jobs WHERE attempts = 0 AND failed_at IS NULL')).toBe(1)
   })
 
-  it('waits while the gym is deleted, and stops when it is gone', async () => {
+  it('waits while the business is deleted, and stops when it is gone', async () => {
     const { add, wake, gym } = await openGym(() => ({ automations: [RELEASE] }))
     await add(RENTED)
     gym.directory.exec("UPDATE organizations SET workos_deleted_at = '2026-12-15T00:00:00.000Z'")

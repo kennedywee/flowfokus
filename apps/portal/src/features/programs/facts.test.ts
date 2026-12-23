@@ -180,7 +180,7 @@ describe("adding sessions", () => {
     expect(planSummary({ date: "2026-11-16", time: "07:00", weeks: 1, weekdays: [1, 3, 0] }).detail).toBe("Mon, Wed, Sun, 07:00 · 16 Nov to 22 Nov");
   });
 
-  test("today is the gym's day", () => {
+  test("today is the business's day", () => {
     expect(todayIn("Asia/Kuala_Lumpur", new Date("2026-11-17T20:00:00Z"))).toBe("2026-11-18");
   });
 

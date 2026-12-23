@@ -151,7 +151,7 @@ describe('WorkOS sync', () => {
     expect(staff()).toEqual([])
   })
 
-  it('marks the gym deleted when WorkOS no longer has it', async () => {
+  it('marks the business deleted when WorkOS no longer has it', async () => {
     const { sync, directory } = setup(() => null)
     await sync()
     expect(

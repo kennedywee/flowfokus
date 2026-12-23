@@ -3,7 +3,7 @@ import type { IconName } from "@/components/ui/icon";
 const SETTINGS_SLUGS = ["appearance", "general", "sales", "site", "locations", "labs", "staff", "roles", "features"] as const;
 export type SettingsSlug = (typeof SETTINGS_SLUGS)[number];
 
-export type SettingsGroup = "You" | "Gym" | "Team" | "Developer";
+export type SettingsGroup = "You" | "Business" | "Team" | "Developer";
 
 export interface SettingsPageInfo {
   slug: SettingsSlug;
@@ -15,17 +15,17 @@ export interface SettingsPageInfo {
 
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { slug: "appearance", label: "Appearance", icon: "appearance", group: "You", keywords: ["theme", "dark", "light", "system"] },
-  { slug: "general", label: "General", icon: "general", group: "Gym", keywords: ["name", "time zone", "timezone", "currency"] },
-  { slug: "sales", label: "Sales", icon: "sales", group: "Gym", keywords: ["sale number", "invoice", "receipt", "prefix", "suffix"] },
-  { slug: "site", label: "Public site", icon: "site", group: "Gym", keywords: ["website", "public", "publish", "address"] },
-  { slug: "locations", label: "Locations", icon: "location", group: "Gym", keywords: ["address", "branch"] },
-  { slug: "labs", label: "Labs", icon: "labs", group: "Gym", keywords: ["beta", "try", "early", "preview"] },
+  { slug: "general", label: "General", icon: "general", group: "Business", keywords: ["name", "time zone", "timezone", "currency"] },
+  { slug: "sales", label: "Sales", icon: "sales", group: "Business", keywords: ["sale number", "invoice", "receipt", "prefix", "suffix"] },
+  { slug: "site", label: "Public site", icon: "site", group: "Business", keywords: ["website", "public", "publish", "address"] },
+  { slug: "locations", label: "Locations", icon: "location", group: "Business", keywords: ["address", "branch"] },
+  { slug: "labs", label: "Labs", icon: "labs", group: "Business", keywords: ["beta", "try", "early", "preview"] },
   { slug: "staff", label: "Staff", icon: "staff", group: "Team", keywords: ["invite", "team", "people", "access"] },
   { slug: "roles", label: "Roles", icon: "roles", group: "Team", keywords: ["permissions", "access"] },
   { slug: "features", label: "Features", icon: "developer", group: "Developer", keywords: ["flags", "developer", "labs", "workos"] },
 ];
 
-export const SETTINGS_GROUPS: readonly SettingsGroup[] = ["You", "Gym", "Team", "Developer"];
+export const SETTINGS_GROUPS: readonly SettingsGroup[] = ["You", "Business", "Team", "Developer"];
 
 export interface SettingsReach {
   features: readonly string[];

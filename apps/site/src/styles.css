@@ -926,7 +926,7 @@ a:hover {
   }
 }
 
-/* Forms the gym defines, filled before booking. */
+/* Forms the business defines, filled before booking. */
 .schema-form {
   display: grid;
   gap: var(--space-4);
@@ -1009,7 +1009,7 @@ a:hover {
   margin: var(--space-2) 0 0;
 }
 
-/* ---------- Pages of a gym's apps ---------- */
+/* ---------- Pages of a business's apps ---------- */
 
 .app-page {
   padding: clamp(var(--space-6), 6vw, 4rem) 0;

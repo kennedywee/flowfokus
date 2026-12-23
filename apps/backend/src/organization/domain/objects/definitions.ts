@@ -95,7 +95,7 @@ export const createObject = Effect.fn('Objects.createObject')(function* (
     })
   }
   if ((yield* loadObjects(organizationId)).length >= MAX_OBJECTS) {
-    return yield* apiError(422, 'validation_failed', `A gym can have at most ${MAX_OBJECTS} objects.`)
+    return yield* apiError(422, 'validation_failed', `A business can have at most ${MAX_OBJECTS} objects.`)
   }
   const row: ObjectDefinitionRow = {
     id: crypto.randomUUID(),

@@ -43,7 +43,7 @@ async function openSite(pages: SitePage[] = [lockers]) {
 }
 
 describe('app pages on the public site', () => {
-  it('are private until the gym applies a public page', async () => {
+  it('are private until the business applies a public page', async () => {
     const { gym, draft, apply } = await openSite()
     expect(draft.changes).toMatchObject([{ action: 'added', subject: 'site_page', name: 'Lockers' }])
     expect(await linksOf(gym)).toEqual([])
@@ -88,7 +88,7 @@ describe('app pages on the public site', () => {
     expect(await gym.member(0)('GET', `/member/pages/${PAGE}`)).toMatchObject({ status: 403, code: 'member_not_linked' })
   })
 
-  it('have no part for members unless the gym adds it', async () => {
+  it('have no part for members unless the business adds it', async () => {
     const { own_entries: _own, ...open } = lockers
     const { gym, apply } = await openSite([open])
     await apply(3)

@@ -27,7 +27,7 @@ async function migrate(query = '', secret = SECRET, configured: string | undefin
 }
 
 describe('POST /operations/migrations', () => {
-  it('reports the version or the failure of every gym', async () => {
+  it('reports the version or the failure of every business', async () => {
     const { status, body } = await migrate()
     expect(status).toBe(200)
     expect(body.next).toBeNull()
@@ -37,7 +37,7 @@ describe('POST /operations/migrations', () => {
     ])
   })
 
-  it('moves one gym first', async () => {
+  it('moves one business first', async () => {
     const { body } = await migrate('?slug=chainsaw')
     expect(body.data.map(({ slug }) => slug)).toEqual(['chainsaw'])
   })

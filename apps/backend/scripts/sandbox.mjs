@@ -7,7 +7,7 @@ import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 const RUN = fileURLToPath(new URL("../src/sandbox/run.ts", import.meta.url));
 
-// WHY: The code runs from inside a Durable Object, as it does for a gym.
+// WHY: The code runs from inside a Durable Object, as it does for a business.
 const GYM = `
 import { DurableObject } from "cloudflare:workers";
 import { runCode } from "./run.js";

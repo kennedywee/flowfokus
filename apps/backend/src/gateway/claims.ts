@@ -136,7 +136,7 @@ export const organizationSlug = Effect.fnUntraced(function* (
     return yield* apiError(
       400,
       'organization_required',
-      `Send the ${ORGANIZATION_HEADER} header with the gym slug.`,
+      `Send the ${ORGANIZATION_HEADER} header with the organization slug.`,
     )
   }
   return slug

@@ -74,7 +74,7 @@ async function apiCall<T>(
   return { ok: false, code: "api_unreachable", message: "Flowfokus did not respond. Try again in a moment." };
 }
 
-// WHY: A person the gym already knows by their verified email never sees a join step.
+// WHY: A person the business already knows by their verified email never sees a join step.
 async function memberCall<T>(run: Parameters<typeof apiCall<T>>[0]): Promise<ActionResult<T>> {
   const result = await apiCall(run);
   if (result.ok || result.code !== "member_not_linked") return result;

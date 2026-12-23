@@ -132,12 +132,12 @@ describe('the assistant', () => {
   it.each([
     ['draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Name', kind: 'text' }] }],
     ['open_page', { page: 'forms' }],
-  ])('does not open a page that the gym does not use: %s', async (tool, input) => {
+  ])('does not open a page that the business does not use: %s', async (tool, input) => {
     const form = call(tool, input)
     const { gym, seen, ask } = await openAssistant([use(form), fauxAssistantMessage('Sorry')])
     gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'forms'")
     expect((await ask('A waiver')).destination).toBeNull()
-    expect(seen[1]).toContain('The gym does not use forms.')
+    expect(seen[1]).toContain('The business does not use forms.')
   })
 
   it('still offers the app draft of a chat from before the assistant opened pages', () => {

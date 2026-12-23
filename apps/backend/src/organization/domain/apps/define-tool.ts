@@ -66,7 +66,7 @@ export const requireNeeds = Effect.fnUntraced(function* (caller: ToolCaller, { p
     return yield* apiError(403, 'forbidden', `This action needs the ${permission} permission.`)
   }
   if (feature && !(yield* isFeatureInEffect(caller.organizationId, feature))) {
-    return yield* apiError(404, 'not_found', `The gym does not use ${feature}.`)
+    return yield* apiError(404, 'not_found', `The business does not use ${feature}.`)
   }
 })
 

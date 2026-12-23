@@ -77,7 +77,7 @@ describe('health and public API routes', () => {
     expect((await missing.json()) as Schemas['ErrorResponse']).toEqual({
       error: {
         code: 'organization_required',
-        message: 'Send the Flowfokus-Organization header with the gym slug.',
+        message: 'Send the Flowfokus-Organization header with the organization slug.',
       },
     })
 
