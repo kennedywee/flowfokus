@@ -248,9 +248,11 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
     objects: manifest.objects.map(({ type, name, fields, rules, actions, automations }) => ({
       type,
       name,
-      ...editObjectLogic({ rules, actions, automations }),
-      fields: editFields(fields.map((field) => ({ ...field, highlight: false }))).map(({ id, ...field }) =>
-        id !== undefined && applied.has(`${type}/${id}`) ? { ...field, id } : field,
+      ...editObjectLogic(
+        { rules, actions, automations },
+        editFields(fields.map((field) => ({ ...field, highlight: false }))).map(({ id, ...field }) =>
+          id !== undefined && applied.has(`${type}/${id}`) ? { ...field, id } : field,
+        ),
       ),
     })),
     pages: manifest.pages.map(({ slug, title, blocks }) => ({
@@ -290,9 +292,9 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
   };
 }
 
-function editObjectLogic({ automations, ...logic }: Pick<Schemas["AppObject"], "rules" | "actions" | "automations">) {
+function editObjectLogic({ automations, ...logic }: Pick<Schemas["AppObject"], "rules" | "actions" | "automations">, fields: FieldDraft[]) {
   const edit = editLogic(logic);
-  return { ...edit, automations: editAutomations(automations, edit.actions) };
+  return { ...edit, fields, automations: editAutomations(automations, { actions: edit.actions, fields }) };
 }
 
 export function fitUses(edit: AppEdit): AppEdit {
@@ -372,7 +374,7 @@ export function appManifest(edit: AppEdit): Manifest {
         options: hasOptions(kind) ? optionLines(options) : [],
         ...(kind === "reference" && reference_target ? { reference_target } : {}),
       })),
-      ...logicManifest({ rules, actions, automations }, (label, taken) => newName(label, "action", taken)),
+      ...logicManifest({ fields, rules, actions, automations }, (label, taken) => newName(label, "action", taken)),
     })),
     pages: edit.pages.map(({ slug: kept, title, blocks }) => {
       const slug = kept ?? slugFor(title, "page", slugs);

@@ -34,6 +34,17 @@ describe("the list of automations", () => {
       ["Release 2 days before Rented until", false],
       ["Release when an entry is added", false],
     ]);
+    const adds: Schemas["AppFill"][] = [{ field: "until", value: "today" }];
+    const started = manifest([
+      { id: "a", start: { kind: "booked", first: true }, adds },
+      { id: "b", start: { kind: "cancelled", programs: ["x"] }, action: "release", match: "until" },
+      { id: "c", start: { kind: "paid", products: ["x"] }, adds },
+    ]);
+    expect(appAutomations({ app, live: started, draft: null }).map(({ name }) => name)).toEqual([
+      "Add an entry when a first booking is made",
+      "Release when a booking is cancelled for chosen programs",
+      "Add an entry when a sale is paid for chosen products",
+    ]);
     expect(appAutomations({ app, live: null, draft: null })).toEqual([]);
   });
 

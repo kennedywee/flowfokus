@@ -138,7 +138,7 @@ export function fitLogic(object: ObjectEdit): ObjectEdit {
 }
 
 export function logicManifest(
-  { rules, actions, automations }: Pick<ObjectEdit, "rules" | "actions" | "automations">,
+  { fields, rules, actions, automations }: Pick<ObjectEdit, "fields" | "rules" | "actions" | "automations">,
   slugFor: (label: string, taken: ReadonlySet<string>) => string,
 ): Pick<Schemas["AppObject"], "rules" | "actions" | "automations"> {
   const taken = new Set(actions.flatMap(({ id }) => id ?? []));
@@ -158,7 +158,7 @@ export function logicManifest(
       return { id, label: label.trim(), ...(filter ? { when: filter } : {}), asks, sets: sets.map(readSet), ...code, ...(sale ? { sale } : {}), ...(updates?.length ? { updates } : {}) };
     }),
   };
-  const automatic = automationManifest(automations, ids, slugFor);
+  const automatic = automationManifest({ fields, automations }, ids, slugFor);
   return {
     ...(written.rules.length ? { rules: written.rules } : {}),
     ...(written.actions.length ? { actions: written.actions } : {}),
