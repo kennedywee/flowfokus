@@ -58,8 +58,19 @@
 }
 /* Compact: the program and its upcoming sessions share the first line; the host sits under the name. Display sorts. */
 @container programs-table (max-width: 640px) {
+  /* The column names stay for a screen reader. The sort buttons leave the tab order. */
   .programs-table .list-table__head {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .programs-table .list-table__sort {
+    visibility: hidden;
   }
   .programs-table .list-table__row:not(.list-table__row--loading) {
     display: flex;

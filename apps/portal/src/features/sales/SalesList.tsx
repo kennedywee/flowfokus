@@ -52,7 +52,7 @@ const SALE_LIMIT = 100;
 
 function saleColumns(columns: Record<SaleColumnId, boolean>): ListColumn[] {
   return [
-    { id: "number", label: "Number", width: "64px" },
+    { id: "number", label: "Number", width: "96px" },
     { id: "member", label: "Member", sortable: true },
     { id: "product", label: "Product" },
     ...(columns.date ? [{ id: "date", label: "Date", width: "108px", sortable: true }] : []),
