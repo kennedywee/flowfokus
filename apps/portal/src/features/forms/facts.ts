@@ -15,7 +15,7 @@ export const FIELD_KIND_LABEL: Record<Exclude<FieldKind, "reference">, string> =
   checkbox: "Tick box",
 };
 
-export const REFERENCE_LABEL: Record<ReferenceTarget, string> = { member: "Member", program: "Program", price: "Price" };
+export const REFERENCE_LABEL: Record<ReferenceTarget, string> = { member: "Member", program: "Program", price: "Price", sale: "Sale" };
 
 export const ASKED_LABEL: Record<Asked, string> = {
   never: "Staff only",

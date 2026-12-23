@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { newField } from "../forms/facts";
 import { FieldRow, MAX_FIELDS } from "../forms/FieldRow";
+import { moveUp } from "../forms/MoveUp";
 import { fieldProblemKey, newObject, type ObjectEdit } from "./facts";
 
 const MAX_OBJECTS = 10;
@@ -42,6 +43,7 @@ export function ObjectsEditor({
               number={position + 1}
               problem={problems[fieldProblemKey(object.type, field.key)]}
               onChange={(next) => put(object.type, { fields: object.fields.map((item) => (item.key === field.key ? { ...item, ...next } : item)) })}
+              onMoveUp={position > 0 ? () => put(object.type, { fields: moveUp(object.fields, position) }) : undefined}
               onRemove={
                 object.fields.length > 1
                   ? () => put(object.type, { fields: object.fields.filter(({ key }) => key !== field.key) })

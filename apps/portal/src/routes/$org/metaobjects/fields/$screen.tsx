@@ -14,7 +14,7 @@ export const Route = createFileRoute("/$org/metaobjects/fields/$screen")({
     actionsReserve: "button",
     crumb: (data) => {
       const loaded = data as Loaded | undefined;
-      return loaded?.ok ? `${SCREENS[loaded.data.screen].name} fields` : undefined;
+      return loaded?.ok ? `${SCREENS[loaded.data.screen].name} page` : undefined;
     },
   },
   pendingComponent: () => <RecordLoading record="metaobject" />,

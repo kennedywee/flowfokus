@@ -3,7 +3,7 @@ import type { Schemas } from "@flowfokus/api";
 import { Combobox, type ComboboxOption } from "../../components/Combobox";
 import { useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
-import { listOfferedPrices, listPrograms } from "../../lib/staff.functions";
+import { listOfferedPrices, listPrograms, listSales } from "../../lib/staff.functions";
 import { useMemberSearch } from "../schedule/useMemberSearch";
 import { priceOptions, REFERENCE_LABEL } from "./facts";
 
@@ -11,7 +11,7 @@ type PickerProps = Pick<ComponentProps<typeof Combobox>, "id" | "label" | "value
   chosen: ComboboxOption[];
 };
 
-const PERMISSION = { member: "members:read", program: "programs:read", price: "products:read" } as const;
+const PERMISSION = { member: "members:read", program: "programs:read", price: "products:read", sale: "purchases:read" } as const;
 
 export function ReferenceField({
   field,
@@ -77,4 +77,16 @@ function PricePicker({ chosen, ...props }: PickerProps) {
   );
 }
 
-const PICKER = { member: MemberPicker, program: ProgramPicker, price: PricePicker };
+function SalePicker({ chosen, ...props }: PickerProps) {
+  const { slug } = useOrganization();
+  const load = useCallback(() => listSales({ data: { slug } }), [slug]);
+  const { data, loaderRef } = useLoaded(load);
+  const options = data?.ok ? data.data.map(({ id, number, member }) => ({ value: id, label: number, detail: member.name })) : [];
+  return (
+    <div ref={loaderRef}>
+      <Combobox {...props} options={withChosen(chosen, options)} emptyText={data && !data.ok ? "The sales did not load." : undefined} />
+    </div>
+  );
+}
+
+const PICKER = { member: MemberPicker, program: ProgramPicker, price: PricePicker, sale: SalePicker };

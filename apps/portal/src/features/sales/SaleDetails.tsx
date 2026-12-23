@@ -19,6 +19,7 @@ import { useNow } from "../../lib/use-now";
 import { useShortDate } from "../members/dates";
 import { saleMarks } from "../members/facts";
 import { Empty, Section } from "../members/Section";
+import { RecordPanels } from "../apps/RecordPanels";
 import { RecordFields } from "../objects/RecordFields";
 import { ActivityFeed, type FeedItem } from "@/components/parts/Activity";
 import { DetailHero, DetailLayout, HeroTile, PanelGroup, PanelRow, PanelRows } from "@/components/parts/DetailLayout";
@@ -66,6 +67,7 @@ export function SaleDetails({ sale, loadedAt = 0 }: { sale: Schemas["Sale"]; loa
         {sale.voided_at ? <VoidNotice sale={sale} /> : null}
         <ItemsSection sale={sale} actions={actions} now={now} onFulfill={() => setOpen("fulfill")} />
         <PaymentsSection sale={sale} canPay={actions.pay} onPay={() => setOpen("pay")} />
+        <RecordPanels screen="sale" id={sale.id} name={sale.number} />
         <SaleActivity sale={sale} />
       </DetailLayout>
       {open === "pay" ? <RecordPaymentDialog sale={sale} onClose={() => setOpen(null)} /> : null}

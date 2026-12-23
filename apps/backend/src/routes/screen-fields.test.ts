@@ -24,7 +24,7 @@ describe('fields that a gym adds to a built-in screen', () => {
   it('starts without fields on the three screens', async () => {
     const gym = await createGym()
     const { data } = await gym.staff<Screen[]>('GET', PATH)
-    expect(data).toEqual((['member', 'program', 'sale'] as const).map((screen) => ({ screen, fields: [], updated_at: null })))
+    expect(data).toEqual((['member', 'program', 'sale'] as const).map((screen) => ({ screen, fields: [], sections: [], updated_at: null })))
     expect((await gym.staff<Fields>('GET', member)).data).toEqual({ fields: [], values: {}, references: {}, updated_at: null })
     expect(await gym.staff('PUT', member, { values: {}, updated_at: null })).toMatchObject({ status: 404 })
   })

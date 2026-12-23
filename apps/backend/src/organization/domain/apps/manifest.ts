@@ -1,6 +1,7 @@
 import type { Schemas } from '@flowfokus/api'
 import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
 import { AppAction, AppAutomation, AppRule, checkLogic } from './logic.ts'
+import { listPanels } from './panels.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
 const MAX_MANIFEST_BYTES = 64 * 1024
@@ -15,7 +16,7 @@ const AppField = Schema.Struct({
   kind: Schema.Literals(['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox', 'reference']),
   required: Schema.Boolean,
   options: list(text(100), 0, 30),
-  reference_target: Schema.optionalKey(Schema.Literals(['member', 'program', 'price'])),
+  reference_target: Schema.optionalKey(Schema.Literals(['member', 'program', 'price', 'sale'])),
 })
 
 const AppObject = Schema.Struct({
@@ -50,17 +51,21 @@ const AppBlock = Schema.Union([
   }),
 ])
 
+const AppPanels = list(
+  Schema.Struct({ title: text(100), object_type: key, reference_field: key, columns: list(key, 1, 4) }),
+  0,
+  5,
+)
+
 export const ManifestSchema = Schema.Struct({
   schema_version: Schema.Literal(1),
   name: text(60),
   icon: Schema.Literals(['item', 'activity', 'schedule', 'location', 'people', 'products', 'time']),
   objects: list(AppObject, 1, 10),
   pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 1, 5),
-  member_panels: list(
-    Schema.Struct({ title: text(100), object_type: key, reference_field: key, columns: list(key, 1, 4) }),
-    0,
-    5,
-  ),
+  member_panels: AppPanels,
+  program_panels: Schema.optionalKey(AppPanels),
+  sale_panels: Schema.optionalKey(AppPanels),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 
@@ -105,7 +110,8 @@ function checkColumns(fields: Fields, columns: readonly string[], path: string, 
   for (const index of findRepeats(columns)) add(problems, `${path}.${index}`, 'is used twice')
 }
 
-function checkUses({ objects, pages, member_panels }: Manifest, problems: Problems): void {
+function checkUses(manifest: Manifest, problems: Problems): void {
+  const { objects, pages } = manifest
   const fieldsOf = new Map(objects.map(({ type, fields }) => [type, fields]))
   for (const index of findRepeats(pages.map(({ slug }) => slug))) add(problems, `pages.${index}.slug`, 'is used twice')
 
@@ -122,15 +128,15 @@ function checkUses({ objects, pages, member_panels }: Manifest, problems: Proble
     }
   }
 
-  for (const [p, panel] of member_panels.entries()) {
-    const path = `member_panels.${p}`
+  for (const { target, part, index, panel } of listPanels(manifest)) {
+    const path = `${part}.${index}`
     const fields = fieldsOf.get(panel.object_type)
     if (!fields) {
       add(problems, `${path}.object_type`, 'is not an object of this app')
       continue
     }
-    if (fields.find(({ id }) => id === panel.reference_field)?.reference_target !== 'member') {
-      add(problems, `${path}.reference_field`, 'is not a field that points at a member')
+    if (fields.find(({ id }) => id === panel.reference_field)?.reference_target !== target) {
+      add(problems, `${path}.reference_field`, `is not a field that points at a ${target}`)
     }
     checkColumns(fields, panel.columns, `${path}.columns`, problems)
   }

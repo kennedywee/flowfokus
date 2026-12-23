@@ -1,0 +1,1 @@
+ALTER TABLE `object_definitions` ADD `section_order` text DEFAULT '[]' NOT NULL;

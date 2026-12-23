@@ -39,7 +39,7 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], code: undefined }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], code: undefined }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
@@ -75,6 +75,10 @@ export function listChanges(
       ...compare<StoredAutomation>('automation', old.automations ?? [], object.automations ?? [], automation, parent),
     ]
   })
+  const panel = {
+    key: ({ object_type, reference_field, title }: Schemas['AppRecordPanel']) => `${object_type}/${reference_field}/${title}`,
+    name: ({ title }: Schemas['AppRecordPanel']) => title,
+  }
   const code = ({ code: source }: StoredManifest) => (source === undefined ? [] : [source])
   return [
     ...app,
@@ -82,9 +86,8 @@ export function listChanges(
     ...parts,
     ...compare('code', code(before), code(draft), { key: () => 'code', name: () => 'code' }),
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
-    ...compare('member_panel', before.member_panels, draft.member_panels, {
-      key: ({ object_type, reference_field, title }) => `${object_type}/${reference_field}/${title}`,
-      name: ({ title }) => title,
-    }),
+    ...compare('member_panel', before.member_panels, draft.member_panels, panel),
+    ...compare('program_panel', before.program_panels ?? [], draft.program_panels ?? [], panel),
+    ...compare('sale_panel', before.sale_panels ?? [], draft.sale_panels ?? [], panel),
   ]
 }

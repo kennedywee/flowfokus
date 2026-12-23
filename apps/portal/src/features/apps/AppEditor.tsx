@@ -21,7 +21,7 @@ import { APP_ICON, APP_ICON_LABEL, type AppEdit, appErrorText, appManifest, appP
 
 type Detail = Schemas["AppDetail"];
 
-export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", code: "Code", pages: "Pages", panels: "Member page" };
+export const PARTS: Record<EditorPart, string> = { objects: "Objects", rules: "Rules", actions: "Actions", automations: "Automations", code: "Code", pages: "Pages", panels: "Sections" };
 const NO_PROBLEMS: ReturnType<typeof appProblems> = { app: {}, objects: {}, rules: {}, actions: {}, automations: {}, code: {}, pages: {}, panels: {} };
 
 type Save = { slug: string; manifest: Schemas["AppManifest"]; app: Schemas["AppSummary"] | undefined };

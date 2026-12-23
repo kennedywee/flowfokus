@@ -3,15 +3,16 @@ import { FieldError } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { MultiSelect, Select } from "@/components/ui/select";
+import { REFERENCE_LABEL } from "../forms/facts";
 import { choices, keyOf } from "../forms/FieldRow";
 import {
   type AppEdit,
   BLOCK_LABEL,
   type BlockEdit,
-  memberFields,
   newBlock,
   newPage,
   newPanel,
+  pageFields,
   type ObjectEdit,
   type PageEdit,
   type PanelEdit,
@@ -21,7 +22,7 @@ import { AddButton, EditorCard } from "./ObjectsEditor";
 
 const MAX_PAGES = 5;
 const MAX_BLOCKS = 12;
-const MAX_PANELS = 5;
+const MAX_PANELS = 15;
 const MAX_COLUMNS = 6;
 const MAX_PANEL_COLUMNS = 4;
 
@@ -147,18 +148,18 @@ export function PanelsEditor({
   problems: Record<string, string>;
   onChange: (panels: PanelEdit[]) => void;
 }) {
-  const linked = objects.filter((object) => memberFields(object).length > 0);
+  const linked = objects.filter((object) => pageFields(object).length > 0);
   const [first] = linked;
-  if (!first && panels.length === 0) return <p className="settings-empty">No object has a Member field.</p>;
+  if (!first && panels.length === 0) return <p className="settings-empty">No object has a Member, Program, or Sale field.</p>;
   const put = (key: string, next: Partial<PanelEdit>) => onChange(panels.map((panel) => (panel.key === key ? { ...panel, ...next } : panel)));
   return (
     <>
       {panels.map((panel, index) => {
-        const name = `panel ${index + 1}`;
+        const name = `section ${index + 1}`;
         const object = objects.find(({ type }) => type === panel.objectType);
-        const references = memberFields(object).map(({ key, label }) => ({ value: key, label }));
+        const references = pageFields(object).map(({ key, label, target }) => ({ value: key, label: `${REFERENCE_LABEL[target]} page · ${label.trim() || "Unnamed field"}` }));
         return (
-          <div key={panel.key} className="app-use" role="group" aria-label={`Panel ${index + 1}`}>
+          <div key={panel.key} className="app-use" role="group" aria-label={`Section ${index + 1}`}>
             <Title
               id={panel.key}
               name={name}
@@ -181,10 +182,10 @@ export function PanelsEditor({
             />
             <Select
               className="settings-select"
-              aria-label={`Member field of ${name}`}
+              aria-label={`Page of ${name}`}
               value={panel.referenceField}
               options={references}
-              placeholder="Member field"
+              placeholder="Page"
               searchable={false}
               onValueChange={(referenceField) => put(panel.key, { referenceField })}
             />
@@ -193,7 +194,7 @@ export function PanelsEditor({
         );
       })}
       <AddButton disabled={!first || panels.length >= MAX_PANELS} onClick={() => first && onChange([...panels, newPanel(first)])}>
-        Add panel
+        Add section
       </AddButton>
     </>
   );

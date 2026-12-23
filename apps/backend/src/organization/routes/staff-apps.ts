@@ -1,3 +1,4 @@
+import type { Schemas } from '@flowfokus/api'
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
 import type { Directory, DirectoryError } from '../../directory/client.ts'
@@ -123,15 +124,15 @@ staffAppRoutes.get(
   ),
 )
 
-staffAppRoutes.get(
-  '/members/:id/app-panels',
-  canRead,
-  appsOn,
-  effectHandler((c) =>
+const panelsHandler = (screen: Schemas['ScreenName']) =>
+  effectHandler<'/members/:id/app-panels'>((c) =>
     Effect.gen(function* () {
       const { organization, permissions } = yield* getStaff(c)
-      const reader = { organizationId: organization.id, permissions }
-      return c.json({ data: yield* loadAppPanels(reader, c.req.param('id')) })
+      const target = { organizationId: organization.id, permissions, screen, id: c.req.param('id') }
+      return c.json({ data: yield* loadAppPanels(target) })
     }),
-  ),
-)
+  )
+
+staffAppRoutes.get('/members/:id/app-panels', canRead, appsOn, panelsHandler('member'))
+staffAppRoutes.get('/programs/:id/app-panels', canRead, appsOn, panelsHandler('program'))
+staffAppRoutes.get('/sales/:id/app-panels', canRead, appsOn, panelsHandler('sale'))

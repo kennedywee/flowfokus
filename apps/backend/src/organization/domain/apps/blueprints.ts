@@ -159,6 +159,9 @@ const EQUIPMENT: StoredManifest = {
     },
   ],
   member_panels: [],
+  program_panels: [
+    { title: 'Equipment', object_type: 'equipment', reference_field: 'program', columns: ['name', 'condition', 'last_checked'] },
+  ],
 }
 
 export const BLUEPRINTS: Schemas['AppBlueprint'][] = [
@@ -175,6 +178,8 @@ export function fitBlueprint(manifest: StoredManifest, taken: ReadonlySet<string
     names.set(type, free)
   }
   const rename = (type: string) => names.get(type) ?? type
+  const renamePanels = (panels: StoredManifest['member_panels']) =>
+    panels.map((panel) => ({ ...panel, object_type: rename(panel.object_type) }))
   return {
     ...manifest,
     objects: manifest.objects.map((object) => ({ ...object, type: rename(object.type) })),
@@ -182,6 +187,8 @@ export function fitBlueprint(manifest: StoredManifest, taken: ReadonlySet<string
       ...page,
       blocks: page.blocks.map((block) => ({ ...block, object_type: rename(block.object_type) })),
     })),
-    member_panels: manifest.member_panels.map((panel) => ({ ...panel, object_type: rename(panel.object_type) })),
+    member_panels: renamePanels(manifest.member_panels),
+    ...(manifest.program_panels ? { program_panels: renamePanels(manifest.program_panels) } : {}),
+    ...(manifest.sale_panels ? { sale_panels: renamePanels(manifest.sale_panels) } : {}),
   }
 }

@@ -9,30 +9,36 @@ import { Empty, Section } from "../members/Section";
 import { EntryDialog } from "../objects/EntryDialog";
 import { AppTable } from "./AppTable";
 
-type Member = Pick<Schemas["Member"], "id" | "name">;
-
-export function MemberPanels({ member }: { member: Member }) {
-  const { features } = useOrganization();
-  return features.includes("apps") ? <Panels member={member} /> : null;
+interface AppRecord {
+  screen: Schemas["ScreenName"];
+  id: string;
+  name: string;
 }
 
-function Panels({ member }: { member: Member }) {
+export function RecordPanels(record: AppRecord) {
+  const { features } = useOrganization();
+  const canRead = useCan()("members:read");
+  return features.includes("apps") && canRead ? <Panels key={record.id} {...record} /> : null;
+}
+
+function Panels(record: AppRecord) {
+  const { screen, id } = record;
   const { slug } = useOrganization();
-  const load = useCallback(() => listAppPanels({ data: { slug, id: member.id } }), [slug, member.id]);
+  const load = useCallback(() => listAppPanels({ data: { slug, screen, id } }), [slug, screen, id]);
   const { data, reload, loaderRef } = useLoaded(load);
   return (
     <div className="app-panels" ref={loaderRef}>
-      {data && !data.ok ? <Empty>The app panels did not load. {failureMessage(data.error)}</Empty> : null}
+      {data && !data.ok ? <Empty>The app sections did not load. {failureMessage(data.error)}</Empty> : null}
       {data?.ok
         ? data.data.map((panel, index) => (
-            <Panel key={index} id={`app-panel-${index}`} panel={panel} member={member} onChanged={reload} />
+            <Panel key={index} id={`app-panel-${index}`} panel={panel} record={record} onChanged={reload} />
           ))
         : null}
     </div>
   );
 }
 
-function Panel({ id, panel, member, onChanged }: { id: string; panel: Schemas["AppPanel"]; member: Member; onChanged: () => Promise<void> }) {
+function Panel({ id, panel, record, onChanged }: { id: string; panel: Schemas["AppPanel"]; record: AppRecord; onChanged: () => Promise<void> }) {
   const canWrite = useCan()("members:create");
   const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
   const { table, reference_field } = panel;
@@ -54,7 +60,7 @@ function Panel({ id, panel, member, onChanged }: { id: string; panel: Schemas["A
         <EntryDialog
           object={{ id: table.object_id, name: table.object_name, fields: table.fields }}
           entry={editing === "new" ? undefined : editing}
-          preset={{ [reference_field]: { target: "member", id: member.id, name: member.name } }}
+          preset={{ [reference_field]: { target: record.screen, id: record.id, name: record.name } }}
           editable={canWrite}
           onClose={() => setEditing(null)}
           onSaved={onChanged}

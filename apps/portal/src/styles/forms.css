@@ -42,7 +42,16 @@
   align-items: center;
 }
 .form-question[data-noun="Field"] {
-  grid-template-columns: minmax(0, 1fr) 124px auto auto;
+  grid-template-columns: minmax(0, 1fr) 124px auto auto auto;
+}
+.move-up > svg {
+  transform: rotate(180deg);
+}
+.section-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
 }
 .form-question__toggle {
   display: inline-flex;
@@ -152,6 +161,9 @@
   .form-question .button--icon {
     grid-row: 2;
     grid-column: 3;
+  }
+  .form-question .button--icon.move-up {
+    grid-row: 3;
   }
   .form-record__head {
     flex-wrap: wrap;

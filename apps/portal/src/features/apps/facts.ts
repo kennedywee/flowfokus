@@ -51,7 +51,9 @@ const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["su
   automation: "automation",
   code: "code",
   page: "page",
-  member_panel: "member panel",
+  member_panel: "section on the member page",
+  program_panel: "section on the program page",
+  sale_panel: "section on the sale page",
 };
 
 export function changeText({ action, subject, name, parent, entry_count }: Schemas["AppChange"]): string {
@@ -113,8 +115,22 @@ export interface AppEdit {
   code: string;
 }
 
-export const memberFields = (object: ObjectEdit | undefined) =>
-  (object?.fields ?? []).filter(({ reference_target }) => reference_target === "member");
+const PANEL_PARTS = { member: "member_panels", program: "program_panels", sale: "sale_panels" } as const;
+type PanelTarget = keyof typeof PANEL_PARTS;
+
+const PANEL_TARGETS = ["member", "program", "sale"] as const satisfies PanelTarget[];
+const MAX_PANELS = 5;
+
+const panelTarget = ({ reference_target }: FieldDraft): PanelTarget | undefined => PANEL_TARGETS.find((target) => target === reference_target);
+
+export const pageFields = (object: ObjectEdit | undefined) =>
+  (object?.fields ?? []).flatMap((field) => {
+    const target = panelTarget(field);
+    return target ? [{ key: field.key, label: field.label, target }] : [];
+  });
+
+const targetOf = ({ objects }: AppEdit, { objectType, referenceField }: PanelEdit) =>
+  pageFields(objects.find(({ type }) => type === objectType)).find(({ key }) => key === referenceField)?.target;
 
 export function newObject(): ObjectEdit {
   return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [], automations: [] };
@@ -140,13 +156,13 @@ export const newPage = (object: ObjectEdit | undefined): PageEdit => ({
 });
 
 export function newPanel(object: ObjectEdit): PanelEdit {
-  const [reference] = memberFields(object);
+  const [reference] = pageFields(object);
   return {
     key: crypto.randomUUID(),
     title: object.name,
     objectType: object.type,
     referenceField: reference?.key ?? "",
-    columns: object.fields.filter((field) => field !== reference).slice(0, 3).map(({ key }) => key),
+    columns: object.fields.filter(({ key }) => key !== reference?.key).slice(0, 3).map(({ key }) => key),
   };
 }
 
@@ -181,7 +197,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
         draw: block.kind === "screen" ? block.draw : null,
       })),
     })),
-    panels: manifest.member_panels.map((panel) => ({
+    panels: PANEL_TARGETS.flatMap((target) => manifest[PANEL_PARTS[target]] ?? []).map((panel) => ({
       key: crypto.randomUUID(),
       title: panel.title,
       objectType: panel.object_type,
@@ -241,6 +257,15 @@ export function appManifest(edit: AppEdit): Manifest {
     names.add(name);
     return name;
   };
+  const panelsOf = (target: PanelTarget) =>
+    edit.panels
+      .filter((panel) => (targetOf(edit, panel) ?? "member") === target)
+      .map(({ title, objectType, referenceField, columns }) => ({
+        title: title.trim(),
+        object_type: objectType,
+        reference_field: referenceField,
+        columns,
+      }));
   return {
     schema_version: 1,
     name: edit.name.trim(),
@@ -272,12 +297,9 @@ export function appManifest(edit: AppEdit): Manifest {
         }),
       };
     }),
-    member_panels: edit.panels.map(({ title, objectType, referenceField, columns }) => ({
-      title: title.trim(),
-      object_type: objectType,
-      reference_field: referenceField,
-      columns,
-    })),
+    member_panels: panelsOf("member"),
+    ...(panelsOf("program").length ? { program_panels: panelsOf("program") } : {}),
+    ...(panelsOf("sale").length ? { sale_panels: panelsOf("sale") } : {}),
     ...(edit.code.trim() ? { code: edit.code } : {}),
   };
 }
@@ -325,10 +347,13 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
       else if (block.kind === "table" && block.columns.length === 0) pages[block.key] = "Choose at least one column";
     }
   }
+  const shown = { member: 0, program: 0, sale: 0 };
   for (const panel of edit.panels) {
-    const object = edit.objects.find(({ type }) => type === panel.objectType);
+    const target = targetOf(edit, panel);
+    if (target) shown[target] += 1;
     if (!panel.title.trim()) panels[panel.key] = "Enter a title";
-    else if (!memberFields(object).some(({ key }) => key === panel.referenceField)) panels[panel.key] = "Choose an object with a Member field";
+    else if (!target) panels[panel.key] = "Choose an object with a Member, Program, or Sale field";
+    else if (shown[target] > MAX_PANELS) panels[panel.key] = `Show at most ${MAX_PANELS} sections on the ${target} page`;
     else if (panel.columns.length === 0) panels[panel.key] = "Choose at least one column";
   }
   const runsCode =
@@ -347,7 +372,9 @@ const PART_NAME: Record<string, string> = {
   automations: "automation",
   pages: "page",
   blocks: "block",
-  member_panels: "member panel",
+  member_panels: "member section",
+  program_panels: "program section",
+  sale_panels: "sale section",
 };
 
 export function appErrorText(details: Record<string, string[]> | undefined): string | undefined {

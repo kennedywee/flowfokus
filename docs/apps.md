@@ -10,9 +10,9 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | --- | --- |
 | Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
 | Pages | Counts, tables, and [screens](app-code.md#screens) of those objects. Staff open them from the sidebar. |
-| Member panels | The entries that point at a member, shown on the page of that member |
+| Sections | The entries that point at a member, a program, or a sale, shown on the page of that record. The manifest calls them `member_panels`, `program_panels`, and `sale_panels`. |
 
-- An app shows only its own objects. Its fields can point at members, programs, and prices.
+- An app shows only its own objects. Its fields can point at members, programs, prices, and sales.
 - Money and capacity stay in the core tables. An app cannot change a sale, a booking, or access.
 - An app has no network access. Its only code runs in a [sandbox](app-code.md).
 
@@ -77,15 +77,15 @@ Staff build apps on the Apps page of the sidebar. The list, an app, and its edit
 
 | Action | Needs |
 | --- | --- |
-| Open a page or a member panel | `members:read` |
+| Open a page or a section | `members:read`. A section on a program or a sale also needs `programs:read` or `purchases:read`. |
 | Add, change, or archive an entry, or run an action on it | `members:create` |
-| See the name of a program or a price that an entry points at | `programs:read` or `products:read` |
+| See the name of a program, a price, or a sale that an entry points at | `programs:read`, `products:read`, or `purchases:read` |
 | See what the automations did | `settings:manage` and `members:read` |
 | Draft, preview, apply, restore, or archive an app | `settings:manage`. A preview shows entries only with `members:read`. |
 
 ## Limits
 
-A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 member panels. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
+A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
 
 ## Agents
 

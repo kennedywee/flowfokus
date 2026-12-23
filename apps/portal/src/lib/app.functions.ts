@@ -3,6 +3,8 @@ import type { Schemas } from "@flowfokus/api";
 import { callStaff } from "../server/api";
 import type { Result } from "./result";
 import {
+  type RecordFieldsIdInput,
+  recordFieldsIdInput,
   appDraftInput,
   type AppDraftInput,
   appPageInput,
@@ -95,11 +97,17 @@ export const getAppPage = createServerFn({ method: "GET" })
       ),
   );
 
+const PANELS = {
+  member: "/staff/members/{id}/app-panels",
+  program: "/staff/programs/{id}/app-panels",
+  sale: "/staff/sales/{id}/app-panels",
+} as const;
+
 export const listAppPanels = createServerFn({ method: "GET" })
-  .validator((input: IdInput) => idInput(input))
+  .validator((input: RecordFieldsIdInput) => recordFieldsIdInput(input))
   .handler(
-    async ({ data }): Promise<Result<Schemas["AppPanel"][]>> =>
-      callStaff(data.slug, (api) => api.GET("/staff/members/{id}/app-panels", { params: { path: { id: data.id } } })),
+    async ({ data: { slug, screen, id } }): Promise<Result<Schemas["AppPanel"][]>> =>
+      callStaff(slug, (api) => api.GET(PANELS[screen], { params: { path: { id } } })),
   );
 
 export const runEntryAction = createServerFn({ method: "POST" })

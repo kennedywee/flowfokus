@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Empty, Section } from "../members/Section";
+import { RecordPanels } from "../apps/RecordPanels";
 import { RecordFields } from "../objects/RecordFields";
 import { BookMemberDialog } from "../schedule/BookMember";
 import { clockRange, dayKey, sessionName } from "../schedule/facts";
@@ -137,6 +138,7 @@ export function ProgramDetails({
       {chart ? <SessionsChart chart={chart} now={now} /> : null}
       <Sessions sessions={sessions} history={history !== null} now={now} onAdd={manage ? () => setOpen("sessions") : undefined} />
       <WaysToBook program={program} manage={manage} onAddTicket={() => setOpen("ticket")} />
+      <RecordPanels screen="program" id={program.id} name={program.name} />
 
       {open === "sessions" ? <AddSessionsDialog program={program} onClose={() => setOpen(null)} /> : null}
       {open === "ticket" ? <NewTicketDialog program={program} onClose={() => setOpen(null)} /> : null}
