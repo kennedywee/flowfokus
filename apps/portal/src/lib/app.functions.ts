@@ -113,11 +113,11 @@ export const listAppPanels = createServerFn({ method: "GET" })
 export const runEntryAction = createServerFn({ method: "POST" })
   .validator((input: EntryActionInput) => entryActionInput(input))
   .handler(
-    async ({ data: { slug, id, entryId, action, values } }): Promise<Result<Schemas["ObjectEntry"]>> =>
+    async ({ data: { slug, id, entryId, action, values, location_id } }): Promise<Result<Schemas["ObjectEntry"]>> =>
       callStaff(slug, (api) =>
         api.POST("/staff/objects/{id}/entries/{entryId}/actions/{actionId}", {
           params: { path: { id, entryId, actionId: action } },
-          body: { values },
+          body: { values, location_id },
         }),
       ),
   );

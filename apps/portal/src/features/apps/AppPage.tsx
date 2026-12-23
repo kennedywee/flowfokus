@@ -15,6 +15,7 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { EntryDialog } from "../objects/EntryDialog";
 import { AppScreen } from "./AppScreen";
 import { AppTable } from "./AppTable";
+import { useRecordOpener } from "./useRecordOpener";
 import { appErrorText } from "./facts";
 
 type Table = Schemas["AppTable"];
@@ -32,7 +33,7 @@ export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
       {view.blocks.map(({ table, screen }, index) => {
         const shown = screen?.table ?? table;
         return shown ? (
-          <EntriesBlock key={index} table={shown} draft={view.draft}>
+          <EntriesBlock key={index} table={shown} draft={view.draft} repeatsTitle={shown.title === view.title}>
             {(uses) => (screen ? <AppScreen screen={screen} {...uses} /> : <AppTable table={shown} {...uses} />)}
           </EntriesBlock>
         ) : null;
@@ -76,23 +77,33 @@ interface EntryUses {
   onChanged: () => Promise<void>;
 }
 
-function EntriesBlock({ table, draft, children }: { table: Table; draft: boolean; children: (uses: EntryUses) => ReactNode }) {
+interface EntriesBlockProps {
+  table: Table;
+  draft: boolean;
+  repeatsTitle: boolean;
+  children: (uses: EntryUses) => ReactNode;
+}
+
+function EntriesBlock({ table, draft, repeatsTitle, children }: EntriesBlockProps) {
   const router = useRouter();
   const canWrite = useCan()("members:create");
+  const openRecord = useRecordOpener(table.record);
   const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
   const object = table.object_id && !draft ? { id: table.object_id, name: table.object_name, fields: table.fields } : null;
+  const canAdd = object !== null && canWrite;
   return (
     <section className="app-block" aria-label={table.title}>
-      <div className="app-block__head">
-        <h2>{table.title}</h2>
-        {object && canWrite ? (
+      <div className={repeatsTitle && !canAdd ? "visually-hidden" : "app-block__head"}>
+        <h2 className={repeatsTitle ? "visually-hidden" : undefined}>{table.title}</h2>
+        {canAdd ? (
           <Button type="button" variant="secondary" size="compact" aria-label={`Add ${table.object_name}`} onClick={() => setEditing("new")}>
             <Icon name="plus" aria-hidden="true" focusable="false" />
             Add
           </Button>
         ) : null}
       </div>
-      {children({ onOpen: object ? setEditing : undefined, onChanged: () => router.invalidate({ sync: true }) })}
+      {children({ onOpen: openRecord ?? (object ? setEditing : undefined), onChanged: () => router.invalidate({ sync: true }) })}
+      {table.left_out ? <p className="app-block__more">{table.left_out} more not shown</p> : null}
       {object && editing ? (
         <EntryDialog
           object={object}

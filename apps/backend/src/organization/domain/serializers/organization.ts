@@ -5,7 +5,7 @@ import { formatActorName } from '../../../directory/staff.ts'
 import type { StaffCaller } from '../../caller.ts'
 import { Database } from '../../db/client.ts'
 import { locations } from '../../db/schema.ts'
-import { loadAppNav } from '../apps/index.ts'
+import { loadAppNav, loadSidebar } from '../apps/index.ts'
 import { loadSaleNumbering } from '../sales/numbering.ts'
 
 export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffOrganization')(function* ({
@@ -28,6 +28,7 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     ],
   )
 
+  const sidebar = yield* loadSidebar(organization.id)
   const result: Schemas['StaffOrganization'] = {
     id: organization.id,
     slug: organization.slug,
@@ -39,7 +40,8 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     sale_number_suffix: numbering.suffix,
     next_sale_number: numbering.nextNumber,
     locations: orgLocations.map((loc) => ({ id: loc.id, name: loc.name, address: loc.address })),
-    ...(permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id) } : {}),
+    ...(permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id, permissions) } : {}),
+    ...(sidebar ? { sidebar } : {}),
     actor: {
       name: formatActorName(user),
       email: user.email,

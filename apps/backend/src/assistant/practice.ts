@@ -60,6 +60,14 @@ function countSales(results: Map<string, unknown>): AssistantMessage {
   return fauxAssistantMessage(`${NOTE} ${total.count} sales, ${total.total_minor}.`)
 }
 
+const KINDS: readonly (readonly [asked: RegExp, key: string])[] = [
+  [/golf/i, 'golf-club'],
+  [/fight|boxing|muay thai|martial/i, 'fighting-gym'],
+  [/pilates/i, 'pilates-studio'],
+  [/spa\b|massage/i, 'spa'],
+  [/\bgym/i, 'gym'],
+]
+
 function answer(context: TranscriptContext): AssistantMessage {
   const results = resultsOf(context)
   const asked = askedOf(context)
@@ -68,6 +76,12 @@ function answer(context: TranscriptContext): AssistantMessage {
   if (/how many|how much/i.test(asked)) return countSales(results)
   const page = PAGES.find(([pattern]) => pattern.test(asked))
   if (page) return results.has(page[1]) ? fauxAssistantMessage(`${NOTE} The page is open. Check it, then save it.`) : use(page[1], page[2])
+  const kind = KINDS.find(([pattern]) => pattern.test(asked))
+  if (kind) {
+    if (!results.has('get_blueprint')) return use('get_blueprint', { key: kind[1] })
+    if (!results.has('create_app_draft')) return use('create_app_draft', { blueprint: kind[1] })
+    return fauxAssistantMessage(`${NOTE} The draft is ready. Look at it, then apply it.`)
+  }
   const apps = results.get('list_apps') as Summary[] | undefined
   if (!apps || !BLUEPRINT) return use('list_apps')
   if (results.has('create_app_draft') || results.has('save_app_draft')) {

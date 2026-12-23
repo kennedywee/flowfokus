@@ -1,5 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import type { Permission } from "@flowfokus/api";
+import type { PagePath } from "./pages";
+import { namedPages } from "./sidebar";
 import { ALL_LOCATIONS } from "./validate";
 
 export { ALL_LOCATIONS };
@@ -15,6 +17,10 @@ export function useOrganization() {
 export function useCan() {
   const organization = useOrganization();
   return (permission: Permission) => organization.actor.permissions.includes(permission);
+}
+
+export function usePageLabel(to: PagePath): string {
+  return namedPages(useOrganization()).find((page) => page.to === to)?.label ?? "";
 }
 
 export function siteUrl(slug: string, path: string, portalHostname: string): string {

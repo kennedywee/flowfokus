@@ -112,8 +112,8 @@ staffObjectRoutes.post(
   effectHandler((c) =>
     Effect.gen(function* () {
       const body = yield* readJsonObject(c)
-      const { organization, permissions } = yield* getStaff(c)
-      const options = { permissions, ...(yield* readMoment(organization.timezone)) }
+      const { organization, permissions, user } = yield* getStaff(c)
+      const options = { organization, userId: user.id, permissions, ...(yield* readMoment(organization.timezone)) }
       return c.json({ data: yield* runEntryAction(organization.id, c.req.param(), body, options) })
     }),
   ),

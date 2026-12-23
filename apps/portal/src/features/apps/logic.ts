@@ -42,6 +42,8 @@ export interface ActionEdit {
   sets: string[];
   codeReads: Schemas["AppCodeFact"][];
   codeSets: string[];
+  sale?: Schemas["AppActionSale"];
+  updates?: Schemas["AppActionUpdate"][];
 }
 
 type SetValue = Schemas["AppSet"];
@@ -115,6 +117,8 @@ export const editLogic = ({ rules = [], actions = [] }: Pick<Schemas["AppObject"
     sets: action.sets.map(setKey),
     codeReads: action.code?.reads ?? [],
     codeSets: action.code?.sets ?? [],
+    ...(action.sale ? { sale: action.sale } : {}),
+    ...(action.updates ? { updates: action.updates } : {}),
   })),
 });
 
@@ -122,8 +126,10 @@ export function fitLogic(object: ObjectEdit): ObjectEdit {
   const known = new Set(object.fields.map(({ key }) => key));
   return {
     ...object,
-    actions: object.actions.map((action) => ({
+    actions: object.actions.map(({ sale, updates, ...action }) => ({
       ...action,
+      ...(sale && [sale.member, sale.price, sale.sale].every((field) => known.has(field)) ? { sale } : {}),
+      ...(updates ? { updates: updates.filter(({ record, from }) => known.has(record) && known.has(from)) } : {}),
       asks: action.asks.filter((field) => known.has(field)),
       sets: action.sets.filter((key) => known.has(readSet(key).field)),
       codeSets: action.codeSets.filter((field) => known.has(field)),
@@ -143,13 +149,13 @@ export function logicManifest(
       const filter = readFilter(when);
       return filter ? [{ kind, field, when: filter }] : [];
     }),
-    actions: actions.map(({ key, id: kept, label, when, asks, sets, codeReads, codeSets }) => {
+    actions: actions.map(({ key, id: kept, label, when, asks, sets, codeReads, codeSets, sale, updates }) => {
       const id = kept ?? slugFor(label, taken);
       taken.add(id);
       ids.set(key, id);
       const filter = readFilter(when);
       const code = codeSets.length > 0 ? { code: { reads: codeReads, sets: codeSets } } : {};
-      return { id, label: label.trim(), ...(filter ? { when: filter } : {}), asks, sets: sets.map(readSet), ...code };
+      return { id, label: label.trim(), ...(filter ? { when: filter } : {}), asks, sets: sets.map(readSet), ...code, ...(sale ? { sale } : {}), ...(updates?.length ? { updates } : {}) };
     }),
   };
   const automatic = automationManifest(automations, ids, slugFor);
@@ -167,10 +173,10 @@ export function ruleProblem(object: ObjectEdit, { kind, field, when }: RuleEdit)
   return kind === "needed_when" && !offers(conditionOptions(object), when) ? "Choose when it is needed" : null;
 }
 
-export function actionProblem(object: ObjectEdit, { label, when, asks, sets, codeSets }: ActionEdit): string | null {
+export function actionProblem(object: ObjectEdit, { label, when, asks, sets, codeSets, sale, updates = [] }: ActionEdit): string | null {
   if (!label.trim()) return "Enter a name, for example Rent";
   if (!offers(filterOptions(object), when)) return "Choose which entries offer it";
-  if (asks.length + sets.length + codeSets.length === 0) return "Choose what it asks for or sets";
+  if (asks.length + sets.length + codeSets.length + updates.length === 0 && !sale) return "Choose what it asks for or sets";
   const options = setOptions(object);
   if (sets.some((key) => !offers(options, key))) return "Choose again what it sets";
   const twice = object.fields.find(({ key }) => asks.includes(key) && sets.some((set) => readSet(set).field === key));

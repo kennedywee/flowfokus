@@ -18,7 +18,7 @@ import {
 } from "@/components/parts/ListTable";
 import { StatusMark, Tile } from "@/components/parts/marks";
 import { FailureNotice, initials } from "../../components/ui";
-import { useCan, useLocationScope, useOrganization } from "../../lib/organization";
+import { useCan, useLocationScope, useOrganization, usePageLabel } from "../../lib/organization";
 import { NEW_SALE_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Result } from "../../lib/result";
@@ -72,7 +72,7 @@ export function SalesList({ sales, search, loadedAt = 0 }: { sales: Result<Schem
   const scoped = sales.ok ? (branchScope ? sales.data.filter((sale) => sale.location_id === branchScope.id) : sales.data) : [];
   return (
     <div className="page sales-list">
-      <ListHead title="Sales" count={sales.ok && !filtered ? countLabel(scoped.length, sales.data.length) : null} noun="sales" action={<NewSaleLink />} />
+      <ListHead title={usePageLabel("/$org/sales")} count={sales.ok && !filtered ? countLabel(scoped.length, sales.data.length) : null} noun="sales" action={<NewSaleLink />} />
       {sales.ok ? (
         <Loaded sales={scoped} allCount={sales.data.length} scope={branchScope} search={search} loadedAt={loadedAt} />
       ) : (
@@ -299,7 +299,7 @@ function countLabel(count: number, total: number): string {
 export function SalesListLoading() {
   return (
     <div className="page sales-list">
-      <ListHead title="Sales" action={<NewSaleLink />} />
+      <ListHead title={usePageLabel("/$org/sales")} action={<NewSaleLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="skeleton-block sales-list__skeleton-button" />
         <span className="filter-bar__space" />

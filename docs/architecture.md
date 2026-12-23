@@ -54,7 +54,7 @@ flowchart LR
 - Enforce the rules of sensitive writes inside one database transaction.
 - Every query on business records names the current organization, although each business has its own database.
 - Sales, payments, and program writes take an `Idempotency-Key`, so a retry never makes a duplicate.
-- Money and capacity stay in the core tables. [Forms](domain.md#forms), [metaobjects](domain.md#metaobjects), and [apps](apps.md) can only add facts to them.
+- Money and capacity stay in the core tables. [Forms](domain.md#forms), [metaobjects](domain.md#metaobjects), and [apps](apps.md) can add facts to them. An app can also [refuse a booking or a sale](app-code.md#decisions).
 
 [apps/backend/README.md](../apps/backend/README.md) covers its code, migrations, and scheduled jobs.
 

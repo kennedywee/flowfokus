@@ -16,11 +16,13 @@ const STEP: Record<string, readonly [running: string, done: string]> = {
   propose_change: ["Preparing the change", "Prepared the change"],
   inspect_workspace: ["Reading the objects", "Read the objects"],
   list_blueprints: ["Reading the blueprints", "Read the blueprints"],
+  get_blueprint: ["Reading a blueprint", "Read a blueprint"],
   list_apps: ["Reading the apps", "Read the apps"],
   get_app: ["Reading the app", "Read the app"],
   check_manifest: ["Checking the design", "Checked the design"],
   try_action: ["Trying an action", "Tried an action"],
   try_screen: ["Trying a screen", "Tried a screen"],
+  try_decision: ["Trying a check", "Tried a check"],
   create_app_draft: ["Saving a new draft", "Saved a new draft"],
   save_app_draft: ["Saving the draft", "Saved the draft"],
 };

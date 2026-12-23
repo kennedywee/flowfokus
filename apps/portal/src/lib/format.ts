@@ -148,6 +148,7 @@ export function failureMessage(error: Failure): string {
     case "occurrence_full":
     case "occurrence_unavailable":
     case "booking_not_allowed":
+    case "sale_not_allowed":
     case "occurrence_required":
     case "attendees_invalid":
     case "last_variant":

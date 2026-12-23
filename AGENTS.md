@@ -24,7 +24,7 @@ Start with `docs/README.md`. It lists the documents and their topics. Read `docs
 - Each business's records live in its own Durable Object. Only shared identity and staff data belongs in the directory.
 - All queries on business records must name the current organization. Verify linked records belong to that organization.
 - Generate migrations with Drizzle. Do not use a migration that renames a rebuilt table.
-- Money and capacity stay in the core tables. Forms, metaobjects, and apps only add facts to them.
+- Money and capacity stay in the core tables. Forms, metaobjects, and apps only add facts to them. The code of an app can refuse a booking or a sale, but never writes one.
 
 ## Identity and access
 

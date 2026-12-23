@@ -8,9 +8,11 @@ import {
 } from '../../domain/bookings/index.ts'
 import { transact } from '../../db/client.ts'
 import { claimOpenTime, readOpenTime } from '../../domain/availability/index.ts'
+import { askBooking, decideThen } from '../../domain/decisions/index.ts'
 import { requireBookingById } from '../../domain/queries.ts'
-import { getActor, requirePermission } from '../../auth.ts'
+import { getActor, getStaff, requirePermission } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
+import { dayInTimeZone } from '../../../http/time.ts'
 import { readJsonObject } from '../../../http/idempotency.ts'
 import { type AppContext, effectHandler } from '../../runtime.ts'
 import { detectForms } from '../detect-forms.ts'
@@ -43,13 +45,18 @@ staffBookingRoutes.post(
       const member = yield* loadMemberById(organization.id, memberId)
       const now = yield* DateTime.now
       const nowIso = DateTime.formatIso(now)
-      const { created, occurrenceId } = yield* (
-        openTime ? claimOpenTime(organization, openTime, member.id, now) : Effect.succeed(sessionId)
-      ).pipe(
-        Effect.flatMap((id) =>
-          bookMemberWithEntitlement(organization, member, id, entitlementId, actor.id, nowIso),
-        ),
-        transact,
+      const book = (openTime ? claimOpenTime(organization, openTime, member.id, now) : Effect.succeed(sessionId)).pipe(
+        Effect.flatMap((id) => bookMemberWithEntitlement(organization, member, id, entitlementId, actor.id, nowIso)),
+      )
+      const { permissions } = yield* getStaff(c)
+      const { created, occurrenceId } = yield* decideThen(
+        {
+          organization,
+          moment: { nowIso, today: dayInTimeZone(now, organization.timezone) },
+          showCause: permissions.includes('settings:manage'),
+          asked: askBooking(organization.id, member.id, openTime ?? { id: sessionId }, nowIso),
+        },
+        book,
       )
 
       const roster = yield* loadStaffRoster(c, occurrenceId, nowIso)

@@ -7,7 +7,7 @@ import { SubmitButton } from "../../components/ui";
 import { runEntryAction } from "../../lib/app.functions";
 import { failureMessage } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
-import { useOrganization } from "../../lib/organization";
+import { useDeskLocation, useOrganization } from "../../lib/organization";
 import { FormFields } from "../forms/FormFields";
 import { entryDraft, showsEveryProblem } from "../objects/facts";
 import { SaleDialog } from "../sales/SaleDialogs";
@@ -31,6 +31,7 @@ export function ActionDialog({
   onRan: () => Promise<void>;
 }) {
   const { slug } = useOrganization();
+  const location = useDeskLocation();
   const toast = useToast();
   // WHY: The dialog stays open until the list is fresh, so no one can open the entry with its old values.
   const run = useAction(async (input: ActionInput) => {
@@ -46,7 +47,7 @@ export function ActionDialog({
     const read = toFormValues(asked, draft);
     setProblems(read.problems);
     if (Object.keys(read.problems).length > 0) return;
-    const result = await run.run({ slug, id: objectId, entryId: entry.id, action: action.id, values: read.values });
+    const result = await run.run({ slug, id: objectId, entryId: entry.id, action: action.id, values: read.values, ...(action.sale && location ? { location_id: location.id } : {}) });
     if (!result.ok) {
       setProblems(formProblems(result.error.details));
       return;

@@ -3,7 +3,9 @@ import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type AppRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
-import { scheduleAutomations } from '../objects/index.ts'
+import { loadLiveApps } from '../live-apps.ts'
+import { replaceRecordFields, scheduleAutomations } from '../objects/index.ts'
+import { RECORD_NAMES } from './business.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
 import { insertVersion, nextNumber } from './draft.ts'
@@ -59,6 +61,19 @@ const writeObjects = Effect.fnUntraced(function* (
   }
 })
 
+const writeRecordFields = Effect.fnUntraced(function* (loaded: LoadedApp, manifest: StoredManifest | null, nowIso: string) {
+  const { id: appId, organizationId } = loaded.app
+  const others = (yield* loadLiveApps(organizationId)).filter((app) => app.appId !== appId)
+  for (const record of RECORD_NAMES) {
+    const added = toStoredFields(manifest?.record_fields?.[record] ?? [])
+    const before = loaded.versions.filter(isApplied).flatMap((version) => version.manifest.record_fields?.[record] ?? [])
+    if (added.length + before.length === 0) continue
+    const theirs = new Set(others.flatMap((app) => (app.manifest.record_fields?.[record] ?? []).map(({ id }) => id)))
+    const mine = new Set([...added, ...before].map(({ id }) => id).filter((id) => !theirs.has(id)))
+    yield* replaceRecordFields(organizationId, record, { drop: mine, add: added }, nowIso)
+  }
+})
+
 const retireLive = Effect.fnUntraced(function* (loaded: LoadedApp, nowIso: string) {
   const live = lastLiveOf(loaded)
   if (live) yield* changeVersion(live, { status: 'past', updatedAt: nowIso })
@@ -77,6 +92,7 @@ export const applyDraft = Effect.fn('Apps.applyDraft')(function* (
   if (!draft) return yield* apiError(422, 'validation_failed', 'This app has no draft.')
   const manifest = yield* checkManifest(organizationId, draft.manifest, { appId, versions: loaded.versions })
   yield* writeObjects(loaded.app, manifest.objects, nowIso)
+  yield* writeRecordFields(loaded, manifest, nowIso)
   yield* retireLive(loaded, nowIso)
   const number = nextNumber(loaded.versions.filter(({ id }) => id !== draft.id))
   yield* changeVersion(draft, {
@@ -107,6 +123,7 @@ export const restoreVersion = Effect.fn('Apps.restoreVersion')(function* (
   if (archivedAt) yield* checkRoomForApp(organizationId)
   const manifest = yield* checkManifest(organizationId, target.manifest, { appId, versions: loaded.versions })
   yield* writeObjects(loaded.app, manifest.objects, nowIso)
+  yield* writeRecordFields(loaded, manifest, nowIso)
   yield* retireLive(loaded, nowIso)
   yield* insertVersion(
     loaded.app,
@@ -137,5 +154,6 @@ export const archiveApp = Effect.fn('Apps.archiveApp')(function* (
   const draft = draftOf(loaded)
   if (draft) yield* changeVersion(draft, { status: 'discarded', updatedAt: nowIso })
   yield* writeObjects(loaded.app, [], nowIso)
+  yield* writeRecordFields(loaded, null, nowIso)
   yield* touchApp(loaded.app, nowIso, { archivedAt: nowIso })
 }, transact)

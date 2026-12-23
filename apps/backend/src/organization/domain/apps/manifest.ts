@@ -1,7 +1,11 @@
 import type { Schemas } from '@flowfokus/api'
 import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
+import { AppField, checkFields } from './app-field.ts'
 import { isSiteField } from './fields.ts'
-import { AppAction, AppAutomation, AppRule, checkLogic } from './logic.ts'
+import { RECORD_KINDS, RECORD_TYPES } from '../records/fields.ts'
+import { checkDecisions, checkRecordFields, Decisions, RecordFields, Sidebar, checkSidebar } from './business.ts'
+import { AppAction, AppAutomation, AppRule, checkLogic, checkUpdates } from './logic.ts'
+import { AppReads, checkReads } from './reads.ts'
 import { listPanels } from './panels.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
@@ -10,15 +14,6 @@ const MAX_CODE = 32 * 1024
 
 type Manifest = Schemas['AppManifest']
 type Read = { ok: true; manifest: Manifest } | { ok: false; problems: Problems }
-
-const AppField = Schema.Struct({
-  id: key,
-  label: text(200),
-  kind: Schema.Literals(['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox', 'reference']),
-  required: Schema.Boolean,
-  options: list(text(100), 0, 30),
-  reference_target: Schema.optionalKey(Schema.Literals(['member', 'program', 'price', 'sale'])),
-})
 
 const AppObject = Schema.Struct({
   type: key,
@@ -29,25 +24,28 @@ const AppObject = Schema.Struct({
   automations: Schema.optionalKey(list(AppAutomation, 0, 10)),
 })
 
+const shownType = Schema.Union([key, Schema.Literals(RECORD_TYPES)])
+
 const AppBlock = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('metric'),
     title: text(100),
-    object_type: key,
+    object_type: shownType,
     filter: Schema.optionalKey(AppFilter),
   }),
   Schema.Struct({
     kind: Schema.Literal('table'),
     title: text(100),
-    object_type: key,
+    object_type: shownType,
     columns: list(key, 1, 6),
     filter: Schema.optionalKey(AppFilter),
   }),
   Schema.Struct({
     kind: Schema.Literal('screen'),
     title: text(100),
-    object_type: key,
+    object_type: shownType,
     filter: Schema.optionalKey(AppFilter),
+    reads: Schema.optionalKey(AppReads),
     draw: key,
   }),
 ])
@@ -73,12 +71,15 @@ export const ManifestSchema = Schema.Struct({
   schema_version: Schema.Literal(1),
   name: text(60),
   icon: Schema.Literals(['item', 'activity', 'schedule', 'location', 'people', 'products', 'time']),
-  objects: list(AppObject, 1, 10),
-  pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 1, 5),
+  objects: list(AppObject, 0, 10),
+  pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 0, 5),
   member_panels: AppPanels,
   program_panels: Schema.optionalKey(AppPanels),
   sale_panels: Schema.optionalKey(AppPanels),
   site_pages: Schema.optionalKey(list(AppSitePage, 0, 5)),
+  record_fields: Schema.optionalKey(RecordFields),
+  decisions: Schema.optionalKey(Decisions),
+  sidebar: Schema.optionalKey(Sidebar),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 
@@ -101,18 +102,7 @@ function checkObjects({ objects }: Manifest, problems: Problems): void {
     const path = `objects.${o}.fields`
     checkLogic(object, `objects.${o}`, problems)
     if (!fields.some(({ kind }) => kind === 'text')) add(problems, path, 'needs a short text field to name each entry')
-    for (const index of findRepeats(fields.map(({ id }) => id))) add(problems, `${path}.${index}.id`, 'is used twice')
-    for (const [f, field] of fields.entries()) {
-      const offers = field.kind === 'choice' || field.kind === 'choices'
-      if (offers !== field.options.length > 0) {
-        add(problems, `${path}.${f}.options`, offers ? 'needs options' : 'only fits a choice field')
-      }
-      if (findRepeats(field.options).length > 0) add(problems, `${path}.${f}.options`, 'has the same option twice')
-      if ((field.kind === 'reference') !== (field.reference_target !== undefined)) {
-        const message = field.kind === 'reference' ? 'needs a target' : 'only fits a reference field'
-        add(problems, `${path}.${f}.reference_target`, message)
-      }
-    }
+    checkFields(fields, path, problems)
   }
 }
 
@@ -126,18 +116,25 @@ function checkColumns(fields: Fields, columns: readonly string[], path: string, 
 function checkUses(manifest: Manifest, problems: Problems): void {
   const { objects, pages } = manifest
   const fieldsOf = new Map(objects.map(({ type, fields }) => [type, fields]))
+  const builtIn = new Map(
+    RECORD_KINDS.map(({ type, record, fields }) => {
+      const own = record === 'session' || record === 'booking' ? [] : (manifest.record_fields?.[record] ?? [])
+      return [type, [...fields, ...own]]
+    }),
+  )
   for (const index of findRepeats(pages.map(({ slug }) => slug))) add(problems, `pages.${index}.slug`, 'is used twice')
 
   for (const [p, page] of pages.entries()) {
     for (const [b, block] of page.blocks.entries()) {
       const path = `pages.${p}.blocks.${b}`
-      const fields = fieldsOf.get(block.object_type)
+      const fields = fieldsOf.get(block.object_type) ?? builtIn.get(block.object_type)
       if (!fields) {
         add(problems, `${path}.object_type`, 'is not an object of this app')
         continue
       }
       if (block.kind === 'table') checkColumns(fields, block.columns, `${path}.columns`, problems)
       if (block.filter) checkFilter(fields, block.filter, `${path}.filter`, problems)
+      if (block.kind === 'screen') checkReads(objects, block.reads ?? [], `${path}.reads`, problems)
     }
   }
 
@@ -182,7 +179,7 @@ function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems:
   }
 }
 
-function checkCode({ objects, pages, code }: Manifest, problems: Problems): void {
+function checkCode({ objects, pages, decisions = [], code }: Manifest, problems: Problems): void {
   const uses = objects.flatMap(({ actions = [] }, o) =>
     actions.flatMap(({ id, code: used }, a) => (used ? [{ id, path: `objects.${o}.actions.${a}` }] : [])),
   )
@@ -192,8 +189,15 @@ function checkCode({ objects, pages, code }: Manifest, problems: Problems): void
   if (code === undefined) {
     for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
     for (const { path } of screens) add(problems, path, 'needs the code of the app')
-  } else if (uses.length + screens.length === 0) add(problems, 'code', 'is not used by an action or a screen')
+    for (const index of decisions.keys()) add(problems, `decisions.${index}`, 'needs the code of the app')
+  } else if (uses.length + screens.length + decisions.length === 0) {
+    add(problems, 'code', 'is not used by an action, a screen, or a decision')
+  }
   const actionIds = new Set(objects.flatMap(({ actions = [] }) => actions.map(({ id }) => id)))
+  const drawn = new Set(screens.map(({ draw }) => draw))
+  for (const [index, { id }] of decisions.entries()) {
+    if (actionIds.has(id) || drawn.has(id)) add(problems, `decisions.${index}.id`, 'is the name of another function')
+  }
   for (const { draw, path } of screens) {
     if (actionIds.has(draw)) add(problems, path, 'is the id of an action')
   }
@@ -201,6 +205,9 @@ function checkCode({ objects, pages, code }: Manifest, problems: Problems): void
     add(problems, `${uses[index]?.path}.id`, 'is the name of another action with code')
   }
 }
+
+const isEmpty = ({ objects, pages, record_fields: added = {}, decisions = [], sidebar }: Manifest) =>
+  objects.length + pages.length + decisions.length + Object.values(added).flat().length === 0 && !sidebar
 
 export function readManifest(raw: unknown): Read {
   const decoded = decode(raw)
@@ -210,9 +217,14 @@ export function readManifest(raw: unknown): Read {
   if (new TextEncoder().encode(JSON.stringify(manifest)).length > MAX_MANIFEST_BYTES) {
     add(problems, 'manifest', 'is too large')
   }
+  if (isEmpty(manifest)) add(problems, 'manifest', 'has nothing in it')
   checkObjects(manifest, problems)
   checkUses(manifest, problems)
   checkSitePages(manifest, problems)
+  checkRecordFields(manifest, problems)
+  checkUpdates(manifest, problems)
+  checkDecisions(manifest, problems)
+  checkSidebar(manifest, problems)
   checkCode(manifest, problems)
   return Object.keys(problems).length > 0 ? { ok: false, problems } : { ok: true, manifest }
 }

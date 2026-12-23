@@ -38,7 +38,9 @@ export const dayOptions = (chosen: string): { value: string; label: string }[] =
   [...new Set([...DAYS, Number(chosen)])].sort((a, b) => a - b).map((days) => ({ value: String(days), label: dayText(days) }));
 
 export const automaticActions = ({ actions }: Actions): { value: string; label: string }[] =>
-  actions.filter(({ asks, codeSets, label }) => asks.length + codeSets.length === 0 && label.trim()).map(({ key, label }) => ({ value: key, label }));
+  actions
+    .filter(({ asks, codeSets, updates = [], sale, label }) => asks.length + codeSets.length + updates.length === 0 && !sale && label.trim())
+    .map(({ key, label }) => ({ value: key, label }));
 
 export const newAutomation = (object: Fields & Actions): AutomationEdit => ({
   key: crypto.randomUUID(),

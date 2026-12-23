@@ -18,7 +18,7 @@ import {
 import { TagChip, Tile } from "@/components/parts/marks";
 import { initials } from "../../components/ui";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
-import { useCan, useLocationName, useLocationScope, useOrganization } from "../../lib/organization";
+import { useCan, useLocationName, useLocationScope, useOrganization, usePageLabel } from "../../lib/organization";
 import { NEW_PROGRAM_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Failure, Result } from "../../lib/result";
@@ -58,7 +58,7 @@ export function ProgramsList({ programs, search }: { programs: Result<Program[]>
   const scoped = programs.ok ? (scope ? programs.data.filter((program) => program.location_id === scope.id) : programs.data) : [];
   return (
     <div className="page programs-list">
-      <ListHead title="Programs" count={programs.ok && !search.kind && !search.visibility && !search.q ? String(scoped.length) : null} noun={scoped.length === 1 ? "program" : "programs"} action={<NewProgramLink />} />
+      <ListHead title={usePageLabel("/$org/programs")} count={programs.ok && !search.kind && !search.visibility && !search.q ? String(scoped.length) : null} noun={scoped.length === 1 ? "program" : "programs"} action={<NewProgramLink />} />
       {programs.ok ? (
         <Loaded programs={scoped} allCount={programs.data.length} scope={scope} search={search} />
       ) : (
@@ -288,7 +288,7 @@ function DidNotLoad({ error }: { error: Failure }) {
 export function ProgramsLoading() {
   return (
     <div className="page programs-list">
-      <ListHead title="Programs" action={<NewProgramLink />} />
+      <ListHead title={usePageLabel("/$org/programs")} action={<NewProgramLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="skeleton-block programs-list__skeleton-button" />
         <span className="filter-bar__space" />

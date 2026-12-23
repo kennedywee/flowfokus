@@ -21,9 +21,9 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 
 ## Scope
 
-Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, and online checkout with a test provider. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them.
+Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, and online checkout with a test provider. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them. One app can shape the whole business: its record fields, booking rules, pages, and sidebar.
 
-The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. Settings opens as a dialog.
+The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. An app can replace this sidebar with its own. Settings opens as a dialog.
 
 Deferred: waitlists, courses, recurring billing, walk-in check-in, a real payment provider, custom domains, and the native mobile app. So are the Home, Inbox, Agents, Check-ins, and Reports pages. Do not build placeholders for them.
 

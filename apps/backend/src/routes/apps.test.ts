@@ -227,7 +227,7 @@ describe('gym apps', () => {
   const breaks: [string, Break][] = [
     ['an unknown key', (m) => ({ ...m, script: 'alert(1)' })],
     ['a later schema version', (m) => ({ ...m, schema_version: 2 })],
-    ['no pages', (m) => ({ ...m, pages: [] })],
+    ['nothing in it', (m) => ({ ...m, objects: [], pages: [], member_panels: [] })],
     ['a blank name', (m) => ({ ...m, name: ' ' })],
     ['an object without a text field', (m) => ({ ...m, objects: [{ ...m.objects[0]!, fields: m.objects[0]!.fields.slice(1) }] })],
     ['an object twice', (m) => ({ ...m, objects: [...m.objects, ...m.objects] })],
@@ -270,11 +270,14 @@ describe('app tools for an agent', () => {
 
   it('drafts an app, and leaves going live to a person', async () => {
     const { runtime, call, sqlite } = await createAgent()
-    const [blueprint] = (await call('list_blueprints', {})) as Schemas['AppBlueprint'][]
-    expect(await call('check_manifest', { manifest: blueprint!.manifest })).toEqual({ ok: true })
-    const { app_id } = (await call('create_app_draft', { manifest: blueprint!.manifest })) as { app_id: string }
+    const [listed] = (await call('list_blueprints', {})) as { key: string }[]
+    const blueprint = (await call('get_blueprint', { key: listed!.key })) as Schemas['AppBlueprint']
+    expect(await call('check_manifest', { manifest: blueprint.manifest })).toEqual({ ok: true })
+    const { app_id } = (await call('create_app_draft', { manifest: blueprint.manifest })) as { app_id: string }
+    expect(await call('create_app_draft', { blueprint: 'equipment-care' })).toMatchObject({ name: 'Equipment care', revision: 1 })
+    expect(await failureOf(call('create_app_draft', {}))).toMatchObject({ status: 422 })
     expect(await call('get_app', { app_id })).toMatchObject({ live: null, versions: [{ status: 'draft', source: 'agent' }] })
-    const saved = await call('save_app_draft', { app_id, revision: 1, manifest: { ...blueprint!.manifest, name: 'Lockers' } })
+    const saved = await call('save_app_draft', { app_id, revision: 1, manifest: { ...blueprint.manifest, name: 'Lockers' } })
     expect(saved).toMatchObject({ app_id, name: 'Lockers', revision: 2 })
 
     const actor = { userId: KENNEDY_ID, source: 'agent' } as const
@@ -294,11 +297,13 @@ describe('app tools for an agent', () => {
       'draft_program',
       'inspect_workspace',
       'list_blueprints',
+      'get_blueprint',
       'list_apps',
       'get_app',
       'check_manifest',
       'try_action',
       'try_screen',
+      'try_decision',
       'create_app_draft',
       'save_app_draft',
     ])
@@ -313,9 +318,10 @@ describe('app tools for an agent', () => {
 
   it('says what is wrong with a manifest', async () => {
     const { call } = await createAgent()
-    const [blueprint] = (await call('list_blueprints', {})) as Schemas['AppBlueprint'][]
-    const [object] = blueprint!.manifest.objects
-    const broken = { ...blueprint!.manifest, name: ' ', objects: [{ ...object!, name: '' }] }
+    const [listed] = (await call('list_blueprints', {})) as { key: string }[]
+    const blueprint = (await call('get_blueprint', { key: listed!.key })) as Schemas['AppBlueprint']
+    const [object] = blueprint.manifest.objects
+    const broken = { ...blueprint.manifest, name: ' ', objects: [{ ...object!, name: '' }] }
     for (const name of ['check_manifest', 'create_app_draft']) {
       const failure = (await failureOf(call(name, { manifest: broken }))) as { details: Record<string, string[]> }
       expect(Object.keys(failure.details).sort()).toEqual(['name', 'objects.0.name'])

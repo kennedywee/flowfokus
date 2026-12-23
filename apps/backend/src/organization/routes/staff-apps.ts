@@ -106,8 +106,9 @@ staffAppRoutes.get(
   effectHandler<'/app-pages/:app/:page'>((c) =>
     Effect.gen(function* () {
       const { organization, permissions } = yield* getStaff(c)
-      const today = dayInTimeZone(yield* DateTime.now, organization.timezone)
-      const reader = { organizationId: organization.id, permissions, today }
+      const now = yield* DateTime.now
+      const today = dayInTimeZone(now, organization.timezone)
+      const reader = { organizationId: organization.id, organization, permissions, today, nowIso: DateTime.formatIso(now) }
       const draft = c.req.query('draft') === 'true'
       return c.json({ data: yield* loadAppPage(reader, c.req.param(), { draft }) })
     }),

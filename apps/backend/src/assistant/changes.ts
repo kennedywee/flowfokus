@@ -69,7 +69,7 @@ function idsIn(value: unknown, path: string, found = new Map<string, string>()):
 }
 
 const inWords = (code: string) => {
-  const words = code.replaceAll('_', ' ')
+  const words = code.replaceAll(/[_-]/g, ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
@@ -198,10 +198,14 @@ export async function prepareChange({
   if (Object.keys(problems).length > 0) return { ok: false, problems }
 
   const segments = action.path.split('/')
-  const places = action.params.filter((param) => param.in === 'path').map(({ name }): Fact => {
+  const places = action.params.filter((param) => param.in === 'path').flatMap(({ name }): Fact[] => {
     const value = String(params[name])
-    const holder = segments[segments.indexOf(`{${name}}`) - 1] ?? name
-    return { label: singular(holder), value: known.get(value)?.name ?? value, before: null }
+    const index = segments.indexOf(`{${name}}`)
+    // WHY: In /screen-fields/{screen}/{id}, the screen says what kind of record the id is, so it is the label.
+    if (segments[index + 1]?.startsWith('{')) return []
+    const holder = segments[index - 1] ?? name
+    const kind = /^\{(.+)\}$/.exec(holder)?.[1]
+    return [{ label: kind ? inWords(String(params[kind])) : singular(holder), value: known.get(value)?.name ?? value, before: null }]
   })
   if (changes && target) current ??= known.get(target)?.record ?? null
   const facts = factsOf(body ?? {}, current, gym, known)

@@ -1,6 +1,6 @@
 # Code in apps
 
-Code in an [app](apps.md) does two things. It decides what an action does when the manifest cannot say it, such as which price to use. It also describes [screens](#screens), such as a floor plan. The assistant or a developer writes the code, and a person applies it.
+Code in an [app](apps.md) does three things. It works out what an action sets, such as which price to use. It describes [screens](#screens), such as a floor plan. It [decides](#decisions) if a member may book or buy. The assistant or a developer writes the code, and a person applies it.
 
 ## How an action runs
 
@@ -39,10 +39,32 @@ export default {
 | `answers` | What the person filled in |
 | `today` | The date in the business's time zone |
 | `prices` | The prices the business offers now: `id`, `product`, `variant`, `label`, `amount_minor`, `currency`, `duration_days`. Only when `reads` lists `prices`. |
+| `members` | The members that the entry points at, by field ID: `members.player.values.handicap`. Only when `reads` lists `members`. |
 
 It returns `{ set: { field_id: value } }` or `{ refuse: "reason" }`. A field it leaves out stays the same. `null` empties a field. Staff see the reason of a refusal.
 
 The action says what the code may do: `code: { reads: ["prices"], sets: ["price"] }`. A field in `sets` cannot also be in the `asks` or `sets` of the action.
+
+## Decisions
+
+A decision is a rule of the business: `{ id: "may_play", label: "Playing rights", asked: "booking", reads: [] }`. Flowfokus asks it before each `booking` or `sale`, by staff, by a member on the public site, or by an action.
+
+```js
+export default {
+  may_play({ member, program, session }) {
+    const weekend = session.weekday === 0 || session.weekday === 6;
+    if (member.values.playing_rights === "Weekday" && weekend) return { refuse: "A weekday membership does not include weekends." };
+    return { allow: true };
+  },
+};
+```
+
+- It gets `member`, `today`, and `records`. A booking adds `program` and `session`. A sale adds `price`. A session has `id`, `program`, `date`, `time`, and `weekday`, where 0 is Sunday.
+- `records` holds what `reads` asks for, without the records of other members.
+- The person who books or buys reads the reason. A decision can only refuse. It cannot allow what the core refuses.
+- A sale of a ticket is asked for the sale, and for the booking of each member. Guests are not asked.
+- When the code fails, nothing is booked or sold (`code_failed`). There is no override for staff. Change or archive the app.
+- A request that succeeded before is not asked again. If a fact changes while the code runs, the answer is `version_conflict`.
 
 ## Screens
 
@@ -75,7 +97,8 @@ An entry has `id`, `name`, `values`, the `names` of linked records (each name is
 
 - A tile is `{ title, text, tone, entry }`. A tile with an `entry` opens a menu with the actions of that entry. The actions keep their own rules and permissions.
 - A tone is `neutral`, `good`, `warning`, or `critical`. A tile with a tone needs a `text`, so the color never stands alone.
-- The code gets only the entries of its block, and only the names that the viewer may read. People with different permissions never share a sandbox.
+- A block can read more: `reads: [{ as: "bookings", object_type: "$bookings" }]` gives the code `records.bookings`.
+- The code gets only the entries that its block reads, and only the names that the viewer may read. People with different permissions never share a sandbox.
 - When the code fails, staff see a plain list of the entries. People who manage apps also see the reason.
 - A screen has at most 50 nodes and 600 tiles. Nodes inside a group and gaps in a grid count too.
 
@@ -84,16 +107,16 @@ An entry has `id`, `name`, `values`, the `names` of linked records (each name is
 - It has no network, no storage, and no secrets. It cannot reach another business.
 - It gets 50 ms of CPU time and 3 seconds in total. Its answer can be 256 KB. The code can be 32 KB.
 - It can only set the fields the action lists. A price must be one that the business offers now, so it cannot make up an amount.
-- It gets only what the person who runs the action may read. Reading prices needs `products:read`.
+- An action or a screen gets only what that person may read. A decision reads for the business, and only its reason comes back.
 - An automation cannot run it.
 - When it fails, takes too long, or refuses, nothing changes. When the entry changed while it ran, the person gets `version_conflict`.
 - Do not keep values between runs. The same sandbox can serve another person of the business. Actions that read different facts never share one. A test run never shares one with a real run.
 
 ## Before it goes live
 
-- Saving a draft loads the code and checks that each action and screen has its function. It draws each screen once without entries. Code that does not work is refused.
+- Saving a draft loads the code and checks that each action, screen, and decision has its function. It draws each screen once without entries. Code that does not work is refused.
 - The page of the app shows in words what each action reads and sets, and what each screen reads, for people who do not read code. The backend enforces the same lists.
-- An agent can run an action on made-up values with the `try_action` tool, and draw a screen with `try_screen`. Nothing is saved.
+- An agent can run an action on made-up values with the `try_action` tool, draw a screen with `try_screen`, and ask a decision with `try_decision`. Nothing is saved.
 
 ## Where it runs
 
@@ -104,5 +127,5 @@ The sandbox is a Cloudflare [Dynamic Worker](https://developers.cloudflare.com/d
 | Part | Place |
 | --- | --- |
 | Sandbox | `apps/backend/src/sandbox/` |
-| Rules | `apps/backend/src/organization/domain/objects/decide.ts`, `domain/apps/code.ts`, `domain/apps/screens.ts` |
+| Rules | `apps/backend/src/organization/domain/objects/decide.ts`, `domain/apps/code.ts`, `domain/apps/screens.ts`, `domain/decisions/` |
 | Screens | `apps/portal/src/features/apps/CodeEditor.tsx`, `AppCode.tsx`, `AppScreen.tsx` |

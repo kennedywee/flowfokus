@@ -54,6 +54,20 @@ export const loadOfferedPrices = Effect.fn('Objects.loadOfferedPrices')(function
   )
 })
 
+export const loadPriceFacts = Effect.fnUntraced(function* (organizationId: string, id: string) {
+  const database = yield* Database
+  const [price] = yield* database.query((db) =>
+    db
+      .select(selectPrices)
+      .from(prices)
+      .innerJoin(products, sameProduct)
+      .innerJoin(productVariants, sameVariant)
+      .where(and(eq(prices.organizationId, organizationId), eq(prices.id, id)))
+      .limit(1),
+  )
+  return price ?? null
+})
+
 export const loadPriceNames = Effect.fnUntraced(function* (organizationId: string, ids: readonly string[]) {
   const database = yield* Database
   const rows = yield* database.query((db) =>

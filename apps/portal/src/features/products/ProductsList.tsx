@@ -18,7 +18,7 @@ import {
 import { Dot, Tile, type DotTone } from "@/components/parts/marks";
 import { FailureNotice } from "../../components/ui";
 import { PRODUCT_KIND_LABEL, formatMoney } from "../../lib/format";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useOrganization, usePageLabel } from "../../lib/organization";
 import { NEW_PRODUCT_PERMISSIONS } from "../../lib/topbar-actions";
 import { PAGE_SIZE, pageRange, rangeLabel } from "../../lib/paging";
 import type { Result } from "../../lib/result";
@@ -66,7 +66,7 @@ export function ProductsList({ products, search }: { products: Result<Product[]>
   const count = products.ok ? offers(products.data).length : null;
   return (
     <div className="page products-list">
-      <ListHead title="Products" count={count && !search.type && !search.status && !search.q ? String(count) : null} noun="products" action={<NewProductLink />} />
+      <ListHead title={usePageLabel("/$org/products")} count={count && !search.type && !search.status && !search.q ? String(count) : null} noun="products" action={<NewProductLink />} />
       {!can("products:read") ? (
         <ListTable label="Products" columns={productColumns(DEFAULT_PRODUCT_COLUMNS)}>
           <ListTableEmpty title="Your role cannot see products." />
@@ -277,7 +277,7 @@ function DidNotLoad({ error }: { error: Parameters<typeof FailureNotice>[0]["err
 export function ProductsLoading() {
   return (
     <div className="page products-list">
-      <ListHead title="Products" action={<NewProductLink />} />
+      <ListHead title={usePageLabel("/$org/products")} action={<NewProductLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="skeleton-block products-list__skeleton-button" />
         <span className="filter-bar__space" />

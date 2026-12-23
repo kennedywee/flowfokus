@@ -19,7 +19,9 @@ export const AppAction = Schema.Struct({
   when: Schema.optionalKey(AppFilter),
   asks: list(key, 0, 10),
   sets: list(AppSet, 0, 10),
-  code: Schema.optionalKey(Schema.Struct({ reads: list(Schema.Literals(['prices']), 0, 1), sets: list(key, 1, 10) })),
+  code: Schema.optionalKey(Schema.Struct({ reads: list(Schema.Literals(['prices', 'members']), 0, 2), sets: list(key, 1, 10) })),
+  sale: Schema.optionalKey(Schema.Struct({ member: key, price: key, sale: key })),
+  updates: Schema.optionalKey(list(Schema.Struct({ record: key, field: key, from: key }), 0, 5)),
 })
 
 const AppStart = Schema.Union([
@@ -66,12 +68,53 @@ function checkRules(fields: Fields, rules: readonly Schemas['AppRule'][], path: 
   for (const index of findRepeats(rules.map((rule) => JSON.stringify(rule)))) add(problems, `${path}.${index}`, 'is used twice')
 }
 
+function checkSale(
+  fields: Fields,
+  sale: Schemas['AppActionSale'],
+  changed: readonly string[],
+  path: string,
+  problems: Problems,
+): void {
+  for (const part of ['member', 'price', 'sale'] as const) {
+    if (fields.find(({ id }) => id === sale[part])?.reference_target !== part) {
+      add(problems, `${path}.${part}`, `is not a field that points at a ${part}`)
+    }
+  }
+  if (changed.includes(sale.sale)) add(problems, `${path}.sale`, 'is set by the action itself')
+}
+
+export function checkUpdates({ objects, record_fields: added = {} }: Schemas['AppManifest'], problems: Problems): void {
+  for (const [o, { fields, actions = [] }] of objects.entries()) {
+    for (const [a, { updates = [] }] of actions.entries()) {
+      for (const [index, { record, field, from }] of updates.entries()) {
+        const path = `objects.${o}.actions.${a}.updates.${index}`
+        const target = fields.find(({ id }) => id === record)?.reference_target
+        const source = fields.find(({ id }) => id === from)
+        if (target !== 'member' && target !== 'program' && target !== 'sale') {
+          add(problems, `${path}.record`, 'is not a field that points at a member, a program, or a sale')
+          continue
+        }
+        const changed = added[target]?.find(({ id }) => id === field)
+        if (!changed) add(problems, `${path}.field`, `is not a field that the app adds to a ${target}`)
+        if (!source) add(problems, `${path}.from`, 'is not a field of the object')
+        if (!changed || !source) continue
+        const fits = changed.kind === source.kind && changed.reference_target === source.reference_target
+        if (!fits || source.options.some((option) => !changed.options.includes(option))) {
+          add(problems, `${path}.from`, `does not fit ${changed.label}`)
+        }
+        if (changed.required && !source.required) add(problems, `${path}.from`, `can be empty, but ${changed.label} is required`)
+      }
+    }
+  }
+}
+
 function checkActions(fields: Fields, actions: readonly Schemas['AppAction'][], path: string, problems: Problems): void {
   for (const index of findRepeats(actions.map(({ id }) => id))) add(problems, `${path}.${index}.id`, 'is used twice')
-  for (const [a, { when, asks, sets, code }] of actions.entries()) {
+  for (const [a, { when, asks, sets, code, sale, updates = [] }] of actions.entries()) {
     const at = `${path}.${a}`
     if (when) checkFilter(fields, when, `${at}.when`, problems)
-    if (asks.length + sets.length === 0 && !code) add(problems, at, 'changes nothing')
+    if (sale) checkSale(fields, sale, [...asks, ...sets.map(({ field }) => field), ...(code?.sets ?? [])], `${at}.sale`, problems)
+    if (asks.length + sets.length + updates.length === 0 && !code && !sale) add(problems, at, 'changes nothing')
     for (const [index, id] of asks.entries()) {
       if (!fields.some((field) => field.id === id)) add(problems, `${at}.asks.${index}`, 'is not a field of the object')
     }
@@ -108,6 +151,8 @@ function checkAutomations(
     if (!action) add(problems, `${at}.action`, 'is not an action of the object')
     else if (action.asks.length > 0) add(problems, `${at}.action`, 'asks for an answer, so a person must run it')
     else if (action.code) add(problems, `${at}.action`, 'runs code, so a person must run it')
+    else if (action.sale) add(problems, `${at}.action`, 'creates a sale, so a person must run it')
+    else if (action.updates?.length) add(problems, `${at}.action`, 'changes another record, so a person must run it')
   }
 }
 

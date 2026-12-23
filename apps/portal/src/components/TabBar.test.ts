@@ -1,16 +1,19 @@
 import { describe, expect, test } from "bun:test";
+import { PAGES } from "../lib/pages";
 import { hidesTabBar, ownerTab } from "./TabBar";
+
+const TABS = PAGES.slice(0, 3);
 
 describe("phone tab bar", () => {
   test("selects the tab that owns the page", () => {
-    expect(ownerTab("/chainsaw/calendar", "chainsaw")).toBe("Calendar");
-    expect(ownerTab("/chainsaw/members/abc", "chainsaw")).toBe("Members");
-    expect(ownerTab("/chainsaw/sales/new", "chainsaw")).toBe("Sales");
+    expect(ownerTab("/chainsaw/calendar", "chainsaw", TABS)).toBe("Calendar");
+    expect(ownerTab("/chainsaw/members/abc", "chainsaw", TABS)).toBe("Members");
+    expect(ownerTab("/chainsaw/sales/new", "chainsaw", TABS)).toBe("Sales");
   });
 
   test("gives every other page to More", () => {
-    expect(ownerTab("/chainsaw/programs", "chainsaw")).toBe("More");
-    expect(ownerTab("/chainsaw/salesy", "chainsaw")).toBe("More");
+    expect(ownerTab("/chainsaw/programs", "chainsaw", TABS)).toBe("More");
+    expect(ownerTab("/chainsaw/salesy", "chainsaw", TABS)).toBe("More");
   });
 
   test("hides on full-page create forms", () => {

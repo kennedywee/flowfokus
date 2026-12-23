@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database, transact } from '../../db/client.ts'
 import { fulfillments, locations, members, membershipPeriods, memberships, saleLineItems, sales } from '../../db/schema.ts'
@@ -6,6 +6,37 @@ import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
 import { takeSaleNumber } from './numbering.ts'
+
+export const loadRenewedLine = Effect.fn('Sales.loadRenewedLine')(function* (organizationId: string, memberId: string) {
+  const database = yield* Database
+  const [latest] = yield* database.query((db) =>
+    db
+      .select({ line: saleLineItems })
+      .from(membershipPeriods)
+      .innerJoin(
+        memberships,
+        and(eq(memberships.id, membershipPeriods.membershipId), eq(memberships.organizationId, organizationId)),
+      )
+      .innerJoin(
+        fulfillments,
+        and(eq(fulfillments.id, membershipPeriods.fulfillmentId), eq(fulfillments.organizationId, organizationId)),
+      )
+      .innerJoin(
+        saleLineItems,
+        and(eq(saleLineItems.id, fulfillments.saleLineItemId), eq(saleLineItems.organizationId, organizationId)),
+      )
+      .where(
+        and(
+          eq(membershipPeriods.organizationId, organizationId),
+          eq(memberships.memberId, memberId),
+          isNull(membershipPeriods.revokedAt),
+        ),
+      )
+      .orderBy(desc(membershipPeriods.endsAt))
+      .limit(1),
+  )
+  return latest?.line ?? null
+})
 
 export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* (
   organization: OrganizationRow,
@@ -54,15 +85,8 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
     return yield* apiError(422, 'validation_failed', 'Sale is invalid.', errors)
   }
 
-  const membershipRows = yield* database.query((db) =>
-    db
-      .select()
-      .from(memberships)
-      .where(and(eq(memberships.organizationId, organization.id), eq(memberships.memberId, memberId)))
-      .limit(1),
-  )
-  const membership = membershipRows[0]
-  if (!membership) {
+  const agreed = yield* loadRenewedLine(organization.id, memberId)
+  if (!agreed) {
     return yield* apiError(
       422,
       'renewal_unavailable',
@@ -70,37 +94,6 @@ export const recordRenewalSale = Effect.fn('Sales.recordRenewalSale')(function* 
     )
   }
 
-  const periodRows = yield* database.query((db) =>
-    db
-      .select({ period: membershipPeriods, lineItem: saleLineItems })
-      .from(membershipPeriods)
-      .innerJoin(
-        fulfillments,
-        and(eq(fulfillments.id, membershipPeriods.fulfillmentId), eq(fulfillments.organizationId, organization.id)),
-      )
-      .innerJoin(
-        saleLineItems,
-        and(eq(saleLineItems.id, fulfillments.saleLineItemId), eq(saleLineItems.organizationId, organization.id)),
-      )
-      .where(
-        and(
-          eq(membershipPeriods.organizationId, organization.id),
-          eq(membershipPeriods.membershipId, membership.id),
-          isNull(membershipPeriods.revokedAt),
-        ),
-      ),
-  )
-
-  const latest = periodRows.sort((a, b) => (a.period.endsAt > b.period.endsAt ? -1 : 1))[0]
-  if (!latest) {
-    return yield* apiError(
-      422,
-      'renewal_unavailable',
-      'This member has no fulfilled membership to renew. Sell a new membership instead.',
-    )
-  }
-
-  const agreed = latest.lineItem
   const saleId = crypto.randomUUID()
   const saleNumber = yield* takeSaleNumber(organization.id, nowIso)
 

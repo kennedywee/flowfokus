@@ -2,8 +2,11 @@ import { and, count, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
-import { apps, type AppVersionRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
+import { apps, type AppVersionRow, appVersions, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
+import { MAX_FIELDS } from '../forms/fields.ts'
+import { loadLiveApps } from '../live-apps.ts'
 import { MAX_OBJECTS } from '../objects/index.ts'
+import { RECORD_NAMES } from './business.ts'
 import { readManifest } from './manifest.ts'
 import type { Problems } from './parts.ts'
 import { isApplied } from './store.ts'
@@ -15,6 +18,30 @@ const invalid = (problems: Problems) =>
 
 const describeField = ({ kind, reference_target }: StoredManifest['objects'][number]['fields'][number]) =>
   reference_target ? `${kind} to a ${reference_target}` : kind
+
+const recordKinds = (versions: readonly AppVersionRow[]) =>
+  new Map(
+    versions
+      .filter(isApplied)
+      .flatMap(({ manifest: { record_fields: added = {} } }) =>
+        RECORD_NAMES.flatMap((record) => (added[record] ?? []).map((field) => [`${record}/${field.id}`, describeField(field)] as const)),
+      ),
+  )
+
+// WHY: Every app keeps its values in the same row of a record, so a field keeps its kind in all apps, past and present.
+const checkRecordKinds = Effect.fnUntraced(function* (organizationId: string, manifest: StoredManifest, problems: Problems) {
+  const database = yield* Database
+  const versions = yield* database.query((db) => db.select().from(appVersions).where(eq(appVersions.organizationId, organizationId)))
+  const known = recordKinds(versions)
+  for (const record of RECORD_NAMES) {
+    for (const [index, field] of (manifest.record_fields?.[record] ?? []).entries()) {
+      const before = known.get(`${record}/${field.id}`)
+      if (before && before !== describeField(field)) {
+        problems[`record_fields.${record}.${index}.kind`] = [`was ${before} before. Add a new field instead`]
+      }
+    }
+  }
+})
 
 function historyProblems(manifest: StoredManifest, versions: readonly AppVersionRow[]): Problems {
   const known = new Map(
@@ -42,6 +69,38 @@ export const loadDefinitions = Effect.fn('Apps.loadDefinitions')(function* (orga
   )
 })
 
+const checkShared = Effect.fnUntraced(function* (
+  organizationId: string,
+  manifest: StoredManifest,
+  appId: string | null,
+  problems: Problems,
+) {
+  if (!manifest.sidebar && !manifest.record_fields) return
+  const others = (yield* loadLiveApps(organizationId)).filter((app) => app.appId !== appId)
+  const sidebar = manifest.sidebar && others.find((app) => app.manifest.sidebar)
+  if (sidebar) problems.sidebar = [`is set by the app ${sidebar.manifest.name} already`]
+  if (!manifest.record_fields) return
+  yield* checkRecordKinds(organizationId, manifest, problems)
+  const definitions = yield* loadDefinitions(organizationId)
+  for (const record of RECORD_NAMES) {
+    const added = manifest.record_fields?.[record] ?? []
+    if (added.length === 0) continue
+    const current = definitions.find(({ type }) => type === `$${record}`)?.fields ?? []
+    const own = ((yield* loadOwnFields(organizationId, appId))?.[record] ?? []).map(({ id }) => id)
+    const taken = new Set(current.map(({ id }) => id).filter((id) => !own.includes(id)))
+    for (const [index, { id }] of added.entries()) {
+      if (taken.has(id)) problems[`record_fields.${record}.${index}.id`] = ['is already taken']
+    }
+    if (taken.size + added.length > MAX_FIELDS) {
+      problems[`record_fields.${record}`] = [`would give a ${record} more than ${MAX_FIELDS} fields`]
+    }
+  }
+})
+
+const loadOwnFields = Effect.fnUntraced(function* (organizationId: string, appId: string | null) {
+  return (yield* loadLiveApps(organizationId)).find((app) => app.appId === appId)?.manifest.record_fields
+})
+
 export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
   organizationId: string,
   raw: unknown,
@@ -56,6 +115,7 @@ export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
   for (const [index, { type }] of manifest.objects.entries()) {
     if (elsewhere.has(type)) problems[`objects.${index}.type`] = ['is already taken']
   }
+  yield* checkShared(organizationId, manifest, current?.appId ?? null, problems)
   if (Object.keys(problems).length > 0) return yield* invalid(problems)
 
   const others = definitions.filter(

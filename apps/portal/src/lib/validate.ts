@@ -804,11 +804,16 @@ export function entryInput(value: unknown): EntryInput {
   };
 }
 
-export type EntryActionInput = EntryIdInput & { action: string; values: Schemas["FormValues"] };
+export type EntryActionInput = EntryIdInput & { action: string; values: Schemas["FormValues"]; location_id?: string };
 
 export function entryActionInput(value: unknown): EntryActionInput {
   const input = record(value);
-  return { ...entryIdInput(input), action: textField(input, "action", 60), values: formValues(input.values) };
+  return {
+    ...entryIdInput(input),
+    action: textField(input, "action", 60),
+    values: formValues(input.values),
+    ...(input.location_id === undefined ? {} : { location_id: uuidField(input, "location_id") }),
+  };
 }
 
 export type AppStartInput = SlugInput & Schemas["AppCreate"];

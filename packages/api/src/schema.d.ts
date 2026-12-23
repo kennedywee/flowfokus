@@ -971,6 +971,7 @@ export interface paths {
          * @description The condition, the rules, and the save are one step. An entry that does not offer the action any
          *     more returns 409 `action_unavailable`. An action with code runs it first. Nothing is saved when the code
          *     refuses, fails, or takes too long, or when the entry changed meanwhile (409 `version_conflict`).
+         *     An action with a `sale` also needs purchases:create.
          */
         post: operations["runStaffObjectEntryAction"];
         delete?: never;
@@ -2025,6 +2026,7 @@ export interface components {
          *     - `not_found` (404)
          *     - `idempotency_key_reused`, `version_conflict`, `action_unavailable` (409)
          *     - `action_refused` (422): the code of an app stopped the action. `message` is its reason for staff.
+         *     - `booking_not_allowed`, `sale_not_allowed` (422): also when the code of an app refuses. `message` is its reason.
          *     - `code_failed` (422): the code of an app did not work. `details.code` says why.
          *     - `code_unavailable` (503): app code is turned off, or cannot run here.
          *     - `assistant_busy` (409): the assistant is still answering in this chat.
@@ -2042,7 +2044,7 @@ export interface components {
          *     - `internal_error` (500)
          *     - `auth_not_configured`, `auth_unavailable`, `database_unavailable`, `workos_unavailable`, `payments_unavailable` (503)
          */
-        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "code_failed" | "code_unavailable" | "assistant_busy" | "assistant_change_closed" | "assistant_budget_spent" | "assistant_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
+        ErrorCode: "bad_request" | "organization_required" | "idempotency_key_required" | "unauthenticated" | "invalid_token" | "forbidden" | "organization_mismatch" | "not_found" | "idempotency_key_reused" | "version_conflict" | "action_unavailable" | "action_refused" | "sale_not_allowed" | "code_failed" | "code_unavailable" | "assistant_busy" | "assistant_change_closed" | "assistant_budget_spent" | "assistant_unavailable" | "validation_failed" | "price_unavailable" | "renewal_unavailable" | "overpayment" | "sale_not_paid" | "sale_voided" | "sale_not_voidable" | "sale_not_delivered" | "refund_exceeds_payment" | "staff_change_refused" | "workos_rejected" | "email_not_verified" | "join_refused" | "member_not_linked" | "schedule_invalid" | "occurrence_full" | "occurrence_unavailable" | "occurrence_required" | "booking_not_allowed" | "checkout_closed" | "attendees_invalid" | "last_variant" | "answers_invalid" | "payments_unavailable" | "rate_limited" | "internal_error" | "auth_not_configured" | "auth_unavailable" | "database_unavailable" | "workos_unavailable";
         /** @description A WorkOS event, as WorkOS sends it. Other fields are allowed and kept. */
         WorkosWebhookEvent: {
             /** @description WorkOS event ID. Unique; redeliveries repeat it. */
@@ -2136,6 +2138,8 @@ export interface components {
             locations: components["schemas"]["Location"][];
             /** @description The live apps and their pages. Left out without members:read. */
             apps?: components["schemas"]["AppNav"][];
+            /** @description The sidebar of the business. Left out when no live app sets one. */
+            sidebar?: components["schemas"]["AppLiveSidebar"];
             actor: components["schemas"]["Actor"];
         };
         StaffMembership: {
@@ -3013,6 +3017,8 @@ export interface components {
             date: string;
             /** @description Start time, HH:MM, in the business's time zone. */
             time: string;
+            /** @description Fills each day with sessions, one after the other, such as tee times or courts. The last one ends by this time. Leave it out for one session a day. One request can add up to 1000 sessions. */
+            until?: string;
             /**
              * @description Repeat for this many weeks, counted from date.
              * @default 1
@@ -3444,6 +3450,11 @@ export interface components {
         EntryActionInput: {
             /** @description A value for each field that the action asks for. */
             values?: components["schemas"]["FormValues"];
+            /**
+             * Format: uuid
+             * @description Where the sale is made. Needed for an action with a `sale`.
+             */
+            location_id?: string;
         };
         ObjectDefinitionsResponse: {
             data: components["schemas"]["ObjectDefinition"][];
@@ -3560,6 +3571,30 @@ export interface components {
             /** @description The fields the action fills in itself. */
             sets: components["schemas"]["AppSet"][];
             code?: components["schemas"]["AppActionCode"];
+            sale?: components["schemas"]["AppActionSale"];
+            /** @description The fields of linked records that the action fills in, in the same save. */
+            updates?: components["schemas"]["AppActionUpdate"][];
+        };
+        /**
+         * @description Creates a sale in the same save. Flowfokus sets the amount from the price. Running the action then also
+         *     needs purchases:create. An entry that has a sale already does not get a second one.
+         */
+        AppActionSale: {
+            /** @description The field that points at the member who buys. */
+            member: string;
+            /** @description The field that points at the price. */
+            price: string;
+            /** @description The field that keeps the new sale. */
+            sale: string;
+        };
+        /** @description Copies the value of a field of the entry into a field that the app added to a linked record. */
+        AppActionUpdate: {
+            /** @description The field of the entry that points at the member, the program, or the sale. */
+            record: string;
+            /** @description The field in `record_fields` that changes. */
+            field: string;
+            /** @description The field of the entry that has the new value. */
+            from: string;
         };
         /**
          * @description Lets the code of the app decide some fields. The function in `code` with the name of the action's `id` runs.
@@ -3584,8 +3619,11 @@ export interface components {
             /** @description Null for a price that does not expire by days, such as a program ticket. */
             duration_days: number | null;
         };
-        /** @description - `prices`: the prices the business offers now. Running the action then also needs products:read. */
-        AppCodeFact: "prices";
+        /**
+         * @description - `prices`: the prices the business offers now. Running the action then also needs products:read.
+         *     - `members`: the members that the entry points at, as `members[field]`, with the values of `$members`.
+         */
+        AppCodeFact: "prices" | "members";
         AppSet: {
             field: string;
             /**
@@ -3640,7 +3678,13 @@ export interface components {
             filter?: components["schemas"]["AppFilter"];
             /** @description The function in `code`. It cannot have the id of an action. */
             draw: components["schemas"]["ObjectKey"];
+            /** @description More records for the function, as `records`. */
+            reads?: components["schemas"]["AppRead"][];
         };
+        /**
+         * @description `object_type` is an object of the app, or one of the built-in records: `$members`, `$programs`,
+         *     `$sessions`, `$bookings`, and `$sales`. People who may not read those records do not see the block.
+         */
         AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"] | components["schemas"]["AppScreenBlock"];
         AppPage: {
             slug: components["schemas"]["ObjectKey"];
@@ -3715,13 +3759,71 @@ export interface components {
             sale_panels?: components["schemas"]["AppRecordPanel"][];
             /** @description The pages of the app on the public site. Nothing of the app is public when left out. */
             site_pages?: components["schemas"]["AppSitePage"][];
+            record_fields?: components["schemas"]["AppRecordFields"];
+            /** @description What the code of the app decides about a booking or a sale of the business. */
+            decisions?: components["schemas"]["AppDecision"][];
+            sidebar?: components["schemas"]["AppSidebar"];
             /**
-             * @description JavaScript for the actions that have `code` and for the `screen` blocks, as an ES module. The default
-             *     export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
+             * @description JavaScript for the actions that have `code`, the `screen` blocks, and the `decisions`, as an ES module.
+             *     The default export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
              *     returns `{ set: { field: value } }`, or `{ refuse: "reason" }` to stop the action. `AppScreenBlock` says
              *     what the function of a screen gets. Code has no network, no storage, and little time.
              */
             code?: string;
+        };
+        /**
+         * @description Fields that the app adds to the built-in records, such as the belt of a member. They show on the page of
+         *     the record. Only the app can change them. When the app goes, they are hidden and their values are kept.
+         */
+        AppRecordFields: {
+            member?: components["schemas"]["AppField"][];
+            program?: components["schemas"]["AppField"][];
+            sale?: components["schemas"]["AppField"][];
+        };
+        /** @description Records that the code gets as `records[as]`, a list of entries. */
+        AppRead: {
+            /** @description The name in the code. Letters, digits, and _. */
+            as: string;
+            /** @description An object of the app, or built-in records such as `$members`. */
+            object_type: string;
+        };
+        /**
+         * @description Flowfokus asks the code before it books or sells. The function in `code` with the name of the `id` gets
+         *     `{ member, program, session, price, today, records }` and returns `{ allow: true }` or
+         *     `{ refuse: "reason" }`. The person who books or buys reads the reason. A `booking` has a `program` and a
+         *     `session`. A `sale` has a `price`. `records` leaves out the entries of other members and programs.
+         *     When the code fails, nothing is booked or sold.
+         */
+        AppDecision: {
+            id: components["schemas"]["ObjectKey"];
+            label: string;
+            asked: "booking" | "sale";
+            reads: components["schemas"]["AppRead"][];
+        };
+        /**
+         * @description What the sidebar shows, in order. A page that is left out stays at its address and in the search.
+         *     Pages of other apps follow. Apps always shows for people who manage them. Only one live app can have it.
+         */
+        AppSidebar: {
+            groups: components["schemas"]["AppSidebarGroup"][];
+        };
+        AppSidebarGroup: {
+            label?: string;
+            items: components["schemas"]["AppSidebarItem"][];
+        };
+        /** @description One of `page` and `app_page`. */
+        AppSidebarItem: {
+            /** @description A built-in page. */
+            page?: "calendar" | "members" | "sales" | "programs" | "products" | "forms" | "metaobjects" | "apps" | "automations";
+            /** @description The `slug` of a page of this app. */
+            app_page?: string;
+            /** @description The business's own name for a built-in page, such as Fighters for `members`. */
+            label?: string;
+        };
+        AppLiveSidebar: {
+            /** @description The `slug` of the app that the `app_page` items belong to. */
+            app: string;
+            groups: components["schemas"]["AppSidebarGroup"][];
         };
         AppBlueprint: {
             key: string;
@@ -3769,7 +3871,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "record_field" | "decision" | "sidebar";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -3984,6 +4086,13 @@ export interface components {
             columns: string[];
             actions: components["schemas"]["AppAction"][];
             entries: components["schemas"]["ObjectEntry"][];
+            /**
+             * @description Set for built-in records. The id of an entry is then the id of that record. Such a table has no
+             *     `object_id` and no actions.
+             */
+            record?: "member" | "program" | "session" | "booking" | "sale";
+            /** @description How many more entries there are. Left out when the table has all of them. */
+            left_out?: number;
         };
         AppMetric: {
             title: string;
@@ -4066,7 +4175,7 @@ export interface components {
             /** @description Why the code did not work. Only people who manage apps get the exact reason. */
             problem: string | null;
         };
-        /** @description One of the three is set. */
+        /** @description One of the three is set. None is set when the person may not read the records. */
         AppPageBlock: {
             metric: components["schemas"]["AppMetric"] | null;
             table: components["schemas"]["AppTable"] | null;

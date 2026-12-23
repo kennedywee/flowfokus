@@ -11,7 +11,7 @@ import {
 } from "@/components/parts/ListTable";
 import { Dot, Tile, type DotTone } from "@/components/parts/marks";
 import { Icon } from "@/components/ui/icon";
-import { useCan, useOrganization } from "../../lib/organization";
+import { useCan, useOrganization, usePageLabel } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { ListFrame, NewLink } from "../build/ListFrame";
 import { DidNotLoad } from "../build/States";
@@ -30,11 +30,12 @@ function stateTone({ archived_at, live_version }: Schemas["AppSummary"]): DotTon
 }
 
 export function AppsList({ apps }: { apps: Result<Schemas["AppSummary"][]> }) {
+  const title = usePageLabel("/$org/apps");
   const can = useCan();
   const { slug } = useOrganization();
   if (!can("settings:manage")) {
     return (
-      <ListFrame title="Apps">
+      <ListFrame title={title}>
         <ListTable label="Apps" columns={APP_COLUMNS}>
           <ListTableEmpty title="Your role cannot change apps." />
         </ListTable>
@@ -43,13 +44,13 @@ export function AppsList({ apps }: { apps: Result<Schemas["AppSummary"][]> }) {
   }
   if (!apps.ok) {
     return (
-      <ListFrame title="Apps">
+      <ListFrame title={title}>
         <DidNotLoad error={apps.error} title="Apps did not load" />
       </ListFrame>
     );
   }
   return (
-    <ListFrame title="Apps" action={<NewLink to="/$org/apps/new">New app</NewLink>}>
+    <ListFrame title={title} action={<NewLink to="/$org/apps/new">New app</NewLink>}>
       <ListTable label="Apps" columns={APP_COLUMNS}>
         {apps.data.length ? (
           <ListTableBody>

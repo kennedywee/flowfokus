@@ -14,12 +14,15 @@ import {
   loadTicketPricesForProgram,
   releaseExpiredHoldForMember,
 } from '../../domain/bookings/index.ts'
+import { askBooking, decideThen } from '../../domain/decisions/index.ts'
 import { loadFormsToAsk, recordBookingAnswers, serializeForm } from '../../domain/forms/index.ts'
 import { serializeBookings } from '../../domain/serializers/index.ts'
 import { getMember, requireMember } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
+import { readJsonObject } from '../../../http/idempotency.ts'
+import { dayInTimeZone } from '../../../http/time.ts'
 import { detectForms } from '../detect-forms.ts'
-import { type AppContext, effectHandler, jsonTransactionHandler, transactionHandler } from '../../runtime.ts'
+import { type AppContext, effectHandler, transactionHandler } from '../../runtime.ts'
 
 export const memberBookingRoutes = new Hono<AppContext>()
 
@@ -123,8 +126,9 @@ memberBookingRoutes.post(
   '/bookings',
   requireMember,
   detectForms,
-  jsonTransactionHandler((c, body) =>
+  effectHandler((c) =>
     Effect.gen(function* () {
+      const body = yield* readJsonObject(c)
       const database = yield* Database
       const organization = c.env.caller.organization
       const member = yield* getMember(c)
@@ -151,27 +155,41 @@ memberBookingRoutes.post(
       )
       if (!publishedOcc[0]) return yield* apiError(404, 'not_found', 'The record was not found.')
 
-      const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const { bookingId, created } = yield* bookMemberWithEntitlement(
-        organization,
-        member,
-        occurrenceId,
-        entitlementId,
-        null,
-        nowIso,
-      )
-      if (created && c.get('hasForms')) {
-        yield* recordBookingAnswers(
-          {
-            organizationId: organization.id,
-            memberId: member.id,
-            programId: publishedOcc[0].programId,
-            bookingIds: [bookingId],
-          },
-          body.answers,
+      const now = yield* DateTime.now
+      const nowIso = DateTime.formatIso(now)
+      const program = publishedOcc[0].programId
+      const book = Effect.gen(function* () {
+        const booked = yield* bookMemberWithEntitlement(
+          organization,
+          member,
+          occurrenceId,
+          entitlementId,
+          null,
           nowIso,
         )
-      }
+        if (booked.created && c.get('hasForms')) {
+          yield* recordBookingAnswers(
+            {
+              organizationId: organization.id,
+              memberId: member.id,
+              programId: program,
+              bookingIds: [booked.bookingId],
+            },
+            body.answers,
+            nowIso,
+          )
+        }
+        return booked
+      })
+      const { bookingId, created } = yield* decideThen(
+        {
+          organization,
+          moment: { nowIso, today: dayInTimeZone(now, organization.timezone) },
+          showCause: false,
+          asked: askBooking(organization.id, member.id, { id: occurrenceId }, nowIso),
+        },
+        book,
+      )
 
       const bookingRows = yield* database.query((db) =>
         db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1),

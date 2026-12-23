@@ -2,6 +2,7 @@ import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from '../../db/schema.ts'
+import { loadLiveApps } from '../live-apps.ts'
 import { freeKey } from '../objects/keys.ts'
 import { BLUEPRINTS, fitBlueprint } from './blueprints.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
@@ -47,7 +48,9 @@ const readStart = Effect.fnUntraced(function* (organizationId: string, body: Rec
   if (!blueprint || body.manifest !== undefined) {
     return yield* apiError(422, 'validation_failed', 'App is invalid.', { blueprint: ['is not included in the list'] })
   }
-  return { manifest: fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId)), fromBlueprint: true }
+  const { sidebar, ...manifest } = fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId))
+  const taken = (yield* loadLiveApps(organizationId)).some((app) => app.manifest.sidebar)
+  return { manifest: sidebar && !taken ? { ...manifest, sidebar } : manifest, fromBlueprint: true }
 })
 
 const readNewApp = Effect.fnUntraced(function* (organizationId: string, body: Record<string, unknown>) {

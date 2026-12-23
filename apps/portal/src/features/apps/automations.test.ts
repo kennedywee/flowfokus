@@ -18,6 +18,8 @@ const manifest: Schemas["AppManifest"] = {
       ],
       actions: [
         { id: "extend", label: "Extend", asks: ["until"], sets: [] },
+        { id: "sell", label: "Sell", asks: [], sets: [], sale: { member: "number", price: "number", sale: "number" } },
+        { id: "promote", label: "Promote", asks: [], sets: [], updates: [{ record: "number", field: "level", from: "until" }] },
         { id: "release", label: "Release", asks: [], sets: [{ field: "until", value: null }] },
       ],
       automations: [

@@ -1,4 +1,4 @@
-import type { Schemas } from "@flowfokus/api";
+import { findRecordKind, RECORD_KINDS, type Schemas } from "@flowfokus/api";
 import type { IconName } from "@/components/ui/icon";
 import type { FieldDraft } from "../forms/facts";
 import { editFields, fieldProblems, newField, optionLines, hasOptions } from "../forms/facts";
@@ -55,10 +55,14 @@ const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["su
   program_panel: "section on the program page",
   sale_panel: "section on the sale page",
   site_page: "public page",
+  record_field: "field",
+  decision: "check",
+  sidebar: "sidebar",
 };
+const UNNAMED: ReadonlySet<string> = new Set(["app", "code", "sidebar"]);
 
 export function changeText({ action, subject, name, parent, entry_count }: Schemas["AppChange"]): string {
-  const what = subject === "app" || subject === "code" ? `${ACTION[action]} ${SUBJECT[subject]}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;
+  const what = UNNAMED.has(subject) ? `${ACTION[action]} ${SUBJECT[subject]}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;
   const kept = entry_count ? ` · ${entry_count} ${entry_count === 1 ? "entry" : "entries"} kept` : "";
   return `${what}${parent ? ` in ${parent}` : ""}${kept}`;
 }
@@ -81,6 +85,7 @@ export interface BlockEdit {
   columns: string[];
   filter: string;
   draw: string | null;
+  reads?: Schemas["AppRead"][];
 }
 
 export interface PageEdit {
@@ -126,7 +131,11 @@ export interface AppEdit {
   panels: PanelEdit[];
   sitePages: SitePageEdit[];
   code: string;
+  business: Business;
 }
+
+// WHY: The editor has no fields for these parts, so it keeps them as they are. The assistant changes them.
+type Business = Pick<Manifest, "record_fields" | "decisions" | "sidebar">;
 
 const PANEL_PARTS = { member: "member_panels", program: "program_panels", sale: "sale_panels" } as const;
 type PanelTarget = keyof typeof PANEL_PARTS;
@@ -156,6 +165,33 @@ export const memberFields = (object: ObjectEdit | undefined) => pageFields(objec
 export function newObject(): ObjectEdit {
   return { type: crypto.randomUUID(), name: "", fields: [{ ...newField(), label: "Name", required: true }], rules: [], actions: [], automations: [] };
 }
+
+const keepBusiness = ({ record_fields, decisions, sidebar }: Business): Business => ({
+  ...(record_fields ? { record_fields } : {}),
+  ...(decisions ? { decisions } : {}),
+  ...(sidebar ? { sidebar } : {}),
+});
+
+function fitBusiness({ business, pages }: AppEdit): Business {
+  const { sidebar } = business;
+  if (!sidebar) return business;
+  const slugs = new Set(pages.map(({ slug }) => slug));
+  const groups = sidebar.groups
+    .map((group) => ({ ...group, items: group.items.filter(({ app_page: page }) => page === undefined || slugs.has(page)) }))
+    .filter(({ items }) => items.length > 0);
+  const { sidebar: _old, ...others } = business;
+  return groups.length ? { ...others, sidebar: { groups } } : others;
+}
+
+function recordObjects({ business }: Pick<AppEdit, "business">): ObjectEdit[] {
+  return RECORD_KINDS.map(({ type, name, record, fields }) => {
+    const added = record === "session" || record === "booking" ? [] : (business.record_fields?.[record] ?? []);
+    const all = [...fields, ...added.map((field) => ({ ...field, highlight: false }))];
+    return { type, name: `All ${name.toLowerCase()}s`, fields: editFields(all), rules: [], actions: [], automations: [] };
+  });
+}
+
+export const blockObjects = (edit: Pick<AppEdit, "objects" | "business">): ObjectEdit[] => [...edit.objects, ...recordObjects(edit)];
 
 export function newBlock(object: ObjectEdit | undefined): BlockEdit {
   return {
@@ -203,7 +239,7 @@ export function newSitePage(object: ObjectEdit | undefined): SitePageEdit {
 export function editApp(manifest: Manifest | null, live: Manifest | null): AppEdit {
   if (!manifest) {
     const object = newObject();
-    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], sitePages: [], code: "" };
+    return { name: "", icon: "item", objects: [object], pages: [newPage(object)], panels: [], sitePages: [], code: "", business: {} };
   }
   const applied = new Set(live?.objects.flatMap(({ type, fields }) => fields.map(({ id }) => `${type}/${id}`)));
   return {
@@ -229,6 +265,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
         columns: block.kind === "table" ? block.columns : [],
         filter: block.filter ? filterKey(block.filter) : NO_FILTER,
         draw: block.kind === "screen" ? block.draw : null,
+        ...(block.kind === "screen" && block.reads ? { reads: block.reads } : {}),
       })),
     })),
     panels: PANEL_TARGETS.flatMap((target) => manifest[PANEL_PARTS[target]] ?? []).map((panel) => ({
@@ -249,6 +286,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       memberColumns: page.own_entries?.columns ?? [],
     })),
     code: manifest.code ?? "",
+    business: keepBusiness(manifest),
   };
 }
 
@@ -270,7 +308,7 @@ export function fitUses(edit: AppEdit): AppEdit {
       ...page,
       blocks: page.blocks.map((block) => ({
         ...block,
-        columns: keep(block.objectType, block.columns),
+        columns: findRecordKind(block.objectType) ? block.columns : keep(block.objectType, block.columns),
       })),
     })),
     panels: edit.panels.map((panel) => ({ ...panel, columns: keep(panel.objectType, panel.columns) })),
@@ -303,6 +341,7 @@ export function appManifest(edit: AppEdit): Manifest {
   const names = new Set([
     ...edit.objects.flatMap(({ actions }) => actions.flatMap(({ id }) => id ?? [])),
     ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, draw }) => (kind === "screen" && draw ? [draw] : []))),
+    ...(edit.business.decisions ?? []).map(({ id }) => id),
   ]);
   const newName = (label: string, fallback: string, taken: ReadonlySet<string> = new Set()) => {
     const name = slugFor(label, fallback, new Set([...names, ...taken]));
@@ -341,10 +380,10 @@ export function appManifest(edit: AppEdit): Manifest {
       return {
         slug,
         title: title.trim(),
-        blocks: blocks.map(({ kind, title: blockTitle, objectType, columns, filter: key, draw }) => {
+        blocks: blocks.map(({ kind, title: blockTitle, objectType, columns, filter: key, draw, reads }) => {
           const filter = readFilter(key);
           const shared = { title: blockTitle.trim(), object_type: objectType, ...(filter ? { filter } : {}) };
-          if (kind === "screen") return { kind, ...shared, draw: draw ?? newName(blockTitle, "screen") };
+          if (kind === "screen") return { kind, ...shared, ...(reads ? { reads } : {}), draw: draw ?? newName(blockTitle, "screen") };
           return kind === "table" ? { kind, ...shared, columns } : { kind, ...shared };
         }),
       };
@@ -369,6 +408,7 @@ export function appManifest(edit: AppEdit): Manifest {
           }),
         }
       : {}),
+    ...fitBusiness(edit),
     ...(edit.code.trim() ? { code: edit.code } : {}),
   };
 }
@@ -410,7 +450,7 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   for (const page of edit.pages) {
     if (!page.title.trim()) pages[page.key] = "Enter a page name";
     for (const block of page.blocks) {
-      const object = edit.objects.find(({ type }) => type === block.objectType);
+      const object = blockObjects(edit).find(({ type }) => type === block.objectType);
       if (!block.title.trim()) pages[block.key] = "Enter a title";
       else if (!object) pages[block.key] = "Choose an object";
       else if (!filterOptions(object).some(({ value }) => value === block.filter)) pages[block.key] = "Choose which entries to show";
@@ -438,7 +478,8 @@ export function appProblems(edit: AppEdit): Record<EditorPart | "app", Record<st
   }
   const runsCode =
     edit.objects.some(({ actions: list }) => list.some(({ codeSets }) => codeSets.length > 0)) ||
-    edit.pages.some(({ blocks }) => blocks.some(({ kind }) => kind === "screen"));
+    edit.pages.some(({ blocks }) => blocks.some(({ kind }) => kind === "screen")) ||
+    (edit.business.decisions ?? []).length > 0;
   if (runsCode && !edit.code.trim()) code.code = "Enter the code that the app runs";
   if (!runsCode && edit.code.trim()) code.code = "Use the code in an action or a screen, or remove the code";
   return { app, objects, rules, actions, automations, code, pages, panels, site };
@@ -456,6 +497,13 @@ const PART_NAME: Record<string, string> = {
   program_panels: "program section",
   sale_panels: "sale section",
   site_pages: "public page",
+  member: "member field",
+  program: "program field",
+  sale: "sale field",
+  decisions: "check",
+  groups: "sidebar group",
+  items: "item",
+  updates: "update",
 };
 
 export function appErrorText(details: Record<string, string[]> | undefined): string | undefined {
