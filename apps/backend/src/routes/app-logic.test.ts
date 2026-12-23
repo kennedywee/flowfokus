@@ -62,6 +62,25 @@ describe('app actions', () => {
     expect((await gym.staff<Entry[]>('GET', entries)).data[0]!.values).toEqual({ number: 'A1', status: 'Free' })
   })
 
+  it('never unticks a checkbox that must stay ticked', async () => {
+    const gym = await createGym()
+    const { path, manifest, detail, entries } = await openLocker(gym)
+    const agreed: Schemas['AppField'] = { id: 'agreed', label: 'Agreed', kind: 'checkbox', required: true, options: [] }
+    const { fields } = manifest.objects[0]!
+    const withAction = (action: Partial<Schemas['AppAction']>) =>
+      changeLocker(manifest, { fields: [...fields, agreed], actions: [{ id: 'check', label: 'Check', asks: [], sets: [], ...action }] })
+    const save = (action: Partial<Schemas['AppAction']>) =>
+      gym.staff<Detail>('PUT', `${path}/draft`, { revision: detail.app.revision, manifest: withAction(action) })
+    expect((await save({ sets: [{ field: 'agreed', value: false }] })).status).toBe(422)
+    expect((await save({ asks: ['agreed'] })).status).toBe(200)
+    expect((await gym.staff('POST', `${path}/apply`, { revision: detail.app.revision + 1 })).status).toBe(200)
+    const values = { number: 'A2', status: 'Free', agreed: true }
+    const { data } = await gym.staff<Entry>('POST', entries, { values })
+    const check = (answer: boolean) => gym.staff<Entry>('POST', `${entries}/${data.id}/actions/check`, { values: { agreed: answer } })
+    expect(await check(false)).toMatchObject({ status: 422, code: 'answers_invalid' })
+    expect((await check(true)).data.values).toEqual(values)
+  })
+
   it('needs the permission and the feature of an entry write', async () => {
     const gym = await createGym()
     const { entry, entries, act } = await openLocker(gym)

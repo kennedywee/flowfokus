@@ -2980,9 +2980,9 @@ export interface components {
             field: string;
             /**
              * @description An option for a `choice` field, true or false for a `checkbox` field, or `today` for a `date` field.
-             *     Null empties a field of any kind that is not required.
+             *     A required `checkbox` can only be true. Null empties a field of any kind that is not required.
              */
-            value: (string | boolean) | null;
+            value: (string | null) | boolean;
         };
         /** @description Keeps the entries whose field has this value. An empty checkbox counts as false. */
         AppFilter: {

@@ -28,7 +28,8 @@ function setProblem(field: Field | undefined, value: Schemas['AppSet']['value'])
     case 'choice':
       return field.options.some((option) => option === value) ? null : 'does not fit the field'
     case 'checkbox':
-      return typeof value === 'boolean' ? null : 'does not fit the field'
+      if (typeof value !== 'boolean') return 'does not fit the field'
+      return field.required && !value ? 'cannot untick a required field' : null
     case 'date':
       return value === 'today' ? null : 'can only be today or empty'
     case 'text':

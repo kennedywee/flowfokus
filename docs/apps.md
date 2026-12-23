@@ -28,7 +28,7 @@ An object can hold two kinds of logic. Both are part of the manifest.
 
 - The rules are checked on every save, also when an action saves. Entries that existed before a rule stay as they are until their next save.
 - An action checks its condition, checks the rules, and saves in one transaction. When two staff rent the same locker, the second one gets `action_unavailable`.
-- An action can set a choice, a checkbox, or the date of today in the gym's time zone. It can empty a field that is not required.
+- An action can set a choice, a checkbox, or the date of today in the gym's time zone. It can empty a field that is not required. It cannot untick a required checkbox.
 - An action changes one entry. It cannot change another entry, a sale, or a booking.
 
 ## From draft to live

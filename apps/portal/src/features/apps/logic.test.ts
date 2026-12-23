@@ -56,6 +56,8 @@ describe("rules and actions in the editor", () => {
     const [free, rented, today] = options.map(({ value }) => value);
     expect(chooseSets([free!, today!], [free!, today!, rented!])).toEqual([today!, rented!]);
     expect(chooseSets([free!, today!], [today!])).toEqual([today!]);
+    const box = { ...object!.fields[0]!, label: "Agreed", kind: "checkbox" as const, required: true };
+    expect(setOptions({ fields: [box] }).map(({ label }) => label)).toEqual(["Agreed: Yes"]);
   });
 });
 
@@ -64,6 +66,8 @@ describe("running an action", () => {
 
   test("needs an answer to all it asks for", () => {
     expect(askedFields(fields, { asks: ["until", "gone"] })).toMatchObject([{ id: "until", required: true }]);
+    const boxes = [true, false].map((required) => ({ ...fields[0]!, id: String(required), kind: "checkbox" as const, required }));
+    expect(askedFields(boxes, { asks: ["true", "false"] }).map(({ required }) => required)).toEqual([true, false]);
   });
 
   test("names the rule that stopped it", () => {

@@ -324,7 +324,7 @@ export function appErrorText(details: Record<string, string[]> | undefined): str
 export const askedFields = (fields: readonly Schemas["FormField"][], { asks }: Pick<Schemas["AppAction"], "asks">) =>
   asks.flatMap((id) => {
     const field = fields.find((candidate) => candidate.id === id);
-    return field ? [{ ...field, required: field.kind !== "checkbox" }] : [];
+    return field ? [{ ...field, required: field.required || field.kind !== "checkbox" }] : [];
   });
 
 export function brokenRuleText(fields: readonly Schemas["FormField"][], details: Record<string, string[]> | undefined): string | undefined {

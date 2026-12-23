@@ -59,7 +59,8 @@ export function setOptions({ fields }: Fields): { value: string; label: string }
   return fields.flatMap(({ key: field, label, kind, options, required }) => {
     const offers: [SetValue["value"], string][] = [];
     if (kind === "choice") offers.push(...optionLines(options).map((option): [string, string] => [option, option]));
-    if (kind === "checkbox") offers.push([true, "Yes"], [false, "No"]);
+    if (kind === "checkbox") offers.push([true, "Yes"]);
+    if (kind === "checkbox" && !required) offers.push([false, "No"]);
     if (kind === "date") offers.push(["today", "Today"]);
     if (!required) offers.push([null, "Empty"]);
     return offers.map(([value, text]) => ({ value: setKey({ field, value }), label: `${label}: ${text}` }));

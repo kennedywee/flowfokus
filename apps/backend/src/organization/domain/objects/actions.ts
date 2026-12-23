@@ -10,7 +10,7 @@ import { fitsFilter } from './logic.ts'
 function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
   return asks.flatMap((id) => {
     const field = fields.find((candidate) => candidate.id === id)
-    return field ? [{ ...field, required: field.kind !== 'checkbox' }] : []
+    return field ? [{ ...field, required: field.required || field.kind !== 'checkbox' }] : []
   })
 }
 
