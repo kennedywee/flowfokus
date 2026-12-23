@@ -102,6 +102,7 @@ Flowfokus has its own staff screens. They call the WorkOS API, and WorkOS stays 
 - `forms` decides whether the organization can define [forms](domain.md#forms).
 - `objects` decides whether the organization can define [metaobjects](domain.md#metaobjects).
 - `apps` decides whether the organization can build and use [apps](apps.md).
+- `assistant` decides whether staff can draft apps with the [assistant](assistant.md). It also needs `apps`.
 - `app_code` decides whether those apps can run [code](app-code.md).
 - `site` decides whether the organization has a public site. When it is off, the backend does not serve the organization on `/public` and `/member`.
 

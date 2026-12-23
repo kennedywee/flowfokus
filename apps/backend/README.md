@@ -9,6 +9,8 @@ flowchart LR
   request["API request"] --> gateway["Gateway Worker<br/>token, slug, rate limit"]
   gateway --> directory[("Directory, D1<br/>gyms, users, staff, features")]
   gateway -- "caller and request" --> a["Durable Object<br/>Chainsaw + SQLite"]
+  gateway -- "caller and message" --> chats["Assistant object<br/>Chainsaw + SQLite"]
+  chats -- "app tools, as the caller" --> a
   gateway --> b["Durable Object<br/>Irongate + SQLite"]
 ```
 
@@ -22,6 +24,7 @@ flowchart LR
 | --- | --- |
 | `src/gateway/` | Authentication, rate limits, WorkOS webhooks and sync, staff, features |
 | `src/directory/` | The D1 schema and queries |
+| `src/assistant/` | A second Durable Object per gym: its [assistant](../../docs/assistant.md) chats and budget |
 | `src/organization/` | The Durable Object: schema, rules in `domain/`, routes, jobs |
 
 ## Scheduled work

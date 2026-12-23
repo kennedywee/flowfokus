@@ -79,7 +79,7 @@ Then run `organizations:migrate`. Secrets stay in Cloudflare. Remove local envir
 5. Check `/up`, `/ready`, and one public endpoint with `Flowfokus-Organization: <slug>`.
 6. Deploy the portal and site Workers.
 
-Set `BACKEND_URL` and `OPERATIONS_SECRET` for step 4. Backend secrets: `WORKER_SECRET`, `OPERATIONS_SECRET`, and the WorkOS settings. The web apps get the same `WORKER_SECRET`. Never deploy `src/dev.ts`, which holds demo records.
+Set `BACKEND_URL` and `OPERATIONS_SECRET` for step 4. Backend secrets: `WORKER_SECRET`, `OPERATIONS_SECRET`, and the WorkOS settings. `ANTHROPIC_API_KEY` is optional and connects the [assistant](assistant.md). The web apps get the same `WORKER_SECRET`. Never deploy `src/dev.ts`, which holds demo records.
 
 **Each gym migrates on its own.** A gym migrates when it next wakes. Step 4 wakes them all and lists any that failed. The output has the Cloudflare restore point from before each gym's last migration. No command restores a gym from it yet. The [backend README](../apps/backend/README.md#change-the-schema) has the rules for migrations.
 
