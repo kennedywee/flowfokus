@@ -148,6 +148,7 @@ describe("program page", () => {
   test("links to the public site schedule", () => {
     expect(siteUrl("chainsaw", "/schedule", "localhost")).toBe("http://chainsaw.localhost:4002/schedule");
     expect(siteUrl("chainsaw", "/schedule", "portal.flowfokus.com")).toBe("https://chainsaw.flowfokus.com/schedule");
+    expect(siteUrl("chainsaw", "/schedule", "staging-portal.sewabro.com")).toBe("https://chainsaw.staging-gym.sewabro.com/schedule");
   });
 });
 

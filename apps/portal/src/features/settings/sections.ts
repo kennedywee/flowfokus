@@ -58,7 +58,8 @@ function isSettingsSlug(value: unknown): value is SettingsSlug {
 }
 
 export function readSettingsSearch(search: Record<string, unknown>): { settings?: SettingsSlug } {
-  return isSettingsSlug(search.settings) ? { settings: search.settings } : {};
+  const settings = search.settings === "gym-site" ? "site" : search.settings;
+  return isSettingsSlug(settings) ? { settings } : {};
 }
 
 export function matchSettingsPages(query: string, pages: readonly SettingsPageInfo[] = SETTINGS_PAGES): SettingsPageInfo[] {

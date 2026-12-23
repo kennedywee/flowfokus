@@ -23,7 +23,9 @@ export function siteLive(organization: { published: boolean; features: readonly 
 
 export function siteUrl(slug: string, path: string, portalHostname: string): string {
   const local = portalHostname === "localhost" || portalHostname === "127.0.0.1" || portalHostname.endsWith(".localhost");
-  return `${local ? `http://${slug}.localhost:4002` : `https://${slug}.flowfokus.com`}${path}`;
+  if (local) return `http://${slug}.localhost:4002${path}`;
+  const domain = portalHostname === "staging-portal.sewabro.com" ? "staging-gym.sewabro.com" : "flowfokus.com";
+  return `https://${slug}.${domain}${path}`;
 }
 
 export function useLocationName() {

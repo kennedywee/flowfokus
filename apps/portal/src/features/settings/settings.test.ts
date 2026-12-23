@@ -22,6 +22,7 @@ describe("settings pages", () => {
 
   test("the address keeps only a real settings page", () => {
     expect(readSettingsSearch({ settings: "staff" })).toEqual({ settings: "staff" });
+    expect(readSettingsSearch({ settings: "gym-site" })).toEqual({ settings: "site" });
     expect(readSettingsSearch({ settings: "notifications" })).toEqual({});
     expect(readSettingsSearch({ settings: 1 })).toEqual({});
     expect(readSettingsSearch({})).toEqual({});
