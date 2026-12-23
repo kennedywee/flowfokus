@@ -61,6 +61,15 @@ describe('fields that a gym adds to a built-in screen', () => {
     expect((await gym.staff<Fields>('GET', member)).data.fields).toEqual([belt!])
   })
 
+  it('refuses a record of another gym', async () => {
+    const gym = await createGym()
+    const [belt] = await addFields(gym)
+    gym.gym.exec('PRAGMA foreign_keys = OFF')
+    gym.gym.query('UPDATE members SET organization_id = ? WHERE id = ?').run(testId(998), MEMBER_ID)
+    expect((await gym.staff('GET', member)).status).toBe(404)
+    expect((await gym.staff('PUT', member, { values: { [belt!.id]: 'Blue' }, updated_at: null })).status).toBe(404)
+  })
+
   it('refuses values and fields that do not fit', async () => {
     const gym = await createGym()
     const [belt, coach] = await addFields(gym)
@@ -78,6 +87,8 @@ describe('fields that a gym adds to a built-in screen', () => {
     const gym = await createGym()
     const [belt, coach] = await addFields(gym)
     const saved = await gym.staff<Fields>('PUT', member, { values: { [belt!.id]: 'Blue' }, updated_at: null })
+    expect((await gym.staff('PUT', member, { updated_at: saved.data.updated_at })).status).toBe(422)
+    expect((await gym.staff<Fields>('GET', member)).data).toEqual(saved.data)
     await addFields(gym, 'member', [coach!])
     const now = await gym.staff<Fields>('PUT', member, { values: {}, updated_at: saved.data.updated_at })
     expect(now).toMatchObject({ status: 200, data: { values: {} } })

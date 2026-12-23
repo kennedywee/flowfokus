@@ -7,7 +7,7 @@ import { useCan, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { ListFrame, NewLink } from "../build/ListFrame";
 import { DidNotLoad } from "../build/States";
-import { SCREENS } from "./screens";
+import { knownScreens, SCREENS } from "./screens";
 
 export const OBJECT_COLUMNS: ListColumn[] = [
   { id: "name", label: "Metaobject" },
@@ -23,6 +23,7 @@ const fieldNames = (fields: readonly Schemas["FormField"][]) => fields.map(({ la
 
 export function ObjectsList({ objects, screens }: Loaded) {
   const editable = useCan()("settings:manage");
+  const builtIn = screens.ok ? knownScreens(screens.data) : [];
   const failed = !objects.ok ? objects : editable && !screens.ok ? screens : null;
   return (
     <ListFrame title="Metaobjects" action={editable && !failed ? <NewLink to="/$org/metaobjects/new">New metaobject</NewLink> : null}>
@@ -30,20 +31,24 @@ export function ObjectsList({ objects, screens }: Loaded) {
       {!failed && objects.ok ? (
         <ListTable label="Metaobjects" columns={OBJECT_COLUMNS}>
           {editable && screens.ok ? (
-            <ListTableBody>
-              <ListGroup label="Built-in" count={screens.data.length}>
-                {screens.data.map((screen) => (
-                  <ScreenRow key={screen.screen} {...screen} />
-                ))}
+            <>
+              <ListGroup label="Built-in" count={builtIn.length}>
+                <ListTableBody>
+                  {builtIn.map((screen) => (
+                    <ScreenRow key={screen.screen} {...screen} />
+                  ))}
+                </ListTableBody>
               </ListGroup>
               {objects.data.length ? (
                 <ListGroup label="Added" count={objects.data.length}>
-                  {objects.data.map((object) => (
-                    <ObjectRow key={object.id} object={object} />
-                  ))}
+                  <ListTableBody>
+                    {objects.data.map((object) => (
+                      <ObjectRow key={object.id} object={object} />
+                    ))}
+                  </ListTableBody>
                 </ListGroup>
               ) : null}
-            </ListTableBody>
+            </>
           ) : objects.data.length ? (
             <ListTableBody>
               {objects.data.map((object) => (

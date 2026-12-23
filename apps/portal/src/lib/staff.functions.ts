@@ -218,7 +218,7 @@ export const saveScreenFields = createServerFn({ method: "POST" })
   .handler(
     async ({ data: { slug, screen, fields, updatedAt } }): Promise<Result<Schemas["ScreenFields"]>> =>
       callStaff(slug, (api) =>
-        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen: screen as Schemas["ScreenName"] } }, body: { fields, updated_at: updatedAt } }),
+        api.PUT("/staff/screen-fields/{screen}", { params: { path: { screen } }, body: { fields, updated_at: updatedAt } }),
       ),
   );
 
@@ -227,7 +227,7 @@ export const getRecordFields = createServerFn({ method: "GET" })
   .handler(
     async ({ data: { slug, screen, id } }): Promise<Result<Schemas["RecordFields"]>> =>
       callStaff(slug, (api) =>
-        api.GET("/staff/screen-fields/{screen}/{id}", { params: { path: { screen: screen as Schemas["ScreenName"], id } } }),
+        api.GET("/staff/screen-fields/{screen}/{id}", { params: { path: { screen, id } } }),
       ),
   );
 
@@ -237,7 +237,7 @@ export const saveRecordFields = createServerFn({ method: "POST" })
     async ({ data: { slug, screen, id, values, updatedAt } }): Promise<Result<Schemas["RecordFields"]>> =>
       callStaff(slug, (api) =>
         api.PUT("/staff/screen-fields/{screen}/{id}", {
-          params: { path: { screen: screen as Schemas["ScreenName"], id } },
+          params: { path: { screen, id } },
           body: { values, updated_at: updatedAt },
         }),
       ),

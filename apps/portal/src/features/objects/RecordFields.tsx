@@ -14,6 +14,8 @@ import { SaleDialog } from "../sales/SaleDialogs";
 import { entryDraft, entryText, showsEveryProblem } from "./facts";
 import { SCREENS } from "./screens";
 
+const STALE = ["version_conflict", "answers_invalid", "not_found"];
+
 type Target = { screen: Schemas["ScreenName"]; id: string };
 
 export function RecordFields({ screen, id }: Target) {
@@ -71,7 +73,7 @@ function FieldsDialog({
   // WHY: The dialog stays open until the panel is fresh, so no one can open the fields with their old values.
   const save = useAction(async (input: Parameters<typeof saveRecordFields>[0]["data"]) => {
     const result = await saveRecordFields({ data: input });
-    if (result.ok || result.error.code === "version_conflict") await onSaved();
+    if (result.ok || STALE.includes(result.error.code)) await onSaved();
     return result;
   });
   const [draft, setDraft] = useState(() => entryDraft(fields, values));

@@ -168,6 +168,9 @@ export const saveRecordFields = Effect.fn('Objects.saveRecordFields')(function* 
   if (!definition || definition.fields.length === 0) return yield* notFound()
   const row = yield* loadRow(target, definition)
   yield* requireVersion(body.updated_at, versionOf(row))
+  if (body.values === undefined) {
+    return yield* apiError(422, 'validation_failed', 'The request is invalid.', { values: ['is needed'] })
+  }
   const known = new Set(definition.fields.map(({ id }) => id))
   const removed = Object.fromEntries(Object.entries(row?.values ?? {}).filter(([id]) => !known.has(id)))
   const values = { ...removed, ...(yield* readEntryValues(definition, body.values)) }
