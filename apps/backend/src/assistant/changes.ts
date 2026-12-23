@@ -101,23 +101,32 @@ function show(key: string, value: unknown, gym: Gym, known: ReadonlyMap<string, 
     .join(', ')
 }
 
-// WHY: A change sends one price, and the record lists all of them, with the old ones archived.
-function currentAt(record: Record<string, unknown> | null | undefined, key: string): unknown {
-  const listed = record?.[`${key}s`]
-  if (!record || key in record || !Array.isArray(listed)) return record?.[key]
-  const live = listed.filter((item) => !textAt(recordOf(item), 'archived_at'))
-  return live.length === 1 ? live[0] : undefined
+// WHY: A new amount or length ends every live price of the variant, and a price without a label is named after its length.
+function priceFacts(price: Record<string, unknown>, held: unknown, gym: Gym, known: ReadonlyMap<string, Known>): Fact[] {
+  const live = (Array.isArray(held) ? held.map(recordOf) : []).filter((item) => item && !textAt(item, 'archived_at'))
+  const current = live.find((item) => item?.available) ?? live[0] ?? null
+  const label = textAt(price, 'label')?.trim()
+  if (current && current.amount_minor === price.amount_minor && current.duration_days === price.duration_days) {
+    return factsOf(label ? { label } : {}, current, gym, known)
+  }
+  const others = live.flatMap((item) => (item && item !== current ? [nameRecord(item, null, gym)] : []))
+  return [
+    ...factsOf({ ...price, label: label || `${Number(price.duration_days)} days` }, current, gym, known),
+    ...(others.length > 0 ? [{ label: 'Other prices that end', value: others.join('\n'), before: null }] : []),
+  ]
 }
 
 // WHY: A variant that is left out stays as it is, so the card shows only what changes in the ones that are sent.
 function variantFacts(variants: readonly unknown[], current: unknown, gym: Gym, known: ReadonlyMap<string, Known>): Fact[] {
   const held = Array.isArray(current) ? current.map(recordOf) : []
   return variants.flatMap((item): Fact[] => {
-    const { id, ...change } = recordOf(item) ?? {}
+    const { id, price, ...change } = recordOf(item) ?? {}
     const before = held.find((variant) => variant?.id === id)
     if (!before) return [{ label: id ? 'Variant' : 'New variant', value: show('variants', item, gym, known), before: null }]
     const name = held.length > 1 ? textAt(before, 'name') : null
-    return factsOf(change, before, gym, known).map((fact) => (name ? { ...fact, label: `${name} · ${fact.label}` } : fact))
+    const newPrice = recordOf(price)
+    const facts = [...factsOf(change, before, gym, known), ...(newPrice ? priceFacts(newPrice, before.prices, gym, known) : [])]
+    return facts.map((fact) => (name ? { ...fact, label: `${name} · ${fact.label}` } : fact))
   })
 }
 
@@ -130,7 +139,7 @@ function factsOf(
   return Object.entries(body).flatMap(([key, value]): Fact[] => {
     if (PLUMBING.has(key)) return []
     const inner = recordOf(value)
-    if (inner) return factsOf(inner, recordOf(currentAt(current, key)), gym, known)
+    if (inner) return factsOf(inner, recordOf(current?.[key]), gym, known)
     if (key === 'variants' && Array.isArray(value)) return variantFacts(value, current?.[key], gym, known)
     const text = show(key, value, gym, known)
     const before = current && key in current && !Array.isArray(value) ? show(key, current[key], gym, known) : null
