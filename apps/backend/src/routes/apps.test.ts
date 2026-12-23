@@ -311,7 +311,7 @@ describe('app tools for an agent', () => {
     for (const [name, input] of [['list_apps', {}], ['create_app_draft', { manifest: blueprint!.manifest }]] as const) {
       expect(await failureOf(call(name, input))).toMatchObject({ status: 404 })
     }
-    expect(sqlite.query('SELECT count(*) AS n FROM gym_apps').get()).toEqual({ n: 0 })
+    expect(sqlite.query('SELECT count(*) AS n FROM apps').get()).toEqual({ n: 0 })
   })
 
   it('says what is wrong with a manifest', async () => {

@@ -2,7 +2,7 @@ import { and, count, eq, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
-import { gymApps, type GymAppVersionRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
+import { apps, type AppVersionRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
 import { MAX_OBJECTS } from '../objects/index.ts'
 import { readManifest } from './manifest.ts'
 import type { Problems } from './parts.ts'
@@ -16,7 +16,7 @@ const invalid = (problems: Problems) =>
 const describeField = ({ kind, reference_target }: StoredManifest['objects'][number]['fields'][number]) =>
   reference_target ? `${kind} to a ${reference_target}` : kind
 
-function historyProblems(manifest: StoredManifest, versions: readonly GymAppVersionRow[]): Problems {
+function historyProblems(manifest: StoredManifest, versions: readonly AppVersionRow[]): Problems {
   const known = new Map(
     versions
       .filter(isApplied)
@@ -45,7 +45,7 @@ export const loadDefinitions = Effect.fn('Apps.loadDefinitions')(function* (orga
 export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
   organizationId: string,
   raw: unknown,
-  current: { appId: string; versions: readonly GymAppVersionRow[] } | null,
+  current: { appId: string; versions: readonly AppVersionRow[] } | null,
 ) {
   const read = readManifest(raw)
   if (!read.ok) return yield* invalid(read.problems)
@@ -72,8 +72,8 @@ export const checkRoomForApp = Effect.fnUntraced(function* (organizationId: stri
   const [open] = yield* database.query((db) =>
     db
       .select({ total: count() })
-      .from(gymApps)
-      .where(and(eq(gymApps.organizationId, organizationId), isNull(gymApps.archivedAt))),
+      .from(apps)
+      .where(and(eq(apps.organizationId, organizationId), isNull(apps.archivedAt))),
   )
   if ((open?.total ?? 0) >= MAX_APPS) {
     return yield* apiError(422, 'validation_failed', `A gym can have at most ${MAX_APPS} apps.`)

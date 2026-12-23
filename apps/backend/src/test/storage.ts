@@ -11,6 +11,8 @@ export interface TestStorage {
 
 export function createTestStorage(sqlite = new Database(':memory:')): TestStorage {
   sqlite.exec('PRAGMA foreign_keys = ON;')
+  // WHY: SQLite on macOS turns this on. Durable Objects do not, so a rename there updates foreign keys.
+  sqlite.exec('PRAGMA legacy_alter_table = OFF;')
   let depth = 0
   let alarm: number | null = null
 

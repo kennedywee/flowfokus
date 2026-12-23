@@ -80,6 +80,6 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 | Part | Place |
 | --- | --- |
 | Rules | `apps/backend/src/organization/domain/apps/` |
-| Tables | `gym_apps`, `gym_app_versions`, and `object_definitions.app_id` |
+| Tables | `apps`, `app_versions`, and `object_definitions.app_id` |
 | Blueprints | `domain/apps/blueprints.ts` |
 | Screens | `apps/portal/src/features/apps/` |

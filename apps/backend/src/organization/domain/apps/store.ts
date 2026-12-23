@@ -4,10 +4,10 @@ import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import {
   type AppSource,
-  type GymAppRow,
-  gymApps,
-  type GymAppVersionRow,
-  gymAppVersions,
+  type AppRow,
+  apps,
+  type AppVersionRow,
+  appVersions,
   type StoredManifest,
 } from '../../db/schema.ts'
 
@@ -17,14 +17,14 @@ export interface AppActor {
 }
 
 export interface LoadedApp {
-  app: GymAppRow
-  versions: GymAppVersionRow[]
+  app: AppRow
+  versions: AppVersionRow[]
 }
 
 export const draftOf = ({ versions }: LoadedApp) => versions.find(({ status }) => status === 'draft')
 export const lastLiveOf = ({ versions }: LoadedApp) => versions.find(({ status }) => status === 'live')
 export const liveOf = (loaded: LoadedApp) => (loaded.app.archivedAt ? undefined : lastLiveOf(loaded))
-export const isApplied = ({ appliedAt }: GymAppVersionRow) => appliedAt !== null
+export const isApplied = ({ appliedAt }: AppVersionRow) => appliedAt !== null
 
 export function shownManifest(loaded: LoadedApp): StoredManifest {
   const shown = lastLiveOf(loaded) ?? draftOf(loaded) ?? loaded.versions[0]
@@ -34,18 +34,18 @@ export function shownManifest(loaded: LoadedApp): StoredManifest {
 
 export const loadOpenApps = Effect.fn('Apps.loadOpenApps')(function* (organizationId: string) {
   const database = yield* Database
-  const apps = yield* database.query((db) =>
-    db.select().from(gymApps).where(eq(gymApps.organizationId, organizationId)).orderBy(gymApps.slug),
+  const rows = yield* database.query((db) =>
+    db.select().from(apps).where(eq(apps.organizationId, organizationId)).orderBy(apps.slug),
   )
   const versions = yield* database.query((db) =>
     db
       .select()
-      .from(gymAppVersions)
+      .from(appVersions)
       .where(
-        and(eq(gymAppVersions.organizationId, organizationId), inArray(gymAppVersions.status, ['draft', 'live'])),
+        and(eq(appVersions.organizationId, organizationId), inArray(appVersions.status, ['draft', 'live'])),
       ),
   )
-  return apps
+  return rows
     .map((app): LoadedApp => ({ app, versions: versions.filter(({ appId }) => appId === app.id) }))
     .filter((loaded) => loaded.versions.length > 0)
 })
@@ -55,17 +55,17 @@ export const requireApp = Effect.fn('Apps.requireApp')(function* (organizationId
   const [app] = yield* database.query((db) =>
     db
       .select()
-      .from(gymApps)
-      .where(and(eq(gymApps.organizationId, organizationId), eq(gymApps.id, appId)))
+      .from(apps)
+      .where(and(eq(apps.organizationId, organizationId), eq(apps.id, appId)))
       .limit(1),
   )
   if (!app) return yield* apiError(404, 'not_found', 'The record was not found.')
   const versions = yield* database.query((db) =>
     db
       .select()
-      .from(gymAppVersions)
-      .where(and(eq(gymAppVersions.organizationId, organizationId), eq(gymAppVersions.appId, app.id)))
-      .orderBy(desc(gymAppVersions.number)),
+      .from(appVersions)
+      .where(and(eq(appVersions.organizationId, organizationId), eq(appVersions.appId, app.id)))
+      .orderBy(desc(appVersions.number)),
   )
   return { app, versions } satisfies LoadedApp
 })
@@ -77,28 +77,28 @@ export const requireAppAt = Effect.fnUntraced(function* (organizationId: string,
 })
 
 export const touchApp = Effect.fnUntraced(function* (
-  app: GymAppRow,
+  app: AppRow,
   nowIso: string,
-  change: Partial<Pick<GymAppRow, 'archivedAt'>> = {},
+  change: Partial<Pick<AppRow, 'archivedAt'>> = {},
 ) {
   const database = yield* Database
   yield* database.query((db) =>
     db
-      .update(gymApps)
-      .set({ ...change, revision: sql`${gymApps.revision} + 1`, updatedAt: nowIso })
-      .where(and(eq(gymApps.organizationId, app.organizationId), eq(gymApps.id, app.id))),
+      .update(apps)
+      .set({ ...change, revision: sql`${apps.revision} + 1`, updatedAt: nowIso })
+      .where(and(eq(apps.organizationId, app.organizationId), eq(apps.id, app.id))),
   )
 })
 
 export const changeVersion = Effect.fnUntraced(function* (
-  version: GymAppVersionRow,
-  change: Partial<Omit<GymAppVersionRow, 'id' | 'organizationId' | 'appId'>>,
+  version: AppVersionRow,
+  change: Partial<Omit<AppVersionRow, 'id' | 'organizationId' | 'appId'>>,
 ) {
   const database = yield* Database
   yield* database.query((db) =>
     db
-      .update(gymAppVersions)
+      .update(appVersions)
       .set(change)
-      .where(and(eq(gymAppVersions.organizationId, version.organizationId), eq(gymAppVersions.id, version.id))),
+      .where(and(eq(appVersions.organizationId, version.organizationId), eq(appVersions.id, version.id))),
   )
 })

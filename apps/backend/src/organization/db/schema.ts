@@ -1,4 +1,4 @@
-export { type GymAppRow, gymApps, type GymAppVersionRow, gymAppVersions, type StoredManifest } from './schema/apps.ts'
+export { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from './schema/apps.ts'
 export {
   benefitGrants,
   type EntitlementRow,
