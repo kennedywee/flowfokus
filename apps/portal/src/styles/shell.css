@@ -879,7 +879,6 @@
   gap: var(--space-6);
   width: 100%;
   max-width: 1200px;
-  margin-inline: auto;
 }
 
 /* Header and content share one centered column and the same vertical edges. */
@@ -1197,12 +1196,6 @@
   }
   .shell .sidebar__collapse {
     display: none;
-  }
-  .shell .topbar {
-    padding-left: var(--space-4);
-  }
-  .shell .main {
-    padding-inline: var(--space-6);
   }
 }
 

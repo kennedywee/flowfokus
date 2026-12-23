@@ -300,6 +300,8 @@ pages in `lib/pages.ts`.
   organization and location crumbs open their switchers and keep a small
   chevron. The location crumb shows on every page. A page with no extra
   actions has no ⋯.
+- From 768px, the logo shares the top bar's centre line, and every page starts
+  at the top bar's left edge. A page with a maximum width is not centred.
 - Page actions are 28px compact buttons (`Button size="compact"`) with their
   key hint (`Kbd`, with `aria-keyshortcuts`). A key works only where its hint
   shows (`lib/shortcuts.ts`). Touch screens hide the hints and grow the
