@@ -321,7 +321,7 @@ part is in the gallery with its states.
 | `ListGroup` | A collapsible 36px heading with a mark, a label, and a count, such as "Here 2". |
 | `FilterBar` | Filter, a chip per filter, search with a "/" hint, and Display. A click on a chip's operator flips "is" and "is not". With no filter fields, the Filter button is left out. |
 | `DisplayPopover` | Sort, column chips, and Reset to default. Focus stays inside; Escape returns it. |
-| `DetailLayout` | A main column and a 296px right panel, as wide as a list page (`--page-max-width`). Below 1100px the panel sits under the main column. |
+| `DetailLayout` | A main column and a 296px right panel, as wide as a list page (`--page-max-width`). On a page under 880px the panel sits under the main column. |
 | `DetailHero` | A 44px tile, the title, one muted line, and up to two stats. Programs and sessions use the 36px display title. |
 | `ActivityFeed` | Event rows and comments in one feed. The API has no comments yet, so screens show events only. |
 | `RecordBackdrop` | One faint pattern per record: dots (member), rings (sale), orbit dots (program), clock ticks (session), plus marks (product), small blocks (app, form, metaobject). Decoration only: `aria-hidden`, and hidden under `prefers-contrast: more`. |
@@ -348,11 +348,14 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   with ⌘↵ and ask before discarding changes. After a create, the record opens
   with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
   A form has no other page, so its editor returns to the list.
-- **Assistant** (`features/assistant/`): a 360px panel at the right of every page, from the
-  Assistant button in the top bar or ⌘I. From 1280px it takes its own column. Below that it covers
-  the page, so it closes when the assistant opens a page. It stays open between pages and after a
-  reload. A draft opens in the usual New page, filled in and not saved. An app draft opens as its
-  preview, with Apply draft. A step of the assistant is a small line with a spinner, then a check.
+- **Assistant** (`features/assistant/`): a panel at the right of every page, from the Assistant
+  button in the top bar or ⌘I. It has its own column, 300px to 360px wide, and the page gets
+  narrower beside it. On a phone it fills the screen, so it closes when the assistant opens a page.
+  It stays open between pages and after a reload. A draft opens in the usual New page, filled in and
+  not saved. An app draft opens as its preview, with Apply draft. A step of the assistant is a small
+  line with a spinner, then a check.
+- **Page width.** The sidebar and the assistant both take room from the page. So page layouts use
+  container queries (`@container page`, or a container on the section), not the window's width.
 - **Custom fields** that a gym adds to members, programs, and sales show as the last group of the
   right panel, with Edit (`features/objects/RecordFields.tsx`). Without fields, the group is not
   there. Metaobjects lists the three records under Built-in for people who can change them.

@@ -1,4 +1,4 @@
-/* The assistant: a panel beside every page. It takes a column of the window, or covers the page when there is no room. */
+/* The assistant: a panel beside every page. It takes a column of the window, and the page gets narrower. On a phone it fills the screen. */
 
 .assistant {
   display: flex;
@@ -12,23 +12,15 @@
 }
 @media (min-width: 768px) {
   .window {
-    grid-auto-columns: 360px;
+    grid-auto-columns: clamp(300px, 32vw, 360px);
     grid-auto-flow: column;
-  }
-}
-@media (max-width: 1279.98px) {
-  .assistant {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-end: 0;
-    z-index: 30;
-    width: min(360px, 100%);
-    box-shadow: var(--shadow-popover);
   }
 }
 @media (max-width: 767.98px) {
   .assistant {
-    width: 100%;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
     height: 100dvh;
     padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     border: 0;
@@ -70,7 +62,7 @@
 }
 @media (min-width: 768px) {
   body:has(.assistant) .toaster[data-side="bottom"] {
-    right: 384px;
+    right: calc(clamp(300px, 32vw, 360px) + 24px);
   }
 }
 .topbar__assistant svg {

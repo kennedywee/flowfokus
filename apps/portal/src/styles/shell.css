@@ -44,6 +44,8 @@
     scrollbar-gutter: stable;
     /* Skip to content and focus land below the sticky top bar. */
     scroll-padding-top: var(--topbar-height);
+    /* Layouts ask for the page's width, not the window's: the sidebar and the assistant both take from it. */
+    container: page / inline-size;
   }
 }
 .shell__main {
@@ -457,6 +459,23 @@
   color: var(--color-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A narrow page keeps the names in the bar and drops the key hints and the organization's name. */
+@container page (max-width: 720px) {
+  .topbar .kbd,
+  .topbar__context .switcher__button[data-strong="true"] .switcher__current,
+  .topbar__context .switcher__button[data-strong="true"] .switcher__chevron {
+    display: none;
+  }
+  .topbar .topbar__search.button--compact {
+    padding-inline: var(--space-2);
+  }
+}
+@container page (max-width: 520px) {
+  .topbar__slash--page,
+  .topbar__context .breadcrumb {
+    display: none;
+  }
 }
 /* A section root is the page itself, so it reads like the last crumb. */
 

@@ -255,7 +255,7 @@
 /*
  * Paper's record frame, as New member: the ring grid behind a hero with the
  * title, then Products and Payment as sections, with Member and Location in
- * the right panel from 1100px. Narrower screens put Member and Location
+ * the right panel from an 880px page. Narrower pages put Member and Location
  * between the title and the sections, because the member is the first choice,
  * and Create sale at the end. The page keeps that order in the document, not
  * with CSS `order`, so Tab follows what the eye sees. Lines reuse the list table; totals reuse
@@ -286,16 +286,15 @@
 .new-sale__lines .list-table__row {
   min-height: 56px;
 }
-@media (max-width: 1099.98px) {
-  /* The panel is in the page flow here: the hero, Member and Location, the form, then the action. */
+@container page (max-width: 879.98px) {
   .new-sale .detail__main {
     gap: 28px;
-    padding-bottom: 32px;
   }
-  .new-sale .detail__main > .detail__panel {
-    width: auto;
-    padding: 0;
-  }
+}
+/* Without room beside the form, the panel is in the page flow: the hero, Member and Location, the form, then the action. */
+.new-sale .detail__main > .detail__panel {
+  width: auto;
+  padding: 0;
 }
 
 /* A 24px icon button: remove a line, or change the member. */
@@ -580,7 +579,7 @@
  * Paper "Sale details" on the shared DetailLayout (ring grid): the hero
  * with the payment and fulfillment pills, then Items, Payments, and Activity
  * as sections with flush rows. Colour only on status marks and the balance due.
- * The panel sits under the main column below 1100px.
+ * The panel sits under the main column on a page under 880px.
  */
 
 .menu.sale-menu {

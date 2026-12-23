@@ -413,6 +413,7 @@
   gap: var(--space-3);
 }
 .gallery-pane {
+  container: page / inline-size;
   position: relative;
   width: 100%;
   min-height: 360px;

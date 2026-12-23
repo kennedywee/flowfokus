@@ -289,7 +289,7 @@ a.programs-row:focus-visible {
 /*
  * The record frame of a program: orbit dots, a hero with an icon tile and the
  * title, then Details and Schedule as sections, with Location, Visibility, and
- * Note in the right panel from 1100px. Fields are 32px with a 13px label above.
+ * Note in the right panel from an 880px page. Fields are 32px with a 13px label above.
  */
 
 .program-form .detail__main {
@@ -540,11 +540,9 @@ a.programs-row:focus-visible {
 }
 
 /* Phones: one column, the panel first, and the create bar at the bottom of the screen. */
-@media (max-width: 1099.98px) {
-  .program-form .detail__main > .detail__panel {
-    width: auto;
-    padding: 0;
-  }
+.program-form .detail__main > .detail__panel {
+  width: auto;
+  padding: 0;
 }
 @media (max-width: 767.98px) {
   .program-form__row,
@@ -590,7 +588,7 @@ a.programs-row:focus-visible {
 /* ---------- Program details (redesign) ---------- */
 /*
  * Paper "Program details": the kind tile and the name, the Sessions band and
- * 40px session rows, and the properties column on the right from 1100px.
+ * 40px session rows, and the properties column on the right from an 880px page.
  * Phones put Details first, then the sessions, as in "Phone — Program details".
  */
 
@@ -890,7 +888,7 @@ a.program-row:focus-visible {
   }
 }
 
-@media (min-width: 1100px) {
+@container page (min-width: 880px) {
   .program-page {
     grid-template-columns: minmax(0, 1fr) 268px;
     grid-template-rows: auto 1fr;
@@ -1320,6 +1318,7 @@ a.program-row:focus-visible {
 
 /* ---------- New program: a guided flow of five steps ---------- */
 .program-wizard {
+  container: program-wizard / inline-size;
   gap: var(--space-6);
 }
 .program-wizard__body {
@@ -1671,7 +1670,7 @@ button.program-wizard__stop-button:hover {
 .program-wizard__ticket-add {
   margin-top: -4px;
 }
-@media (max-width: 640px) {
+@container program-wizard (max-width: 540px) {
   .program-wizard__ticket-row {
     grid-template-columns: minmax(0, 1fr) 32px;
   }
@@ -1708,7 +1707,7 @@ button.program-wizard__stop-button:hover {
 .program-wizard__form .money-input__field {
   font-size: var(--text-base);
 }
-@media (min-width: 768px) {
+@container program-wizard (min-width: 620px) {
   .program-wizard__form .program-dialog__row:not(.program-dialog__row--ticket) {
     grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -1720,7 +1719,7 @@ button.program-wizard__stop-button:hover {
   font-size: var(--text-base);
 }
 
-@media (max-width: 960px) {
+@container program-wizard (max-width: 840px) {
   .program-wizard__body {
     grid-template-areas: "steps" "form";
     grid-template-columns: minmax(0, 1fr);
@@ -1756,7 +1755,7 @@ button.program-wizard__stop-button:hover {
   }
 }
 
-@media (max-width: 640px) {
+@container program-wizard (max-width: 540px) {
   .program-wizard__stop:not([data-state="current"]) .program-wizard__label {
     position: absolute;
     width: 1px;

@@ -9,7 +9,7 @@ import { NewChat } from "./NewChat";
 import { useAssistantPanel } from "./panel";
 import { usePageOpener } from "./usePageOpener";
 
-const COVERS_PAGE = "(max-width: 1279.98px)";
+const PHONE = "(max-width: 767.98px)";
 const TOGGLE_ID = "assistant-toggle";
 const icon = { "aria-hidden": true, focusable: false } as const;
 
@@ -25,7 +25,7 @@ export function AssistantPanel() {
     document.getElementById(TOGGLE_ID)?.focus();
   }
   function openDestination(chat: string, destination: Schemas["AssistantDestination"]) {
-    show({ opened: destination.id, ...(window.matchMedia(COVERS_PAGE).matches ? { open: false } : {}) });
+    show({ opened: destination.id, ...(window.matchMedia(PHONE).matches ? { open: false } : {}) });
     void openPage(chat, destination);
   }
 

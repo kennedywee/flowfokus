@@ -920,6 +920,7 @@
   --detail-panel-width: 296px;
   position: relative;
   display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
@@ -945,7 +946,7 @@
   flex-direction: column;
   gap: 40px;
   min-width: 0;
-  padding: 28px 36px 32px;
+  padding: 28px 20px 32px;
 }
 .detail__panel {
   position: relative;
@@ -953,27 +954,24 @@
   flex: none;
   flex-direction: column;
   gap: 24px;
-  width: var(--detail-panel-width);
-  padding: 28px 36px 28px 24px;
+  padding: 0 20px 28px;
 }
-/* With the panel beside the main column, the pattern stays behind the main column. */
-@media (min-width: 1100px) {
+/* From an 880px page the panel sits beside the main column, and the pattern stays behind the main column. Keep 880px in step with lib/use-wide.ts. */
+@container page (min-width: 880px) {
+  .detail {
+    flex-direction: row;
+  }
+  .detail__main {
+    padding-inline: 36px;
+  }
+  .detail__panel {
+    width: var(--detail-panel-width);
+    padding: 28px 36px 28px 24px;
+  }
   .detail:has(> .detail__panel) > .backdrop {
     right: var(--detail-panel-width);
     width: auto;
     left: 0;
-  }
-}
-@media (max-width: 1099.98px) {
-  .detail {
-    flex-direction: column;
-  }
-  .detail__main {
-    padding-inline: 20px;
-  }
-  .detail__panel {
-    width: auto;
-    padding: 0 20px 28px;
   }
 }
 
