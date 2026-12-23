@@ -8,7 +8,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 
 | Part | What it holds |
 | --- | --- |
-| Objects | The app's own [custom objects](domain.md#custom-objects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
+| Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
 | Pages | Counts and tables of those objects. Staff open them from the sidebar. |
 | Member panels | The entries that point at a member, shown on the page of that member |
 
@@ -69,7 +69,7 @@ flowchart LR
 - A field ID keeps its kind and its target forever, also after the field was removed.
 - Every write sends the `revision` it read. An older one gets `version_conflict`.
 
-An object that belongs to an app changes only through the app. `/staff/objects` does not list it. Its entries use the same entry routes as every custom object.
+An object that belongs to an app changes only through the app. `/staff/objects` does not list it. Its entries use the same entry routes as every metaobject.
 
 Staff build apps on the Apps page of the sidebar. The list, an app, and its editor each have an address under `/<org>/apps`. The Automations page lists the automations of every open app, with one history. Each one opens in the editor of its app.
 

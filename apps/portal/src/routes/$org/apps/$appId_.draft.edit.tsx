@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppEditor, PARTS } from "../../../features/apps/AppEditor";
-import { AppDidNotLoad, AppLoading, AppLocked } from "../../../features/apps/AppStates";
+import { RecordDidNotLoad, RecordLoading, RecordLocked } from "../../../features/build/States";
 import type { EditorPart } from "../../../features/apps/facts";
 import { loadApp } from "../../../features/apps/load";
 import { keyOf } from "../../../features/forms/FieldRow";
@@ -24,14 +24,14 @@ export const Route = createFileRoute("/$org/apps/$appId_/draft/edit")({
       return loaded?.ok ? loaded.data.app.name : undefined;
     },
   },
-  pendingComponent: AppLoading,
+  pendingComponent: () => <RecordLoading record="app" />,
   component: EditAppPage,
 });
 
 function EditAppPage() {
   const app = Route.useLoaderData();
   const { part } = Route.useSearch();
-  if (!useCan()("settings:manage")) return <AppLocked />;
-  if (!app.ok) return <AppDidNotLoad error={app.error} />;
+  if (!useCan()("settings:manage")) return <RecordLocked record="app" />;
+  if (!app.ok) return <RecordDidNotLoad record="app" error={app.error} />;
   return <AppEditor key={app.data.app.id} detail={app.data} first={part} />;
 }

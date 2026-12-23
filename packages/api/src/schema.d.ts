@@ -798,12 +798,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The gym's live custom objects, by name. Needs members:read.
+         * The gym's live metaobjects, by name. Needs members:read.
          * @description Returns 404 `not_found` while the `objects` feature is off.
          */
         get: operations["listStaffObjects"];
         put?: never;
-        /** Define a custom object. Needs settings:manage. */
+        /** Define a metaobject. Needs settings:manage. */
         post: operations["createStaffObject"];
         delete?: never;
         options?: never;
@@ -825,7 +825,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a custom object. Needs settings:manage.
+         * Change a metaobject. Needs settings:manage.
          * @description Send only what changes. `fields` replaces the whole list. Keep the `id` of a field to keep it and its values. The `type` of
          *     an object and the kind of a kept field cannot change.
          */
@@ -841,7 +841,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Stop using a custom object. Its entries stay stored. Needs settings:manage. */
+        /** Stop using a metaobject. Its entries stay stored. Needs settings:manage. */
         post: operations["archiveStaffObject"];
         delete?: never;
         options?: never;
@@ -856,7 +856,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The live entries of a custom object, by display name. Needs members:read. */
+        /** The live entries of a metaobject, by display name. Needs members:read. */
         get: operations["listStaffObjectEntries"];
         put?: never;
         /** Add an entry. Needs members:create. */
@@ -1739,7 +1739,7 @@ export interface components {
          * @description A feature flag. The list grows, so clients must accept a key they do not know.
          *     - `gym_site`: the gym site (public pages, shop, member area) and Settings, Gym site.
          *     - `forms`: forms the gym defines, such as a waiver, asked when a member books online.
-         *     - `objects`: custom objects the gym defines, such as coach profiles, and their entries.
+         *     - `objects`: metaobjects the gym defines, such as coach profiles, and their entries.
          *     - `apps`: apps the gym puts together from its own objects and pages, such as locker rentals.
          */
         FeatureKey: "gym_site" | "forms" | "objects" | "apps";
@@ -2809,7 +2809,7 @@ export interface components {
             /** @default false */
             highlight: boolean;
             options?: string[];
-            /** @description Needed for a `reference` field, and only on custom objects. It never changes. */
+            /** @description Needed for a `reference` field, and only on metaobjects. It never changes. */
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         /**
@@ -2868,7 +2868,7 @@ export interface components {
         };
         /** @description Lowercase letters and digits, with single `-` or `_` between them. */
         ObjectKey: string;
-        /** @description A custom object of the gym, such as a coach profile. Forms are listed under `/staff/forms`. */
+        /** @description A metaobject of the gym, such as a coach profile. Forms are listed under `/staff/forms`. */
         ObjectDefinition: {
             /** Format: uuid */
             id: string;
@@ -2952,7 +2952,7 @@ export interface components {
             reference_target?: components["schemas"]["ReferenceTarget"];
         };
         AppObject: {
-            /** @description Unique in the gym, also among forms, custom objects, and other apps. */
+            /** @description Unique in the gym, also among forms, metaobjects, and other apps. */
             type: components["schemas"]["ObjectKey"];
             name: string;
             /** @description The first `text` field gives each entry its display name. */

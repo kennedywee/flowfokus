@@ -1,28 +1,25 @@
-import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
 import {
   CellStack,
   ListTable,
   ListTableBody,
   ListTableCell,
   ListTableEmpty,
-  ListTableLoading,
   ListTableRow,
   type ListColumn,
 } from "@/components/parts/ListTable";
 import { Dot, Tile, type DotTone } from "@/components/parts/marks";
-import { buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useCan, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
-import { DidNotLoad } from "./AppStates";
+import { ListFrame, NewLink } from "../build/ListFrame";
+import { DidNotLoad } from "../build/States";
 import { APP_ICON, appState, openFirst } from "./facts";
 
 const icon = { "aria-hidden": true, focusable: false } as const;
 
-const COLUMNS: ListColumn[] = [
+export const APP_COLUMNS: ListColumn[] = [
   { id: "name", label: "App" },
   { id: "status", label: "Status", width: "160px" },
 ];
@@ -37,23 +34,23 @@ export function AppsList({ apps }: { apps: Result<Schemas["AppSummary"][]> }) {
   const { slug } = useOrganization();
   if (!can("settings:manage")) {
     return (
-      <Frame>
-        <ListTable label="Apps" columns={COLUMNS}>
+      <ListFrame title="Apps">
+        <ListTable label="Apps" columns={APP_COLUMNS}>
           <ListTableEmpty title="Your role cannot change apps." />
         </ListTable>
-      </Frame>
+      </ListFrame>
     );
   }
   if (!apps.ok) {
     return (
-      <Frame>
+      <ListFrame title="Apps">
         <DidNotLoad error={apps.error} title="Apps did not load" />
-      </Frame>
+      </ListFrame>
     );
   }
   return (
-    <Frame action={<NewAppLink />}>
-      <ListTable label="Apps" columns={COLUMNS}>
+    <ListFrame title="Apps" action={<NewLink to="/$org/apps/new">New app</NewLink>}>
+      <ListTable label="Apps" columns={APP_COLUMNS}>
         {apps.data.length ? (
           <ListTableBody>
             {openFirst(apps.data).map((app) => (
@@ -80,41 +77,9 @@ export function AppsList({ apps }: { apps: Result<Schemas["AppSummary"][]> }) {
             ))}
           </ListTableBody>
         ) : (
-          <ListTableEmpty title="No apps yet" action={<NewAppLink secondary />} />
+          <ListTableEmpty title="No apps yet" action={<NewLink to="/$org/apps/new" secondary>New app</NewLink>} />
         )}
       </ListTable>
-    </Frame>
-  );
-}
-
-export function AppsLoading() {
-  return (
-    <Frame>
-      <ListTable label="Apps" columns={COLUMNS}>
-        <ListTableLoading rows={4} label="Loading apps" />
-      </ListTable>
-    </Frame>
-  );
-}
-
-function Frame({ action, children }: { action?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="page app-page">
-      <RecordBackdrop record="app" />
-      <header className="app-page__head">
-        <h1>Apps</h1>
-        {action ? <div className="page-actions page-actions--phone">{action}</div> : null}
-      </header>
-      {children}
-    </div>
-  );
-}
-
-function NewAppLink({ secondary = false }: { secondary?: boolean }) {
-  const { slug } = useOrganization();
-  return (
-    <Link to="/$org/apps/new" params={{ org: slug }} className={buttonVariants({ variant: secondary ? "secondary" : "default", size: "compact" })}>
-      New app
-    </Link>
+    </ListFrame>
   );
 }

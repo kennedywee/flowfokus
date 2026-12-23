@@ -12,8 +12,6 @@ import { General } from "./General";
 import { Sales } from "./Sales";
 import { Features } from "./Features";
 import { GymSite } from "./GymSite";
-import { Forms } from "./Forms";
-import { Objects } from "./Objects";
 import { Labs } from "./Labs";
 import { Locations } from "./Locations";
 import { Roles } from "./Roles";
@@ -117,10 +115,6 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
       return <GymSite />;
     case "locations":
       return <Locations />;
-    case "forms":
-      return <Forms />;
-    case "objects":
-      return <Objects />;
     case "labs":
       return <Labs />;
     case "features":

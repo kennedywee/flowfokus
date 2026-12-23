@@ -26,6 +26,14 @@ export function entryText(entry: Pick<Schemas["ObjectEntry"], "values" | "refere
   return entry.references[id]?.name ?? "Not available";
 }
 
+const MAX_COLUMNS = 4;
+
+export function shownFields(fields: readonly Schemas["FormField"][]): string[] {
+  const naming = fields.find(({ kind }) => kind === "text");
+  const others = fields.filter((field) => field !== naming && field.kind !== "long_text");
+  return [...(naming ? [naming] : []), ...others].slice(0, MAX_COLUMNS).map(({ id }) => id);
+}
+
 export const presetValues = (preset: Schemas["ObjectEntry"]["references"]): Schemas["FormValues"] =>
   Object.fromEntries(Object.entries(preset).map(([fieldId, { id }]) => [fieldId, id]));
 
@@ -47,5 +55,5 @@ export const showsEveryProblem = (fields: readonly Schemas["FormField"][], error
 export function objectErrorText(details: Record<string, string[]> | undefined): string | undefined {
   const problem = details?.fields?.[0];
   if (!problem) return undefined;
-  return /^\d/.test(problem) ? `Field ${problem}.` : `The object ${problem}.`;
+  return /^\d/.test(problem) ? `Field ${problem}.` : `The metaobject ${problem}.`;
 }

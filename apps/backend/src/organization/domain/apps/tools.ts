@@ -62,7 +62,7 @@ const agent = ({ userId }: ToolCaller) => ({ userId, source: 'agent' as const })
 const TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'inspect_workspace',
-    description: 'The custom objects of the gym with their fields and entry counts. Never returns entries.',
+    description: 'The metaobjects of the gym with their fields and entry counts. Never returns entries.',
     input: NoInput,
     run: ({ organizationId }) =>
       loadObjects(organizationId).pipe(

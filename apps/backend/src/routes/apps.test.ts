@@ -193,7 +193,7 @@ describe('gym apps', () => {
     expect((await gym.staff('GET', '/staff/apps')).data).toEqual([])
   })
 
-  it('keeps types apart across apps, forms, and custom objects', async () => {
+  it('keeps types apart across apps, forms, and metaobjects', async () => {
     const gym = await createGym()
     await gym.staff('POST', '/staff/objects', { name: 'Locker', fields: [{ label: 'Name', kind: 'text' }] })
     const { manifest, path } = await startLockers(gym)

@@ -25,14 +25,14 @@ function Panels({ member }: { member: Member }) {
       {data && !data.ok ? <Empty>The app panels did not load. {failureMessage(data.error)}</Empty> : null}
       {data?.ok
         ? data.data.map((panel, index) => (
-            <Panel key={index} id={`app-panel-${index}`} panel={panel} member={member} onChanged={() => void reload()} />
+            <Panel key={index} id={`app-panel-${index}`} panel={panel} member={member} onChanged={reload} />
           ))
         : null}
     </div>
   );
 }
 
-function Panel({ id, panel, member, onChanged }: { id: string; panel: Schemas["AppPanel"]; member: Member; onChanged: () => void }) {
+function Panel({ id, panel, member, onChanged }: { id: string; panel: Schemas["AppPanel"]; member: Member; onChanged: () => Promise<void> }) {
   const canWrite = useCan()("members:create");
   const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
   const { table, reference_field } = panel;

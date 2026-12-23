@@ -18,7 +18,7 @@ export const FEATURE_LIST: Record<Schemas['FeatureKey'], { name: string; descrip
     description: 'Pages and records that the gym puts together for its own work, such as locker rentals.',
   },
   objects: {
-    name: 'Custom objects',
+    name: 'Metaobjects',
     description: 'Records with fields the gym chooses, such as coach profiles or equipment.',
   },
 }

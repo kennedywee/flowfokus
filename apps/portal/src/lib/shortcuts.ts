@@ -7,7 +7,9 @@ export function isEditable(target: EventTarget | null): boolean {
 }
 
 export function overlayOpen(): boolean {
-  return document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
+  const overlays = document.querySelectorAll("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']");
+  // WHY: A closed select keeps its list in the page, hidden.
+  return [...overlays].some((overlay) => overlay.closest("[hidden]") === null);
 }
 
 const noSnapshot = () => null;

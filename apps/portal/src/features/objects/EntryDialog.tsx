@@ -5,13 +5,14 @@ import { useToast } from "../../components/Toast";
 import { SubmitButton } from "../../components/ui";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
+import type { Result } from "../../lib/result";
 import { archiveEntry, saveEntry } from "../../lib/staff.functions";
 import { FormFields } from "../forms/FormFields";
 import { SaleDialog } from "../sales/SaleDialogs";
 import { ArchiveButton } from "./ArchiveButton";
 import { entryDraft, presetValues, showsEveryProblem } from "./facts";
 
-const sendEntry = (input: Parameters<typeof saveEntry>[0]["data"]) => saveEntry({ data: input });
+type EntryInput = Parameters<typeof saveEntry>[0]["data"];
 
 export function EntryDialog({
   object,
@@ -26,11 +27,17 @@ export function EntryDialog({
   editable: boolean;
   preset?: Schemas["ObjectEntry"]["references"];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<void>;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
-  const save = useAction(sendEntry);
+  // WHY: The dialog stays open until the list is fresh, so no one can open the entry with its old values.
+  async function thenRefresh<T>(sent: Promise<Result<T>>) {
+    const result = await sent;
+    if (result.ok) await onSaved();
+    return result;
+  }
+  const save = useAction((input: EntryInput) => thenRefresh(saveEntry({ data: input })));
   const [draft, setDraft] = useState(() => entryDraft(object.fields, entry?.values ?? presetValues(preset)));
   const [problems, setProblems] = useState<Record<string, string>>({});
 
@@ -44,7 +51,6 @@ export function EntryDialog({
       return;
     }
     toast.show({ tone: "success", title: `${entry ? "Entry saved" : "Entry added"} · ${result.data.display_name}` });
-    onSaved();
     onClose();
   }
 
@@ -79,14 +85,10 @@ export function EntryDialog({
       ) : null}
       {entry && editable ? (
         <ArchiveButton
-          noun="entry"
           name={entry.display_name}
           disabled={save.pending}
-          send={() => archiveEntry({ data: { slug, id: object.id, entryId: entry.id } })}
-          onArchived={() => {
-            onSaved();
-            onClose();
-          }}
+          send={() => thenRefresh(archiveEntry({ data: { slug, id: object.id, entryId: entry.id } }))}
+          onArchived={onClose}
         />
       ) : null}
     </SaleDialog>
