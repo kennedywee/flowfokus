@@ -5,7 +5,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Notice } from "../../components/ui";
 import { useCan } from "../../lib/organization";
 import { ActionDialog } from "./ActionDialog";
-import { barShares, tileActions } from "./screen";
+import { hourLabel } from "../calendar/facts";
+import { barShares, placeTimeline, tileActions } from "./screen";
 
 type Entry = Schemas["ObjectEntry"];
 type Action = Schemas["AppAction"];
@@ -73,12 +74,52 @@ function Part({ part, uses }: { part: Schemas["AppScreenPart"]; uses: TileUses }
   }
   if (part.kind === "stats") return part.items.length ? <HeroStats stats={part.items} /> : null;
   if (part.kind === "bars") return <Bars items={part.items} />;
+  if (part.kind === "timeline") return <Timeline timeline={part} uses={uses} />;
   const columns = part.kind === "grid" ? part.columns : null;
   return (
     <div className="app-screen__scroll">
       <ul className="app-tiles" data-list={columns === null || undefined} style={{ "--tile-columns": columns ?? 1 } as CSSProperties}>
         {part.items.map((tile, index) => (tile ? <li key={index}><TileBox tile={tile} uses={uses} /></li> : <li key={index} aria-hidden="true" />))}
       </ul>
+    </div>
+  );
+}
+
+function Timeline({ timeline, uses }: { timeline: Schemas["AppScreenTimeline"]; uses: TileUses }) {
+  const { start, end, columns } = placeTimeline(timeline);
+  const hours = Array.from({ length: end - start }, (_, index) => start + index);
+  return (
+    <div className="app-screen__scroll">
+      <div className="app-timeline" style={{ "--timeline-columns": columns.length, "--timeline-hours": hours.length } as CSSProperties}>
+        <ol className="app-timeline__axis" aria-hidden="true">
+          {hours.map((hour) => (
+            <li key={hour}>{hourLabel(hour)}</li>
+          ))}
+        </ol>
+        {columns.map(({ title, items }, index) => (
+          <section key={index} className="app-timeline__column" aria-label={title}>
+            <p className="app-timeline__head">{title}</p>
+            <ul className="app-timeline__items">
+              {items.map(({ item: { start: from, end: to, ...tile }, ...place }, position) => (
+                <li
+                  key={position}
+                  data-short={place.end - place.start < 45 || undefined}
+                  style={
+                    {
+                      "--from": (place.start - start * 60) / 60,
+                      "--length": (place.end - place.start) / 60,
+                      "--lane": place.lane,
+                      "--lanes": place.lanes,
+                    } as CSSProperties
+                  }
+                >
+                  <TileBox tile={{ ...tile, text: [tile.text, `${from} to ${to}`].filter(Boolean).join(" · ") }} uses={uses} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

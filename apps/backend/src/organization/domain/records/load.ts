@@ -96,6 +96,7 @@ const loadSessions = Effect.fnUntraced(function* (reader: RecordReader, { ids }:
         program: session.programId,
         date: dayOf(session.startsAt, reader),
         time: timeOf(session.startsAt, reader),
+        ends: timeOf(session.endsAt, reader),
         location,
         capacity: session.capacity,
         booked,

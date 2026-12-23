@@ -147,6 +147,31 @@ describe('screens that code describes', () => {
     expect(await show()).toMatchObject({ nodes, problem: null })
   })
 
+  it('draws a timeline whose items open their entries', async () => {
+    const { release, show, add } = await openFloor()
+    const { id } = await add({ number: 'A1', status: 'Free' })
+    const timeline = (item: object, hours: object = {}) =>
+      drawing(`return [{ kind: "timeline", from: "09:00", to: "18:00", columns: [{ title: "Room 1", items: [{ title: "A1", start: "09:15", end: "10:45", entry: entries[0].id, ...${JSON.stringify(item)} }] }, { title: "Room 2", items: [] }], ...${JSON.stringify(hours)} }]`)
+    await release(timeline({ end: '24:00' }))
+    expect(await show()).toMatchObject({
+      problem: null,
+      nodes: [{ kind: 'timeline', columns: [{ title: 'Room 1', items: [{ start: '09:15', end: '24:00', entry: id }] }, { items: [] }] }],
+    })
+    const broken: [string, string][] = [
+      [timeline({ start: '9:15' }), 'start'],
+      [timeline({ start: '24:00' }), 'start'],
+      [timeline({ end: '09:15' }), 'must end after it starts'],
+      [timeline({}, { to: '08:00' }), 'must end after it starts'],
+      [timeline({ tone: 'good' }), 'needs a text'],
+      [timeline({ entry: '00000000-0000-4000-9000-000000000999' }), 'A1'],
+      [drawing('return [{ kind: "timeline", from: "09:00", to: "18:00", columns: Array(2).fill({ title: "A", items: Array(400).fill({ title: "B", start: "09:00", end: "10:00" }) }) }]'), '600'],
+    ]
+    for (const [code, reason] of broken) {
+      await release(code)
+      expect((await show()).problem).toContain(reason)
+    }
+  })
+
   it('refuses a draft whose screen would not work', async () => {
     const { draft } = await openFloor()
     const bad: [string | undefined, Partial<Schemas['AppScreenBlock']>][] = [

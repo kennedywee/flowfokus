@@ -198,7 +198,7 @@ function byStart(a: Entry, b: Entry): number {
 
 const AXIS_START = 6;
 const AXIS_END = 22;
-const MIN_MINUTES = 30;
+export const MIN_MINUTES = 30;
 
 export function minutesOfDay(iso: string, timeZone: string): number {
   const [hours = 0, minutes = 0] = clockTime(iso, timeZone).split(":").map(Number);
@@ -220,7 +220,12 @@ export function placeColumn(entries: readonly Entry[], timeZone: string): Placed
     const length = Math.max(0, Math.round((Date.parse(entry.ends_at) - Date.parse(entry.starts_at)) / 60000));
     return { entry, start, end: Math.min(24 * 60, start + Math.max(MIN_MINUTES, length)), lane: 0, lanes: 1 };
   });
-  let cluster: Placed[] = [];
+  assignLanes(placed);
+  return placed;
+}
+
+export function assignLanes(placed: readonly Omit<Placed, "entry">[]): void {
+  let cluster: Omit<Placed, "entry">[] = [];
   let clusterEnd = -1;
   const close = () => {
     const lanes = Math.max(1, ...cluster.map((item) => item.lane + 1));
@@ -237,7 +242,6 @@ export function placeColumn(entries: readonly Entry[], timeZone: string): Placed
     clusterEnd = Math.max(clusterEnd, item.end);
   }
   close();
-  return placed;
 }
 
 export function axisFor(placed: readonly Pick<Placed, "start" | "end">[]): { start: number; end: number } {

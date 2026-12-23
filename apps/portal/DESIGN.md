@@ -288,6 +288,9 @@ pages in `lib/pages.ts`.
   Its tiles use the good, warning, and critical washes, always with text. A
   tile opens a menu with the actions of its entry, then Open. Tiles are 80 to
   160px wide, and a wide grid scrolls in its own box.
+  A timeline is 80px an hour, with a column of at least 128px for each room or
+  person. Items that overlap are side by side, and its hours stay in view when
+  it scrolls sideways.
 - An app opens at `/<org>/apps/<id>`, with its draft, what each object has,
   versions, and automation history. Each line of an object opens its part of the editor. Its editor is a page at `/<org>/apps/<id>/draft/edit`. Three parts
   keep that address clear of an app page, which has two.

@@ -17,13 +17,22 @@ const MAX_TITLE = 100
 const shorten = (name: string) => (name.length > MAX_TITLE ? `${name.slice(0, MAX_TITLE - 1).trimEnd()}…` : name)
 
 const tone = Schema.optionalKey(Schema.Literals(['neutral', 'good', 'warning', 'critical']))
-const Tile = Schema.Struct({
+const tileFields = {
   title: text(MAX_TITLE),
   text: Schema.optionalKey(text(200)),
   tone,
   entry: Schema.optionalKey(Schema.String),
-}).check(
-  Schema.makeFilter((tile) => tile.tone === undefined || tile.tone === 'neutral' || tile.text !== undefined || 'needs a text that says what the tone means'),
+}
+const saysTone = (tile: Pick<Schemas['AppScreenTile'], 'tone' | 'text'>) =>
+  tile.tone === undefined || tile.tone === 'neutral' || tile.text !== undefined || 'needs a text that says what the tone means'
+const Tile = Schema.Struct(tileFields).check(Schema.makeFilter(saysTone))
+
+const start = Schema.String.check(Schema.isPattern(/^([01]\d|2[0-3]):[0-5]\d$/))
+const end = Schema.String.check(Schema.isPattern(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/))
+const inOrder = (from: string, to: string) => from < to || 'must end after it starts'
+const TimelineItem = Schema.Struct({ ...tileFields, start, end }).check(
+  Schema.makeFilter(saysTone),
+  Schema.makeFilter((item) => inOrder(item.start, item.end)),
 )
 
 const PARTS = [
@@ -50,6 +59,12 @@ const PARTS = [
       40,
     ),
   }),
+  Schema.Struct({
+    kind: Schema.Literal('timeline'),
+    from: start,
+    to: end,
+    columns: list(Schema.Struct({ title: text(MAX_TITLE), items: list(TimelineItem, 0, MAX_TILES) }), 1, 50),
+  }).check(Schema.makeFilter(({ from, to }) => inOrder(from, to))),
 ] as const
 
 const Nodes = list(
@@ -62,6 +77,11 @@ const decode = Schema.decodeUnknownExit(Nodes, { errors: 'first', onExcessProper
 
 const listParts = (nodes: readonly Node[]) => nodes.flatMap((node) => (node.kind === 'group' ? [node, ...node.items] : [node]))
 
+function listTiles(part: Node): (Schemas['AppScreenTile'] | null)[] {
+  if (part.kind === 'grid' || part.kind === 'list') return part.items
+  return part.kind === 'timeline' ? part.columns.flatMap(({ items }) => items) : []
+}
+
 function readNodes(answer: unknown, entries: readonly Entry[]): Drawn {
   if (!Array.isArray(answer)) return { ok: false, reason: 'It must return a list of what to draw.' }
   const decoded = decode(answer)
@@ -71,7 +91,7 @@ function readNodes(answer: unknown, entries: readonly Entry[]): Drawn {
   }
   const parts = listParts(decoded.value)
   if (parts.length > MAX_NODES) return { ok: false, reason: `It returned more than ${MAX_NODES} nodes.` }
-  const cells = parts.flatMap((node) => (node.kind === 'grid' || node.kind === 'list' ? node.items : []))
+  const cells = parts.flatMap(listTiles)
   if (cells.length > MAX_TILES) return { ok: false, reason: `It returned more than ${MAX_TILES} tiles.` }
   const ids = new Set(entries.map(({ id }) => id))
   const stranger = cells.find((tile) => tile?.entry !== undefined && !ids.has(tile.entry))
