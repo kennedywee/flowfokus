@@ -22,7 +22,7 @@ const call = (name: string, input: ToolInput = {}) => fauxToolCall(name, input)
 const use = (...blocks: FauxContentBlock[]) => fauxAssistantMessage(blocks, { stopReason: 'toolUse' })
 
 async function openAssistant(answers: FauxResponseStep[], { clock = { now: NOW }, key = 'test-key', on = true }: { clock?: Clock; key?: string; on?: boolean } = {}) {
-  const model = fauxProvider({ provider: 'anthropic', models: [{ id: 'claude-opus-5-6', reasoning: true, cost: PRICES }] })
+  const model = fauxProvider({ provider: 'anthropic', models: [{ id: 'claude-haiku-5-5', reasoning: true, cost: PRICES }] })
   const seen: string[] = []
   model.setResponses(
     answers.map((answer) => (context, options, state, used): AssistantMessage | Promise<AssistantMessage> => {

@@ -39,6 +39,6 @@ Each gym can spend US$10 in a calendar month (UTC), counted from the tokens of e
 | Setting | Effect |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Connects the assistant. Without it, the API reports `available: false` and the portal offers no new chat. |
-| `ASSISTANT_MODEL` | The model name. The default is `claude-opus-5-6`, which needs 30-day data retention at Anthropic. |
+| `ASSISTANT_MODEL` | The model name. The default is `claude-haiku-5-5`. |
 
 Chats run on Pi Durable, which continues an answer after a restart. It is experimental, so its version is pinned.

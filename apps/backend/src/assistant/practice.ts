@@ -43,7 +43,7 @@ function answer(context: TranscriptContext): AssistantMessage {
 export function practiceProvider(): Provider {
   const model = fauxProvider({
     provider: 'anthropic',
-    models: [{ id: 'claude-opus-5-6', reasoning: true, cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } }],
+    models: [{ id: 'claude-haiku-5-5', reasoning: true, cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } }],
     tokensPerSecond: 40,
   })
   const next: FauxResponseStep = (context) => {
