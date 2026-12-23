@@ -8,13 +8,13 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 
 | Part | What it holds |
 | --- | --- |
-| Objects | The app's own [custom objects](domain.md#custom-objects): their fields, [rules, and actions](#rules-and-actions) |
+| Objects | The app's own [custom objects](domain.md#custom-objects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
 | Pages | Counts and tables of those objects. Staff open them from the sidebar. |
 | Member panels | The entries that point at a member, shown on the page of that member |
 
 - An app shows only its own objects. Its fields can point at members and programs.
 - Money and capacity stay in the core tables. An app cannot change a sale, a booking, or access.
-- An app has no scripts, no network access, and no background work.
+- An app has no scripts and no network access.
 
 ## Rules and actions
 
@@ -30,6 +30,23 @@ An object can hold two kinds of logic. Both are part of the manifest.
 - An action checks its condition, checks the rules, and saves in one transaction. When two staff rent the same locker, the second one gets `action_unavailable`.
 - An action can set a choice, a checkbox, or the date of today in the gym's time zone. It can empty a field that is not required. It cannot untick a required checkbox.
 - An action changes one entry. It cannot change another entry, a sale, or a booking.
+
+## Automations
+
+An automation runs an action of the app without a person. It is part of the manifest.
+
+| Start | When it runs |
+| --- | --- |
+| `date` | Up to 365 days before or after a date field, at the start of that day in the gym's time zone |
+| `added` | A person adds an entry, in the same save |
+| `changed` | A person changes the values of an entry, in the same save |
+
+- It only runs on an entry that offers the action, and it keeps to the rules. It cannot run an action that asks for an answer.
+- A `date` automation runs once for each entry and date. A date that has passed when the automation goes live counts too.
+- A change by an automation does not start an `added` or `changed` automation, so they cannot loop.
+- When a run fails, the entry stays as it is, and the save of the person is kept. A failed `date` run is tried again after the entry or the app changes.
+- Staff who manage the app see the latest 50 runs, with the reason of each failure. Runs of `added` and `changed` are kept for 90 days.
+- Archiving the app stops its automations. They also wait while the `apps` feature is off.
 
 ## From draft to live
 
@@ -61,11 +78,12 @@ An object that belongs to an app changes only through the app. `/staff/objects` 
 | Open a page or a member panel | `members:read` |
 | Add, change, or archive an entry, or run an action on it | `members:create` |
 | See the name of a program that an entry points at | `programs:read` |
+| See what the automations did | `settings:manage` and `members:read` |
 | Draft, preview, apply, restore, or archive an app | `settings:manage`. A preview shows entries only with `members:read`. |
 
 ## Limits
 
-A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 member panels. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, and 500 entries.
+A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, and 5 member panels. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries.
 
 ## Agents
 
@@ -80,6 +98,6 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 | Part | Place |
 | --- | --- |
 | Rules | `apps/backend/src/organization/domain/apps/` |
-| Tables | `apps`, `app_versions`, and `object_definitions.app_id` |
+| Tables | `apps`, `app_versions`, `automation_runs`, and `object_definitions.app_id` |
 | Blueprints | `domain/apps/blueprints.ts` |
 | Screens | `apps/portal/src/features/apps/` |
