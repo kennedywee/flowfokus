@@ -211,10 +211,10 @@ export const listEntries = createServerFn({ method: "GET" })
 export const saveEntry = createServerFn({ method: "POST" })
   .validator((input: EntryInput) => entryInput(input))
   .handler(async ({ data }): Promise<Result<Schemas["ObjectEntry"]>> => {
-    const { slug, id, entryId, values } = data;
+    const { slug, id, entryId, updatedAt, values } = data;
     return entryId
       ? callStaff(slug, (api) =>
-          api.PATCH("/staff/objects/{id}/entries/{entryId}", { params: { path: { id, entryId } }, body: { values } }),
+          api.PATCH("/staff/objects/{id}/entries/{entryId}", { params: { path: { id, entryId } }, body: { values, updated_at: updatedAt } }),
         )
       : callStaff(slug, (api) => api.POST("/staff/objects/{id}/entries", { params: { path: { id } }, body: { values } }));
   });

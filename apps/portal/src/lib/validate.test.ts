@@ -212,8 +212,9 @@ describe("forms", () => {
 
 describe("metaobjects", () => {
   test("an entry keeps only contract fields and rejects a path as an id", () => {
-    const entry = { slug: "chainsaw", id, entryId: id, values: { a: "Aina" } };
+    const entry = { slug: "chainsaw", id, entryId: id, updatedAt: "2026-12-14T04:00:00.000Z", values: { a: "Aina" } };
     expect(entryInput({ ...entry, extra: "x" })).toEqual(entry);
     expect(() => entryInput({ ...entry, entryId: "../x" })).toThrow();
+    expect(() => entryInput({ ...entry, updatedAt: undefined })).toThrow();
   });
 });

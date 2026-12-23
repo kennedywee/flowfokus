@@ -698,13 +698,13 @@ export function entryIdInput(value: unknown): EntryIdInput {
   return { ...idInput(input), entryId: uuidField(input, "entryId") };
 }
 
-export type EntryInput = IdInput & { entryId?: string; values: Schemas["FormValues"] };
+export type EntryInput = IdInput & { entryId?: string; updatedAt?: string; values: Schemas["FormValues"] };
 
 export function entryInput(value: unknown): EntryInput {
   const input = record(value);
   return {
     ...idInput(input),
-    ...(input.entryId === undefined ? {} : { entryId: uuidField(input, "entryId") }),
+    ...(input.entryId === undefined ? {} : { entryId: uuidField(input, "entryId"), updatedAt: textField(input, "updatedAt", 40) }),
     values: formValues(input.values),
   };
 }

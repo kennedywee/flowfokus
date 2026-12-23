@@ -114,6 +114,9 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   { permissions, ...moment }: Moment & { permissions: readonly Permission[] },
 ) {
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
+  if (body.updated_at !== undefined && body.updated_at !== (row.updatedAt ?? row.createdAt)) {
+    return yield* apiError(409, 'version_conflict', 'This entry changed at the same time. Load it again.')
+  }
   const known = new Set(definition.fields.map(({ id }) => id))
   const removed = Object.fromEntries(Object.entries(row.values).filter(([id]) => !known.has(id)))
   const values =
