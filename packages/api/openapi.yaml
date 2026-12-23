@@ -6675,7 +6675,8 @@ components:
           enum: [added, changed, removed]
         subject:
           type: string
-          enum: [app, object, field, rule, action, page, member_panel]
+          description: What changed. The list can grow. Show a value you do not know as a general change.
+          x-extensible-enum: [app, object, field, rule, action, page, member_panel]
         name:
           type: string
         parent:

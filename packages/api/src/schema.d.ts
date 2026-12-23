@@ -3084,7 +3084,7 @@ export interface components {
         AppChange: {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
-            /** @enum {string} */
+            /** @description What changed. The list can grow. Show a value you do not know as a general change. */
             subject: "app" | "object" | "field" | "rule" | "action" | "page" | "member_panel";
             name: string;
             /** @description The object a field, rule, or action belongs to. */

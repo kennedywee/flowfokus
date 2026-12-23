@@ -41,7 +41,7 @@ export const APP_ICON_LABEL: Record<Schemas["AppIcon"], string> = {
 export const BLOCK_LABEL: Record<Schemas["AppBlock"]["kind"], string> = { metric: "Count", table: "Table" };
 
 const ACTION: Record<Schemas["AppChange"]["action"], string> = { added: "Added", changed: "Changed", removed: "Removed" };
-const SUBJECT: Record<Schemas["AppChange"]["subject"], string> = {
+const SUBJECT: Partial<Record<string, string>> & Record<Schemas["AppChange"]["subject"], string> = {
   app: "app name or icon",
   object: "object",
   field: "field",
@@ -52,7 +52,7 @@ const SUBJECT: Record<Schemas["AppChange"]["subject"], string> = {
 };
 
 export function changeText({ action, subject, name, parent, entry_count }: Schemas["AppChange"]): string {
-  const what = subject === "app" ? `${ACTION[action]} ${SUBJECT.app}` : `${ACTION[action]} ${SUBJECT[subject]} ${name}`;
+  const what = subject === "app" ? `${ACTION[action]} ${SUBJECT.app}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;
   const kept = entry_count ? ` · ${entry_count} ${entry_count === 1 ? "entry" : "entries"} kept` : "";
   return `${what}${parent ? ` in ${parent}` : ""}${kept}`;
 }

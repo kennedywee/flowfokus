@@ -113,6 +113,11 @@ describe("app facts", () => {
     expect(changeText({ ...change, action: "changed", subject: "app", entry_count: null })).toBe("Changed app name or icon");
   });
 
+  test("names a change that a newer API adds", () => {
+    const change = JSON.parse('{"action":"added","subject":"automation","name":"Remind","parent":null,"entry_count":null}');
+    expect(changeText(change)).toBe("Added part Remind");
+  });
+
   test("points at the part that the API refused", () => {
     expect(appErrorText({ "objects.0.fields.2.kind": ["was text before"] })).toBe("Object 1, field 3: was text before.");
     expect(appErrorText({ objects: ["would give the gym more than 50 objects"] })).toBe("Would give the gym more than 50 objects.");
