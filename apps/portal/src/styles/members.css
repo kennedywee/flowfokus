@@ -14,9 +14,6 @@
   line-height: var(--leading-normal);
 }
 
-.members-list .list-table__link {
-  min-width: 0;
-}
 .members-list .list-search.skeleton-block {
   border-color: transparent;
   background: var(--color-well);

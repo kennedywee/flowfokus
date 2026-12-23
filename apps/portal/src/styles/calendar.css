@@ -594,12 +594,10 @@
   height: var(--control-height-compact);
   border-radius: var(--radius-compact);
 }
-/* The kinds row sits under the toolbar at the loaded row's own gap and height. */
 .cal-skeleton__kinds {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: calc(var(--space-2) * -1);
 }
 .calendar .cal-skeleton__kind {
   width: 104px;
@@ -626,9 +624,6 @@
   }
   .calendar-toolbar__controls {
     width: 100%;
-  }
-  .calendar .calendar-kinds {
-    margin-top: 0;
   }
 }
 

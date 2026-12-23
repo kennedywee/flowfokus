@@ -383,7 +383,8 @@ a.session-row__name:hover {
 }
 /* The missing form matters more than the right used, so the right gives way first. */
 .session-row__chip {
-  flex-shrink: 1000;
+  flex: 1 1 0;
+  overflow: hidden;
 }
 .session-row__chip span {
   overflow: hidden;
@@ -461,6 +462,9 @@ a.session-row__name:hover {
     row-gap: 2px;
     padding-left: 30px;
     font-size: var(--text-xs);
+  }
+  .session-row__chip {
+    flex: 0 1 auto;
   }
   .session-bookings .list-table__row > .session-row__when {
     order: 2;

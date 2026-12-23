@@ -144,7 +144,7 @@
   pointer-events: none;
 }
 .list-table__row:is(:hover, :focus-within, [data-selected], [data-demo])::after,
-.list-table__row:has(+ .list-table__row:is(:hover, :focus-within, [data-selected]))::after {
+.list-table__row:has(+ .list-table__row:is(:hover, :focus-within, [data-selected], [data-demo]))::after {
   opacity: 0;
 }
 /*
@@ -218,6 +218,7 @@
 }
 /* A row that opens a record: one link in the first cell covers the whole row. */
 .list-table__link {
+  min-width: 0;
   color: inherit;
   text-decoration: none;
 }

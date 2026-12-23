@@ -61,14 +61,14 @@
   .programs-table .list-table__head {
     display: none;
   }
-  .programs-table .list-table__row {
+  .programs-table .list-table__row:not(.list-table__row--loading) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px var(--space-3);
     padding-block: var(--space-2);
   }
-  .programs-table.list-table .list-table__body .list-table__row {
+  .programs-table.list-table .list-table__body .list-table__row:not(.list-table__row--loading) {
     padding-left: 48px;
   }
   .programs-table .list-table__row .program-tile {

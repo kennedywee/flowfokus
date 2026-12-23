@@ -58,7 +58,7 @@ export function ProgramsList({ programs, search }: { programs: Result<Program[]>
   const scoped = programs.ok ? (scope ? programs.data.filter((program) => program.location_id === scope.id) : programs.data) : [];
   return (
     <div className="page programs-list">
-      <ListHead title="Programs" count={programs.ok ? String(scoped.length) : null} noun={scoped.length === 1 ? "program" : "programs"} action={<NewProgramLink />} />
+      <ListHead title="Programs" count={programs.ok && !search.kind && !search.visibility && !search.q ? String(scoped.length) : null} noun={scoped.length === 1 ? "program" : "programs"} action={<NewProgramLink />} />
       {programs.ok ? (
         <Loaded programs={scoped} allCount={programs.data.length} scope={scope} search={search} />
       ) : (
