@@ -19,6 +19,7 @@ export const AppAction = Schema.Struct({
   when: Schema.optionalKey(AppFilter),
   asks: list(key, 0, 10),
   sets: list(AppSet, 0, 10),
+  code: Schema.optionalKey(Schema.Struct({ reads: list(Schema.Literals(['prices']), 0, 1), sets: list(key, 1, 10) })),
 })
 
 const AppStart = Schema.Union([
@@ -67,10 +68,10 @@ function checkRules(fields: Fields, rules: readonly Schemas['AppRule'][], path: 
 
 function checkActions(fields: Fields, actions: readonly Schemas['AppAction'][], path: string, problems: Problems): void {
   for (const index of findRepeats(actions.map(({ id }) => id))) add(problems, `${path}.${index}.id`, 'is used twice')
-  for (const [a, { when, asks, sets }] of actions.entries()) {
+  for (const [a, { when, asks, sets, code }] of actions.entries()) {
     const at = `${path}.${a}`
     if (when) checkFilter(fields, when, `${at}.when`, problems)
-    if (asks.length + sets.length === 0) add(problems, at, 'changes nothing')
+    if (asks.length + sets.length === 0 && !code) add(problems, at, 'changes nothing')
     for (const [index, id] of asks.entries()) {
       if (!fields.some((field) => field.id === id)) add(problems, `${at}.asks.${index}`, 'is not a field of the object')
     }
@@ -78,9 +79,13 @@ function checkActions(fields: Fields, actions: readonly Schemas['AppAction'][], 
       const problem = setProblem(fields.find((field) => field.id === id), value)
       if (problem) add(problems, `${at}.sets.${index}`, problem)
     }
-    const used = [...asks, ...sets.map(({ field }) => field)]
+    for (const [index, id] of (code?.sets ?? []).entries()) {
+      if (!fields.some((field) => field.id === id)) add(problems, `${at}.code.sets.${index}`, 'is not a field of the object')
+    }
+    const used = [...asks, ...sets.map(({ field }) => field), ...(code?.sets ?? [])]
     for (const index of findRepeats(used)) {
-      const place = index < asks.length ? `asks.${index}` : `sets.${index - asks.length}`
+      const past = index - asks.length
+      const place = past < 0 ? `asks.${index}` : past < sets.length ? `sets.${past}` : `code.sets.${past - sets.length}`
       add(problems, `${at}.${place}`, 'uses a field twice')
     }
   }
@@ -102,6 +107,7 @@ function checkAutomations(
     const action = actions.find((candidate) => candidate.id === id)
     if (!action) add(problems, `${at}.action`, 'is not an action of the object')
     else if (action.asks.length > 0) add(problems, `${at}.action`, 'asks for an answer, so a person must run it')
+    else if (action.code) add(problems, `${at}.action`, 'runs code, so a person must run it')
   }
 }
 

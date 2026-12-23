@@ -8,6 +8,7 @@ export {
   updateObject,
 } from './definitions.ts'
 export { runEntryAction } from './actions.ts'
+export { decide, loadFacts, requireCodeFeature, usesCode } from './decide.ts'
 export { loadRuns, runDateAutomations, scheduleAutomations } from './automations.ts'
 export { describeAutomation, describeRule, fitsFilter } from './logic.ts'
 export { archiveEntry, createEntry, loadEntries, updateEntry } from './entries.ts'

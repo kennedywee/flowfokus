@@ -5,6 +5,7 @@ import { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest
 import { freeKey } from '../objects/keys.ts'
 import { BLUEPRINTS, fitBlueprint } from './blueprints.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
+import { requireWorkingCode } from './code.ts'
 import { type AppActor, changeVersion, draftOf, isApplied, loadOpenApps, requireAppAt, touchApp } from './store.ts'
 import { eq } from 'drizzle-orm'
 
@@ -49,7 +50,7 @@ const readStart = Effect.fnUntraced(function* (organizationId: string, body: Rec
   return { manifest: fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId)), fromBlueprint: true }
 })
 
-export const createApp = Effect.fn('Apps.createApp')(function* (
+const insertApp = Effect.fnUntraced(function* (
   organizationId: string,
   body: Record<string, unknown>,
   actor: AppActor,
@@ -75,7 +76,13 @@ export const createApp = Effect.fn('Apps.createApp')(function* (
   return app.id
 }, transact)
 
-export const saveDraft = Effect.fn('Apps.saveDraft')(function* (
+export const createApp = Effect.fn('Apps.createApp')(function* (...input: Parameters<typeof insertApp>) {
+  const [organizationId, body] = input
+  yield* requireWorkingCode(organizationId, body.manifest)
+  return yield* insertApp(...input)
+})
+
+const writeDraft = Effect.fnUntraced(function* (
   organizationId: string,
   appId: string,
   body: Record<string, unknown>,
@@ -95,6 +102,12 @@ export const saveDraft = Effect.fn('Apps.saveDraft')(function* (
   }
   yield* touchApp(loaded.app, nowIso)
 }, transact)
+
+export const saveDraft = Effect.fn('Apps.saveDraft')(function* (...input: Parameters<typeof writeDraft>) {
+  const [organizationId, , body] = input
+  yield* requireWorkingCode(organizationId, body.manifest)
+  yield* writeDraft(...input)
+})
 
 export const discardDraft = Effect.fn('Apps.discardDraft')(function* (
   organizationId: string,

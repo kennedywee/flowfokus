@@ -1,5 +1,6 @@
 import { Context, Layer } from 'effect'
 import type { OrganizationNamespace } from './organization/caller.ts'
+import type { CodeLoader } from './sandbox/run.ts'
 
 export interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>
@@ -8,6 +9,7 @@ export interface RateLimitBinding {
 export interface EnvBindings {
   DB: D1Database
   ORGANIZATIONS: OrganizationNamespace
+  APP_CODE?: CodeLoader
   FLOWFOKUS_ENV?: string
   FLOWFOKUS_DEMO_MODE?: string
   FLOWFOKUS_DEMO_TOKEN?: string

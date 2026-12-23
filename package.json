@@ -43,6 +43,7 @@
     "@types/node": "26.6.5",
     "knip": "^6.53.0",
     "lint-staged": "^17.7.0",
+    "miniflare": "5.20261012.1-beta",
     "openapi-typescript": "7.13.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",

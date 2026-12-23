@@ -2,9 +2,10 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type AppRow, objectDefinitions, type StoredField, type StoredManifest } from '../../db/schema.ts'
+import { type AppRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
 import { scheduleAutomations } from '../objects/index.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
+import { toStoredFields } from './fields.ts'
 import { insertVersion, nextNumber } from './draft.ts'
 import {
   type AppActor,
@@ -19,9 +20,6 @@ import {
 
 const requirePerson = ({ source }: AppActor) =>
   source === 'staff' ? Effect.void : Effect.fail(apiError(403, 'forbidden', 'Only a person can change what is live.'))
-
-export const toStoredFields = (fields: StoredManifest['objects'][number]['fields']): StoredField[] =>
-  fields.map((field) => ({ ...field, highlight: false }))
 
 const writeObjects = Effect.fnUntraced(function* (
   { id: appId, organizationId }: AppRow,

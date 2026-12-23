@@ -1,5 +1,6 @@
 import { DateTime, Effect } from 'effect'
 import { Hono } from 'hono'
+import { readJsonObject } from '../../http/idempotency.ts'
 import { dayInTimeZone } from '../../http/time.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import {
@@ -118,8 +119,9 @@ staffObjectRoutes.post(
   '/objects/:id/entries/:entryId/actions/:actionId',
   canWrite,
   requireEntryFeature,
-  jsonTransactionHandler((c, body) =>
+  effectHandler((c) =>
     Effect.gen(function* () {
+      const body = yield* readJsonObject(c)
       const { organization, permissions } = yield* getStaff(c)
       const options = { permissions, ...(yield* readMoment(organization.timezone)) }
       return c.json({ data: yield* runEntryAction(organization.id, c.req.param(), body, options) })

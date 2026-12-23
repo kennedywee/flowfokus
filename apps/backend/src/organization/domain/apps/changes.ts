@@ -39,7 +39,7 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [] }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], code: undefined }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
@@ -75,10 +75,12 @@ export function listChanges(
       ...compare<StoredAutomation>('automation', old.automations ?? [], object.automations ?? [], automation, parent),
     ]
   })
+  const code = ({ code: source }: StoredManifest) => (source === undefined ? [] : [source])
   return [
     ...app,
     ...objects,
     ...parts,
+    ...compare('code', code(before), code(draft), { key: () => 'code', name: () => 'code' }),
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
     ...compare('member_panel', before.member_panels, draft.member_panels, {
       key: ({ object_type, reference_field, title }) => `${object_type}/${reference_field}/${title}`,

@@ -24,6 +24,7 @@ function readableTargets(permissions: readonly Permission[]): ReadonlySet<Schema
   return new Set([
     ...(permissions.includes('members:read') ? (['member'] as const) : []),
     ...(permissions.includes('programs:read') ? (['program'] as const) : []),
+    ...(permissions.includes('products:read') ? (['price'] as const) : []),
   ])
 }
 
