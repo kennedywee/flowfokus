@@ -126,14 +126,6 @@ describe('metaobjects', () => {
     expect((await gym.staff('POST', `/staff/forms/${object.id}/archive`)).status).toBe(404)
   })
 
-  it('hides objects while the feature is off', async () => {
-    const gym = await createGym()
-    const { path } = await define(gym)
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'objects'")
-    expect((await gym.staff('GET', '/staff/objects')).status).toBe(404)
-    expect((await gym.staff('GET', path)).status).toBe(404)
-  })
-
   it('gives forms made before this change their own type', () => {
     const { sqlite, storage } = createTestStorage()
     const all = loadOrganizationMigrations()

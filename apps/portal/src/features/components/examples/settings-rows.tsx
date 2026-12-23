@@ -23,8 +23,8 @@ export default function Example() {
           <SettingsRow title="Public" description="Anyone can open the public site and its shop." htmlFor="example-public">
             <Switch id="example-public" checked={open} onCheckedChange={setOpen} />
           </SettingsRow>
-          <SettingsRow title="Public site" description="Public pages, the shop, and the member area." htmlFor="example-labs" tag="Beta">
-            <Switch id="example-labs" checked={trying} onCheckedChange={setTrying} />
+          <SettingsRow title="Public site" description="Public pages, the shop, and the member area." htmlFor="example-site" tag="Beta">
+            <Switch id="example-site" checked={trying} onCheckedChange={setTrying} />
           </SettingsRow>
         </SettingsSection>
         <SettingsSection title="Region">

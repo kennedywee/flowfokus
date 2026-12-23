@@ -15,10 +15,10 @@ const PAGE_NEEDS: Record<(typeof LIST_PAGES)[number], ToolNeeds> = {
   sales: { permission: 'purchases:read' },
   programs: { permission: 'programs:read' },
   products: { permission: 'products:read' },
-  forms: { permission: 'members:read', feature: 'forms' },
-  metaobjects: { permission: 'members:read', feature: 'objects' },
-  apps: { permission: 'settings:manage', feature: 'apps' },
-  automations: { permission: 'settings:manage', feature: 'apps' },
+  forms: { permission: 'members:read' },
+  metaobjects: { permission: 'members:read' },
+  apps: { permission: 'settings:manage' },
+  automations: { permission: 'settings:manage' },
 }
 const FIELD_KINDS = ['text', 'long_text', 'number', 'date', 'choice', 'choices', 'checkbox'] as const
 
@@ -99,7 +99,6 @@ export const PAGE_TOOLS: readonly AppTool[] = [
       on_new_member: Schema.optionalKey(Schema.Boolean),
       fields: list(FormField, 1, 20),
     }),
-    needs: { feature: 'forms' },
     run: (_caller, { fields, ...form }) =>
       Effect.flatMap(checkFields('form', fields, false), (checked) => opened({ page: 'new_form', form: { ...form, fields: checked } })),
   }),
@@ -108,7 +107,6 @@ export const PAGE_TOOLS: readonly AppTool[] = [
     description:
       'Fills in the New metaobject page: a plain list of records that staff keep, such as supplier contacts. It has no pages, rules, or actions of its own; draft an app for those. It needs a text field first, to name each entry. The person adds the entries after they save it. A reference field links to a member, program, price, or sale.',
     input: Schema.Struct({ name: text(100), fields: list(ObjectField, 1, 20) }),
-    needs: { feature: 'objects' },
     run: (_caller, { name, fields }) =>
       fields.some(({ kind }) => kind === 'text')
         ? Effect.flatMap(checkFields('metaobject', fields, true), (checked) =>

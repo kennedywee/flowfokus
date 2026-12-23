@@ -9,7 +9,6 @@ import {
   type Decision,
   loadFacts,
   loadLiveCode,
-  requireCodeFeature,
   requireRealRecords,
   usesCode,
 } from './decide.ts'
@@ -82,7 +81,6 @@ export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
   if ('done' in step) return step.done
 
   const { before, source, action, facts } = step
-  yield* requireCodeFeature(organizationId)
   if (source === null) return yield* apiError(404, 'not_found', 'The record was not found.')
   const { fields } = before.definition
   const entry = Object.fromEntries(Object.entries(before.row.values).filter(([id]) => fields.some((field) => field.id === id)))

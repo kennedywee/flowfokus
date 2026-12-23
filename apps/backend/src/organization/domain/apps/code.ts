@@ -5,7 +5,7 @@ import { dayInTimeZone } from '../../../http/time.ts'
 import { AppCode } from '../../../sandbox/service.ts'
 import type { StoredManifest } from '../../db/schema.ts'
 import { checkValues } from '../forms/values.ts'
-import { decide, listAvailable, nameOf, requireCodeFeature, requireRealRecords, usesCode } from '../objects/index.ts'
+import { decide, listAvailable, nameOf, requireRealRecords, usesCode } from '../objects/index.ts'
 import { toStoredFields } from './fields.ts'
 import { readManifest } from './manifest.ts'
 import { drawScreen } from './screens.ts'
@@ -24,7 +24,6 @@ const wrong = (path: string, problem: string) =>
 export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function* (organizationId: string, raw: unknown) {
   const read = readManifest(raw)
   if (!read.ok || read.manifest.code === undefined) return
-  yield* requireCodeFeature(organizationId)
   const answer = yield* (yield* AppCode).run({ scope: testScope(organizationId), reads: [], source: read.manifest.code, action: null, input: null })
   if (!answer.ok) return yield* wrong('code', `does not run: ${answer.reason}`)
   const known = Array.isArray(answer.value) ? answer.value : []
@@ -53,7 +52,6 @@ export const tryAction = Effect.fn('Apps.tryAction')(function* (
   const answers = checkValues(optional.filter(({ id }) => action.asks.includes(id)), sample.answers)
   const problems = { ...entry.errors, ...answers.errors }
   if (Object.keys(problems).length > 0) return yield* apiError(422, 'answers_invalid', 'The sample is not valid.', problems)
-  yield* requireCodeFeature(organizationId)
   const prices = action.code.reads.includes('prices') ? (sample.prices ?? []) : undefined
   const input = { entry: entry.values, answers: answers.values, today, ...(prices && { prices }) }
   const decision = yield* decide(testScope(organizationId), { source: manifest.code, fields, action }, input).pipe(
@@ -83,7 +81,6 @@ export const tryScreen = Effect.fn('Apps.tryScreen')(function* (
   const checked = sample.entries.map((values) => checkValues(fields.map((field) => ({ ...field, required: false })), values))
   const bad = checked.findIndex(({ errors }) => Object.keys(errors).length > 0)
   if (bad >= 0) return yield* apiError(422, 'answers_invalid', `Sample entry ${bad + 1} is not valid.`, checked[bad]?.errors)
-  yield* requireCodeFeature(caller.organizationId)
   const entries = checked.map(({ values }, index) => ({
     id: `sample-${index + 1}`,
     display_name: nameOf({ fields }, values, `sample-${index + 1}`),

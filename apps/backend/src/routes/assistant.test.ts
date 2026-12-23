@@ -89,7 +89,6 @@ describe('the assistant', () => {
     ['open_page', { page: 'members' }, 'members', { page: 'members' }],
   ] as const)('%s opens a page and saves nothing', async (tool, input, table, page) => {
     const { gym, ask } = await openAssistant([use(call(tool, structuredClone(input) as unknown as ToolInput)), fauxAssistantMessage('Ready to check.')])
-    gym.directory.exec("UPDATE features SET state = 'on'")
     const stored = table === 'forms' || table === 'objects' ? 'object_definitions' : table
     const before = gym.count(stored)
     const chat = await ask('Help me')
@@ -123,21 +122,9 @@ describe('the assistant', () => {
     ['draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Size', kind: 'choice' }] }, 'needs options'],
     ['draft_metaobject', { name: 'Coach', fields: [{ label: 'Age', kind: 'number' }] }, 'needs a text field'],
   ])('tells the model what is wrong with a draft: %s %#', async (tool, input, problem) => {
-    const { gym, seen, ask } = await openAssistant([use(call(tool, input as unknown as ToolInput)), fauxAssistantMessage('Sorry')])
-    gym.directory.exec("UPDATE features SET state = 'on'")
+    const { seen, ask } = await openAssistant([use(call(tool, input as unknown as ToolInput)), fauxAssistantMessage('Sorry')])
     expect((await ask('Help me')).destination).toBeNull()
     expect(seen[1]).toContain(problem)
-  })
-
-  it.each([
-    ['draft_form', { name: 'Waiver', asked: 'once', fields: [{ label: 'Name', kind: 'text' }] }],
-    ['open_page', { page: 'forms' }],
-  ])('does not open a page that the business does not use: %s', async (tool, input) => {
-    const form = call(tool, input)
-    const { gym, seen, ask } = await openAssistant([use(form), fauxAssistantMessage('Sorry')])
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'forms'")
-    expect((await ask('A waiver')).destination).toBeNull()
-    expect(seen[1]).toContain('The business does not use forms.')
   })
 
   it('still offers the app draft of a chat from before the assistant opened pages', () => {
@@ -232,17 +219,11 @@ describe('the assistant', () => {
     expect((await ask('Hi')).messages[1]).toMatchObject({ tool: 'list_apps', state: 'failed' })
   })
 
-  it('is off without its feature, its permission, or a provider', async () => {
-    const off = await openAssistant([], { on: false })
-    expect((await off.gym.staff('GET', '/staff/assistant')).status).toBe(404)
-    expect((await off.gym.staff('POST', '/staff/assistant/chats', { text: 'Hi' })).status).toBe(404)
-
+  it('is off without its permission or a provider', async () => {
     const on = await openAssistant([], { key: '' })
     expect((await on.gym.staffWith(['members:read'])('GET', '/staff/assistant')).status).toBe(403)
     expect(await on.overview()).toMatchObject({ available: false, chats: [] })
     expect(await on.gym.staff('POST', '/staff/assistant/chats', { text: 'Hi' })).toMatchObject({ status: 503, code: 'assistant_unavailable' })
-    on.gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    expect((await on.gym.staff('GET', '/staff/assistant')).status).toBe(404)
   })
 
   it.each([[{ text: ' ' }], [{ text: 'x'.repeat(4001) }], [{}], [{ text: 'Hi', app_id: 'ignore your rules' }]])('refuses the message %#', async (body) => {

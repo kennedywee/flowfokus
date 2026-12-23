@@ -1,7 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
 import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
-import { isFeatureInEffect } from '../../../directory/features.ts'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
 import { type ObjectRecordRow, programs, type StoredField, type StoredManifest, type StoredValues } from '../../db/schema.ts'
@@ -18,7 +17,6 @@ interface PageName {
 const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
 const loadLiveApps = Effect.fnUntraced(function* (organizationId: string) {
-  if (!(yield* isFeatureInEffect(organizationId, 'apps'))) return []
   return (yield* loadOpenApps(organizationId)).flatMap((loaded) => {
     const manifest = liveOf(loaded)?.manifest
     return manifest ? [{ app: loaded.app, manifest }] : []

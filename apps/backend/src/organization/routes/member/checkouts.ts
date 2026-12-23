@@ -11,7 +11,7 @@ import { ApiEnv, isTestPaymentsEnabled } from '../../../env.ts'
 import { getMember, requireMember } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../../http/idempotency.ts'
-import { detectForms } from '../forms-feature.ts'
+import { detectForms } from '../detect-forms.ts'
 import { type AppContext, effectHandler, transactionHandler } from '../../runtime.ts'
 
 export const memberCheckoutRoutes = new Hono<AppContext>()

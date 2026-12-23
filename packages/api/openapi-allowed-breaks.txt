@@ -20,3 +20,12 @@ GET /staff/app-blueprints added `#/components/schemas/AppScreenBlock` to the `da
 # Issue #34: A verified email opens a member account, so link codes left the product. Only our own portal and site called these.
 POST /member/link api path removed without deprecation
 POST /staff/members/{id}/link api removed without deprecation
+#
+# Issue #219: Every business has every feature, so the feature flags left the product. Only our own portal called these.
+GET /staff/features api path removed without deprecation
+PATCH /staff/features/{key} api path removed without deprecation
+PATCH /staff/labs/{key} api path removed without deprecation
+GET /staff/organization removed the required property `data/features` from the response with the `200` status
+GET /staff/organization removed the required property `data/labs` from the response with the `200` status
+PATCH /staff/organization removed the required property `data/features` from the response with the `200` status
+PATCH /staff/organization removed the required property `data/labs` from the response with the `200` status

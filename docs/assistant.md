@@ -23,7 +23,7 @@ flowchart LR
 
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
 - The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them. After a save, the chat stops offering that draft.
-- A tool needs the feature and permission of its page.
+- A tool needs the permission of its page.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
 
 ## Records and changes
@@ -46,7 +46,7 @@ flowchart LR
 
 ## Who can use it
 
-- The business needs the `apps` and `assistant` features. The person needs `settings:manage`.
+- Every business has it. The person needs `settings:manage`.
 - A person sees only the chats that they started.
 - A tool runs with the permissions of the person who wrote the message. It refuses a message older than 15 minutes.
 

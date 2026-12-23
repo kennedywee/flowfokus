@@ -85,7 +85,7 @@ Flowfokus sells offers, delivers what was bought, and records how members use it
 
 ## Forms
 
-A business can define its own forms, such as a waiver or an intake form. They are behind the `forms` feature.
+A business can define its own forms, such as a waiver or an intake form.
 
 - A form has a name, optional text to read, and 1 to 20 questions. An answer's kind never changes after the question is saved.
 - A form is filled in by staff only, once per member, or at every online booking. It can cover every program or selected ones.
@@ -99,7 +99,7 @@ A business can define its own forms, such as a waiver or an intake form. They ar
 
 ## Metaobjects
 
-A business can define its own kinds of record, such as coach profiles or lockers. They are behind the `objects` feature. The API and the code call them objects.
+A business can define its own kinds of record, such as coach profiles or lockers. The API and the code call them objects.
 
 - An object has a name, a type, and 1 to 20 fields. Its type never changes. A field's kind never changes after it is saved.
 - An object needs at least one short text field. The first one names each entry.

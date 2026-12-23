@@ -21,7 +21,7 @@ Start with `docs/README.md`. It lists the documents and their topics. Read `docs
 ## Backend and data
 
 - `apps/backend` owns business rules. Read `apps/backend/README.md` before you change it. Rules live in `src/organization/domain/`.
-- Each business's records live in its own Durable Object. Only shared identity, staff, and feature data belongs in the directory.
+- Each business's records live in its own Durable Object. Only shared identity and staff data belongs in the directory.
 - All queries on business records must name the current organization. Verify linked records belong to that organization.
 - Generate migrations with Drizzle. Do not use a migration that renames a rebuilt table.
 - Money and capacity stay in the core tables. Forms, metaobjects, and apps only add facts to them.

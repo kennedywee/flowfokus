@@ -5,13 +5,11 @@ import { getStaff, requirePermission } from '../auth.ts'
 import { describeScreens } from '../domain/apps/index.ts'
 import { loadRecordFields, loadScreenFields, saveRecordFields, saveScreenFields } from '../domain/objects/index.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler } from '../runtime.ts'
-import { requireFeature } from './feature.ts'
 
 export const staffScreenFieldRoutes = new Hono<AppContext>()
 
 const nowIso = Effect.map(DateTime.now, DateTime.formatIso)
 const canManage = requirePermission('settings:manage')
-const objectsOn = requireFeature('objects')
 const readTarget = (c: Context<AppContext, '/screen-fields/:screen/:id'>) =>
   Effect.map(getStaff(c), ({ organization, permissions, user }) => ({
     userId: user.id,
@@ -21,7 +19,6 @@ const readTarget = (c: Context<AppContext, '/screen-fields/:screen/:id'>) =>
 staffScreenFieldRoutes.get(
   '/screen-fields',
   canManage,
-  objectsOn,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { id } = c.env.caller.organization
@@ -33,7 +30,6 @@ staffScreenFieldRoutes.get(
 staffScreenFieldRoutes.put(
   '/screen-fields/:screen',
   canManage,
-  objectsOn,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { id } = c.env.caller.organization
@@ -46,7 +42,6 @@ staffScreenFieldRoutes.put(
 
 staffScreenFieldRoutes.get(
   '/screen-fields/:screen/:id',
-  objectsOn,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { target } = yield* readTarget(c)
@@ -57,7 +52,6 @@ staffScreenFieldRoutes.get(
 
 staffScreenFieldRoutes.put(
   '/screen-fields/:screen/:id',
-  objectsOn,
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const { target, userId } = yield* readTarget(c)

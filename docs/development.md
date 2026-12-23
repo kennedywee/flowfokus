@@ -41,7 +41,6 @@ Every fake user has the password `123123qwe`.
 | `kennedy@flowfokus.com` | Chainsaw Owner |
 | `rachel@flowfokus.com` | Irongate Owner, Chainsaw Manager. Use her to test switching. |
 | `aiman@flowfokus.com` | Chainsaw Receptionist |
-| `dana@flowfokus.com` | Chainsaw Developer. Use her to set feature flags. |
 | `aina@`, `farid@`, `ravi@`, `sharmila@flowfokus.com` | Chainsaw Receptionists. Hosts of the demo programs. |
 | `patrick@example.com` | No staff access. Use him for member sign-in. |
 

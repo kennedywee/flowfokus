@@ -17,7 +17,7 @@ import { SCREENS } from "./screens";
 const send = (input: Parameters<typeof saveScreenFields>[0]["data"]) => saveScreenFields({ data: input });
 
 export function ScreenFieldsEditor({ screen, ...loaded }: Schemas["ScreenFields"]) {
-  const { slug, features } = useOrganization();
+  const { slug } = useOrganization();
   const toast = useToast();
   const save = useAction(send);
   const navigate = useNavigate();
@@ -60,7 +60,7 @@ export function ScreenFieldsEditor({ screen, ...loaded }: Schemas["ScreenFields"
         onFixed={(key) => setProblems(({ [key]: _fixed, ...others }) => others)}
         onChange={setFields}
       />
-      {sections.length && features.includes("apps") ? (
+      {sections.length ? (
         <fieldset className="form-dialog__fields" disabled={save.pending}>
           <legend>App sections</legend>
           {sections.map(({ key, title, app_name }, index) => (

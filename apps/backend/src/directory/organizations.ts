@@ -2,8 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../http/errors.ts'
 import { Directory } from './client.ts'
-import { siteFeatureEnabledJoin } from './features.ts'
-import { features, organizations } from './schema.ts'
+import { organizations } from './schema.ts'
 
 const notFound = () => apiError(404, 'not_found', 'The organization was not found.')
 
@@ -28,15 +27,14 @@ export const requireSiteOrganization = Effect.fn('Directory.requireSiteOrganizat
   options: { published: boolean },
 ) {
   const directory = yield* Directory
-  const [match] = yield* directory.query((db) =>
+  const [organization] = yield* directory.query((db) =>
     db
-      .select({ organization: organizations })
+      .select()
       .from(organizations)
-      .innerJoin(features, siteFeatureEnabledJoin())
       .where(and(eq(organizations.slug, slug), options.published ? eq(organizations.published, true) : undefined))
       .limit(1),
   )
-  return match?.organization ?? (yield* notFound())
+  return organization ?? (yield* notFound())
 })
 
 export const updateOrganization = Effect.fn('Directory.updateOrganization')(function* (

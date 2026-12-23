@@ -34,13 +34,6 @@ users:
     last_name: Hakim
     password: 123123qwe
     email_verified: true
-  # A Flowfokus developer. Developer is assigned by Flowfokus, never by a gym.
-  - id: user_dana
-    email: dana@flowfokus.com
-    first_name: Dana
-    last_name: Chong
-    password: 123123qwe
-    email_verified: true
   # Chainsaw coaches. They host programs.
   - id: user_aina
     email: aina@flowfokus.com
@@ -87,9 +80,6 @@ organizations:
       - email: aiman@flowfokus.com
         role: receptionist
         status: active
-      - email: dana@flowfokus.com
-        role: developer
-        status: active
       - email: aina@flowfokus.com
         role: receptionist
         status: active
@@ -133,30 +123,6 @@ roles:
       - bookings:manage
       - settings:manage
       - staff:manage
-  - slug: developer
-    name: Developer
-    permissions:
-      - members:read
-      - members:create
-      - members:link
-      - products:read
-      - products:create
-      - products:update
-      - purchases:read
-      - purchases:create
-      - purchases:fulfill
-      - purchases:fulfill_unpaid
-      - payments:create
-      - purchases:refund
-      - purchases:void
-      - memberships:revoke
-      - programs:read
-      - programs:manage
-      - bookings:create
-      - bookings:manage
-      - settings:manage
-      - staff:manage
-      - features:manage
   - slug: manager
     name: Manager
     permissions:
@@ -223,5 +189,3 @@ permissions:
     name: Manage organization settings and locations
   - slug: staff:manage
     name: Invite staff, change roles, and remove access
-  - slug: features:manage
-    name: Set feature flags to Off, Labs, or On

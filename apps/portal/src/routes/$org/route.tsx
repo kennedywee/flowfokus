@@ -256,7 +256,7 @@ function Shell({
     : null;
 
   const pages: CommandPage[] = [
-    ...readablePages(data.actor.permissions, data.features).map((item) => ({
+    ...readablePages(data.actor.permissions).map((item) => ({
       label: item.label,
       icon: item.icon,
       open: () => void navigate({ to: item.to, params: { org: data.slug } }),
@@ -483,7 +483,7 @@ function AppSidebar({
       </SidebarHeader>
       <SidebarContent aria-label="Staff pages">
           <SidebarMenu>
-          {readablePages(data.actor.permissions, data.features).map((item) => (
+          {readablePages(data.actor.permissions).map((item) => (
             <SidebarMenuItem key={item.label}>
               <SidebarMenuButton
                 tooltip={item.label}

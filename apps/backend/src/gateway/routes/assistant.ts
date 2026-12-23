@@ -2,14 +2,13 @@ import type { Schemas } from '@flowfokus/api'
 import { Effect, Exit, Schema } from 'effect'
 import { type Context, Hono } from 'hono'
 import type { AssistantRefusal, AssistantStub, ChatAnswer } from '../../assistant/stub.ts'
-import { isFeatureInEffect } from '../../directory/features.ts'
 import { isAssistantConnected } from '../../env.ts'
 import { type ApiError, apiError } from '../../http/errors.ts'
 import { readJsonObject, requireIdempotencyKey } from '../../http/idempotency.ts'
 import type { AgentCaller, StaffCaller } from '../../organization/caller.ts'
 import { askAsStaff } from '../as-staff.ts'
 import { getStaff, requirePermission } from '../auth.ts'
-import { effectHandler, effectMiddleware, type GatewayContext } from '../runtime.ts'
+import { effectHandler, type GatewayContext } from '../runtime.ts'
 
 const MAX_TEXT = 4000
 const CHAT_ID = /^[1-9][0-9]{0,14}$/
@@ -69,19 +68,10 @@ const chatHandler = <P extends string>(
 
 const requireChatId = (id: string) => (CHAT_ID.test(id) ? Effect.succeed(id) : Effect.fail(REFUSALS.not_found()))
 
-const requireAssistant = effectMiddleware((c) =>
-  Effect.gen(function* () {
-    const { organization } = yield* getStaff(c)
-    for (const key of ['apps', 'assistant'] as const) {
-      if (!(yield* isFeatureInEffect(organization.id, key))) return yield* REFUSALS.not_found()
-    }
-  }),
-)
-
 export const assistantRoutes = new Hono<GatewayContext>()
 
-assistantRoutes.use('/assistant', requirePermission('settings:manage'), requireAssistant)
-assistantRoutes.use('/assistant/*', requirePermission('settings:manage'), requireAssistant)
+assistantRoutes.use('/assistant', requirePermission('settings:manage'))
+assistantRoutes.use('/assistant/*', requirePermission('settings:manage'))
 
 assistantRoutes.get(
   '/assistant',

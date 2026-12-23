@@ -18,7 +18,7 @@ import { loadFormsToAsk, recordBookingAnswers, serializeForm } from '../../domai
 import { serializeBookings } from '../../domain/serializers/index.ts'
 import { getMember, requireMember } from '../../auth.ts'
 import { apiError } from '../../../http/errors.ts'
-import { detectForms } from '../forms-feature.ts'
+import { detectForms } from '../detect-forms.ts'
 import { type AppContext, effectHandler, jsonTransactionHandler, transactionHandler } from '../../runtime.ts'
 
 export const memberBookingRoutes = new Hono<AppContext>()

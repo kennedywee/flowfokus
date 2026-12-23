@@ -19,8 +19,7 @@ const STALE = ["version_conflict", "answers_invalid", "not_found"];
 type Target = { screen: Schemas["ScreenName"]; id: string };
 
 export function RecordFields({ screen, id }: Target) {
-  const { features } = useOrganization();
-  return features.includes("objects") ? <Fields key={id} screen={screen} id={id} /> : null;
+  return <Fields key={id} screen={screen} id={id} />;
 }
 
 function Fields({ screen, id }: Target) {

@@ -92,7 +92,6 @@ Set `BACKEND_URL` and `OPERATIONS_SECRET` for step 4. Backend secrets: `WORKER_S
 ## Before the first release
 
 - Verify AuthKit on Workers, CSRF checks, organization switching, refresh, revoked access, and webhook reconciliation against a real WorkOS environment. Then set `WORKOS_VERIFIED=true`.
-- Add the `features:manage` permission and the Developer role in WorkOS. Give Developer only to Flowfokus staff.
 - Agree the access token lifetime and how fast a revoked role must stop working ([#33](https://github.com/kennedywee/flowfokus/issues/33)).
 
 ## Hotfix

@@ -17,8 +17,8 @@ interface Panel {
 const PanelContext = createContext<Panel | null>(null);
 
 export function AssistantPanelProvider({ start, children }: { start: AssistantPanel; children: ReactNode }) {
-  const { slug, features } = useOrganization();
-  const allowed = useCan()("settings:manage") && features.includes("apps") && features.includes("assistant");
+  const { slug } = useOrganization();
+  const allowed = useCan()("settings:manage");
   const [state, setState] = useState<PanelState>({ ...start, app: null, savedDraft: null });
   const latest = useRef(state);
   function show(change: Partial<PanelState>) {

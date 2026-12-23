@@ -1,6 +1,5 @@
 import { Cause, DateTime, Effect } from 'effect'
 import type { Directory, DirectoryError } from '../../directory/client.ts'
-import { isFeatureInEffect } from '../../directory/features.ts'
 import { findOrganization } from '../../directory/organizations.ts'
 import type { ApiError } from '../../http/errors.ts'
 import { type Database, type DatabaseError, transact } from '../db/client.ts'
@@ -20,7 +19,7 @@ const HANDLERS: Record<JobKind, (job: ScheduledJobRow, now: DateTime.Utc) => Pre
     Effect.gen(function* () {
       const organization = yield* findOrganization(job.organizationId)
       if (!organization) return Effect.void
-      const enabled = organization.workosDeletedAt === null && (yield* isFeatureInEffect(organization.id, 'apps'))
+      const enabled = organization.workosDeletedAt === null
       return runDateAutomations(organization, job.subjectId, { now, enabled })
     }),
 }

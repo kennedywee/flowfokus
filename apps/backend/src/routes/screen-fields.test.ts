@@ -96,7 +96,7 @@ describe('fields that a business adds to a built-in screen', () => {
     expect(await addFields(gym, 'member', [])).toEqual([])
   })
 
-  it('needs the permissions of the record, and the feature', async () => {
+  it('needs the permissions of the record', async () => {
     const gym = await createGym()
     const [, coach] = await addFields(gym)
     const clerk = gym.staffWith(['members:read'])
@@ -112,8 +112,6 @@ describe('fields that a business adds to a built-in screen', () => {
     await gym.staff('PUT', path, { values: { [lead.id]: MEMBER_ID }, updated_at: null })
     expect((await gym.staffWith(['programs:read'])<Fields>('GET', path)).data.references).toEqual({})
     expect(coach!.reference_target).toBe('member')
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'objects'")
-    expect((await gym.staff('GET', member)).status).toBe(404)
   })
 
   it('stays out of the metaobjects and the forms', async () => {

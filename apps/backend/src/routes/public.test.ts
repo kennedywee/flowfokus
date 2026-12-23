@@ -8,20 +8,14 @@ const TS = '2026-12-01T00:00:00.000Z'
 
 function seedGym(
   { directory, organization }: TestPlatform,
-  options: { published?: boolean; featureState?: string; featureEnabled?: boolean } = {},
+  { published = true }: { published?: boolean } = {},
 ) {
-  const { published = true, featureState = 'on', featureEnabled = false } = options
   const db = organization('org-1').sqlite
 
   directory.query(
     `INSERT INTO organizations (id, name, slug, timezone, currency, published, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run('org-1', 'Chainsaw Gym', 'chainsaw', 'Asia/Kuala_Lumpur', 'MYR', published ? 1 : 0, TS, TS)
-
-  directory.query(
-    `INSERT INTO features (id, organization_id, key, state, enabled, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run('feat-1', 'org-1', 'site', featureState, featureEnabled ? 1 : 0, TS, TS)
 
   db.query(
     `INSERT INTO locations (id, organization_id, name, address, created_at, updated_at)
@@ -67,7 +61,7 @@ describe('health and public API routes', () => {
     })
   })
 
-  it('enforces Flowfokus-Organization header, published flag, and site feature', async () => {
+  it('enforces Flowfokus-Organization header', async () => {
     const platform = setup()
     const { app, env } = platform
     seedGym(platform)
@@ -109,24 +103,15 @@ describe('health and public API routes', () => {
     })
   })
 
-  it('hides organization when site is off or disabled in labs', async () => {
-    const offSetup = setup()
-    seedGym(offSetup, { featureState: 'off', featureEnabled: false })
-    const offRes = await offSetup.app.request(
+  it('hides a business that is not published', async () => {
+    const platform = setup()
+    seedGym(platform, { published: false })
+    const response = await platform.app.request(
       '/public/organization',
       { headers: { [ORGANIZATION_HEADER]: 'chainsaw' } },
-      offSetup.env,
+      platform.env,
     )
-    expect(offRes.status).toBe(404)
-
-    const labsOnSetup = setup()
-    seedGym(labsOnSetup, { featureState: 'labs', featureEnabled: true })
-    const labsRes = await labsOnSetup.app.request(
-      '/public/organization',
-      { headers: { [ORGANIZATION_HEADER]: 'chainsaw' } },
-      labsOnSetup.env,
-    )
-    expect(labsRes.status).toBe(200)
+    expect(response.status).toBe(404)
   })
 
   it('returns only published sellable products with variants, benefits, and prices', async () => {
@@ -406,12 +391,6 @@ describe('health and public API routes', () => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run('org-uk', 'London Gym', 'london', 'Europe/London', 'GBP', 1, TS, TS)
-    directory
-      .query(
-        `INSERT INTO features (id, organization_id, key, state, enabled, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run('feat-uk', 'org-uk', 'site', 'on', 0, TS, TS)
     db
       .query(
         `INSERT INTO locations (id, organization_id, name, created_at, updated_at)

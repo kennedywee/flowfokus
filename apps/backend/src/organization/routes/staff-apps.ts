@@ -24,13 +24,11 @@ import {
   saveDraft,
 } from '../domain/apps/index.ts'
 import { type AppContext, effectHandler } from '../runtime.ts'
-import { requireFeature } from './feature.ts'
 
 export const staffAppRoutes = new Hono<AppContext>()
 
 const canRead = requirePermission('members:read')
 const canManage = requirePermission('settings:manage')
-const appsOn = requireFeature('apps')
 
 type Write = (
   organizationId: string,
@@ -54,21 +52,18 @@ const writeHandler = (write: Write) =>
 staffAppRoutes.get(
   '/app-blueprints',
   canManage,
-  appsOn,
   effectHandler((c) => Effect.sync(() => c.json({ data: BLUEPRINTS }))),
 )
 
 staffAppRoutes.get(
   '/apps',
   canManage,
-  appsOn,
   effectHandler((c) => Effect.map(loadApps(c.env.caller.organization.id), (data) => c.json({ data }))),
 )
 
 staffAppRoutes.post(
   '/apps',
   canManage,
-  appsOn,
   effectHandler((c) =>
     Effect.gen(function* () {
       const { organization, user } = yield* getStaff(c)
@@ -83,7 +78,6 @@ staffAppRoutes.post(
 staffAppRoutes.get(
   '/apps/:id',
   canManage,
-  appsOn,
   effectHandler((c) =>
     Effect.map(loadAppDetail(c.env.caller.organization.id, c.req.param('id')), (data) => c.json({ data })),
   ),
@@ -93,27 +87,24 @@ staffAppRoutes.get(
   '/apps/:id/runs',
   canManage,
   canRead,
-  appsOn,
   effectHandler((c) =>
     Effect.map(loadAppRuns(c.env.caller.organization.id, c.req.param('id')), (data) => c.json({ data })),
   ),
 )
 
-staffAppRoutes.put('/apps/:id/draft', canManage, appsOn, writeHandler(saveDraft))
+staffAppRoutes.put('/apps/:id/draft', canManage, writeHandler(saveDraft))
 staffAppRoutes.post(
   '/apps/:id/draft/discard',
   canManage,
-  appsOn,
   writeHandler((organizationId, appId, body, _actor, nowIso) => discardDraft(organizationId, appId, body, nowIso)),
 )
-staffAppRoutes.post('/apps/:id/apply', canManage, appsOn, writeHandler(applyDraft))
-staffAppRoutes.post('/apps/:id/restore', canManage, appsOn, writeHandler(restoreVersion))
-staffAppRoutes.post('/apps/:id/archive', canManage, appsOn, writeHandler(archiveApp))
+staffAppRoutes.post('/apps/:id/apply', canManage, writeHandler(applyDraft))
+staffAppRoutes.post('/apps/:id/restore', canManage, writeHandler(restoreVersion))
+staffAppRoutes.post('/apps/:id/archive', canManage, writeHandler(archiveApp))
 
 staffAppRoutes.get(
   '/app-pages/:app/:page',
-  appsOn,
-  effectHandler((c) =>
+  effectHandler<'/app-pages/:app/:page'>((c) =>
     Effect.gen(function* () {
       const { organization, permissions } = yield* getStaff(c)
       const today = dayInTimeZone(yield* DateTime.now, organization.timezone)
@@ -133,6 +124,6 @@ const panelsHandler = (screen: Schemas['ScreenName']) =>
     }),
   )
 
-staffAppRoutes.get('/members/:id/app-panels', canRead, appsOn, panelsHandler('member'))
-staffAppRoutes.get('/programs/:id/app-panels', canRead, appsOn, panelsHandler('program'))
-staffAppRoutes.get('/sales/:id/app-panels', canRead, appsOn, panelsHandler('sale'))
+staffAppRoutes.get('/members/:id/app-panels', canRead, panelsHandler('member'))
+staffAppRoutes.get('/programs/:id/app-panels', canRead, panelsHandler('program'))
+staffAppRoutes.get('/sales/:id/app-panels', canRead, panelsHandler('sale'))

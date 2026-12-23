@@ -47,10 +47,6 @@ import {
   type FormRecordInput,
   locationInput,
   updateOrganizationInput,
-  featureStateInput,
-  labsFeatureInput,
-  type FeatureStateInput,
-  type LabsFeatureInput,
   type LocationInput,
   type UpdateOrganizationInput,
   reasonInput,
@@ -129,28 +125,6 @@ export const updateOrganization = createServerFn({ method: "POST" })
     const { slug, ...body } = data;
     return callStaff(slug, (api) => api.PATCH("/staff/organization", { body }));
   });
-
-export const setLabsFeature = createServerFn({ method: "POST" })
-  .validator((input: LabsFeatureInput) => labsFeatureInput(input))
-  .handler(async ({ data }): Promise<Result<Schemas["LabsFeature"]>> =>
-    callStaff(data.slug, (api) =>
-      api.PATCH("/staff/labs/{key}", { params: { path: { key: data.key } }, body: { enabled: data.enabled } }),
-    ),
-  );
-
-type DeveloperFeatures = Schemas["DeveloperFeaturesResponse"]["data"];
-
-export const getDeveloperFeatures = createServerFn({ method: "GET" })
-  .validator((input: SlugInput) => slugInput(input))
-  .handler(async ({ data }): Promise<Result<DeveloperFeatures>> => callStaff(data.slug, (api) => api.GET("/staff/features")));
-
-export const setFeatureState = createServerFn({ method: "POST" })
-  .validator((input: FeatureStateInput) => featureStateInput(input))
-  .handler(async ({ data }): Promise<Result<DeveloperFeatures>> =>
-    callStaff(data.slug, (api) =>
-      api.PATCH("/staff/features/{key}", { params: { path: { key: data.key } }, body: { state: data.state } }),
-    ),
-  );
 
 export const saveLocation = createServerFn({ method: "POST" })
   .validator((input: LocationInput) => locationInput(input))

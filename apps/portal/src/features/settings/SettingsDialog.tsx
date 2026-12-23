@@ -10,17 +10,13 @@ import { getTeam } from "../../lib/staff.functions";
 import { Appearance } from "./Appearance";
 import { General } from "./General";
 import { Sales } from "./Sales";
-import { Features } from "./Features";
 import { PublicSite } from "./PublicSite";
-import { Labs } from "./Labs";
 import { Locations } from "./Locations";
 import { Roles } from "./Roles";
 import { Staff } from "./Staff";
 import {
   SETTINGS_GROUPS,
   matchSettingsPages,
-  settingsPagesFor,
-  type SettingsPageInfo,
   type SettingsSlug,
 } from "./sections";
 
@@ -62,24 +58,12 @@ export function SettingsDialog() {
   const { settings } = orgRoute.useSearch();
   const { open, close } = useSettings();
   const organization = useOrganization();
-  const pages = settingsPagesFor({
-    features: organization.features,
-    labs: organization.labs,
-    permissions: organization.actor.permissions,
-  });
-  const shown: SettingsSlug | undefined =
-    settings === undefined ? undefined : pages.some((page) => page.slug === settings) ? settings : "general";
-  const team = useTeam(organization.slug, shown === "staff" || shown === "roles");
+  const team = useTeam(organization.slug, settings === "staff" || settings === "roles");
   const mainRef = useCallback(
     (el: HTMLDivElement | null) => {
-      if (!el) return;
-      if (settings && shown !== settings) {
-        open("general", { replace: true });
-        return;
-      }
-      el.scrollTo({ top: 0 });
+      if (settings) el?.scrollTo({ top: 0 });
     },
-    [settings, shown, open],
+    [settings],
   );
 
   return (
@@ -87,11 +71,11 @@ export function SettingsDialog() {
       <DialogContent className="settings-dialog" aria-describedby={undefined} initialFocus="content">
         <aside className="settings-dialog__side">
           <DialogTitle className="settings-dialog__title">Settings</DialogTitle>
-          {shown ? <SettingsNav pages={pages} current={shown} onOpen={(slug) => open(slug, { replace: true })} /> : null}
+          {settings ? <SettingsNav current={settings} onOpen={(slug) => open(slug, { replace: true })} /> : null}
         </aside>
         <div className="settings-dialog__main" ref={mainRef}>
           <div className="settings-dialog__column" ref={team.loaderRef}>
-            {shown ? <SettingsContent slug={shown} team={team} /> : null}
+            {settings ? <SettingsContent slug={settings} team={team} /> : null}
           </div>
         </div>
         <button type="button" className="settings-dialog__close" onClick={close}>
@@ -115,10 +99,6 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
       return <PublicSite />;
     case "locations":
       return <Locations />;
-    case "labs":
-      return <Labs />;
-    case "features":
-      return <Features />;
     case "staff":
       return <Staff team={team.data} reload={team.reload} />;
     case "roles":
@@ -127,16 +107,14 @@ function SettingsContent({ slug, team }: { slug: SettingsSlug; team: TeamState }
 }
 
 function SettingsNav({
-  pages: available,
   current,
   onOpen,
 }: {
-  pages: readonly SettingsPageInfo[];
   current: SettingsSlug;
   onOpen: (slug: SettingsSlug) => void;
 }) {
   const [query, setQuery] = useState("");
-  const pages = matchSettingsPages(query, available);
+  const pages = matchSettingsPages(query);
   const activeLinkRef = useCallback((el: HTMLAnchorElement | null) => {
     el?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, []);

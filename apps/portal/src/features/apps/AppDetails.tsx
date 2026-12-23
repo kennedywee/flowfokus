@@ -14,7 +14,7 @@ import { Kbd } from "../../components/ui";
 import { applyApp, archiveApp, discardAppDraft, restoreApp } from "../../lib/app.functions";
 import { formatWhen } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
-import { siteLive, siteUrl, useOrganization } from "../../lib/organization";
+import { siteUrl, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
 import { useShortcut } from "../../lib/shortcuts";
 import { useAssistantPanel } from "../assistant/panel";
@@ -200,7 +200,7 @@ function SiteSection({ appSlug, pages }: { appSlug: string; pages: Schemas["AppS
             <span className="settings-row-text">
               <span className="settings-row-text__name">{title}</span>
             </span>
-            {siteLive(organization) ? (
+            {organization.published ? (
               <Button type="button" variant="ghost" size="compact" aria-label={`View ${title} on site`} onClick={() => void open(slug)}>
                 View on site
               </Button>

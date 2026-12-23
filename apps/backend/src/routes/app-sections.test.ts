@@ -106,9 +106,6 @@ describe('app sections on built-in screens', () => {
     const partial = { fields: [], section_order: order.slice(1), updated_at: kept.data.updated_at }
     const after = await gym.staff<Screen>('PUT', `${PATH}/program`, partial)
     expect(after.data.sections.slice(0, 2).map(({ key }) => key)).toEqual([...order].reverse())
-
-    gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'apps'")
-    expect((await screenOf(gym, 'program')).sections).toEqual([])
   })
 
   it('starts with the app that went live first, whatever its name is', async () => {

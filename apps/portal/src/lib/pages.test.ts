@@ -15,25 +15,23 @@ describe("sidebar pages", () => {
 describe("readablePages", () => {
   test("lists every page for a role that can read them all", () => {
     const all: Permission[] = ["programs:read", "members:read", "purchases:read", "products:read"];
-    expect(readablePages(all).map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products"]);
+    expect(readablePages(all).map((page) => page.label)).toEqual(["Calendar", "Members", "Sales", "Programs", "Products", "Forms", "Metaobjects"]);
   });
 
-  test("shows Apps and Automations to a role that manages settings, when the business has apps", () => {
-    expect(readablePages(["settings:manage"], ["apps"]).map((page) => page.label)).toEqual(["Apps", "Automations"]);
-    expect(readablePages(["settings:manage"], ["forms"])).toEqual([]);
-    expect(readablePages(["members:read"], ["objects", "forms", "apps"]).map((page) => page.label)).toEqual(["Members", "Forms", "Metaobjects"]);
-    expect(readablePages(["members:read"], ["apps"]).map((page) => page.label)).toEqual(["Members"]);
-    expect(startPage(["settings:manage"])).toBeNull();
+  test("shows Apps and Automations to a role that manages settings", () => {
+    expect(readablePages(["settings:manage"]).map((page) => page.label)).toEqual(["Apps", "Automations"]);
+    expect(readablePages(["members:read"]).map((page) => page.label)).toEqual(["Members", "Forms", "Metaobjects"]);
+    expect(startPage(["settings:manage"])?.to).toBe("/$org/apps");
   });
 
   test("hides each page whose permission is missing, and keeps the order", () => {
-    expect(readablePages(["products:read", "members:read"]).map((page) => page.label)).toEqual(["Members", "Products"]);
+    expect(readablePages(["products:read", "members:read"]).map((page) => page.label)).toEqual(["Members", "Products", "Forms", "Metaobjects"]);
     expect(readablePages(["programs:read"]).map((page) => page.label)).toEqual(["Calendar", "Programs"]);
     expect(readablePages(["purchases:read"]).map((page) => page.label)).toEqual(["Sales"]);
   });
 
   test("ignores permissions that do not read a page", () => {
-    expect(readablePages(["members:create", "settings:manage"])).toEqual([]);
+    expect(readablePages(["members:create", "staff:manage"])).toEqual([]);
   });
 });
 
@@ -53,6 +51,6 @@ describe("startPage", () => {
 
   test("is null when the role can read no page", () => {
     expect(startPage([])).toBeNull();
-    expect(startPage(["settings:manage"])).toBeNull();
+    expect(startPage(["staff:manage"])).toBeNull();
   });
 });

@@ -14,7 +14,7 @@ const PRICES = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
 export const call = (name: string, input: ToolInput = {}) => fauxToolCall(name, input)
 export const use = (...blocks: FauxContentBlock[]) => fauxAssistantMessage(blocks, { stopReason: 'toolUse' })
 
-export async function openAssistant(answers: FauxResponseStep[], { clock = { now: NOW }, key = 'test-key', on = true, speed }: { clock?: Clock; key?: string; on?: boolean; speed?: number } = {}) {
+export async function openAssistant(answers: FauxResponseStep[], { clock = { now: NOW }, key = 'test-key', speed }: { clock?: Clock; key?: string; speed?: number } = {}) {
   const model = fauxProvider({ provider: 'anthropic', models: [{ id: 'claude-haiku-5-5', reasoning: true, cost: PRICES }], ...(speed ? { tokensPerSecond: speed } : {}) })
   const seen: string[] = []
   model.setResponses(
@@ -24,7 +24,6 @@ export async function openAssistant(answers: FauxResponseStep[], { clock = { now
     }),
   )
   const gym = await createGym(clock, { ANTHROPIC_API_KEY: key }, model.provider)
-  if (!on) gym.directory.exec("UPDATE features SET state = 'off' WHERE key = 'assistant'")
   const read = async (id: string) => (await gym.staff<Chat>('GET', `/staff/assistant/chats/${id}`)).data
   const settle = async (id: string) => {
     for (let round = 0; round < 400; round += 1) {

@@ -1,7 +1,6 @@
 import type { Permission } from '@flowfokus/api'
 import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
-import { isFeatureInEffect } from '../../../directory/features.ts'
 import { type ApiError, apiError } from '../../../http/errors.ts'
 import { AppCode } from '../../../sandbox/service.ts'
 import { Database } from '../../db/client.ts'
@@ -19,11 +18,6 @@ export interface Decision {
 }
 
 export const usesCode = (action: StoredAction): action is CodeAction => action.code !== undefined
-
-export const requireCodeFeature = Effect.fnUntraced(function* (organizationId: string) {
-  if (yield* isFeatureInEffect(organizationId, 'app_code')) return
-  return yield* apiError(503, 'code_unavailable', 'App code is turned off for this business.')
-})
 
 export const loadLiveCode = Effect.fnUntraced(function* (organizationId: string, appId: string | null) {
   if (!appId) return null

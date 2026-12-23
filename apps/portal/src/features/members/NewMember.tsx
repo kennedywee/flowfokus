@@ -68,7 +68,6 @@ function NewMemberForm() {
   const [email, setEmail] = useState("");
   const [drafts, setDrafts] = useState<Record<string, FormDraft>>({});
   const [answerProblems, setAnswerProblems] = useState<Record<string, string>>({});
-  const hasForms = organization.features.includes("forms");
   const loadForms = useCallback(() => listForms({ data: { slug: organization.slug } }), [organization.slug]);
   const { data: loadedForms, reload: reloadForms, loaderRef } = useLoaded(loadForms);
   const forms = loadedForms?.ok ? loadedForms.data.filter((item) => item.on_new_member) : [];
@@ -219,7 +218,7 @@ function NewMemberForm() {
             </Field>
           </div>
         </Section>
-        {hasForms ? <div ref={loaderRef} hidden /> : null}
+        <div ref={loaderRef} hidden />
         {forms.map((item) => (
           <Section key={item.version} id={`form-${item.id}`} title={item.name}>
             {item.body ? <p className="new-member__text">{item.body}</p> : null}

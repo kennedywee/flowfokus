@@ -1,7 +1,6 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { eq, min } from 'drizzle-orm'
 import { Effect } from 'effect'
-import { isFeatureInEffect } from '../../../directory/features.ts'
 import { Database } from '../../db/client.ts'
 import { appVersions } from '../../db/schema.ts'
 import { requireRecord, type StoredScreen } from '../objects/index.ts'
@@ -32,7 +31,7 @@ export const describeScreens = Effect.fn('Apps.describeScreens')(function* (
   organizationId: string,
   screens: readonly StoredScreen[],
 ) {
-  const sections = (yield* isFeatureInEffect(organizationId, 'apps')) ? yield* loadSections(organizationId) : []
+  const sections = yield* loadSections(organizationId)
   return screens.map(({ order, ...screen }): Schemas['ScreenFields'] => {
     const own = sections.filter(({ target }) => target === screen.screen)
     return {

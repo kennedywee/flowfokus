@@ -8,7 +8,7 @@ import type { EnvBindings } from '../env.ts'
 import { ApiError, jsonError, renderApiError } from '../http/errors.ts'
 import type { AgentCaller, StaffCaller } from '../organization/caller.ts'
 import { forwardToOrganization } from './forward.ts'
-import { featureRoutes } from './routes/features.ts'
+import { hostRoutes } from './routes/hosts.ts'
 import { teamRoutes } from './routes/team.ts'
 import { createGatewayRuntime, type GatewayContext } from './runtime.ts'
 
@@ -44,7 +44,7 @@ export async function askAsStaff(
     c.set('caller', caller)
     await next()
   })
-  app.route('/staff', featureRoutes)
+  app.route('/staff', hostRoutes)
   app.route('/staff', teamRoutes)
   app.all('/staff/*', forwardToOrganization)
   app.onError((error, c) => {

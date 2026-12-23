@@ -61,6 +61,7 @@ export const organizationMemberships = sqliteTable(
   ],
 )
 
+// WHY: Nothing reads this table now. It stays for one release, because the previous Worker still reads it (#221).
 export const features = sqliteTable(
   'features',
   {
