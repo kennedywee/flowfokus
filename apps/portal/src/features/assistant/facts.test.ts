@@ -26,16 +26,26 @@ test("names the state of an answered change only", () => {
 });
 
 test("shows a step that repeats once, and keeps each one that did not work", () => {
-  const step = (id: number, tool: string, state: "running" | "done" | "failed") => ({ id, kind: "step" as const, tool, state });
+  const step = (id: number, tool: string, state: "running" | "done" | "failed") => ({ id, kind: "step" as const, tool, state, change: null });
   const messages = [
     step(1, "total_records", "done"),
     step(2, "read_records", "done"),
     step(3, "read_records", "done"),
     step(4, "read_records", "running"),
-    { id: 5, kind: "assistant" as const, tool: null, state: "done" as const },
+    { id: 5, kind: "assistant" as const, tool: null, state: "done" as const, change: null },
     step(6, "read_records", "done"),
     step(7, "read_records", "failed"),
     step(8, "read_records", "done"),
   ];
   expect(withoutRepeatedSteps(messages).map(({ id }) => id)).toEqual([1, 4, 5, 6, 7, 8]);
+});
+
+test("shows every change, also when one message prepares two", () => {
+  const change = { id: "a", title: "Change a program", facts: [], destructive: false, state: "waiting" as const, problem: null };
+  const card = { kind: "step" as const, tool: "propose_change", state: "done" as const };
+  const messages = [
+    { ...card, id: 1, change },
+    { ...card, id: 2, change: { ...change, id: "b" } },
+  ];
+  expect(withoutRepeatedSteps(messages)).toEqual(messages);
 });

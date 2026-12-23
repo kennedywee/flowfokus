@@ -2,7 +2,7 @@ import { formatMoney, type Schemas } from '@flowfokus/api'
 import type { StaffAction } from '@flowfokus/api/staff-actions'
 import { Predicate } from 'effect'
 import type { StaffAnswer, StaffRequest } from '../gateway/as-staff.ts'
-import { checkValue, isUuid, type Params, pathOf, type Problems, readsAbove } from './actions.ts'
+import { checkValue, isChoice, isUuid, type Params, pathOf, type Problems, readsAbove } from './actions.ts'
 import { isMoment, isMoney, showMoment } from './records.ts'
 
 type Fact = Schemas['AssistantChange']['facts'][number]
@@ -68,18 +68,22 @@ function idsIn(value: unknown, path: string, found = new Map<string, string>()):
   return found
 }
 
+const inWords = (code: string) => {
+  const words = code.replaceAll('_', ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 const labelOf = (key: string, known: ReadonlyMap<string, Known>) => {
   const name = isUuid(key) ? known.get(key)?.name : null
   if (name) return name
-  const words = key.replace(/_(id|ids|minor)$/, '').replaceAll('_', ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  return inWords(key.replace(/_(id|ids|minor)$/, ''))
 }
 
 function show(key: string, value: unknown, gym: Gym, known: ReadonlyMap<string, Known>): string {
   if (value === null || value === undefined || value === '') return 'None'
   if (Predicate.isBoolean(value)) return value ? 'Yes' : 'No'
   if (Predicate.isNumber(value)) return isMoney(key) ? formatMoney(value, gym.currency) : String(value)
-  if (Predicate.isString(value)) return (isUuid(value) && known.get(value)?.name) || (isMoment(value) ? showMoment(value, gym.timezone) : value)
+  if (Predicate.isString(value)) return (isUuid(value) && known.get(value)?.name) || (isMoment(value) ? showMoment(value, gym.timezone) : isChoice(key, value) ? inWords(value) : value)
   if (Array.isArray(value)) {
     if (value.length === 0) return 'None'
     return value.map((item) => show(key, item, gym, known)).join(value.some(Predicate.isObject) ? '\n' : ', ')

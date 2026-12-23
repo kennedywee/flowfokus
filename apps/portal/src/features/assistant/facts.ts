@@ -31,10 +31,10 @@ export function stepText({ tool, state }: Pick<Message, "tool" | "state">): stri
   return state === "running" ? `${running}…` : done;
 }
 
-export const withoutRepeatedSteps = <Step extends Pick<Message, "kind" | "tool" | "state">>(messages: readonly Step[]): Step[] =>
+export const withoutRepeatedSteps = <Step extends Pick<Message, "kind" | "tool" | "state" | "change">>(messages: readonly Step[]): Step[] =>
   messages.filter((message, index) => {
     const next = messages[index + 1];
-    const repeats = message.kind === "step" && next?.kind === "step" && message.tool === next.tool;
+    const repeats = message.kind === "step" && !message.change && next?.kind === "step" && message.tool === next.tool;
     return !repeats || message.state === "failed" || next.state === "failed";
   });
 

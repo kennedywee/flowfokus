@@ -119,7 +119,7 @@ describe('a change that the assistant prepares', () => {
     const { gym, ask } = await openAssistant([
       () => use(
         call('read_records', { action: 'getStaffSale', params: { id: saleId } }),
-        call('propose_change', { action: 'createStaffSalePayment', params: { id: saleId }, body: { amount_minor: 1000, method: 'cash' } }),
+        call('propose_change', { action: 'createStaffSalePayment', params: { id: saleId }, body: { amount_minor: 1000, method: 'bank_transfer', reference: 'bank_transfer' } }),
       ),
       say(),
       say(),
@@ -129,6 +129,7 @@ describe('a change that the assistant prepares', () => {
     const before = gym.count('payments')
     const chat = await ask('They paid 10')
     expect(changesOf(chat)[0]!.facts.find(({ label }) => label === 'Amount')!.value).toContain('10.00')
+    expect(changesOf(chat)[0]!.facts.slice(-2).map(({ value }) => value)).toEqual(['Bank transfer', 'bank_transfer'])
     const path = answerTo(chat, 'confirm')
     const answers = await Promise.all([gym.staff('POST', path), gym.staff('POST', path)])
     expect(answers.map(({ status }) => status).sort((a, b) => a - b)).toEqual([200, 409])
