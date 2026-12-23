@@ -165,7 +165,7 @@ export type OwnEntries =
   | { kind: "signed_out" }
   | { kind: "joining" }
   | { kind: "error" }
-  | { kind: "table"; table: Schemas["PageTable"] };
+  | { kind: "table"; table: Schemas["MemberPage"] };
 
 export type AppPage = { kind: "page"; page: Schemas["PublicPage"]; own: OwnEntries } | { kind: "not_found" } | { kind: "error" };
 
@@ -183,6 +183,16 @@ async function loadOwnEntries(path: PageName): Promise<OwnEntries> {
   if (result.code === "not_found") return { kind: "none" };
   const { kind } = await gateFor(result.code, result.message);
   return { kind: kind === "joining" || kind === "signed_out" ? kind : "error" };
+}
+
+export async function runPageAction({
+  entryId,
+  actionId,
+  values,
+  ...page
+}: PageName & { entryId: string; actionId: string; values: Schemas["FormValues"] }): Promise<ActionResult<Schemas["MemberPage"]>> {
+  const path = { ...page, entryId, actionId };
+  return memberCall((api) => api.POST("/member/pages/{app}/{page}/entries/{entryId}/actions/{actionId}", { params: { path }, body: { values } }));
 }
 
 const PAGE_NAME = /^(?=.{1,60}$)[a-z0-9]+(?:[-_][a-z0-9]+)*$/;

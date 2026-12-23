@@ -2,9 +2,9 @@ import type { Schemas } from '@flowfokus/api'
 import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
-import { Database } from '../../db/client.ts'
+import { Database, transact } from '../../db/client.ts'
 import { type ObjectRecordRow, programs, type StoredField, type StoredManifest, type StoredValues } from '../../db/schema.ts'
-import { fitsFilter, loadLiveRows, nameOf } from '../objects/index.ts'
+import { askedFields, fitsFilter, listAvailable, loadLiveRows, type Moment, nameOf, runMemberAction } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { isSiteField, toStoredFields } from './fields.ts'
 import { liveOf, loadOpenApps } from './store.ts'
@@ -38,7 +38,7 @@ const loadSitePage = Effect.fnUntraced(function* (organizationId: string, name: 
   if (!live || !page || !object) return yield* notFound()
   const definition = (yield* loadDefinitions(organizationId)).find(({ appId, type }) => appId === live.app.id && type === object.type)
   if (!definition) return yield* notFound()
-  return { page, fields: toStoredFields(object.fields), rows: yield* loadLiveRows(definition) }
+  return { page, definition, fields: toStoredFields(object.fields), rows: yield* loadLiveRows(definition) }
 })
 
 const loadPublishedPrograms = Effect.fnUntraced(function* (organizationId: string) {
@@ -51,6 +51,11 @@ const loadPublishedPrograms = Effect.fnUntraced(function* (organizationId: strin
   )
   return new Map(rows.map(({ id, name }) => [id, name]))
 })
+
+function sortByName(fields: readonly StoredField[], rows: readonly ObjectRecordRow[]): ObjectRecordRow[] {
+  const nameOfRow = ({ values, handle, id }: ObjectRecordRow) => nameOf({ fields: [...fields] }, values, handle ?? id)
+  return [...rows].sort((a, b) => nameOfRow(a).localeCompare(nameOfRow(b), undefined, { numeric: true }) || a.id.localeCompare(b.id))
+}
 
 const buildTable = Effect.fnUntraced(function* (
   organizationId: string,
@@ -66,19 +71,16 @@ const buildTable = Effect.fnUntraced(function* (
     if (!reference_target) return value
     return Predicate.isString(value) ? names.get(value) : undefined
   }
-  const nameOfRow = ({ values, handle, id }: ObjectRecordRow) => nameOf({ fields: [...fields] }, values, handle ?? id)
   const table: Schemas['PageTable'] = {
     columns: columns.map(({ id, label, kind }) => ({ id, label, kind })),
-    rows: [...rows]
-      .sort((a, b) => nameOfRow(a).localeCompare(nameOfRow(b), undefined, { numeric: true }) || a.id.localeCompare(b.id))
-      .map(({ values }) =>
-        Object.fromEntries(
-          columns.flatMap((column) => {
-            const value = show(column, values)
-            return value === undefined ? [] : [[column.id, value]]
-          }),
-        ),
+    rows: rows.map(({ values }) =>
+      Object.fromEntries(
+        columns.flatMap((column) => {
+          const value = show(column, values)
+          return value === undefined ? [] : [[column.id, value]]
+        }),
       ),
+    ),
   }
   return table
 })
@@ -89,15 +91,36 @@ export const loadPublicPage = Effect.fn('Apps.loadPublicPage')(function* (organi
   const { page, fields, rows } = yield* loadSitePage(organizationId, name)
   const shown: Schemas['PublicPage'] = {
     title: page.title,
-    table: yield* buildTable(organizationId, fields, page.columns, rows.filter(fitsPage(page))),
+    table: yield* buildTable(organizationId, fields, page.columns, sortByName(fields, rows.filter(fitsPage(page)))),
     has_own_entries: page.own_entries !== undefined,
   }
   return shown
 })
 
 export const loadMemberPage = Effect.fn('Apps.loadMemberPage')(function* (organizationId: string, memberId: string, name: PageName) {
-  const { page, fields, rows } = yield* loadSitePage(organizationId, name)
+  const { page, definition, fields, rows } = yield* loadSitePage(organizationId, name)
   if (!page.own_entries) return yield* notFound()
-  const { member_field, columns } = page.own_entries
-  return yield* buildTable(organizationId, fields, columns, rows.filter(({ values }) => values[member_field] === memberId))
+  const { member_field, columns, actions: ids = [] } = page.own_entries
+  const own = sortByName(fields, rows.filter(({ values }) => values[member_field] === memberId))
+  const actions = definition.actions.filter(({ id }) => ids.includes(id))
+  const shown: Schemas['MemberPage'] = {
+    ...(yield* buildTable(organizationId, fields, columns, own)),
+    actions: actions.map((action) => ({ id: action.id, label: action.label, asks: askedFields(definition.fields, action) })),
+    entries: own.map(({ id, values }) => ({ id, available_actions: listAvailable(actions, values) })),
+  }
+  return shown
 })
+
+export const runMemberPageAction = Effect.fn('Apps.runMemberPageAction')(function* (
+  organizationId: string,
+  memberId: string,
+  { entryId, actionId, ...name }: PageName & { entryId: string; actionId: string },
+  body: Record<string, unknown>,
+  options: Moment,
+) {
+  const { page, definition } = yield* loadSitePage(organizationId, name)
+  if (!page.own_entries?.actions?.includes(actionId)) return yield* notFound()
+  const target = { id: definition.id, entryId, actionId, memberId, memberField: page.own_entries.member_field }
+  yield* runMemberAction(organizationId, target, body, options)
+  return yield* loadMemberPage(organizationId, memberId, name)
+}, transact)

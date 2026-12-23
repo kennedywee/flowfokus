@@ -12,7 +12,7 @@ import {
   openFirst,
   pageFields,
   newPanel,
-  newSitePage,
+  memberActions, newSitePage,
   siteFields,
 } from "./facts";
 import { filterOptions } from "./logic";
@@ -157,6 +157,40 @@ describe("pages on the public site", () => {
     const withoutMember = fitUses({ ...edit, objects: [{ ...locker!, fields: locker!.fields.filter(({ key }) => key !== "member") }] });
     expect(appProblems(withoutMember).site).toEqual({ lockers: "Choose a Member field" });
     expect(appProblems({ ...edit, sitePages: [{ ...added, columns: [] }] }).site).toEqual({ new: "Choose at least one column" });
+  });
+});
+
+describe("what members can do on a public page", () => {
+  const page = { slug: "lockers", title: "Lockers", object_type: "locker", columns: ["number"], own_entries: { member_field: "member", columns: ["number"], actions: ["extend"] } };
+  const [locker] = manifest.objects;
+  const wide: typeof manifest = {
+    ...manifest,
+    objects: [{ ...locker!, actions: [{ id: "extend", label: "Extend", asks: ["status"], sets: [] }, { id: "rename", label: "Rename", asks: ["number"], sets: [] }, { id: "give", label: "Give", asks: ["member"], sets: [] }] }],
+    site_pages: [page],
+  };
+
+  test("is saved as it was, and leaves with the action", () => {
+    const edit = editApp(wide, wide);
+    expect(appManifest(edit)).toEqual(wide);
+    const [object] = edit.objects;
+    const less = fitUses({ ...edit, objects: [{ ...object!, actions: object!.actions.slice(1) }] });
+    expect(appManifest(less).site_pages?.[0]?.own_entries).toEqual({ member_field: "member", columns: ["number"] });
+  });
+
+  test("offers no action that picks a record or changes public text", () => {
+    const edit = editApp(wide, wide);
+    expect(memberActions(edit, "locker").map(({ label }) => label)).toEqual(["Extend"]);
+    const [first] = edit.sitePages;
+    const all = { ...edit, sitePages: [{ ...first!, memberActions: edit.objects[0]!.actions.map(({ key }) => key) }] };
+    expect(appProblems(all).site).toEqual({ lockers: "Members cannot use Rename" });
+  });
+
+  test("names a new action once it has an id", () => {
+    const edit = editApp(wide, wide);
+    const [object] = edit.objects;
+    const added = { ...object!.actions[0]!, key: "new", id: null, label: "Swap" };
+    const next = { ...edit, objects: [{ ...object!, actions: [...object!.actions, added] }], sitePages: [{ ...edit.sitePages[0]!, memberActions: ["new"] }] };
+    expect(appManifest(next).site_pages?.[0]?.own_entries?.actions).toEqual(["swap"]);
   });
 });
 

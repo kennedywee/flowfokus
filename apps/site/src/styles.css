@@ -1053,3 +1053,21 @@ a:hover {
 .entries tbody tr {
   border-top: 1px solid var(--edge);
 }
+.entries .actions {
+  margin: 0;
+}
+.entry-action {
+  width: min(30rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  padding: var(--space-5);
+  color: var(--ink);
+}
+.entry-action form {
+  display: grid;
+  gap: var(--space-4);
+}
+.entry-action h2 {
+  font-size: var(--step-2);
+  overflow-wrap: anywhere;
+}

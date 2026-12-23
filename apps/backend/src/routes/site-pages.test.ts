@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Schemas } from '@flowfokus/api'
 import { ORGANIZATION_HEADER } from '../gateway/claims.ts'
+import { readManifest } from '../organization/domain/apps/manifest.ts'
 import { openLockers } from '../test/apps.ts'
 import { addMembers, closeGyms, createGym, type Gym, PROGRAM_ID } from '../test/gym.ts'
 
@@ -135,5 +136,75 @@ describe('app pages on the public site', () => {
     gym.directory.exec('UPDATE organizations SET published = 1')
     await gym.staff('POST', `${app.path}/archive`, { revision: 4 })
     expect((await visit(gym, `pages/${PAGE}`)).status).toBe(404)
+  })
+})
+
+describe('what a member can do on an app page', () => {
+  const PATH = `/member/pages/${PAGE}`
+  const extend = { id: 'extend', label: 'Extend', when: { field: 'status', value: 'Rented' }, asks: ['rented_until'], sets: [] }
+  type Action = NonNullable<Manifest['objects'][number]['actions']>[number]
+  const withActions = ({ manifest }: { manifest: Manifest }, ...added: Action[]) => {
+    const [object] = manifest.objects
+    return { objects: [{ ...object!, actions: [...(object!.actions ?? []), ...added] }] }
+  }
+  const offering = (...actions: string[]): SitePage => ({ ...lockers, own_entries: { ...lockers.own_entries!, actions } })
+  async function openActions() {
+    const site = await openSite()
+    expect((await site.save([offering('release', 'extend')], 3, withActions(site.app, extend))).status).toBe(200)
+    await site.apply(4)
+    const own = async (index: number) => (await site.gym.member(index)<Schemas['MemberPage']>('GET', PATH)).data
+    const run = (index: number, entry: string, action: string, values: Schemas['FormValues'] = {}) =>
+      site.gym.member(index)<Schemas['MemberPage']>('POST', `${PATH}/entries/${entry}/actions/${action}`, { values })
+    return { ...site, own, run }
+  }
+
+  it('is only what the business offers', async () => {
+    const { gym, apply } = await openSite()
+    await apply(3)
+    const { data } = await gym.member(0)<Schemas['MemberPage']>('GET', PATH)
+    expect(data).toMatchObject({ actions: [], entries: [{ available_actions: [] }] })
+    expect((await gym.member(0)('POST', `${PATH}/entries/${data.entries[0]!.id}/actions/release`, {})).status).toBe(404)
+  })
+
+  it('changes their own entry, and answers with what they have now', async () => {
+    const { own, run } = await openActions()
+    const before = await own(0)
+    const id = before.entries[0]!.id
+    expect(before.actions).toMatchObject([{ id: 'release', asks: [] }, { id: 'extend', label: 'Extend', asks: [{ id: 'rented_until', label: 'Rented until', required: true }] }])
+    expect(before.entries).toEqual([{ id, available_actions: ['release', 'extend'] }])
+    expect((await run(0, id, 'extend', { rented_until: '2027-06-30', status: 'Free' })).status).toBe(422)
+    const extended = await run(0, id, 'extend', { rented_until: '2027-06-30' })
+    expect(extended).toMatchObject({ status: 200, data: { rows: [{ number: 'A2', rented_until: '2027-06-30' }] } })
+    expect((await run(0, id, 'extend')).status).toBe(422)
+    expect(await run(0, id, 'release')).toMatchObject({ status: 200, data: { rows: [], entries: [] } })
+    expect((await run(0, id, 'release')).status).toBe(404)
+  })
+
+  it('never reaches the entry of someone else, or an action the page leaves out', async () => {
+    const { own, run, gym, app } = await openActions()
+    const [theirs] = (await own(1)).entries
+    expect((await run(0, theirs!.id, 'release')).status).toBe(404)
+    const free = (await app.page()).blocks.find(({ table }) => table)!.table!.entries.find(({ values }) => values.number === 'A10')!
+    expect((await run(0, free.id, 'rent')).status).toBe(404)
+    expect((await own(1)).rows).toHaveLength(1)
+    gym.gym.exec('UPDATE members SET user_id = NULL')
+    expect((await run(1, theirs!.id, 'release')).status).toBe(403)
+  })
+
+  it('cannot be an action that sells, runs code, picks a record, or writes text that everyone sees', async () => {
+    const { app, save } = await openSite()
+    const base = { asks: [], sets: [{ field: 'status', value: 'Free' }] }
+    const actions: [Action, string][] = [
+      [{ ...base, id: 'a', label: 'A', asks: ['member'] }, 'asks for a record, which a member cannot choose'],
+      [{ ...base, id: 'a', label: 'A', asks: ['number'] }, 'asks for text that everyone can see on a public page'],
+      [{ id: 'a', label: 'A', asks: [], sets: [], code: { reads: [], sets: ['notes'] } }, 'runs code, which only staff can do'],
+    ]
+    for (const [action, problem] of actions) {
+      const code = action.code ? { code: 'export default { a: () => ({ set: {} }) }' } : {}
+      const manifest = { ...app.manifest, ...withActions(app, action), ...code, site_pages: [offering('a')] }
+      expect(readManifest(manifest)).toEqual({ ok: false, problems: { 'site_pages.0.own_entries.actions.0': [problem] } })
+    }
+    expect(await save([offering('missing')], 3)).toMatchObject({ status: 422 })
+    expect((await save([offering('a')], 3, withActions(app, { ...base, id: 'a', label: 'A', asks: ['notes'] }))).status).toBe(200)
   })
 })

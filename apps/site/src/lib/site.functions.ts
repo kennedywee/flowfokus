@@ -13,12 +13,14 @@ import {
   loadSchedulePage,
   loadSitePage,
   payTestCheckout,
+  runPageAction,
   startCheckout,
   type AccountPage,
   type AppPage,
   type BookingPage,
   type CheckoutPage,
   type JoinResult,
+  type PageName,
   type SchedulePage,
   type SitePage,
 } from "../server/site";
@@ -55,12 +57,14 @@ export const getBookingPage = createServerFn({ method: "GET" })
   .validator((input: { occurrenceId: string }) => ({ occurrenceId: uuid(object(input).occurrenceId, "time") }))
   .handler(async ({ data }): Promise<BookingPage> => loadBookingPage(data.occurrenceId));
 
+function pageName(value: Record<string, unknown>): PageName {
+  const { app, page } = value;
+  if (typeof app !== "string" || typeof page !== "string") throw new Error("Invalid page");
+  return { app, page };
+}
+
 export const getAppPage = createServerFn({ method: "GET" })
-  .validator((input: { app: string; page: string }) => {
-    const { app, page } = object(input);
-    if (typeof app !== "string" || typeof page !== "string") throw new Error("Invalid page");
-    return { app, page };
-  })
+  .validator((input: PageName) => pageName(object(input)))
   .handler(async ({ data }): Promise<AppPage> => loadAppPage(data));
 
 type Answers = Schemas["FormAnswerInput"][];
@@ -74,15 +78,27 @@ function answer(value: unknown): Schemas["FormValues"][string] {
   throw new Error("Invalid answer");
 }
 
+function formValues(value: unknown): Schemas["FormValues"] {
+  const values = Object.entries(object(value));
+  if (values.length > 20) throw new Error("Invalid answers");
+  return Object.fromEntries(values.map(([id, given]) => [id, answer(given)]));
+}
+
+export const submitPageAction = createServerFn({ method: "POST" })
+  .validator((input: PageName & { entryId: string; actionId: string; values: Schemas["FormValues"] }) => {
+    const value = object(input);
+    if (typeof value.actionId !== "string" || !value.actionId || value.actionId.length > 100) throw new Error("Invalid action");
+    return { ...pageName(value), entryId: uuid(value.entryId, "entry"), actionId: value.actionId, values: formValues(value.values) };
+  })
+  .handler(async ({ data }) => runPageAction(data));
+
 function answers(value: unknown): Answers | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || value.length > 50) throw new Error("Invalid answers");
   return value.map((item) => {
     const entry = object(item);
-    const values = Object.entries(object(entry.values));
-    if (values.length > 20) throw new Error("Invalid answers");
     if (typeof entry.version !== "string" || entry.version.length > 100) throw new Error("Invalid answers");
-    return { form_id: uuid(entry.form_id, "form"), version: entry.version, values: Object.fromEntries(values.map(([id, given]) => [id, answer(given)])) };
+    return { form_id: uuid(entry.form_id, "form"), version: entry.version, values: formValues(entry.values) };
   });
 }
 

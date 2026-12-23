@@ -1818,6 +1818,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/pages/{app}/{page}/entries/{entryId}/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run an action on the member's own entry.
+         * @description Only an action that the page offers to members, on an entry that points at the signed-in member. The rules and
+         *     automations of the app apply. An entry that does not offer the action any more returns 409 `action_unavailable`.
+         *     Returns the member's entries after it.
+         */
+        post: operations["runMemberEntryAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/join": {
         parameters: {
             query?: never;
@@ -3788,6 +3810,11 @@ export interface components {
             member_field: string;
             /** @description Field ids, in order. The same kinds of field as on the page. */
             columns: string[];
+            /**
+             * @description The `id` of each action that members can run on their own entries. Not an action that makes a sale, runs code,
+             *     updates another record, or asks for a record or for text that everyone can see.
+             */
+            actions?: components["schemas"]["ObjectKey"][];
         };
         PublicPageLink: {
             app: string;
@@ -3812,8 +3839,35 @@ export interface components {
         PublicPageResponse: {
             data: components["schemas"]["PublicPage"];
         };
+        MemberPage: {
+            columns: {
+                id: string;
+                label: string;
+                kind: components["schemas"]["FormFieldKind"];
+            }[];
+            /** @description One for each entry, with its values by column. The value of a `reference` column is a name. */
+            rows: components["schemas"]["FormValues"][];
+            /** @description What the member can do with their own entries. */
+            actions: components["schemas"]["MemberAction"][];
+            /** @description The entry of each row, in the same order. */
+            entries: {
+                /** Format: uuid */
+                id: string;
+                /** @description The `id` of each action that the entry offers now. */
+                available_actions: string[];
+            }[];
+        };
+        MemberEntryInput: {
+            values?: components["schemas"]["FormValues"];
+        };
+        MemberAction: {
+            id: string;
+            label: string;
+            /** @description What the member fills in. */
+            asks: components["schemas"]["FormField"][];
+        };
         MemberPageResponse: {
-            data: components["schemas"]["PageTable"];
+            data: components["schemas"]["MemberPage"];
         };
         /** @description Everything an app is made of. Pages and panels use the objects of the same app. */
         AppManifest: {
@@ -7802,6 +7856,45 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    runMemberEntryAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+                entryId: components["parameters"]["EntryIdPath"];
+                /** @description The `id` of the action. */
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberEntryInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

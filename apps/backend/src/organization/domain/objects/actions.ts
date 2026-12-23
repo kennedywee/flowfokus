@@ -29,7 +29,7 @@ interface Target {
 }
 type Options = Moment & { permissions: readonly Permission[]; organization: OrganizationRow; userId: string }
 
-function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
+export function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
   return asks.flatMap((id) => {
     const field = fields.find((candidate) => candidate.id === id)
     return field ? [{ ...field, required: field.required || field.kind !== 'checkbox' }] : []
@@ -102,6 +102,20 @@ const decideStep = Effect.fnUntraced(function* (step: Step, options: Options) {
   const entry = Object.fromEntries(Object.entries(row.values).filter(([id]) => fields.some((field) => field.id === id)))
   const input = { entry, answers, today: options.today, ...loaded.facts }
   return yield* decide(definition.organizationId, { source: loaded.source, fields, action, permissions: options.permissions }, input)
+})
+
+// WHY: The app page decides which actions a member can run. This checks again that the entry is theirs, inside the same save.
+export const runMemberAction = Effect.fn('Objects.runMemberAction')(function* (
+  organizationId: string,
+  { memberId, memberField, ...target }: Target & { memberId: string; memberField: string },
+  body: Record<string, unknown>,
+  options: Moment,
+) {
+  const { row } = yield* requireEntry(organizationId, target.id, target.entryId)
+  if (row.values[memberField] !== memberId) return yield* apiError(404, 'not_found', 'The record was not found.')
+  const step = yield* readStep(organizationId, target, body)
+  const saved = yield* saveValues(step.definition, step.row, decideValues(step, null, options.today), options.nowIso)
+  if (!sameValues(saved.values, step.row.values)) yield* runSavedAutomations(step.definition, saved, 'changed', options)
 })
 
 export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
