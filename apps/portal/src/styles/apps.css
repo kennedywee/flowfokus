@@ -428,7 +428,6 @@ button.app-tile:focus-visible {
   height: 12px;
 }
 .app-bars__fill {
-  min-width: 2px;
   border-radius: 0 4px 4px 0;
   background: var(--color-ink-3);
 }
