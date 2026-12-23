@@ -205,7 +205,7 @@ export const RECORD_TOOLS: readonly RecordTool[] = [
       const prepared = await prepareChange({ action, params, body: fields, reads, timezone, read })
       if (!prepared.ok) return refuse('The change would not work like this.', prepared.problems)
       const { title, facts } = prepared.change
-      return { ok: true, change: prepared.change, data: { state: 'waiting for the person to confirm', title, facts } }
+      return { ok: true, change: prepared.change, data: { state: 'not made yet; the card shows this to the person', title, facts } }
     },
   }),
 ]

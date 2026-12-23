@@ -3,7 +3,7 @@ import type { Schemas } from "@flowfokus/api";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { ChangeCard } from "./ChangeCard";
-import { destinationText, problemText, stepText } from "./facts";
+import { destinationText, problemText, stepText, withoutRepeatedSteps } from "./facts";
 
 type Chat = Schemas["AssistantChat"];
 const icon = { "aria-hidden": true, focusable: false } as const;
@@ -22,11 +22,12 @@ export function Messages({
   const { destination } = chat;
   const draft = destinationText(destination?.page);
   const working = chat.state === "working";
-  const stepRuns = chat.messages.some(({ kind, state }) => kind === "step" && state === "running");
+  const messages = withoutRepeatedSteps(chat.messages);
+  const stepRuns = messages.some(({ kind, state }) => kind === "step" && state === "running");
   return (
     <div className="messages" role="log" aria-label="Messages" aria-busy={working || undefined} tabIndex={0}>
       <ol className="messages__list">
-        {chat.messages.map((message) => (
+        {messages.map((message) => (
           <li key={message.id} className="message" data-kind={message.change ? "change" : message.kind} data-state={message.state}>
             {message.change ? (
               <ChangeCard change={message.change} onAnswer={onAnswer} />

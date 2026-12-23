@@ -49,7 +49,7 @@ function renameMember(results: Map<string, unknown>): AssistantMessage {
   if (!members) return use('read_records', { action: 'listStaffMembers' })
   const [member] = members.records
   if (!member) return fauxAssistantMessage(`${NOTE} The gym has no members.`)
-  if (results.has('propose_change')) return fauxAssistantMessage(`${NOTE} The new name is ready to confirm.`)
+  if (results.has('propose_change')) return fauxAssistantMessage(`${NOTE} Here is the new name.`)
   const name = member.name.endsWith(' Tan') ? member.name.slice(0, -4) : `${member.name} Tan`
   return use('propose_change', { action: 'updateStaffMember', params: { id: member.id }, body: { name } })
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { budgetText, changeStateText, destinationText, problemText, stepText } from "./facts";
+import { budgetText, changeStateText, destinationText, problemText, stepText, withoutRepeatedSteps } from "./facts";
 
 test("names a step, and says when it did not work", () => {
   expect(stepText({ tool: "create_app_draft", state: "done" })).toBe("Saved a new draft");
@@ -23,4 +23,19 @@ test("offers a draft to open again, not a page of the sidebar", () => {
 
 test("names the state of an answered change only", () => {
   expect(["waiting", "done", "failed", "dismissed"].map(changeStateText)).toEqual([null, "Done", "Not done", "Dismissed"]);
+});
+
+test("shows a step that repeats once, and keeps each one that did not work", () => {
+  const step = (id: number, tool: string, state: "running" | "done" | "failed") => ({ id, kind: "step" as const, tool, state });
+  const messages = [
+    step(1, "total_records", "done"),
+    step(2, "read_records", "done"),
+    step(3, "read_records", "done"),
+    step(4, "read_records", "running"),
+    { id: 5, kind: "assistant" as const, tool: null, state: "done" as const },
+    step(6, "read_records", "done"),
+    step(7, "read_records", "failed"),
+    step(8, "read_records", "done"),
+  ];
+  expect(withoutRepeatedSteps(messages).map(({ id }) => id)).toEqual([1, 4, 5, 6, 7, 8]);
 });
