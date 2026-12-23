@@ -270,12 +270,15 @@ describe('a request from a member', () => {
     expect((await send(0, { number: 'B1' })).status).toBe(403)
   })
 
-  it('starts the automations of the app', async () => {
+  it('starts the automations of the app, and still counts an entry that they take from the member', async () => {
     const { app } = await openSite()
     const [object] = app.manifest.objects
     const objects = [{ ...object!, automations: [{ id: 'free', start: { kind: 'added' as const }, action: 'release' }] }]
     const { send } = await openRequests(taking(), { objects })
-    expect(await send(0, { number: 'B1' })).toMatchObject({ status: 201, data: { rows: [{ number: 'A2' }] } })
+    for (const number of ['B1', 'B2', 'B3', 'B4', 'B5']) {
+      expect(await send(0, { number })).toMatchObject({ status: 201, data: { rows: [{ number: 'A2' }] } })
+    }
+    expect(await send(0, { number: 'B6' })).toMatchObject({ status: 429, code: 'rate_limited' })
   })
 
   it('stops after five in a day, for that member only', async () => {

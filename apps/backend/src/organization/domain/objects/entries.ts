@@ -34,16 +34,16 @@ export const createEntry = Effect.fn('Objects.createEntry')(function* (
 
 const MAX_REQUESTS_A_DAY = 5
 
-const countRequests = Effect.fnUntraced(function* ({ organizationId, id }: ObjectDefinitionRow, { userId, memberField, memberId }: Requester, since: string) {
+// WHY: An action or an automation can empty the member field, so the limit counts who sent the entry, not whom it points at.
+const countRequests = Effect.fnUntraced(function* ({ organizationId, id }: ObjectDefinitionRow, userId: string, since: string) {
   const database = yield* Database
-  const mine = and(
+  const sent = and(
     eq(objectRecords.organizationId, organizationId),
     eq(objectRecords.definitionId, id),
     eq(objectRecords.recordedByUserId, userId),
     gt(objectRecords.createdAt, since),
   )
-  const rows = yield* database.query((db) => db.select({ values: objectRecords.values }).from(objectRecords).where(mine))
-  return rows.filter(({ values }) => values[memberField] === memberId).length
+  return (yield* database.query((db) => db.select({ id: objectRecords.id }).from(objectRecords).where(sent))).length
 })
 
 interface Requester {
@@ -62,7 +62,7 @@ export const addMemberEntry = Effect.fn('Objects.addMemberEntry')(function* (
   const { definition, entries } = object
   if (entries >= MAX_ENTRIES) return yield* apiError(409, 'action_unavailable', 'This page takes no more requests now.')
   const dayAgo = DateTime.formatIso(DateTime.subtract(DateTime.makeUnsafe(moment.nowIso), { hours: 24 }))
-  if ((yield* countRequests(definition, requester, dayAgo)) >= MAX_REQUESTS_A_DAY) {
+  if ((yield* countRequests(definition, requester.userId, dayAgo)) >= MAX_REQUESTS_A_DAY) {
     return yield* apiError(429, 'rate_limited', `You can send ${MAX_REQUESTS_A_DAY} requests a day here. Try again tomorrow.`)
   }
   const answers = yield* readEntryValues({ organizationId, fields: pickFields(definition.fields, asks) }, body.values)
