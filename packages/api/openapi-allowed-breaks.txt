@@ -13,3 +13,6 @@ POST /staff/check_ins api path removed without deprecation
 GET /staff/overview removed the required property `data/check_ins_today` from the response with the `200` status
 GET /member/account removed the required property `data/check_ins` from the response with the `200` status
 POST /member/link removed the required property `data/check_ins` from the response with the `201` status
+#
+# Issue #183: A page of an app can have a screen block. Only the portal calls this, and no blueprint has a screen.
+GET /staff/app-blueprints added `#/components/schemas/AppScreenBlock` to the `data/items/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`
