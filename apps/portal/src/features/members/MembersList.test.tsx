@@ -26,7 +26,7 @@ const render = (members: Parameters<typeof MembersList>[0]["members"], q?: strin
 describe("MembersList", () => {
   test("shows the count, rows, and the range, and has no Filter button", () => {
     const html = render({ ok: true, data: rows(3) });
-    expect(html).toContain('<dt class="hero__label">members</dt><dd class="hero__value">3</dd>');
+    expect(html).toContain('<p class="list-head__count">3<span class="visually-hidden"> members</span></p>');
     expect(html).toContain("Member 01");
     expect(html).toContain("member1@example.com");
     expect(html).toContain("1–3 of 3 members");
@@ -45,12 +45,12 @@ describe("MembersList", () => {
 
   test("at the API's 200 limit, the count and range say more may exist", () => {
     const html = render({ ok: true, data: rows(200) });
-    expect(html).toContain('<dd class="hero__value">200+</dd>');
+    expect(html).toContain('<p class="list-head__count">200+<span class="visually-hidden"> members</span></p>');
     expect(html).toContain("1–50 of 200 members shown");
   });
 
   test("a search hides the count of all members", () => {
-    expect(render({ ok: true, data: rows(2) }, "member")).not.toContain("hero__stat");
+    expect(render({ ok: true, data: rows(2) }, "member")).not.toContain("list-head__count");
   });
 
   test("says so when there are no members, and when a search matches none", () => {

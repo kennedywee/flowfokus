@@ -9,6 +9,40 @@
  * without a pointer, so the component gallery can show every state at once.
  */
 
+/* ---------- List head ---------- */
+
+/* A list page's title, with its record count beside it. The filter bar sits right under it. */
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) 10px;
+  padding-top: var(--space-2);
+}
+.list-head h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: 32px;
+}
+.list-head__count {
+  color: var(--color-ink-3);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.list-head .tag-chip {
+  align-self: center;
+}
+.list-head .hero__stats {
+  margin-left: auto;
+}
+.list-head > .page-actions {
+  align-self: center;
+  margin-left: auto;
+}
+
 /* ---------- List table ---------- */
 
 .list-table {
@@ -99,6 +133,19 @@
   border-radius: var(--radius-md);
   color: var(--color-ink);
   font-size: var(--text-sm);
+}
+/* A hairline between rows. It gives way to the fill of a hovered, focused, or chosen row. */
+.list-table__row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  height: 1px;
+  background: var(--color-line);
+  pointer-events: none;
+}
+.list-table__row:is(:hover, :focus-within, [data-selected], [data-demo])::after,
+.list-table__row:has(+ .list-table__row:is(:hover, :focus-within, [data-selected]))::after {
+  opacity: 0;
 }
 /*
  * A row's content lines up with the column, so the row has no side padding.
@@ -339,7 +386,10 @@
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding: 48px 16px;
+  margin-top: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-well);
   text-align: center;
 }
 .list-table__empty-title {
@@ -456,7 +506,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-top: 8px;
   font-size: var(--text-xs);
 }
 .filter-bar__space {
@@ -547,9 +596,14 @@
   outline-offset: -2px;
 }
 @media (max-width: 767.98px) {
+  /* The minimum lets Filter, search, and Display share one row. */
   .filter-bar > .list-search {
-    flex: 1 1 100%;
+    flex: 1 1 0;
     width: auto;
+    min-width: 120px;
+  }
+  .filter-bar__space {
+    display: none;
   }
 }
 
@@ -917,7 +971,7 @@
 /* ---------- Detail layout, hero, panel ---------- */
 
 .detail {
-  --detail-panel-width: 296px;
+  --detail-panel-width: 304px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -944,7 +998,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 40px;
+  gap: var(--space-7);
   min-width: 0;
   padding: 28px 20px 32px;
 }
@@ -953,8 +1007,14 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
   padding: 0 20px 28px;
+}
+/* Under the main column, a hairline opens the panel. A form that puts the panel first has none. */
+.detail > .detail__panel {
+  margin-inline: 20px;
+  padding: var(--space-6) 0 28px;
+  border-top: 1px solid var(--color-line);
 }
 /* From an 880px page the panel sits beside the main column, and the pattern stays behind the main column. Keep 880px in step with lib/use-wide.ts. */
 @container page (min-width: 880px) {
@@ -967,6 +1027,19 @@
   .detail__panel {
     width: var(--detail-panel-width);
     padding: 28px 36px 28px 24px;
+  }
+  .detail > .detail__panel {
+    margin-inline: 0;
+    padding: 28px 36px 64px 24px;
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+  /* The panel's hairline runs to the foot of the page, so the page's bottom space is inside the columns. */
+  .main:has(> .detail) {
+    padding-bottom: 0;
+  }
+  .detail > .detail__main {
+    padding-bottom: 96px;
   }
   .detail:has(> .detail__panel) > .backdrop {
     right: var(--detail-panel-width);
@@ -1105,9 +1178,9 @@
 }
 .panel-group__title {
   margin: 0;
-  color: var(--color-ink-3);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-regular);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   line-height: 16px;
 }
 .panel-group__add {
@@ -1224,10 +1297,10 @@
 }
 .activity__title {
   margin: 0;
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: 16px;
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
 }
 .activity__space {
   flex: 1 1 0;
@@ -1470,23 +1543,6 @@
   display: block;
   width: 864px;
   height: 560px;
-}
-/*
- * A list page: the content paints over the pattern, which is a band behind the
- * header. It is 176px tall, so it has faded out where the first row starts. Its
- * right end clears sooner, as the count is narrower than a hero's figures.
- */
-.page:has(> .backdrop) {
-  position: relative;
-}
-.page:has(> .backdrop) > :not(.backdrop) {
-  position: relative;
-}
-.page > .backdrop {
-  height: 176px;
-  --backdrop-clear: linear-gradient(to left, transparent 120px, var(--color-ink) 280px);
-  mask-image: var(--backdrop-fade), var(--backdrop-clear), linear-gradient(var(--color-ink) 35%, transparent);
-  mask-composite: intersect;
 }
 .backdrop[data-record="program"],
 .backdrop[data-record="session"] {

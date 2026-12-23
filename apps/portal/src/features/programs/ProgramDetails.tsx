@@ -96,7 +96,7 @@ export function ProgramDetails({
   useShortcut("p", () => void togglePublished(), { enabled: manage, shift: true });
 
   return (
-    <DetailLayout record="program" className="program-details" panel={<Panel program={program} />}>
+    <DetailLayout record="program" panel={<Panel program={program} />}>
       <DetailHero
         size="display"
         title={program.name}
@@ -383,7 +383,6 @@ export function ProgramLoading() {
   return (
     <DetailLayout
       record="program"
-      className="program-details"
       panel={
         <PanelGroup title="Details">
           <PanelRows>

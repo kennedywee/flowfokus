@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ListHead } from "@/components/parts/ListHead";
 import { PageActions } from "../../components/PageActions";
 import { FilterChips, FilterMenu, nextListSearch, useSetListSearch } from "../../components/ListToolbar";
 import { PROGRAM_KIND_LABEL, failureMessage } from "../../lib/format";
@@ -106,7 +107,9 @@ export function Calendar({
 
   return (
     <div className="page calendar">
-      <CalendarHead />
+      <ListHead title="Calendar">
+        <KindsRow search={search} counts={counts} hidden={hidden} />
+      </ListHead>
       <PageActions>
         <Link to="/$org/calendar/hours" params={{ org: organization.slug }} className={buttonVariants({ variant: "secondary", size: "compact" })}>
           <Icon name="length" {...icon} />
@@ -127,7 +130,6 @@ export function Calendar({
         programs={schedule.ok ? programCounts(here) : []}
         chosen={programs}
       />
-      <KindsRow search={search} counts={counts} hidden={hidden} />
       {!schedule.ok ? (
         <DidNotLoad error={schedule.error} />
       ) : !here.length && !free.length ? (
@@ -151,14 +153,6 @@ export function Calendar({
       )}
       {booking ? <BookMemberDialog appointment={{ programs: appointments, ...booking }} onClose={() => setBooking(null)} /> : null}
     </div>
-  );
-}
-
-function CalendarHead() {
-  return (
-    <header className="calendar-head">
-      <h1>Calendar</h1>
-    </header>
   );
 }
 
@@ -672,14 +666,15 @@ function DidNotLoad({ error }: { error: Failure }) {
 export function CalendarLoading() {
   return (
     <div className="page calendar" role="status" aria-busy="true" aria-label="Loading the calendar">
-      <CalendarHead />
+      <ListHead title="Calendar">
+        <div className="cal-skeleton__kinds" aria-hidden="true">
+          {KINDS.map(({ slug }) => (
+            <span key={slug} className="skeleton-line cal-skeleton__kind" />
+          ))}
+        </div>
+      </ListHead>
       <div className="calendar-toolbar" aria-hidden="true">
         <span className="skeleton-line cal-skeleton__toolbar" />
-      </div>
-      <div className="cal-skeleton__kinds" aria-hidden="true">
-        {Array.from({ length: 4 }, (_, index) => (
-          <span key={index} className="skeleton-line cal-skeleton__kind" />
-        ))}
       </div>
       <div className="cal-skeleton" aria-hidden="true">
         {Array.from({ length: 3 }, (_, index) => (

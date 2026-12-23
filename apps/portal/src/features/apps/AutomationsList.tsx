@@ -87,7 +87,7 @@ export function AutomationsList({ loaded }: { loaded: Result<LoadedAutomations> 
             ))}
           </ListTableBody>
         ) : (
-          <ListTableEmpty title="No automations yet" />
+          <ListTableEmpty title="No automations yet" action={<NewAutomation apps={apps} secondary />} />
         )}
       </ListTable>
       {can("members:read") ? <AppRuns runs={runs} /> : null}
@@ -95,13 +95,14 @@ export function AutomationsList({ loaded }: { loaded: Result<LoadedAutomations> 
   );
 }
 
-function NewAutomation({ apps }: { apps: readonly Schemas["AppSummary"][] }) {
+function NewAutomation({ apps, secondary = false }: { apps: readonly Schemas["AppSummary"][]; secondary?: boolean }) {
+  const button = buttonVariants({ variant: secondary ? "secondary" : "default", size: "compact" });
   const { slug } = useOrganization();
   const navigate = useNavigate();
   const [only] = apps;
   if (!only) {
     return (
-      <Link to="/$org/apps/new" params={{ org: slug }} className={buttonVariants({ size: "compact" })}>
+      <Link to="/$org/apps/new" params={{ org: slug }} className={button}>
         New app
       </Link>
     );
@@ -112,7 +113,7 @@ function NewAutomation({ apps }: { apps: readonly Schemas["AppSummary"][] }) {
         to="/$org/apps/$appId/draft/edit"
         params={{ org: slug, appId: only.id }}
         search={{ part: "automations" }}
-        className={buttonVariants({ size: "compact" })}
+        className={button}
       >
         New automation
       </Link>
@@ -120,7 +121,7 @@ function NewAutomation({ apps }: { apps: readonly Schemas["AppSummary"][] }) {
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={buttonVariants({ size: "compact" })}>
+      <DropdownMenuTrigger className={button}>
         New automation
         <Icon name="chevronDown" {...icon} />
       </DropdownMenuTrigger>

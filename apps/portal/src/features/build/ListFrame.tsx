@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
+import { ListHead } from "@/components/parts/ListHead";
 import { ListTable, ListTableLoading, type ListColumn } from "@/components/parts/ListTable";
 import { buttonVariants } from "@/components/ui/button";
 import { useOrganization } from "../../lib/organization";
@@ -8,11 +8,7 @@ import { useOrganization } from "../../lib/organization";
 export function ListFrame({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="page app-page">
-      <RecordBackdrop record="app" />
-      <header className="app-page__head">
-        <h1>{title}</h1>
-        {action ? <div className="page-actions page-actions--phone">{action}</div> : null}
-      </header>
+      <ListHead title={title} action={action} />
       {children}
     </div>
   );

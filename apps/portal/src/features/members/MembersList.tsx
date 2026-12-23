@@ -4,8 +4,7 @@ import type { Schemas } from "@flowfokus/api";
 import { ListPager } from "../../components/ListPager";
 import { SearchField, useSetListSearch } from "../../components/ListToolbar";
 import { DisplayPopover, FilterBar } from "@/components/parts/FilterBar";
-import { HeroStats } from "@/components/parts/DetailLayout";
-import { RecordBackdrop } from "@/components/parts/Backdrop";
+import { ListHead } from "@/components/parts/ListHead";
 import {
   CellStack,
   ListTable,
@@ -47,8 +46,7 @@ export function MembersList({ members, q }: { members: Result<Schemas["Member"][
   const search = q ?? "";
   return (
     <div className="page members-list">
-      <RecordBackdrop record="member" />
-      <ListHead count={members.ok && !search ? countLabel(members.data.length) : null} />
+      <ListHead title="Members" count={members.ok && !search ? countLabel(members.data.length) : null} noun="members" action={<NewMemberLink />} />
       {members.ok ? (
         <MemberList members={members.data} q={search} />
       ) : (
@@ -60,18 +58,6 @@ export function MembersList({ members, q }: { members: Result<Schemas["Member"][
         </>
       )}
     </div>
-  );
-}
-
-function ListHead({ count }: { count: string | null }) {
-  return (
-    <header className="members-head">
-      <h1>Members</h1>
-      {count !== null ? <HeroStats stats={[{ value: count, label: "members" }]} /> : null}
-      <div className="page-actions page-actions--phone">
-        <NewMemberLink />
-      </div>
-    </header>
   );
 }
 
@@ -210,8 +196,7 @@ function NoResults({ q }: { q: string }) {
 export function MembersListLoading() {
   return (
     <div className="page members-list">
-      <RecordBackdrop record="member" />
-      <ListHead count={null} />
+      <ListHead title="Members" action={<NewMemberLink />} />
       <div className="filter-bar" aria-hidden="true">
         <span className="filter-bar__space" />
         <span className="list-search skeleton-block" />

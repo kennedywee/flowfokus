@@ -350,10 +350,10 @@ function Holds({ member, sales, now }: { member: Schemas["MemberDetail"]; sales:
 
 const SALE_COLUMNS: ListColumn[] = [
   { id: "sale", label: "Sale" },
-  { id: "payment", label: "Payment", width: "104px" },
+  { id: "payment", label: "Payment", width: "88px" },
   { id: "fulfillment", label: "Fulfillment", width: "120px" },
-  { id: "method", label: "Method", width: "120px" },
-  { id: "amount", label: "Amount", width: "104px", align: "end" },
+  { id: "method", label: "Method", width: "152px" },
+  { id: "amount", label: "Amount", width: "112px", align: "end" },
 ];
 
 function MarkOf({ mark }: { mark: SaleMark }) {
@@ -401,7 +401,7 @@ function RecentSales({ sales, memberId, now }: { sales: Schemas["Sale"][]; membe
                   <ListTableCell className="cell-muted member-sales__method">
                     <span className="member-method">
                       {methodIcon ? <Icon name={methodIcon} size={14} {...icon} /> : null}
-                      {methods ?? "—"}
+                      <span title={methods ?? undefined}>{methods ?? "—"}</span>
                     </span>
                   </ListTableCell>
                   <ListTableCell align="end" className="member-sales__amount">

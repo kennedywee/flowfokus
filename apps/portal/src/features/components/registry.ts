@@ -617,7 +617,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     paper: { page: "Flowfokus Design — Member details", board: "Member details — Priya Nair · Dark" },
     examples: [{ file: "app-shell", title: "Window, sidebar and top bar", note: "Sample content. It shows from 768px; a phone gets the drawer and the tab bar." }],
     props: [
-      { name: "pages", type: "readablePages(permissions)", note: "Calendar, Members, Sales, Programs, Products. A page the role cannot read has no item." },
+      { name: "pages", type: "pageGroups(permissions)", note: "Three groups: Desk (no visible label), Catalog, and Customize. The pages of the business's apps sit above Customize. A page the role cannot read has no item." },
       { name: "data-scroll-restoration-id", type: '"main"', note: "The main column scrolls inside the window, so the router restores it." },
     ],
   },
@@ -636,14 +636,26 @@ export const GALLERY: readonly GalleryEntry[] = [
     ],
   },
   {
+    slug: "list-head",
+    name: "List head",
+    group: "Blocks",
+    summary: "The title of a list page, with the record count beside it. A phone shows the page's New action at the right; from 768px the action is in the top bar.",
+    source: ["components/parts/ListHead.tsx", "styles/parts.css"],
+    examples: [{ file: "list-head-basic", title: "Count and tag" }],
+    props: [
+      { name: "count", type: "string | null", note: "Leave it out while the list loads, fails, or is filtered." },
+      { name: "noun", type: "string", note: "Read after the count by a screen reader." },
+    ],
+  },
+  {
     slug: "detail-hero",
     name: "Detail hero",
     group: "Blocks",
     summary:
-      "An avatar or icon tile, the title, one muted line, and up to two stats on the right. The display size is for a program or session. A stat with `above` puts its label over the figure: \"Starts in\" over \"20 min\". HeroStats is the same figures on their own: the Members list shows its count with it.",
+      "An avatar or icon tile, the title, one muted line, and up to two stats on the right. The display size is for a program or session. A stat with `above` puts its label over the figure: \"Starts in\" over \"20 min\".",
     source: ["components/parts/DetailLayout.tsx"],
     paper: { page: "Flowfokus Design — Program details", board: "Program" },
-    examples: [{ file: "detail-hero-variants", title: "Member, sale, program, and list title", note: "The last one is HeroStats beside a list title." }],
+    examples: [{ file: "detail-hero-variants", title: "Member, sale, program, and session" }],
   },
   {
     slug: "activity",
