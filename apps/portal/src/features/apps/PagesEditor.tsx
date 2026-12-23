@@ -18,6 +18,7 @@ import {
   type PageEdit,
   type PanelEdit,
 } from "./facts";
+import { hasBusiness } from "./business";
 import { filterOptions } from "./logic";
 import { AddButton, EditorCard } from "./ObjectsEditor";
 
@@ -55,7 +56,7 @@ export function PagesEditor({
           name={page.title}
           problem={problems[page.key]}
           onName={(title) => put(page.key, { title })}
-          onRemove={pages.length > 1 ? () => onChange(pages.filter(({ key }) => key !== page.key)) : undefined}
+          onRemove={hasBusiness(edit.business) || pages.length > 1 ? () => onChange(pages.filter(({ key }) => key !== page.key)) : undefined}
         >
           {page.blocks.map((block, position) => (
             <BlockRow

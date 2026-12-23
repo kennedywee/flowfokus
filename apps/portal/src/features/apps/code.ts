@@ -81,6 +81,19 @@ function fieldLabels(fields: readonly Schemas["AppField"][]): Map<string, string
   return labels;
 }
 
+function checkFields(manifest: Used, { asked, reads }: Pick<Schemas["AppDecision"], "asked" | "reads">): string {
+  const given: Schemas["AppRead"][] = [{ as: "member", object_type: "$members" }, ...(asked === "booking" ? [{ as: "program", object_type: "$programs" }] : [])];
+  const own = new Set(given.map(({ as }) => as));
+  const sources = [...given, ...reads.map(({ as, ...read }) => ({ ...read, as: own.has(as) ? `records.${as}` : as }))].map(
+    ({ as, object_type: type }) => [as, findShape(manifest, type)?.fields ?? []] as const,
+  );
+  const lines = sources.flatMap(([name, fields]) => {
+    const names = [...fieldLabels(fields)].map(([id, label]) => `${JSON.stringify(label)}: ${JSON.stringify(id)}`);
+    return names.length ? [`      ${JSON.stringify(name)}: { ${names.join(", ")} },\n`] : [];
+  });
+  return lines.length ? `    const fields = {\n${lines.join("")}    };\n` : "";
+}
+
 export function startCode(edit: AppEdit): string {
   const manifest = appManifest(edit);
   const actions = manifest.objects.flatMap(({ fields, actions = [] }) => {
@@ -100,18 +113,20 @@ export function startCode(edit: AppEdit): string {
       return [draw, `  ${JSON.stringify(draw)}({ entries, today }) {\n    const items = entries.map(({ id, name, values, names, actions }) => ({ ${tile} }));\n    return [{ kind: "grid", columns: 4, items }];\n  },`];
     }),
   );
-  const decisions = (manifest.decisions ?? []).map(
-    ({ id, asked }) => `  ${JSON.stringify(id)}({ member, ${asked === "booking" ? "program, session" : "price"}, records, today }) {\n    return { allow: true };\n  },`,
-  );
+  const decisions = (manifest.decisions ?? []).map(({ id, asked, reads }) => {
+    const about = ["member", ...(asked === "booking" ? ["program", "session"] : ["price"]), "records", "today"].join(", ");
+    return `  ${JSON.stringify(id)}({ ${about} }) {\n${checkFields(manifest, { asked, reads })}    return { allow: true };\n  },`;
+  });
   const parts = [...actions, ...screens.values(), ...decisions];
   return `export default {\n${parts.join("\n\n")}\n};\n`;
 }
 
 // WHY: The starter code names each function, so a later change of a title cannot rename the function.
-export function addStarterCode(edit: AppEdit): Pick<AppEdit, "code" | "objects" | "pages"> {
+export function addStarterCode(edit: AppEdit): Pick<AppEdit, "code" | "objects" | "pages" | "business"> {
   const manifest = appManifest(edit);
   return {
     code: startCode(edit),
+    business: { ...edit.business, checks: edit.business.checks.map((check, index) => ({ ...check, id: manifest.decisions?.[index]?.id ?? check.id })) },
     objects: edit.objects.map((object, o) => ({
       ...object,
       actions: object.actions.map((action, a) => ({ ...action, id: manifest.objects[o]?.actions?.[a]?.id ?? action.id })),

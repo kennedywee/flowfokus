@@ -19,9 +19,8 @@ import type { Result } from "../../lib/result";
 import { useShortcut } from "../../lib/shortcuts";
 import { useAssistantPanel } from "../assistant/panel";
 import { Empty, Section } from "../members/Section";
-import { AppBusiness } from "./AppBusiness";
 import { AppCode } from "./AppCode";
-import { AppOutline } from "./AppOutline";
+import { AppBusiness, AppOutline } from "./AppOutline";
 import { AppRuns } from "./AppRuns";
 import { APP_ICON, appErrorText, appState, changeText } from "./facts";
 
@@ -118,7 +117,7 @@ export function AppDetails({ detail, runs }: { detail: Detail; runs: Result<Sche
       </PageActions>
       {act.error ? <FormNotice title="Nothing changed" error={act.error} text={appErrorText(act.error.details)} /> : null}
       {draft ? <DraftSection detail={detail} draft={draft} /> : null}
-      {shown ? <AppBusiness manifest={shown} /> : null}
+      {shown ? <AppBusiness appId={app.id} manifest={shown} editable={canEdit} /> : null}
       <AppOutline appId={app.id} objects={shown?.objects ?? []} editable={canEdit} />
       {shown ? <AppCode manifest={shown} /> : null}
       {live?.site_pages?.length && !archived ? <SiteSection appSlug={app.slug} pages={live.site_pages} /> : null}
