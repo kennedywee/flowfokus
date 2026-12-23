@@ -8,18 +8,14 @@ export function NewChat({ assistant, app }: { assistant: Result<Schemas["Assista
   return (
     <DetailLayout record="app">
       <DetailHero title={app ? `Change ${app.name}` : "Assistant"} />
-      {assistant.ok ? (
+      {assistant.ok ? null : <DidNotLoad error={assistant.error} title="The assistant did not load" />}
+      {assistant.ok && !assistant.data.available ? <p role="status">The assistant is not connected yet.</p> : null}
+      {assistant.ok && assistant.data.available ? (
         <>
-          {assistant.data.available ? (
-            <StartChat key={app?.id} appId={app?.id} />
-          ) : (
-            <p role="status">The assistant is not connected yet.</p>
-          )}
+          <StartChat key={app?.id} appId={app?.id} />
           <PastChats assistant={assistant.data} />
         </>
-      ) : (
-        <DidNotLoad error={assistant.error} title="The assistant did not load" />
-      )}
+      ) : null}
     </DetailLayout>
   );
 }
