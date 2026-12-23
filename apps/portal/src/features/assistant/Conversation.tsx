@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from "react";
+import { useRouter } from "@tanstack/react-router";
 import type { Schemas } from "@flowfokus/api";
 import { FormNotice } from "../../components/FormNotice";
-import { getAssistantChat, sendAssistantMessage, stopAssistantChat } from "../../lib/assistant.functions";
+import { confirmAssistantChange, dismissAssistantChange, getAssistantChat, sendAssistantMessage, stopAssistantChat } from "../../lib/assistant.functions";
 import { useAction } from "../../lib/hooks";
 import { useOrganization } from "../../lib/organization";
 import { createChatStore } from "./chatStore";
@@ -10,6 +11,8 @@ import { Messages } from "./Messages";
 
 const sendMessage = (input: Parameters<typeof sendAssistantMessage>[0]["data"]) => sendAssistantMessage({ data: input });
 const sendStop = (input: Parameters<typeof stopAssistantChat>[0]["data"]) => stopAssistantChat({ data: input });
+const sendAnswer = ({ answer, ...input }: Parameters<typeof confirmAssistantChange>[0]["data"] & { answer: "confirm" | "dismiss" }) =>
+  answer === "confirm" ? confirmAssistantChange({ data: input }) : dismissAssistantChange({ data: input });
 
 export function Conversation({
   chat: loaded,
@@ -26,6 +29,8 @@ export function Conversation({
   const { chat, error } = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const send = useAction(sendMessage);
   const stop = useAction(sendStop);
+  const change = useAction(sendAnswer);
+  const router = useRouter();
 
   async function submit(text: string, idempotencyKey: string) {
     const result = await send.run({ ...target, text, idempotencyKey });
@@ -36,10 +41,17 @@ export function Conversation({
     const result = await stop.run(target);
     if (result.ok) store.receive(result.data);
   }
+  async function answerChange(changeId: string, answer: "confirm" | "dismiss") {
+    const result = await change.run({ ...target, changeId, answer });
+    const latest = result.ok ? result : await getAssistantChat({ data: target }).catch(() => null);
+    if (latest?.ok) store.receive(latest.data);
+    if (answer === "confirm") await router.invalidate();
+  }
 
   return (
     <>
-      <Messages chat={chat} onOpen={onOpen} />
+      <Messages chat={chat} onOpen={onOpen} onAnswer={answerChange} />
+      {change.error ? <FormNotice title="The change was not answered" error={change.error} /> : null}
       {error ? <FormNotice title="The chat is not up to date" error={error} /> : null}
       {send.error ? <FormNotice title="The message was not sent" error={send.error} /> : null}
       {stop.error ? <FormNotice title="The assistant was not stopped" error={stop.error} /> : null}

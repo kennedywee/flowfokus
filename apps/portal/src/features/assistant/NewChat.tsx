@@ -53,7 +53,7 @@ export function NewChat({
         ) : null}
       </div>
       {start.error ? <FormNotice title="The chat did not start" error={start.error} /> : null}
-      <Composer placeholder={app ? `Describe the change to ${app.name}` : "What do you want to set up?"} disabled={start.pending} onSend={send} />
+      <Composer placeholder={app ? `Describe the change to ${app.name}` : "What do you need?"} disabled={start.pending} onSend={send} />
     </>
   );
 }

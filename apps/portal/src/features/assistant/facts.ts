@@ -8,6 +8,11 @@ const STEP: Record<string, readonly [running: string, done: string]> = {
   draft_metaobject: ["Filling in the metaobject", "Filled in the metaobject"],
   draft_product: ["Filling in the product", "Filled in the product"],
   draft_program: ["Filling in the program", "Filled in the program"],
+  open_record: ["Opening the record", "Opened the record"],
+  read_records: ["Reading the records", "Read the records"],
+  total_records: ["Adding up the records", "Added up the records"],
+  describe_action: ["Checking what the change needs", "Checked what the change needs"],
+  propose_change: ["Preparing the change", "Prepared the change"],
   inspect_workspace: ["Reading the objects", "Read the objects"],
   list_blueprints: ["Reading the blueprints", "Read the blueprints"],
   list_apps: ["Reading the apps", "Read the apps"],
@@ -35,6 +40,10 @@ const DESTINATION: Record<string, string> = {
 };
 
 export const destinationText = (page: string | undefined): string | null => (page && DESTINATION[page]) || null;
+
+const CHANGE_STATE: Record<string, string> = { running: "Working…", done: "Done", failed: "Not done", dismissed: "Dismissed" };
+
+export const changeStateText = (state: string): string | null => CHANGE_STATE[state] ?? null;
 
 const PROBLEM: Record<string, string> = {
   stopped: "Stopped",

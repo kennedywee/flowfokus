@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { budgetText, destinationText, problemText, stepText } from "./facts";
+import { budgetText, changeStateText, destinationText, problemText, stepText } from "./facts";
 
 test("names a step, and says when it did not work", () => {
   expect(stepText({ tool: "create_app_draft", state: "done" })).toBe("Saved a new draft");
@@ -19,4 +19,8 @@ test("shows the spent part of the budget, never more than the limit", () => {
 
 test("offers a draft to open again, not a page of the sidebar", () => {
   expect(["new_form", "members", undefined].map(destinationText)).toEqual(["Open the form draft", null, null]);
+});
+
+test("names the state of an answered change only", () => {
+  expect(["waiting", "done", "failed", "dismissed"].map(changeStateText)).toEqual([null, "Done", "Not done", "Dismissed"]);
 });

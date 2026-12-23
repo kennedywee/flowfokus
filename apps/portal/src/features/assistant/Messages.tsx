@@ -1,6 +1,8 @@
+import type { ComponentProps } from "react";
 import type { Schemas } from "@flowfokus/api";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { ChangeCard } from "./ChangeCard";
 import { destinationText, problemText, stepText } from "./facts";
 
 type Chat = Schemas["AssistantChat"];
@@ -11,9 +13,11 @@ const WRITER: Record<string, string> = { person: "You", assistant: "Assistant" }
 export function Messages({
   chat,
   onOpen,
+  onAnswer,
 }: {
   chat: Pick<Chat, "messages" | "state" | "problem" | "destination">;
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
+  onAnswer?: ComponentProps<typeof ChangeCard>["onAnswer"];
 }) {
   const { destination } = chat;
   const draft = destinationText(destination?.page);
@@ -23,8 +27,10 @@ export function Messages({
     <div className="messages" role="log" aria-label="Messages" aria-busy={working || undefined} tabIndex={0}>
       <ol className="messages__list">
         {chat.messages.map((message) => (
-          <li key={message.id} className="message" data-kind={message.kind} data-state={message.state}>
-            {message.kind === "step" ? (
+          <li key={message.id} className="message" data-kind={message.change ? "change" : message.kind} data-state={message.state}>
+            {message.change ? (
+              <ChangeCard change={message.change} onAnswer={onAnswer} />
+            ) : message.kind === "step" ? (
               <>
                 {message.state === "running" ? <span className="spinner" aria-hidden="true" /> : <Icon name={message.state === "failed" ? "close" : "check"} {...icon} />}
                 {stepText(message)}

@@ -26,6 +26,21 @@ export function usePageOpener() {
     await router.invalidate();
   }
 
+  function openRecord(page: "member" | "sale" | "program" | "product" | "session", id: string) {
+    switch (page) {
+      case "member":
+        return navigate({ to: "/$org/members/$memberId", params: { ...params, memberId: id } });
+      case "sale":
+        return navigate({ to: "/$org/sales/$saleId", params: { ...params, saleId: id } });
+      case "program":
+        return navigate({ to: "/$org/programs/$programId", params: { ...params, programId: id } });
+      case "product":
+        return navigate({ to: "/$org/products/$productId", params: { ...params, productId: id } });
+      case "session":
+        return navigate({ to: "/$org/calendar/$occurrenceId", params: { ...params, occurrenceId: id } });
+    }
+  }
+
   return async (chatId: string, destination: Schemas["AssistantDestination"]) => {
     const search = { draft: draftKey(chatId, destination) };
     switch (destination.page) {
@@ -39,6 +54,12 @@ export function usePageOpener() {
         return navigate({ to: "/$org/products/new", params, search });
       case "new_program":
         return navigate({ to: "/$org/programs/new", params, search: { ...search, step: "review" } });
+      case "member":
+      case "sale":
+      case "program":
+      case "product":
+      case "session":
+        return destination.record_id ? openRecord(destination.page, destination.record_id) : undefined;
       case "calendar":
       case "members":
       case "sales":
