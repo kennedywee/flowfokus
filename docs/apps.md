@@ -103,7 +103,7 @@ A gym has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages
 
 ## Agents
 
-The assistant drafts apps in a chat, beside a preview of its draft. See [Assistant](assistant.md). `domain/apps/tools.ts` holds its tools. Each has a name, a description, and a JSON Schema for its input.
+The assistant drafts apps in a chat, beside a preview of the draft. See [Assistant](assistant.md). `domain/apps/tools.ts` holds its tools. Each has a name, a description, and a JSON Schema for its input.
 
 - An agent acts for a signed-in member of staff and has the permissions of that person.
 - An agent can read the objects, read the apps, check a manifest, try the code of an action or a screen, and save a draft. It never receives entries, staff names, or real prices.
