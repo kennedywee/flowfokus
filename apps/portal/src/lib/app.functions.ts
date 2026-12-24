@@ -8,6 +8,8 @@ import {
   appDraftInput,
   type AppDraftInput,
   appPageInput,
+  viewCodeInput,
+  type ViewCodeInput,
   type AppPageInput,
   appRestoreInput,
   type AppRestoreInput,
@@ -95,6 +97,13 @@ export const getAppPage = createServerFn({ method: "GET" })
       callStaff(slug, (api) =>
         api.GET("/staff/app-pages/{app}/{page}", { params: { path: { app, page }, query: draft ? { draft } : {} } }),
       ),
+  );
+
+export const getViewCode = createServerFn({ method: "GET" })
+  .validator((input: ViewCodeInput) => viewCodeInput(input))
+  .handler(
+    async ({ data: { slug, app, view, draft } }): Promise<Result<Schemas["AppViewCode"]>> =>
+      callStaff(slug, (api) => api.GET("/staff/app-views/{app}/{view}", { params: { path: { app, view }, query: draft ? { draft } : {} } })),
   );
 
 const PANELS = {

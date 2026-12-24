@@ -1,14 +1,15 @@
-import { VIEW_KIT, VIEW_REFUSED, VIEW_SHARED_PROPS } from '@flowfokus/api'
+import { VIEW_APP, VIEW_KIT, VIEW_SHARED_PROPS, VIEW_TAGS } from '@flowfokus/api'
 
 const MAX_OUTLINE = 8000
 
 // WHY: This draws a view once as text. It finds a crash before staff do, and shows the assistant what its view says.
-export const drawModule = (compiled: string) => `${compiled.replace('export default ', 'const make = ')}
+export const drawModule = (compiled: string) => `const make = ${compiled}
 const KIT = ${JSON.stringify(VIEW_KIT)}
-const REFUSED = ${JSON.stringify(VIEW_REFUSED)}
+const TAGS = ${JSON.stringify(VIEW_TAGS)}
 const SHARED = ${JSON.stringify(VIEW_SHARED_PROPS)}
 const LISTS = { Bars: ['items'], Tabs: ['items'], Select: ['options'], Menu: ['items'], Board: ['columns', 'cards'], Schedule: ['columns', 'items'] }
 const Fragment = { fragment: true }
+const used = new Set()
 const parts = Object.fromEntries(Object.keys(KIT).map((kit) => [kit, { kit }]))
 const start = (value) => (typeof value === 'function' ? value() : value)
 const hooks = {
@@ -29,9 +30,8 @@ function draw(node, css) {
   if (type === Fragment) return draw(props.children, css)
   if (typeof type === 'function') return draw(type(props), css)
   if (typeof type === 'string') {
-    if (REFUSED.tags.includes(type)) throw new Error('A view cannot use <' + type + '>')
-    const refused = REFUSED.props.find((name) => props[name] !== undefined)
-    if (refused) throw new Error('<' + type + '> cannot have ' + refused + ' in a view')
+    if (!TAGS.includes(type)) throw new Error('A view cannot use <' + type + '>')
+    for (const name of Object.keys(props)) if (props[name] !== undefined && !SHARED.includes(name)) used.add('<' + type + '> ' + name)
     return draw(props.children, css)
   }
   const { kit } = type
@@ -54,10 +54,11 @@ export default {
     const View = make(h, Fragment, () => ({ Fragment, ...hooks, ...parts }))
     if (typeof View !== 'function') throw new Error('The default export is not a component')
     const early = (name) => () => { throw new Error('app.' + name + ' works after a click, not while the view draws') }
-    const app = Object.fromEntries(['run', 'add', 'change', 'open', 'checkIn', 'goTo'].map((name) => [name, early(name)]))
+    const app = Object.fromEntries(${JSON.stringify(VIEW_APP)}.map((name) => [name, early(name)]))
     const css = []
+    used.clear()
     const outline = draw(h(View, { ...input, app }), css).join('\\n').slice(0, ${MAX_OUTLINE})
-    return { outline, css }
+    return { outline, css, used: [...used] }
   },
 }
 `

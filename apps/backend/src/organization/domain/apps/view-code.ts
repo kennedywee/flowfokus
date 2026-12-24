@@ -3,7 +3,7 @@ import { transform } from 'sucrase'
 
 type Compiled = { ok: true; code: string } | { ok: false; reason: string }
 
-// WHY: These keep a view on the kit and on `app`, so a view written today also works in a frame of its own later. They are not a wall against hostile code.
+// WHY: A view runs in a worker without a page. Hiding these names makes a mistake fail in the first draw, and not later for staff.
 const HIDDEN = [
   'window', 'document', 'self', 'globalThis', 'top', 'parent', 'frames', 'opener', 'location', 'history', 'navigator',
   'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'cookieStore', 'fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport',
@@ -34,7 +34,7 @@ export function compileView(source: string): Compiled {
     const problem = findImportProblem(code)
     if (problem) return { ok: false, reason: problem }
     if (!/\bexports\s*\.\s*default\s*=/.test(code)) return { ok: false, reason: 'needs a component as its default export' }
-    return { ok: true, code: `export default ${wrap(code)}` }
+    return { ok: true, code: wrap(code) }
   } catch (error) {
     return { ok: false, reason: `cannot be read: ${error instanceof Error ? error.message : 'unknown problem'}` }
   }

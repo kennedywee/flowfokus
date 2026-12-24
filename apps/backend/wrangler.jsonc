@@ -61,8 +61,6 @@
       ],
       "vars": {
         "PAYMENTS_ENABLED": "false",
-        // Views run without a frame of their own, so production leaves this out.
-        "CUSTOM_VIEWS": "true",
         // Views need a model that writes good interfaces.
         "ASSISTANT_MODEL": "claude-sonnet-5-6"
       }

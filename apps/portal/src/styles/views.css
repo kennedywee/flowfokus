@@ -5,6 +5,11 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
+  /* A view cannot draw outside its own box, such as over the sidebar. */
+  isolation: isolate;
+  contain: layout;
+  overflow: clip;
+  overflow-clip-margin: 24px;
   font-size: var(--text-base);
 }
 .view-waiting {

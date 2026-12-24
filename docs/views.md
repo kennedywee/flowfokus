@@ -1,8 +1,10 @@
 # Views
 
-A view is an interactive screen of an [app](apps.md), such as a front desk, a tee sheet, or a board. It is one React component. The assistant writes it, or a developer does. It runs in the portal page, not in a frame.
+A view is an interactive screen of an [app](apps.md), such as a front desk, a tee sheet, or a board. It is one React component. The assistant writes it, or a developer does.
 
-**Custom views are off in production.** They run beside the session of the staff member, so they need a frame of their own first. `CUSTOM_VIEWS=true` turns them on, as on staging. They are always on for local work. The views of our own blueprints work everywhere, as long as their source is unchanged.
+Its code runs in a worker, inside a frame without an origin. The portal draws what the code describes. So any design is possible, and the code still cannot reach the session or the network.
+
+`CUSTOM_VIEWS=false` on the backend switches every custom view off at once. Staff then see a plain table. The views of our own blueprints stay on, as long as their source is unchanged.
 
 ## In the manifest
 
@@ -48,21 +50,25 @@ flowchart LR
   C --> D[Draws it once in the code sandbox]
   D -->|fails| R[Refused, with the reason]
   D -->|works| M[Saved]
-  M --> P[Portal imports it as a module from its own address]
-  P --> V[Component with the portal's kit]
+  M --> W[Worker in the frame runs it]
+  W -->|description| P[Portal draws it with its kit]
+  P -->|click, typing, drop| W
 ```
 
-- The portal serves the module at `/<business>/view-code/<app>/<view>`, for signed-in staff who may see the app. The content security policy stays the same.
-- The compiler hides names such as `window`, `document`, and `fetch`. Some tags and props are refused, such as `iframe` and `dangerouslySetInnerHTML`. This keeps a view on the kit. **It is not protection against hostile code.**
+- The frame is `/view-frame`. Its policy allows no network, no storage, and no other script. It has no origin, so it has no session. The portal's own policy keeps the frame on this address.
+- The worker keeps the state of the components. It sends a description of the whole screen after each change, and React in the portal updates only what differs.
+- The portal reads each tag and prop of the description against a list. It leaves out everything else, such as `iframe`, `href`, and `img`. CSS cannot load a file or reach outside the view.
+- The portal moves a dragged card and shows typed text by itself, so neither waits for the worker.
+- A view that does not answer within 5 seconds is ended. It cannot stop the portal.
 - When a view fails, staff see the reason and a plain table of the entries.
 - When the assistant adds a view or changes its source in the [shape](shape.md), a person confirms it before it is live.
 
 ## Our own views
 
-The blueprints ship with views in `apps/backend/src/organization/domain/apps/blueprints/views/`. A business keeps the source it started with. When you change a view there, a business that has the old source counts as custom, so in production it falls back to the table until it takes the new one.
+The blueprints ship with views in `apps/backend/src/organization/domain/apps/blueprints/views/`. A business keeps the source it started with. When you change a view there, a business that has the old source counts as custom, so it falls back to the table where custom views are switched off.
 
 | Part | Place |
 | --- | --- |
 | Compile, check, draw | `apps/backend/src/organization/domain/apps/view-*.ts`, `views.ts` |
+| Frame, worker, drawing rules | `packages/api/src/view-frame.ts`, `view-runtime.ts`, `view-session.ts`, `view-tree.ts` |
 | Kit, drag, `app` | `apps/portal/src/features/views/` |
-| Module address | `apps/portal/src/routes/$org/view-code/` |

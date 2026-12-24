@@ -9,6 +9,14 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./view-tree": {
+      "types": "./src/view-tree.ts",
+      "default": "./src/view-tree.ts"
+    },
+    "./view-session": {
+      "types": "./src/view-session.ts",
+      "default": "./src/view-session.ts"
+    },
     "./staff-actions": {
       "types": "./src/staff-actions.d.ts",
       "default": "./src/staff-actions.json"

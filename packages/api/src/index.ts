@@ -13,20 +13,26 @@ export {
   type RecordPageSection,
 } from "./record-pages.ts";
 export {
+  isTagProp,
+  isViewEvent,
+  loadsFile,
   readViewCss,
   scopeClasses,
+  VIEW_APP,
   VIEW_HOOKS,
   VIEW_ICONS,
   VIEW_KIT,
   VIEW_MODULE,
   VIEW_PAGES,
-  VIEW_REFUSED,
   VIEW_SHARED_PROPS,
+  VIEW_TAGS,
+  type ViewAppCall,
   type ViewComponent,
   type ViewHook,
   type ViewIcon,
   type ViewPage,
 } from "./view-kit.ts";
+export { VIEW_FRAME_PATH, viewFrameHeaders, viewFramePage } from "./view-frame.ts";
 export { formProblems, toFormValues, type FormDraft } from "./forms.ts";
 
 export type Schemas = components["schemas"];

@@ -131,7 +131,7 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
         return send(attendBooking({ data: { slug: org, id: found.entry.id } }), () => `Here · ${found.entry.display_name}`);
       },
       async goTo(page) {
-        if (!isAsked() || !(page in PAGES)) return false;
+        if (!isAsked() || !Object.hasOwn(PAGES, page)) return false;
         await navigate({ to: PAGES[page], params: { org } });
         return true;
       },
