@@ -17,6 +17,7 @@ import { openDurableObjectSqliteStorage } from '@earendil-works/pi-durable/stora
 import type { EnvBindings } from '../env.ts'
 import type { StaffAnswer } from '../gateway/as-staff.ts'
 import type { AgentCaller } from '../organization/caller.ts'
+import type { Schemas } from '@flowfokus/api'
 import { Budget } from './budget.ts'
 import {
   ChatDoc,
@@ -215,7 +216,9 @@ export class AssistantServer implements AssistantStub {
       if (change?.state !== 'running') return
       change.state = answer.ok ? 'done' : 'failed'
       change.problem = answer.ok ? null : problemOf(answer)
-      change.result = answer.ok ? showResult(answer.data, caller.timezone) : null
+      const shape = change.request.path.startsWith('/staff/shape') && answer.ok ? (answer.data as Schemas['Shape']).revision : null
+      if (shape !== null) change.shapeRevision = shape
+      change.result = shape !== null ? null : answer.ok ? showResult(answer.data, caller.timezone) : null
       const now = this.#now()
       if (!canAnswer || chat.changes?.some((other) => isWaiting(other, now.getTime()))) return
       await recordTurn(tx, conversation.id, caller, now.getTime())

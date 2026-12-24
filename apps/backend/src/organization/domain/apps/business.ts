@@ -31,6 +31,11 @@ export const Sidebar = Schema.Struct({
   groups: list(Schema.Struct({ label: Schema.optionalKey(text(40)), items: list(SidebarItem, 1, 15) }), 1, 6),
 })
 
+export const Look = Schema.Struct({
+  accent: Schema.optionalKey(Schema.Literals(['ink', 'blue', 'green', 'orange', 'rose', 'violet'])),
+  navigation: Schema.optionalKey(Schema.Literals(['side', 'top'])),
+})
+
 const pageSections = <const Id extends string>(sections: readonly { id: Id }[]) =>
   Schema.optionalKey(
     list(
@@ -77,7 +82,8 @@ export function checkDecisions({ objects, decisions = [] }: Manifest, problems: 
   for (const [index, { reads }] of decisions.entries()) checkReads(objects, reads, `decisions.${index}.reads`, problems)
 }
 
-export function checkSidebar({ pages, sidebar }: Manifest, problems: Problems): void {
+export function checkSidebar({ pages, sidebar, look }: Manifest, problems: Problems): void {
+  if (look && !sidebar) add(problems, 'look', 'needs a sidebar in the same app')
   const items = (sidebar?.groups ?? []).flatMap(({ items: own }, g) => own.map((item, i) => ({ item, path: `sidebar.groups.${g}.items.${i}` })))
   for (const { item, path } of items) {
     if ((item.page === undefined) === (item.app_page === undefined)) add(problems, path, 'needs one of page and app_page')

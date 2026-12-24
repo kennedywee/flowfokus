@@ -20,8 +20,9 @@ const SUBJECT: Partial<Record<string, string>> & Record<AppChange["subject"], st
   decision: "check",
   sidebar: "sidebar",
   record_page: "layout of the",
+  look: "colors and layout of the shell",
 };
-const UNNAMED: ReadonlySet<string> = new Set(["app", "code", "sidebar"]);
+const UNNAMED: ReadonlySet<string> = new Set(["app", "code", "sidebar", "look"]);
 
 export function changeText({ action, subject, name, parent, entry_count }: AppChange): string {
   const what = UNNAMED.has(subject) ? `${ACTION[action]} ${SUBJECT[subject]}` : `${ACTION[action]} ${SUBJECT[subject] ?? "part"} ${name}`;

@@ -21,6 +21,10 @@ import {
   loadApps,
   restoreVersion,
   saveDraft,
+  changeShape,
+  loadShape,
+  startShape,
+  undoShape,
 } from '../domain/apps/index.ts'
 import { type AppContext, effectHandler } from '../runtime.ts'
 
@@ -47,6 +51,32 @@ const writeHandler = (write: Write) =>
       return c.json({ data: yield* loadAppDetail(organization.id, id) })
     }),
   )
+
+type ShapeWrite = (
+  organizationId: string,
+  body: Record<string, unknown>,
+  actor: AppActor,
+  nowIso: string,
+) => Effect.Effect<void, ApiError | DatabaseError, AppCode | Database>
+
+const shapeHandler = (write: ShapeWrite) =>
+  effectHandler((c) =>
+    Effect.gen(function* () {
+      const { organization, user } = yield* getStaff(c)
+      const nowIso = DateTime.formatIso(yield* DateTime.now)
+      yield* write(organization.id, yield* readJsonObject(c), { userId: user.id, source: 'staff' }, nowIso)
+      return c.json({ data: yield* loadShape(organization.id) })
+    }),
+  )
+
+staffAppRoutes.get(
+  '/shape',
+  canManage,
+  effectHandler((c) => Effect.map(loadShape(c.env.caller.organization.id), (data) => c.json({ data }))),
+)
+staffAppRoutes.patch('/shape', canManage, shapeHandler(changeShape))
+staffAppRoutes.post('/shape/start', canManage, shapeHandler(startShape))
+staffAppRoutes.post('/shape/undo', canManage, shapeHandler(undoShape))
 
 staffAppRoutes.get(
   '/app-blueprints',

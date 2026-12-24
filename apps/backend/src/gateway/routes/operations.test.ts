@@ -34,6 +34,7 @@ describe('POST /operations/migrations', () => {
     expect(body.data).toMatchObject([
       { slug: 'chainsaw', version: expect.any(String), error: null },
       { slug: 'irongate', version: null, error: 'Migration 0001_x failed: disk trouble' },
+      { slug: 'sunrise', version: expect.any(String), error: null },
     ])
   })
 

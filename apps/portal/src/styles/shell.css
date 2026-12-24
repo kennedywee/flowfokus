@@ -235,7 +235,7 @@
   color: var(--color-ink);
 }
 .nav-item[aria-current="page"] {
-  background: var(--color-selected);
+  background: var(--color-brand-wash);
   color: var(--color-ink);
   font-weight: var(--font-weight-medium);
 }
@@ -247,7 +247,7 @@
   transition: transform var(--duration-press) var(--ease-out);
 }
 .nav-item[aria-current="page"] svg {
-  color: var(--color-ink);
+  color: var(--color-brand);
 }
 .nav-item:active svg {
   transform: scale(0.92);
@@ -527,7 +527,7 @@
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-on-ink);
   font-size: 10px;
   font-weight: var(--font-weight-semibold);

@@ -5,7 +5,7 @@ import { formatActorName } from '../../../directory/staff.ts'
 import type { StaffCaller } from '../../caller.ts'
 import { Database } from '../../db/client.ts'
 import { locations } from '../../db/schema.ts'
-import { loadAppNav, loadLayout } from '../apps/index.ts'
+import { loadAppNav, loadLayout, loadShapeState } from '../apps/index.ts'
 import { loadSaleNumbering } from '../sales/numbering.ts'
 
 export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffOrganization')(function* ({
@@ -41,6 +41,7 @@ export const serializeStaffOrganization = Effect.fn('Serializers.serializeStaffO
     locations: orgLocations.map((loc) => ({ id: loc.id, name: loc.name, address: loc.address })),
     ...(permissions.includes('members:read') ? { apps: yield* loadAppNav(organization.id, permissions) } : {}),
     ...(yield* loadLayout(organization.id)),
+    ...(yield* loadShapeState(organization.id, permissions)),
     actor: {
       name: formatActorName(user),
       email: user.email,

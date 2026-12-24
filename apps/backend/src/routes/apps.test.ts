@@ -285,13 +285,16 @@ describe('app tools for an agent', () => {
     expect(sqlite.query('SELECT count(*) AS n FROM metaobject_definitions').get()).toEqual({ n: 0 })
   })
 
-  it('offers no tool that changes what is live, and none without permission', async () => {
+  it('offers no tool that makes an app live, and none without permission', async () => {
     expect(listAppTools(['settings:manage']).map(({ name }) => name)).toEqual([
       'open_page',
       'draft_form',
       'draft_metaobject',
       'draft_product',
       'draft_program',
+      'get_shape',
+      'start_shape',
+      'change_shape',
       'inspect_workspace',
       'list_blueprints',
       'get_blueprint',

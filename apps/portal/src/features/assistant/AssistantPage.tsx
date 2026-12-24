@@ -20,6 +20,7 @@ const SUGGESTIONS: readonly { text: string; permissions: readonly Permission[] }
   { text: "How much did we sell this month?", permissions: ["purchases:read"] },
   { text: "Set up a weekly class", permissions: NEW_PROGRAM_PERMISSIONS },
   { text: "Add a monthly membership", permissions: NEW_PRODUCT_PERMISSIONS },
+  { text: "Track lockers and who has each one", permissions: ["settings:manage"] },
   { text: "Make a waiver", permissions: ["settings:manage"] },
 ];
 

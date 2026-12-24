@@ -25,15 +25,24 @@ export function Conversation({
   opened: number | null;
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
 }) {
-  const { slug } = useOrganization();
+  const { slug, shape } = useOrganization();
   const { state } = useAssistantPanel();
   const target = { slug, chatId: loaded.id };
-  const [store] = useState(() => createChatStore({ chat: loaded, opened, read: () => getAssistantChat({ data: target }), onOpen }));
+  const router = useRouter();
+  const [store] = useState(() =>
+    createChatStore({
+      chat: loaded,
+      opened,
+      read: () => getAssistantChat({ data: target }),
+      onOpen,
+      shaped: shape?.revision ?? 0,
+      onShaped: () => void router.invalidate({ sync: true }),
+    }),
+  );
   const { chat, error } = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const send = useAction(sendMessage);
   const stop = useAction(sendStop);
   const change = useAction(sendAnswer);
-  const router = useRouter();
 
   async function submit(text: string, idempotencyKey: string) {
     const result = await send.run({ ...target, text, idempotencyKey });

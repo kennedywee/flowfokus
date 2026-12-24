@@ -84,3 +84,23 @@ describe("an open chat", () => {
     expect(store.snapshot().chat.title).toBe("Sent");
   });
 });
+
+test("tells once when the assistant changed the shape, also when that was before the chat loaded", async () => {
+  const change = (revision: number) => ({ id: `${revision}`, change: { shape_revision: revision } }) as unknown as Chat["messages"][number];
+  let told = 0;
+  const store = createChatStore({
+    chat: chat({ messages: [change(3)] }),
+    every: 1,
+    opened: 0,
+    shaped: 2,
+    onOpen: () => undefined,
+    onShaped: () => {
+      told += 1;
+    },
+    read: async () => ok(chat({ state: "idle", messages: [change(3), change(4)] })),
+  });
+  store.subscribe(() => undefined);
+  expect(told).toBe(1);
+  await wait();
+  expect(told).toBe(2);
+});

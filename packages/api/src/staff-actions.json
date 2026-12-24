@@ -2712,7 +2712,7 @@
     },
     "pages": {
      "type": "array",
-     "maxItems": 5,
+     "maxItems": 10,
      "items": {
       "$ref": "AppPage"
      }
@@ -2762,6 +2762,9 @@
     },
     "record_pages": {
      "$ref": "AppRecordPages"
+    },
+    "look": {
+     "$ref": "AppLook"
     },
     "code": {
      "type": "string",
@@ -3795,7 +3798,7 @@
   },
   "AppSidebar": {
    "type": "object",
-   "description": "What the sidebar shows, in order. A page that is left out stays at its address and in the search.\nPages of other apps follow. Apps always shows for people who manage them. Only one live app can have it.\n",
+   "description": "What the sidebar shows, in order. A page that is left out stays at its address and in the search.\nPages of other apps follow. Only one live app can have it.\n",
    "additionalProperties": false,
    "required": [
     "groups"
@@ -3959,6 +3962,33 @@
     },
     "hidden": {
      "type": "boolean"
+    }
+   }
+  },
+  "AppLook": {
+   "type": "object",
+   "description": "How the shell looks. Only an app with a `sidebar` can have it.",
+   "additionalProperties": false,
+   "properties": {
+    "accent": {
+     "type": "string",
+     "description": "The color of the main buttons, links, and marks. The usual one is `ink`.",
+     "enum": [
+      "ink",
+      "blue",
+      "green",
+      "orange",
+      "rose",
+      "violet"
+     ]
+    },
+    "navigation": {
+     "type": "string",
+     "description": "Where the pages are. `top` shows them as large tabs, such as for a front desk.",
+     "enum": [
+      "side",
+      "top"
+     ]
     }
    }
   },

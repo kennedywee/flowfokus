@@ -63,14 +63,7 @@ export function sidebarGroups(organization: Organization): NavGroup[] {
     }),
   }));
   const others = apps.filter(({ slug }) => slug !== sidebar.app).flatMap((app) => app.pages.map((page) => toAppItem(app, page)));
-  const shown = new Set(groups.flatMap(({ items }) => items.map(({ key }) => key)));
-  // WHY: The person who manages apps must always find the way back to the app that set the sidebar.
-  const manage = allowed.filter(({ to }) => to === "/$org/apps" && !shown.has(to)).map(toItem);
-  return [
-    ...groups,
-    { label: "Your apps", hideLabel: false, items: others },
-    { label: "Customize", hideLabel: false, items: manage },
-  ].filter(({ items }) => items.length > 0);
+  return [...groups, { label: "Your apps", hideLabel: false, items: others }].filter(({ items }) => items.length > 0);
 }
 
 const MAX_TABS = 3;

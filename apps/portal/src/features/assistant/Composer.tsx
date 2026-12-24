@@ -11,12 +11,14 @@ export function Composer({
   start = "",
   placeholder,
   disabled = false,
+  focus = true,
   onSend,
   onStop,
 }: {
   start?: string;
   placeholder: string;
   disabled?: boolean;
+  focus?: boolean;
   onSend: (text: string, idempotencyKey: string) => Promise<Result<unknown>>;
   onStop?: () => void;
 }) {
@@ -46,7 +48,7 @@ export function Composer({
         id={id}
         className="composer__text"
         rows={2}
-        autoFocus
+        autoFocus={focus}
         maxLength={MAX_TEXT}
         placeholder={placeholder}
         value={text}

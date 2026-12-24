@@ -1,6 +1,6 @@
 # Apps
 
-A business shapes Flowfokus with apps. An app can be small, such as locker rentals. It can also be the whole business, such as a golf club, a fighting gym, or a spa. An app is data. It can also hold [code](app-code.md) for actions, screens, and decisions.
+An app adds something to Flowfokus, such as locker rentals. One app can also be the whole business, such as a golf club, a fighting gym, or a spa. That one is the [shape](shape.md) of the business, and its changes are live at once. An app is data. It can also hold [code](app-code.md) for actions, screens, and decisions.
 
 ## What an app is
 
@@ -16,11 +16,12 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Decisions | Code that Flowfokus [asks before it books or sells](app-code.md#decisions) |
 | Sidebar | The pages that staff see, their order, names, and groups. The first page is the start page. |
 | Record pages | [The order of the sections](#record-pages) on the page of a member, a program, or a sale. The manifest calls it `record_pages`. |
+| Look | The color, and where the pages are. Only with a sidebar. |
 
 - An app never shows the objects of another app. Its fields can point at members, programs, prices, and sales.
 - Money and capacity stay in the core tables. An app can refuse a booking or a sale, and an action can ask for a new sale. The core makes the sale. An app cannot change a price, a payment, a booking, or access.
 - A record field belongs to its app. The Forms page and other apps cannot change its settings.
-- Only one live app can have a sidebar. A page that it leaves out keeps its address and stays in the search. Apps always shows for people who manage them.
+- Only one live app can have a sidebar. A page that it leaves out keeps its address and stays in the search.
 - An app has no network access. Its only code runs in a [sandbox](app-code.md).
 
 ## Record pages
@@ -81,6 +82,8 @@ An automation runs an action of the app without a person, or adds an entry. It i
 
 ## From draft to live
 
+Every app except the [shape](shape.md) goes live this way.
+
 ```mermaid
 flowchart LR
   start["Blueprint, blank app, or agent"] --> draft["Draft"]
@@ -117,7 +120,7 @@ Staff build apps on the Apps page of the sidebar. The list, an app, and its edit
 
 ## Limits
 
-A business has at most 10 apps and 50 objects. An app has at most 10 objects, 5 pages, 5 public pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries. An app adds at most 10 fields to each kind of record, and 10 decisions.
+A business has at most 10 apps and 50 objects. An app has at most 10 objects, 10 pages, 5 public pages, and 5 sections for each built-in page. A page has at most 12 blocks. An object has at most 20 fields, 10 rules, 10 actions, 10 automations, and 500 entries. An app adds at most 10 fields to each kind of record, and 10 decisions.
 
 ## Agents
 
@@ -125,7 +128,7 @@ The assistant drafts apps in a chat, beside a preview of the draft. See [Assista
 
 - An agent acts for a signed-in member of staff and has the permissions of that person.
 - An agent can read the objects, read the apps, check a manifest, try the code of an action, a screen, or a decision, and save a draft with these tools. They never return entries, staff names, or real prices.
-- An agent never applies, restores, or archives an app, or runs an action, by itself. In the chat, the assistant [proposes the change](assistant.md#records-and-changes), and a person confirms it.
+- An agent can change the [shape](shape.md#changing-it) by itself when undo can take the change back. It never applies, restores, or archives another app, or runs an action, by itself. In the chat, the assistant [proposes the change](assistant.md#records-and-changes), and a person confirms it.
 
 ## Where it lives
 

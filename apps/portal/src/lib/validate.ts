@@ -850,6 +850,36 @@ export function appRevisionInput(value: unknown): AppRevisionInput {
   return { ...idInput(input), revision: wholeNumber(input, "revision", 1, Number.MAX_SAFE_INTEGER) };
 }
 
+const revisionField = (input: Record<string, unknown>): number | null =>
+  input.revision === null ? null : wholeNumber(input, "revision", 1, Number.MAX_SAFE_INTEGER);
+
+export type ShapeChangeInput = SlugInput & Schemas["ShapeInput"];
+
+export function shapeChangeInput(value: unknown): ShapeChangeInput {
+  const input = record(value);
+  const changes = record(input.changes);
+  if (JSON.stringify(changes).length > 100_000) throw new InputError("Invalid changes");
+  return { slug: slugField(input), revision: revisionField(input), changes: changes as Schemas["ShapeChanges"] };
+}
+
+export type ShapeStartInput = SlugInput & Schemas["ShapeStartInput"];
+
+export function shapeStartInput(value: unknown): ShapeStartInput {
+  const input = record(value);
+  return {
+    slug: slugField(input),
+    revision: revisionField(input),
+    blueprint: input.blueprint === null ? null : textField(input, "blueprint", 100),
+  };
+}
+
+export type ShapeUndoInput = SlugInput & { revision: number };
+
+export function shapeUndoInput(value: unknown): ShapeUndoInput {
+  const input = record(value);
+  return { slug: slugField(input), revision: wholeNumber(input, "revision", 1, Number.MAX_SAFE_INTEGER) };
+}
+
 export type AppRestoreInput = IdInput & Schemas["AppRestoreInput"];
 
 export function appRestoreInput(value: unknown): AppRestoreInput {

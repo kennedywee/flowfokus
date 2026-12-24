@@ -3,7 +3,7 @@ import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
 import { AppField, checkFields } from './app-field.ts'
 import { isSiteField } from './fields.ts'
 import { RECORD_KINDS, RECORD_TYPES } from '../records/fields.ts'
-import { checkDecisions, checkRecordFields, Decisions, RecordFields, RecordPages, Sidebar, checkRecordPages, checkSidebar } from './business.ts'
+import { checkDecisions, checkRecordFields, Decisions, Look, RecordFields, RecordPages, Sidebar, checkRecordPages, checkSidebar } from './business.ts'
 import { AppAction, AppAutomation, AppRequest, AppRule, checkLogic, checkRequest, checkUpdates } from './logic.ts'
 import { AppReads, checkReads } from './reads.ts'
 import { listPanels } from './panels.ts'
@@ -78,7 +78,7 @@ export const ManifestSchema = Schema.Struct({
   name: text(60),
   icon: Schema.Literals(['item', 'activity', 'schedule', 'location', 'people', 'products', 'time']),
   objects: list(AppObject, 0, 10),
-  pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 0, 5),
+  pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 0, 10),
   member_panels: AppPanels,
   program_panels: Schema.optionalKey(AppPanels),
   sale_panels: Schema.optionalKey(AppPanels),
@@ -87,6 +87,7 @@ export const ManifestSchema = Schema.Struct({
   decisions: Schema.optionalKey(Decisions),
   sidebar: Schema.optionalKey(Sidebar),
   record_pages: Schema.optionalKey(RecordPages),
+  look: Schema.optionalKey(Look),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 
@@ -227,18 +228,28 @@ function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems:
   }
 }
 
-function checkCode({ objects, pages, decisions = [], code }: Manifest, problems: Problems): void {
-  const uses = objects.flatMap(({ actions = [] }, o) =>
+const listCodeUses = ({ objects, pages }: Manifest) => ({
+  uses: objects.flatMap(({ actions = [] }, o) =>
     actions.flatMap(({ id, code: used }, a) => (used ? [{ id, path: `objects.${o}.actions.${a}` }] : [])),
-  )
-  const screens = pages.flatMap(({ blocks }, p) =>
+  ),
+  screens: pages.flatMap(({ blocks }, p) =>
     blocks.flatMap((block, b) => (block.kind === 'screen' ? [{ draw: block.draw, path: `pages.${p}.blocks.${b}.draw` }] : [])),
-  )
+  ),
+})
+
+export function needsCode(manifest: Manifest): boolean {
+  const { uses, screens } = listCodeUses(manifest)
+  return uses.length + screens.length + (manifest.decisions ?? []).length > 0
+}
+
+function checkCode(manifest: Manifest, problems: Problems): void {
+  const { objects, decisions = [], code } = manifest
+  const { uses, screens } = listCodeUses(manifest)
   if (code === undefined) {
     for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
     for (const { path } of screens) add(problems, path, 'needs the code of the app')
     for (const index of decisions.keys()) add(problems, `decisions.${index}`, 'needs the code of the app')
-  } else if (uses.length + screens.length + decisions.length === 0) {
+  } else if (!needsCode(manifest)) {
     add(problems, 'code', 'is not used by an action, a screen, or a decision')
   }
   const actionIds = new Set(objects.flatMap(({ actions = [] }) => actions.map(({ id }) => id)))

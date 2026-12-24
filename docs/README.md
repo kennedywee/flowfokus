@@ -10,6 +10,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 | --- | --- |
 | [Domain](domain.md) | The Benefit Delivery Cycle and its business rules |
 | [Assistant](assistant.md) | The AI chat, on its own page and beside every other page: what it can read, prepare, and change, its budget, and its key |
+| [Shape](shape.md) | How a business makes the portal its own: onboarding, Customize, live changes, undo |
 | [Apps](apps.md) | Apps that a business builds: drafts, preview, apply, undo, and the tools for an agent |
 | [Automations](automations.md) | Work that runs without a person: triggers, steps, the canvas, and runs |
 | [Public pages](public-pages.md) | Pages of an app on the public site, and what members can do there |
@@ -23,9 +24,9 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 
 ## Scope
 
-Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, and online checkout with a test provider. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them. One app can shape the whole business: its record fields, booking rules, pages, and sidebar.
+Built: organizations and locations, staff access with WorkOS roles, members with optional public site sign-in, products with variants and prices, sales and payments, fulfillment, renewal, refunds, voids, revocation, programs, bookings, passes, tickets, and online checkout with a test provider. Businesses can also define their own forms and metaobjects, and build [apps](apps.md) from them. The [shape](shape.md) makes the portal the software of one business: its pages, names, fields, rules, and color.
 
-The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. An app can replace this sidebar with its own. People who manage settings also have the [Assistant](assistant.md) above them. Settings opens as a dialog.
+The staff portal has nine pages: Calendar, Members, Sales, Programs, Products, Forms, Metaobjects, Apps, and Automations. The pages of a business's own apps follow them. The shape can replace this sidebar. A new business starts without one and chooses what it runs. People who manage settings also have the [Assistant](assistant.md) above them. Settings opens as a dialog.
 
 Deferred: waitlists, courses, recurring billing, walk-in check-in, a real payment provider, custom domains, and the native mobile app. So are the Home, Inbox, Agents, Check-ins, and Reports pages. Do not build placeholders for them.
 

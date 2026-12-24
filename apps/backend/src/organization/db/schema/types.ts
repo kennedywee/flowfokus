@@ -9,6 +9,7 @@ export const METAOBJECT_KINDS = ['form', 'custom', 'custom_fields'] as const
 export const FORM_ASKED = ['never', 'once', 'every_booking'] as const
 export const METAOBJECT_LINK_TARGETS = ['member', 'booking'] as const
 export const APP_VERSION_STATUSES = ['draft', 'live', 'past', 'discarded'] as const
+export const APP_PURPOSES = ['app', 'business'] as const
 export const AUTOMATION_VERSION_STATUSES = ['draft', 'live', 'past'] as const
 export const AUTOMATION_RUN_STATUSES = ['running', 'waiting', 'done', 'stopped', 'failed'] as const
 export const AUTOMATION_STEP_STATUSES = ['waiting', 'done', 'skipped', 'failed'] as const

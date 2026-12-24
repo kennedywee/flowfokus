@@ -32,3 +32,4 @@ void mock.module("../../lib/staff.functions", () => ({ fulfillSale: never, recor
 void mock.module("../apps/RecordPanels", () => ({ RecordPanels: () => null }));
 void mock.module("../objects/RecordFields", () => ({ RecordFields: () => null }));
 void mock.module("../../components/Toast", () => ({ useToast: () => ({ show: () => undefined }) }));
+void mock.module("../shape/shape", () => ({ useShape: () => ({ customizing: false }) }));

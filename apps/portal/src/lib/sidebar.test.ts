@@ -17,12 +17,11 @@ const shown = (organization: Parameters<typeof sidebarGroups>[0]) => sidebarGrou
 const plain = (permissions: Permission[], apps = [golf]) => ({ actor: { permissions }, apps });
 
 describe("the sidebar of a business", () => {
-  test("shows the groups and names of its app, then the other apps, and always the way to the apps", () => {
+  test("shows the groups and names of its app, then the other apps", () => {
     expect(shown(business())).toEqual([
       ["Main", "Tee sheet", "Golfers"],
       ["Business", "Sales", "Fees"],
       ["Your apps", "Lockers"],
-      ["Customize", "Apps"],
     ]);
   });
 

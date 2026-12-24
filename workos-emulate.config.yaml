@@ -59,6 +59,13 @@ users:
     last_name: Devi
     password: 123123qwe
     email_verified: true
+  # The owner of a business that is new and empty.
+  - id: user_nora
+    email: nora@flowfokus.com
+    first_name: Nora
+    last_name: Idris
+    password: 123123qwe
+    email_verified: true
   # A gym member, not staff. The gym has a member with this email.
   - id: user_patrick
     email: patrick@example.com
@@ -96,6 +103,12 @@ organizations:
     name: Irongate
     memberships:
       - email: rachel@flowfokus.com
+        role: owner
+        status: active
+  - id: org_sunrise
+    name: Sunrise
+    memberships:
+      - email: nora@flowfokus.com
         role: owner
         status: active
 
