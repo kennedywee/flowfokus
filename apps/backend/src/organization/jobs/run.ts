@@ -5,6 +5,7 @@ import type { ApiError } from '../../http/errors.ts'
 import { type Database, type DatabaseError, transact } from '../db/client.ts'
 import type { JobKind, ScheduledJobRow } from '../db/schema.ts'
 import { releaseCheckoutHold } from '../domain/checkouts/index.ts'
+import { deleteOldEvents } from '../domain/events/index.ts'
 import { runDateAutomations } from '../domain/objects/index.ts'
 import { claimJob, loadDueJobs, recordJobFailure } from './queue.ts'
 
@@ -22,6 +23,7 @@ const HANDLERS: Record<JobKind, (job: ScheduledJobRow, now: DateTime.Utc) => Pre
       const enabled = organization.workosDeletedAt === null
       return runDateAutomations(organization, job.subjectId, { now, enabled })
     }),
+  delete_old_events: (job, now) => Effect.succeed(deleteOldEvents(job.organizationId, DateTime.formatIso(now))),
 }
 
 export const runDueJobs = Effect.fn('Jobs.runDueJobs')(function* () {

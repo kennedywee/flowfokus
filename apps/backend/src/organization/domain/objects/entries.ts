@@ -4,11 +4,12 @@ import { DateTime, Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import { type ObjectDefinitionRow, objectRecords, type StoredAction } from '../../db/schema.ts'
+import { byMember, byStaff, recordEntryEvent } from '../events/index.ts'
 import { runSavedAutomations } from './automations.ts'
 import { requireObject } from './definitions.ts'
 import { checkHandle, insertEntry, loadHandles, MAX_ENTRIES, readEntryValues } from './insert.ts'
 import { isEntry, loadLiveRows, requireEntry, requireRules, serializeEntries, serializeOne } from './rows.ts'
-import { applySets, type Moment, pickFields, sameValues } from './step.ts'
+import { applySets, listChanged, type Moment, pickFields } from './step.ts'
 
 export const loadEntries = Effect.fn('Objects.loadEntries')(function* (
   organizationId: string,
@@ -23,11 +24,12 @@ export const createEntry = Effect.fn('Objects.createEntry')(function* (
   organizationId: string,
   objectId: string,
   body: Record<string, unknown>,
-  options: Moment & { recordedByUserId: string; permissions: readonly Permission[] },
+  options: Moment & { userId: string; permissions: readonly Permission[] },
 ) {
   const object = yield* requireObject(organizationId, objectId)
   const { definition } = object
-  const row = yield* insertEntry(object, body, options)
+  const { userId, nowIso } = options
+  const row = yield* insertEntry(object, body, { actor: byStaff(userId), recordedByUserId: userId, nowIso })
   const last = yield* runSavedAutomations(definition, row, 'added', options)
   return yield* serializeOne(definition, last, options.permissions)
 }, transact)
@@ -67,7 +69,8 @@ export const addMemberEntry = Effect.fn('Objects.addMemberEntry')(function* (
   }
   const answers = yield* readEntryValues({ organizationId, fields: pickFields(definition.fields, asks) }, body.values)
   const values = applySets({ ...answers, [requester.memberField]: requester.memberId }, definition.fields, { sets }, moment.today)
-  const row = yield* insertEntry(object, { values }, { nowIso: moment.nowIso, recordedByUserId: requester.userId })
+  const save = { actor: byMember(requester.memberId), recordedByUserId: requester.userId, nowIso: moment.nowIso }
+  const row = yield* insertEntry(object, { values }, save)
   yield* runSavedAutomations(definition, row, 'added', moment)
 })
 
@@ -76,7 +79,7 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   objectId: string,
   entryId: string,
   body: Record<string, unknown>,
-  { permissions, ...moment }: Moment & { permissions: readonly Permission[] },
+  { permissions, userId, ...moment }: Moment & { userId: string; permissions: readonly Permission[] },
 ) {
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
   if (body.updated_at !== undefined && body.updated_at !== (row.updatedAt ?? row.createdAt)) {
@@ -95,7 +98,11 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
   const database = yield* Database
   yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
   const saved = { ...row, ...change }
-  const last = sameValues(values, row.values) ? saved : yield* runSavedAutomations(definition, saved, 'changed', moment)
+  const changedFields = listChanged(row.values, values)
+  if (changedFields.length === 0) return yield* serializeOne(definition, saved, permissions)
+  const save = { actor: byStaff(userId), nowIso: moment.nowIso }
+  yield* recordEntryEvent(definition, row.id, { type: 'entry.updated', changedFields }, save)
+  const last = yield* runSavedAutomations(definition, saved, 'changed', moment)
   return yield* serializeOne(definition, last, permissions)
 }, transact)
 
@@ -103,11 +110,12 @@ export const archiveEntry = Effect.fn('Objects.archiveEntry')(function* (
   organizationId: string,
   objectId: string,
   entryId: string,
-  { permissions, nowIso }: { permissions: readonly Permission[]; nowIso: string },
+  { permissions, userId, nowIso }: { permissions: readonly Permission[]; userId: string; nowIso: string },
 ) {
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
   yield* database.query((db) => db.update(objectRecords).set(archived).where(isEntry(row)))
+  yield* recordEntryEvent(definition, row.id, { type: 'entry.archived' }, { actor: byStaff(userId), nowIso })
   return yield* serializeOne(definition, { ...row, ...archived }, permissions)
 }, transact)

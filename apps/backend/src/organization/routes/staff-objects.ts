@@ -84,7 +84,7 @@ staffObjectRoutes.post(
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const { organization, permissions, user } = yield* getStaff(c)
-      const options = { recordedByUserId: user.id, permissions, ...(yield* readMoment(organization.timezone)) }
+      const options = { userId: user.id, permissions, ...(yield* readMoment(organization.timezone)) }
       const entry = yield* createEntry(organization.id, c.req.param('id'), body, options)
       return c.json({ data: entry }, 201)
     }),
@@ -97,8 +97,8 @@ staffObjectRoutes.patch(
   jsonTransactionHandler((c, body) =>
     Effect.gen(function* () {
       const { id, entryId } = c.req.param()
-      const { organization, permissions } = yield* getStaff(c)
-      const options = { permissions, ...(yield* readMoment(organization.timezone)) }
+      const { organization, permissions, user } = yield* getStaff(c)
+      const options = { userId: user.id, permissions, ...(yield* readMoment(organization.timezone)) }
       return c.json({ data: yield* updateEntry(organization.id, id, entryId, body, options) })
     }),
   ),
@@ -123,8 +123,8 @@ staffObjectRoutes.post(
   transactionHandler((c) =>
     Effect.gen(function* () {
       const { id, entryId } = c.req.param()
-      const { organization, permissions } = yield* getStaff(c)
-      const options = { permissions, nowIso: yield* nowIso }
+      const { organization, permissions, user } = yield* getStaff(c)
+      const options = { userId: user.id, permissions, nowIso: yield* nowIso }
       return c.json({ data: yield* archiveEntry(organization.id, id, entryId, options) })
     }),
   ),

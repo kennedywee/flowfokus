@@ -148,7 +148,7 @@ describe('automations on a date', () => {
     const { id } = await add(RENTED)
     await wake('2026-12-15T16:00:00.000Z')
     const due = '2026-12-16T16:00:00.500Z'
-    const spy = duringRead(gym, () => gym.gym.exec(`UPDATE scheduled_jobs SET run_at = '${due}', updated_at = '${due}'`))
+    const spy = duringRead(gym, () => gym.gym.exec(`UPDATE scheduled_jobs SET run_at = '${due}', updated_at = '${due}' WHERE kind = 'run_automations'`))
     await wake('2026-12-16T16:00:00.000Z')
     spy.mockRestore()
     expect((await read(id)).status).toBe('Rented')
@@ -161,15 +161,15 @@ describe('automations on a date', () => {
     const consoleError = spyOn(console, 'error').mockImplementation(() => undefined)
     const { add, wake, gym } = await openGym(() => ({ automations: [RELEASE] }))
     await add(RENTED)
-    gym.gym.exec('UPDATE scheduled_jobs SET attempts = 7')
+    gym.gym.exec("UPDATE scheduled_jobs SET attempts = 7 WHERE kind = 'run_automations'")
     const spy = duringRead(gym, () => {
-      gym.gym.exec("UPDATE scheduled_jobs SET attempts = 0, updated_at = '2026-12-16T16:00:00.500Z'")
+      gym.gym.exec("UPDATE scheduled_jobs SET attempts = 0, updated_at = '2026-12-16T16:00:00.500Z' WHERE kind = 'run_automations'")
       throw new Error('The directory did not answer.')
     })
     await wake('2026-12-16T16:00:00.000Z')
     spy.mockRestore()
     consoleError.mockRestore()
-    expect(gym.count('scheduled_jobs WHERE attempts = 0 AND failed_at IS NULL')).toBe(1)
+    expect(gym.count("scheduled_jobs WHERE kind = 'run_automations' AND attempts = 0 AND failed_at IS NULL")).toBe(1)
   })
 
   it('waits while the business is deleted, and stops when it is gone', async () => {

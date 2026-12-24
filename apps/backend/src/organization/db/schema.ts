@@ -25,6 +25,7 @@ export {
   members,
   saleNumbering,
 } from './schema/core.ts'
+export { events } from './schema/events.ts'
 export { type ScheduledJobRow, scheduledJobs } from './schema/jobs.ts'
 export {
   automationFailures,
@@ -53,8 +54,11 @@ export {
 } from './schema/programs.ts'
 export { payments, refunds, type SaleLineItemRow, saleLineItems, type SaleRow, sales } from './schema/sales.ts'
 export {
+  type ActorType,
   type AppSource,
   type BenefitKind,
+  type EventPayloads,
+  type EventType,
   type FormAsked,
   type JobKind,
   type ObjectLinkTarget,

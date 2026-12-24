@@ -180,7 +180,7 @@ describe('an automation that a cancellation starts', () => {
   it('changes the entries of the member, but not one that was added for another booking', async () => {
     const gym = await openGym([ON_BOOKED, ON_CANCELLED])
     addMembers(gym, 1)
-    const first = await gym.book(MEMBER_ID)
+    const first = await gym.book(MEMBER_ID, gym.addSession(3))
     await gym.book(MEMBER_ID, gym.addSession(0))
     await gym.add({ name: 'By hand', status: 'New', member: MEMBER_ID })
     await gym.add(OTHER)

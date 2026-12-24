@@ -39,6 +39,9 @@ function interruptSuspendedFiber(cause: Cause.Cause<unknown>): void {
   }
 }
 
+// WHY: Nested transactions are one save, so everything they record shares the ID of the outermost one.
+export const TransactionId = Context.Reference<string | null>('flowfokus/backend/TransactionId', { defaultValue: () => null })
+
 export class Database extends Context.Service<
   Database,
   {
@@ -58,8 +61,10 @@ export class Database extends Context.Service<
         batch: (build) => attempt(() => storage.transactionSync(() => build(db).forEach(execute))),
         transact: Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
           const context = yield* Effect.context<R>()
+          const id = (yield* TransactionId) ?? crypto.randomUUID()
+          const work = effect.pipe(Effect.provideService(TransactionId, id), Effect.provide(context))
           // WHY: No other request can run between two statements of a synchronous effect.
-          const exit = yield* attempt(() => runInTransaction(storage, Effect.provide(effect, context)))
+          const exit = yield* attempt(() => runInTransaction(storage, work))
           if (Exit.isFailure(exit)) interruptSuspendedFiber(exit.cause)
           return yield* exit
         }),

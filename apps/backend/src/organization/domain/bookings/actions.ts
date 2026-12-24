@@ -13,7 +13,8 @@ import type { OrganizationRow } from '../../../directory/schema.ts'
 import type { MemberRow } from '../../db/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { releaseOpenTimes } from '../availability/index.ts'
-import { runEventAutomations } from '../objects/events.ts'
+import { byStaffOrMember } from '../events/index.ts'
+import { reportEvent } from '../objects/events.ts'
 import { buildCancelStatements, loadReturnableUsages } from './cancel.ts'
 import { countTakenSpots, releaseExpiredHoldForMember } from './occupancy.ts'
 import { entitlementCoversOccurrence, entitlementIsUsable } from './rights.ts'
@@ -115,7 +116,8 @@ export const bookMemberWithEntitlement = Effect.fn('Bookings.bookMemberWithEntit
     }),
   ])
 
-  yield* runEventAutomations(organization, { kind: 'booking.confirmed', bookingIds: [bookingId] }, nowIso)
+  const actor = byStaffOrMember(actorUserId, member.id)
+  yield* reportEvent(organization, { kind: 'booking.confirmed', bookingIds: [bookingId] }, { actor, nowIso })
   return { bookingId, occurrenceId, created: true }
 }, transact)
 
@@ -168,7 +170,8 @@ export const cancelBookingRecord = Effect.fn('Bookings.cancelBookingRecord')(fun
   )
   yield* releaseOpenTimes(organizationId, options.nowIso)
   if (booking.confirmedAt !== null) {
-    yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: [booking.id] }, options.nowIso)
+    const save = { actor: byStaffOrMember(options.actorUserId, booking.holderMemberId), nowIso: options.nowIso }
+    yield* reportEvent(organization, { kind: 'booking.cancelled', bookingIds: [booking.id] }, save)
   }
 
   return true

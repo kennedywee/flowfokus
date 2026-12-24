@@ -7,6 +7,7 @@ import { apiError } from '../../../http/errors.ts'
 import { assertSameFingerprint, requestFingerprint } from '../../../http/idempotency.ts'
 import { claimOpenTime, type OpenTime } from '../availability/index.ts'
 import { countTakenSpots } from '../bookings/index.ts'
+import { byStaff, recordSaleEvent } from '../events/index.ts'
 import { runEventAutomations } from '../objects/events.ts'
 import { loadPriceWithProductAndVariant } from '../queries.ts'
 import { takeSaleNumber } from './numbering.ts'
@@ -236,7 +237,11 @@ export const addDeskSale = Effect.fn('Sales.addDeskSale')(function* (
     ),
   ])
 
-  return { saleId, created: true, paid: totalMinor === 0 }
+  const paid = totalMinor === 0
+  const save = { actor: byStaff(actorUserId), nowIso }
+  yield* recordSaleEvent(organization.id, 'sale.created', saleId, save)
+  if (paid) yield* recordSaleEvent(organization.id, 'sale.paid', saleId, save)
+  return { saleId, created: true, paid }
 }, transact)
 
 export const recordDeskSale = Effect.fn('Sales.recordDeskSale')(function* (...sale: DeskSale) {

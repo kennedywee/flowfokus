@@ -14,7 +14,8 @@ import {
 import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
 import { releaseOpenTimes } from '../availability/index.ts'
-import { runEventAutomations } from '../objects/events.ts'
+import { byStaff, recordEvents } from '../events/index.ts'
+import { reportEvent } from '../objects/events.ts'
 import { requireSaleById } from '../queries.ts'
 
 export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
@@ -64,6 +65,8 @@ export const voidSaleRecord = Effect.fn('Sales.voidSaleRecord')(function* (
       })
       .where(eq(sales.id, sale.id)),
   )
+  const payload = { member_id: sale.memberId, total_minor: sale.totalMinor, currency: sale.currency }
+  yield* recordEvents(organizationId, [{ type: 'sale.voided', subjectId: sale.id, payload }], { actor: byStaff(actorUserId), nowIso })
   yield* releaseOpenTimes(organizationId, nowIso)
 }, transact)
 
@@ -160,5 +163,6 @@ export const revokeSaleFulfillments = Effect.fn('Sales.revokeSaleFulfillments')(
     ]
   })
   yield* releaseOpenTimes(organizationId, nowIso)
-  yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
+  const cancelled = { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) } as const
+  yield* reportEvent(organization, cancelled, { actor: byStaff(actorUserId), nowIso })
 }, transact)

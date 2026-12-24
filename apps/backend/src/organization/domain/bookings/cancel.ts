@@ -4,7 +4,8 @@ import { type AppBatchItem, type AppDb, Database, transact } from '../../db/clie
 import { type BookingRow, bookings, entitlements, entitlementUsages, occurrences } from '../../db/schema.ts'
 import type { OrganizationRow } from '../../../directory/schema.ts'
 import { apiError } from '../../../http/errors.ts'
-import { runEventAutomations } from '../objects/events.ts'
+import { byStaff } from '../events/index.ts'
+import { reportEvent } from '../objects/events.ts'
 
 type EntitlementUsageRow = typeof entitlementUsages.$inferSelect
 
@@ -140,6 +141,7 @@ export const cancelOccurrenceRecord = Effect.fn('Bookings.cancelOccurrenceRecord
         .where(liveBooking),
     ]
   })
-  yield* runEventAutomations(organization, { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) }, nowIso)
+  const cancelled = { kind: 'booking.cancelled', bookingIds: confirmed.map(({ id }) => id) } as const
+  yield* reportEvent(organization, cancelled, { actor: byStaff(actorUserId), nowIso })
   return true
 }, transact)

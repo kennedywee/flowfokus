@@ -17,6 +17,7 @@ import {
   sales,
   type StoredAutomation,
 } from '../../db/schema.ts'
+import { recordBookingEvents, recordSaleEvent, type Save } from '../events/index.ts'
 import { dropOldRuns, explain, recordFailure, recordRun, scheduleAutomations, SHOWN_RUNS, tryAction } from './automations.ts'
 import { loadObjects } from './definitions.ts'
 import { insertEntry } from './insert.ts'
@@ -192,7 +193,8 @@ const addEntry = Effect.fnUntraced(function* (
       return [fill.field, dates.has(fill.field) ? today : fill.value]
     }),
   )
-  const row = yield* insertEntry(object, { values }, { nowIso, recordedByUserId: null })
+  const save = { nowIso, actor: { type: 'automation', id: automation.id }, recordedByUserId: null } as const
+  const row = yield* insertEntry(object, { values }, save)
   if (bookingId) {
     const link = { id: crypto.randomUUID(), organizationId: definition.organizationId, recordId: row.id, createdAt: nowIso }
     const database = yield* Database
@@ -247,4 +249,10 @@ export const runEventAutomations = Effect.fn('Objects.runEventAutomations')(func
     transact,
     Effect.catchCause((cause) => Effect.logError('The automations of an event failed.', cause)),
   )
+})
+
+export const reportEvent = Effect.fn('Objects.reportEvent')(function* (business: Business, event: CoreEvent, save: Save) {
+  if (event.kind === 'sale.paid') yield* recordSaleEvent(business.id, event.kind, event.saleId, save)
+  else yield* recordBookingEvents(business.id, event.kind, event.bookingIds, save)
+  yield* runEventAutomations(business, event, save.nowIso)
 })
