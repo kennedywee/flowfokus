@@ -48,9 +48,21 @@ describe("the list of automations", () => {
     expect(appAutomations({ app, live: null, draft: null })).toEqual([]);
   });
 
-  test("puts the runs of every app in one history, newest first", () => {
+  test("puts the runs of every app and of the business in one history, newest first", () => {
     const run = (id: string, ran_at: string) => ({ id, ran_at, automation: "", object_name: "", entry_name: "", error: null });
-    const lists = [[run("b", "2026-12-20T00:00:00Z"), run("d", "2026-12-18T00:00:00Z")], [run("a", "2026-12-21T00:00:00Z"), run("c", "2026-12-19T00:00:00Z")]];
-    expect(latestRuns(lists).map(({ id }) => id)).toEqual(["a", "b", "c", "d"]);
+    const own = (id: string, created_at: string): Schemas["AutomationRun"] => ({
+      id,
+      created_at,
+      automation_id: "",
+      automation: "",
+      member: { id: "", name: "" },
+      status: "done",
+      error: null,
+      finished_at: null,
+      steps: [],
+    });
+    const apps = [run("b", "2026-12-20T00:00:00Z"), run("d", "2026-12-18T00:00:00Z")];
+    const found = latestRuns(apps, [own("a", "2026-12-21T00:00:00Z"), own("c", "2026-12-19T00:00:00Z")]);
+    expect(found.map(({ kind, run: { id } }) => [kind, id])).toEqual([["own", "a"], ["app", "b"], ["own", "c"], ["app", "d"]]);
   });
 });

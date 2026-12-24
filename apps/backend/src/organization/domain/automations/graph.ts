@@ -6,7 +6,7 @@ import { list, type Problems } from '../apps/parts.ts'
 import { knownFills, knownTexts, placeholdersOf } from './facts.ts'
 
 export type Graph = Schemas['AutomationGraph']
-export type Node = Schemas['AutomationNode']
+type Node = Schemas['AutomationNode']
 export type StepNode = Exclude<Node, { kind: 'trigger' }>
 type Trigger = Schemas['AutomationTrigger']
 type Branch = NonNullable<Schemas['AutomationEdge']['branch']>

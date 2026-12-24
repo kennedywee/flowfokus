@@ -32,6 +32,7 @@
 @import "./styles/features.css" layer(components);
 @import "./styles/forms.css" layer(components);
 @import "./styles/apps.css" layer(components);
+@import "./styles/automations.css" layer(components);
 @import "./styles/assistant.css" layer(components);
 @import "./styles/gallery.css" layer(components);
 

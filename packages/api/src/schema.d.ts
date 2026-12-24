@@ -3870,12 +3870,12 @@ export interface components {
             revision: number;
             enabled: boolean;
         };
+        /** @description The `trigger` is the one of the live version, or of the draft before the first one. */
         AutomationSummary: {
             /** Format: uuid */
             id: string;
             name: string;
-            /** @description The trigger of the live version, or of the draft before the first one. */
-            trigger: Omit<components["schemas"]["AutomationTrigger"], "type">;
+            trigger: components["schemas"]["AutomationTrigger"];
             enabled: boolean;
             /** @description It has a live version. */
             published: boolean;

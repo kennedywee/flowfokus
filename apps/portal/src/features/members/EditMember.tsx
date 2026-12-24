@@ -8,6 +8,7 @@ import { useOrganization } from "../../lib/organization";
 import { updateMember } from "../../lib/staff.functions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle, useRestoreFocus } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { checkNewMember, fieldMessage, type NewMemberErrors } from "./list";
 
@@ -21,10 +22,13 @@ export function EditMember({ member, onClose }: { member: Schemas["MemberDetail"
   const action = useAction(sendUpdate);
   const [name, setName] = useState(member.name);
   const [email, setEmail] = useState(member.email);
+  const [birthday, setBirthday] = useState(member.birthday ?? "");
+  const [optOut, setOptOut] = useState(member.marketing_opt_out ?? false);
   const [local, setLocal] = useState<NewMemberErrors>({});
   const server = action.error?.code === "validation_failed" ? action.error.details : undefined;
   const nameError = local.name ?? fieldMessage("Name", server?.name);
   const emailError = local.email ?? fieldMessage("Email", server?.email);
+  const birthdayError = fieldMessage("Birthday", server?.birthday);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,10 +39,18 @@ export function EditMember({ member, onClose }: { member: Schemas["MemberDetail"
       document.getElementById(errors.name ? "edit-member-name" : "edit-member-email")?.focus();
       return;
     }
-    const result = await action.run({ slug: organization.slug, id: member.id, name: name.trim(), email: email.trim() });
+    const result = await action.run({
+      slug: organization.slug,
+      id: member.id,
+      name: name.trim(),
+      email: email.trim(),
+      birthday: birthday || null,
+      marketing_opt_out: optOut,
+    });
     if (!result.ok) {
       const details = result.error.code === "validation_failed" ? result.error.details : undefined;
-      if (details) document.getElementById(details.name ? "edit-member-name" : "edit-member-email")?.focus();
+      const wrong = (["name", "email", "birthday"] as const).find((field) => details?.[field]);
+      if (wrong) document.getElementById(`edit-member-${wrong}`)?.focus();
       return;
     }
     toast.show({ tone: "success", title: "Member saved" });
@@ -52,7 +64,7 @@ export function EditMember({ member, onClose }: { member: Schemas["MemberDetail"
         <form onSubmit={onSubmit} noValidate>
           <DialogBody>
             <DialogTitle>Edit member</DialogTitle>
-            {action.error && !nameError && !emailError ? <FailureNotice error={action.error} title="The member was not saved" /> : null}
+            {action.error && !nameError && !emailError && !birthdayError ? <FailureNotice error={action.error} title="The member was not saved" /> : null}
             <Field id="edit-member-name" label="Full name" error={nameError}>
               <Input
                 id="edit-member-name"
@@ -76,6 +88,20 @@ export function EditMember({ member, onClose }: { member: Schemas["MemberDetail"
                 aria-describedby={describedBy("edit-member-email", undefined, emailError)}
               />
             </Field>
+            <Field id="edit-member-birthday" label="Birthday" error={birthdayError}>
+              <Input
+                id="edit-member-birthday"
+                type="date"
+                value={birthday}
+                onChange={(event) => setBirthday(event.target.value)}
+                aria-invalid={birthdayError ? true : undefined}
+                aria-describedby={describedBy("edit-member-birthday", undefined, birthdayError)}
+              />
+            </Field>
+            <label className="form-question__toggle">
+              <Checkbox checked={optOut} onCheckedChange={(next) => setOptOut(next === true)} />
+              No marketing email
+            </label>
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={onClose}>

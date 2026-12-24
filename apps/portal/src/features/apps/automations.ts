@@ -47,6 +47,12 @@ const FACT_LABEL: Record<Fact, string> = {
 };
 const BOOKING_FACTS: Fact[] = ["member", "program", "member_name", "program_name", "session_date"];
 const SALE_FACTS: Fact[] = ["member", "sale", "member_name"];
+const MEMBER_FACTS: Fact[] = ["member", "member_name"];
+
+function factsOf(start: string): Fact[] {
+  if (start === "sale.paid") return SALE_FACTS;
+  return start.startsWith("member") ? MEMBER_FACTS : BOOKING_FACTS;
+}
 
 const labelOf = ({ label }: FieldDraft, index: number) => label.trim() || `Field ${index + 1}`;
 
@@ -76,7 +82,7 @@ const factFits = ({ kind, reference_target }: FieldDraft, fact: Fact) => {
 
 export function fillOptions(field: FieldDraft, start: string): Option[] {
   const { kind, required } = field;
-  const facts = (start === "sale.paid" ? SALE_FACTS : BOOKING_FACTS).filter((fact) => factFits(field, fact));
+  const facts = factsOf(start).filter((fact) => factFits(field, fact));
   const fixed: [string | boolean, string][] = [];
   if (kind === "choice") fixed.push(...optionLines(field.options).map((option): [string, string] => [option, option]));
   if (kind === "checkbox") fixed.push([true, "Yes"]);
@@ -100,10 +106,10 @@ export function fillFits(field: FieldDraft, start: string, fill: string | undefi
   return typed !== "" && (field.kind !== "number" || Number.isFinite(Number(typed)));
 }
 
-const firstFills = ({ fields }: Fields, start: string) =>
+export const firstFills = ({ fields }: Fields, start: string) =>
   Object.fromEntries(fields.map((field) => [field.key, fillOptions(field, start).find(({ value }) => value.startsWith("from/"))?.value ?? EMPTY]));
 
-function readFill(field: FieldDraft, fill: string | undefined): Fill[] {
+export function readFill(field: FieldDraft, fill: string | undefined): Fill[] {
   if (fill === undefined || fill === EMPTY) return [];
   if (fill.startsWith("from/")) return [{ field: field.key, from: fill.slice("from/".length) as Fact }];
   if (fill.startsWith("value/")) return [{ field: field.key, value: JSON.parse(fill.slice("value/".length)) as string | boolean }];
@@ -111,7 +117,7 @@ function readFill(field: FieldDraft, fill: string | undefined): Fill[] {
   return [{ field: field.key, value: field.kind === "number" ? Number(typed) : typed }];
 }
 
-const writeFill = (fields: readonly FieldDraft[], fill: Fill): [string, string] => {
+export const writeFill = (fields: readonly FieldDraft[], fill: Fill): [string, string] => {
   if ("from" in fill) return [fill.field, `from/${fill.from}`];
   const kind = fields.find(({ key }) => key === fill.field)?.kind;
   const isTyped = kind === "text" || kind === "long_text" || kind === "number";

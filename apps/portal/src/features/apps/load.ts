@@ -1,5 +1,6 @@
 import type { Schemas } from "@flowfokus/api";
 import { getApp, listAppRuns, listApps } from "../../lib/app.functions";
+import { listAutomationRuns, listAutomations } from "../../lib/automation.functions";
 import type { Result } from "../../lib/result";
 import { listPrograms, listProducts } from "../../lib/staff.functions";
 import { isUuid } from "../../lib/validate";
@@ -29,8 +30,13 @@ function together<T>(results: readonly Result<T>[]): Result<T[]> {
 }
 
 export async function loadAutomations(slug: string): Promise<Result<LoadedAutomations>> {
-  const found = await listApps({ data: { slug } });
+  const [found, own, ownRuns] = await Promise.all([
+    listApps({ data: { slug } }),
+    listAutomations({ data: { slug } }),
+    listAutomationRuns({ data: { slug } }),
+  ]);
   if (!found.ok) return found;
+  if (!own.ok) return own;
   const apps = found.data.filter(({ archived_at }) => archived_at === null);
   const [details, runs] = await Promise.all([
     Promise.all(apps.map(({ id }) => getApp({ data: { slug, id } }))),
@@ -38,13 +44,13 @@ export async function loadAutomations(slug: string): Promise<Result<LoadedAutoma
   ]);
   const loaded = together(details);
   if (!loaded.ok) return loaded;
-  const history = together(runs);
+  const appRuns = together(runs);
   return {
     ok: true,
     data: {
-      apps,
+      own: own.data,
       automations: loaded.data.flatMap(appAutomations),
-      runs: history.ok ? { ok: true, data: latestRuns(history.data) } : history,
+      runs: !appRuns.ok ? appRuns : !ownRuns.ok ? ownRuns : { ok: true, data: latestRuns(appRuns.data.flat(), ownRuns.data) },
     },
   };
 }

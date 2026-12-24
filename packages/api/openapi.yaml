@@ -8202,6 +8202,7 @@ components:
 
     AutomationSummary:
       type: object
+      description: The `trigger` is the one of the live version, or of the draft before the first one.
       additionalProperties: false
       required: [id, name, trigger, enabled, published, has_draft, revision, last_run, updated_at]
       properties:
@@ -8211,9 +8212,7 @@ components:
         name:
           type: string
         trigger:
-          description: The trigger of the live version, or of the draft before the first one.
-          allOf:
-            - $ref: "#/components/schemas/AutomationTrigger"
+          $ref: "#/components/schemas/AutomationTrigger"
         enabled:
           type: boolean
         published:
