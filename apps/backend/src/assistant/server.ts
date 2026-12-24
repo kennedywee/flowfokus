@@ -26,12 +26,14 @@ import {
   destinationOf,
   isCutOff,
   isWaiting,
+  madeShape,
   markSaved,
   readMessages,
   readProblem,
   recordTurn,
   showChanges,
   takeOutcomes,
+  takeUndone,
   titleOf,
 } from './chats.ts'
 import { INSTRUCTIONS } from './instructions.ts'
@@ -164,11 +166,13 @@ export class AssistantServer implements AssistantStub {
       { model: modelRef(this.#env), thinkingLevel: 'medium', maxTurns: MAX_TOOL_ROUNDS },
       BACKGROUND_CONTEXT,
     )
+    const standing = await this.#standingVersions(conversation, caller)
     await this.#arm({ active: true })
     try {
       await conversation.commit(async (tx) => {
         await recordTurn(tx, conversation.id, caller, this.#now().getTime())
-        const outcomes = takeOutcomes((await tx.doc(ChatDoc, conversation.id)).changes)
+        const { changes } = await tx.doc(ChatDoc, conversation.id)
+        const outcomes = [...takeOutcomes(changes), ...takeUndone(changes, standing)]
         await conversation.admit(tx, {
           type: 'input',
           content: contentOf({ ...input, outcomes }, this.#now(), caller.timezone),
@@ -216,9 +220,12 @@ export class AssistantServer implements AssistantStub {
       if (change?.state !== 'running') return
       change.state = answer.ok ? 'done' : 'failed'
       change.problem = answer.ok ? null : problemOf(answer)
-      const shape = change.request.path.startsWith('/staff/shape') && answer.ok ? (answer.data as Schemas['Shape']).revision : null
-      if (shape !== null) change.shapeRevision = shape
-      change.result = shape !== null ? null : answer.ok ? showResult(answer.data, caller.timezone) : null
+      const shape = change.request.path.startsWith('/staff/shape') && answer.ok ? (answer.data as Schemas['Shape']) : null
+      if (shape) {
+        if (shape.revision !== null) change.shapeRevision = shape.revision
+        if (shape.version !== null) change.shapeVersion = shape.version
+      }
+      change.result = shape ? null : answer.ok ? showResult(answer.data, caller.timezone) : null
       const now = this.#now()
       if (!canAnswer || chat.changes?.some((other) => isWaiting(other, now.getTime()))) return
       await recordTurn(tx, conversation.id, caller, now.getTime())
@@ -263,6 +270,11 @@ export class AssistantServer implements AssistantStub {
     if (!conversation) return null
     const chat = await this.#pi.snapshot(ChatDoc, id, BACKGROUND_CONTEXT)
     return chat?.caller?.userId === userId ? conversation : null
+  }
+
+  async #standingVersions({ id }: Conversation, { organizationId }: AgentCaller): Promise<number[]> {
+    const chat = await this.#pi.snapshot(ChatDoc, id, BACKGROUND_CONTEXT)
+    return madeShape(chat?.changes) ? this.#env.ORGANIZATIONS.getByName(organizationId).standingShapeVersions(organizationId) : []
   }
 
   async #describe(conversation: Conversation): Promise<ChatAnswer> {

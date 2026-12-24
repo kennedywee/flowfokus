@@ -12,6 +12,7 @@ import {
   type SchemaStatus,
   schemaStatus,
 } from './db/migrator.ts'
+import { loadStandingVersions } from './domain/apps/index.ts'
 import { runAppTool } from './domain/apps/tools.ts'
 import { nextJobRunAt } from './jobs/queue.ts'
 import { runDueJobs } from './jobs/run.ts'
@@ -66,6 +67,10 @@ export class OrganizationServer {
     }
     console.error(Cause.pretty(exit.cause))
     return { ok: false, message: 'Something went wrong.', details: {} }
+  }
+
+  standingShapeVersions(organizationId: string): Promise<number[]> {
+    return this.#runtime.runPromise(loadStandingVersions(organizationId))
   }
 
   async alarm(): Promise<void> {

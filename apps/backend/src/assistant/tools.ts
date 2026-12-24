@@ -72,10 +72,10 @@ const recordTool = ({ name, description, parameters, run }: RecordTool, env: Env
     },
   })
 
-async function showShape({ title, facts, revision, request }: ShapeAnswer, api: Api, context: Context) {
+async function showShape({ title, facts, revision, version, request }: ShapeAnswer, api: Api, context: Context) {
   const { conversationId: chat, callId } = api
   if (!request) {
-    await api.commit((tx) => recordDone(tx, chat, callId, { title, facts, shapeRevision: revision ?? 0 }, api.now()), context)
+    await api.commit((tx) => recordDone(tx, chat, callId, { title, facts, shapeRevision: revision ?? 0, ...(version === null ? {} : { shapeVersion: version }) }, api.now()), context)
     return { live: true, facts }
   }
   const { body, ...target } = request

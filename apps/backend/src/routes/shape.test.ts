@@ -334,6 +334,39 @@ describe('the assistant and the shape', () => {
     expect(confirmed.data.messages.map(({ change }) => change?.shape_revision)).toContain(shape.revision!)
   })
 
+  it('hears when a person undid its change, or brought it back', async () => {
+    const answers = [
+      use(call('change_shape', { changes: { record_fields: { member: [HANDICAP] } } })),
+      use(call('change_shape', { changes: NO_WEEKENDS as never })),
+      ...['Prepared.', 'Live.', 'Hello.', 'It is off.', 'Still off.', 'It is on.'].map((text) => fauxAssistantMessage(text)),
+    ]
+    const { gym, ask, settle, seen } = await openAssistant(answers, { env: { APP_CODE: openCodeLoader() } })
+    const { read, change, undo } = shaper(gym)
+    const next = async (text: string) => {
+      const sent = await gym.staff('POST', `/staff/assistant/chats/${chat.id}/messages`, { text })
+      expect(sent.status).toBe(201)
+      await settle(chat.id)
+      return seen.at(-1)!.slice(seen.at(-2)!.length - 2)
+    }
+    const chat = await ask('Add a handicap, and no weekends')
+    const risky = chat.messages.flatMap(({ change: made }) => (made?.state === 'waiting' ? [made] : []))[0]!
+    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/changes/${risky.id}/confirm`)
+    await settle(chat.id)
+
+    expect(await next('Hello')).not.toContain('undid')
+    await undo()
+    const undone = await next('Is it on?')
+    expect(undone).toContain('a person undid it')
+    expect(undone).toContain('Weekday members')
+    expect(undone).not.toContain('Added field Handicap')
+    await change({ look: { accent: 'blue' } })
+    expect(await next('And now?')).not.toContain('undid')
+
+    const { app_id: id, revision } = await read()
+    await gym.staff('POST', `/staff/apps/${id}/restore`, { revision, version: 3 })
+    expect(await next('Now?')).toContain('restored a version from after this change')
+  })
+
   it('asks before a change that records a sale', async () => {
     const rent = { id: 'rent', label: 'Rent', asks: ['member', 'price'], sets: [], sale: { price: 'price', member: 'member', sale: 'sale' } }
     const changes = { objects: [{ ...BUGGY, actions: [rent] }], pages: [BUGGIES] }

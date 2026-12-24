@@ -37,6 +37,8 @@ type StoredChange = Prepared & {
   turn: number
   at: number
   shapeRevision?: number
+  shapeVersion?: number
+  undone?: boolean
 }
 
 type Chat = {
@@ -120,7 +122,7 @@ function shownState(change: StoredChange, now: number): StoredChange['state'] {
   return change.state === 'waiting' && !isWaiting(change, now) ? 'dismissed' : change.state
 }
 
-export async function recordDone(tx: Tx, id: ConversationId, callId: string, done: Pick<StoredChange, 'title' | 'facts'> & { shapeRevision: number }, at: number) {
+export async function recordDone(tx: Tx, id: ConversationId, callId: string, done: Pick<StoredChange, 'title' | 'facts' | 'shapeRevision' | 'shapeVersion'>, at: number) {
   const chat = await tx.doc(ChatDoc, id)
   const request = { method: '', path: '', body: null, key: '' }
   const change: StoredChange = { ...done, destructive: false, request, id: callId, state: 'done', problem: null, result: null, told: true, turn: chat.caller?.at ?? at, at }
@@ -139,6 +141,20 @@ export function takeOutcomes(changes: StoredChange[] = []): string[] {
     change.told = true
     const { title, facts, problem, result } = change
     return [`${OUTCOME[change.state]} ${JSON.stringify({ title, facts, problem, result })}`]
+  })
+}
+
+export const madeShape = (changes: readonly Pick<StoredChange, 'shapeVersion'>[] = []) => changes.some(({ shapeVersion }) => shapeVersion !== undefined)
+
+// WHY: A person can undo a change in Customize or in another chat, so the versions that still count say it, not the button.
+export function takeUndone(changes: StoredChange[] = [], standing: readonly number[]): string[] {
+  return changes.flatMap((change) => {
+    const { title, facts, shapeVersion, undone: before = false } = change
+    if (shapeVersion === undefined) return []
+    const undone = !standing.includes(shapeVersion)
+    if (undone === before) return []
+    change.undone = undone
+    return [`${undone ? 'This change was live, and then a person undid it. It is not live anymore.' : 'A person restored a version from after this change. Later changes can have replaced it, so read get_shape before you say that it is live.'} ${JSON.stringify({ title, facts })}`]
   })
 }
 

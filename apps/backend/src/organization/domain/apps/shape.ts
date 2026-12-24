@@ -24,15 +24,25 @@ const findShapeApp = Effect.fn('Shape.findShapeApp')(function* (organizationId: 
 
 const manifestOf = (loaded: LoadedApp | null): StoredManifest => (loaded && liveOf(loaded)?.manifest) ?? USUAL
 
-// WHY: An undo adds a copy of an old version. Following the copies back to the original lets the next undo go one step further.
-function previousOf({ versions }: LoadedApp): AppVersionRow | null {
-  const applied = versions.filter(isApplied)
-  const byNumber = new Map(applied.map((version) => [version.number, version]))
+// WHY: An undo adds a copy of an old version. Following the copies back to the original lets the next undo go one step further, and leaves out what was undone.
+function listStanding({ versions }: LoadedApp): AppVersionRow[] {
+  const applied = versions.filter(isApplied).sort((a, b) => b.number - a.number)
+  const standing: AppVersionRow[] = []
   let current = applied.find(({ status }) => status === 'live')
-  while (current?.restoredFrom) current = byNumber.get(current.restoredFrom)
-  const from = current?.number ?? 0
-  return applied.filter(({ number }) => number < from).sort((a, b) => b.number - a.number)[0] ?? null
+  while (current) {
+    const { number, restoredFrom } = current
+    if (restoredFrom === null) standing.push(current)
+    current = applied.find((version) => (restoredFrom === null ? version.number < number : version.number === restoredFrom))
+  }
+  return standing
 }
+
+const previousOf = (loaded: LoadedApp) => listStanding(loaded)[1] ?? null
+
+export const loadStandingVersions = Effect.fn('Shape.loadStandingVersions')(function* (organizationId: string) {
+  const loaded = yield* findShapeApp(organizationId)
+  return loaded ? listStanding(loaded).map(({ number }) => number) : []
+})
 
 const describeChanges = Effect.fnUntraced(function* (organizationId: string, before: StoredManifest, after: StoredManifest) {
   const objects = yield* loadObjects(organizationId)
@@ -46,6 +56,7 @@ export const loadShape = Effect.fn('Shape.loadShape')(function* (organizationId:
   const shape: Schemas['Shape'] = {
     app_id: loaded?.app.id ?? null,
     revision: loaded?.app.revision ?? null,
+    version: (loaded && liveOf(loaded)?.number) ?? null,
     manifest,
     can_undo: previous !== null,
     changes: previous ? yield* describeChanges(organizationId, previous.manifest, manifest) : [],

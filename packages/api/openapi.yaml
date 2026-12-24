@@ -9602,7 +9602,7 @@ components:
     Shape:
       type: object
       additionalProperties: false
-      required: [app_id, revision, manifest, can_undo, changes]
+      required: [app_id, revision, version, manifest, can_undo, changes]
       properties:
         app_id:
           type: string
@@ -9612,6 +9612,10 @@ components:
         revision:
           type: integer
           nullable: true
+        version:
+          type: integer
+          nullable: true
+          description: The number of the live version.
         manifest:
           $ref: "#/components/schemas/AppManifest"
         can_undo:

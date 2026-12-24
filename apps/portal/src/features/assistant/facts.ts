@@ -37,12 +37,22 @@ export function stepText({ tool, state }: Pick<Message, "tool" | "state">): stri
   return state === "running" ? `${running}…` : done;
 }
 
-export const withoutRepeatedSteps = <Step extends Pick<Message, "kind" | "tool" | "state" | "change">>(messages: readonly Step[]): Step[] =>
-  messages.filter((message, index) => {
-    const next = messages[index + 1];
-    const repeats = message.kind === "step" && !message.change && next?.kind === "step" && message.tool === next.tool;
-    return !repeats || message.state === "failed" || next.state === "failed";
-  });
+type Step = Pick<Message, "kind" | "tool" | "state" | "change">;
+
+function isTriedAgain(messages: readonly Step[], index: number): boolean {
+  const later = messages.slice(index + 1);
+  const end = later.findIndex(({ kind }) => kind === "person");
+  return (end < 0 ? later : later.slice(0, end)).some(({ kind, tool }) => kind === "step" && tool === messages[index]?.tool);
+}
+
+export const withoutRepeatedSteps = <Shown extends Step>(messages: readonly Shown[]): Shown[] =>
+  messages
+    .filter((message, index) => message.state !== "failed" || message.kind !== "step" || message.change || !isTriedAgain(messages, index))
+    .filter((message, index, shown) => {
+      const next = shown[index + 1];
+      const repeats = message.kind === "step" && !message.change && next?.kind === "step" && message.tool === next.tool;
+      return !repeats || next.state === "failed";
+    });
 
 const DESTINATION: Record<string, string> = {
   app: "Open the app draft",
