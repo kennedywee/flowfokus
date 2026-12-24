@@ -330,7 +330,7 @@ a.programs-row:focus-visible {
   flex-direction: column;
   max-width: none;
 }
-.program-form--wide .program-form__form > :not(.flow) {
+.program-form--wide .program-form__form > :is(.flow-head, .form-notice, .member-section) {
   width: 100%;
   max-width: 756px;
 }
