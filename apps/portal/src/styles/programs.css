@@ -317,6 +317,23 @@ a.programs-row:focus-visible {
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+/* A canvas fills the page. The fields around it keep the width of a form. */
+.main > .program-form--wide {
+  max-width: none;
+}
+.program-form--wide > .detail__main {
+  padding-bottom: var(--detail-side);
+}
+.program-form--wide .program-form__form {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  max-width: none;
+}
+.program-form--wide .program-form__form > :not(.flow) {
+  width: 100%;
+  max-width: 756px;
+}
 .program-form__fields {
   display: grid;
   gap: var(--space-4);

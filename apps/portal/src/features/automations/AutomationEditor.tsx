@@ -109,6 +109,7 @@ export function AutomationEditor({ opened, runs, choices }: { opened: Detail; ru
     <EditorPage
       title={automation.name}
       icon="activity"
+      wide
       submit="Save draft"
       dirty={dirty}
       leaving={leaving}
