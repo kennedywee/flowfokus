@@ -9,8 +9,10 @@ export function useScreen(): () => { screen?: Schemas["AssistantScreen"] } {
   const { onPage, state } = useAssistantPanel();
   const router = useRouter();
   return () => {
-    const path = router.state.location.pathname.slice(slug.length + 1) || "/";
+    const { pathname } = router.state.location;
+    const path = pathname.slice(slug.length + 1) || "/";
+    const part = state.part?.path === pathname ? state.part.text : null;
     if (onPage || !isScreenPath(path)) return {};
-    return { screen: { path, ...(state.part ? { part: state.part } : {}) } };
+    return { screen: { path, ...(part ? { part } : {}) } };
   };
 }

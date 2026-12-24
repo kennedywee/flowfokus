@@ -50,6 +50,8 @@ export const needsQuestion = ({ asks, sale }: Schemas["AppAction"], answers: Val
 export const lacksValue = (fields: readonly Schemas["FormField"][], values: Values) =>
   fields.some(({ id, required }) => required && values[id] === undefined);
 
+const MAX_TOGETHER = 50;
+
 export type TogetherStep =
   | { add: string; values?: Record<string, unknown> }
   | { change: { id: string }; values?: Record<string, unknown> }
@@ -99,6 +101,7 @@ function planStep(sources: readonly Source[], step: unknown, touched: Set<string
 
 export function planTogether(sources: readonly Source[], steps: unknown, record?: PageRecord): { ok: true; changes: EntryChange[] } | { ok: false; problem: string } {
   if (!Array.isArray(steps) || steps.length === 0) return { ok: false, problem: "Nothing was picked" };
+  if (steps.length > MAX_TOGETHER) return { ok: false, problem: `At most ${MAX_TOGETHER} changes fit in one step` };
   const touched = new Set<string>();
   const planned = steps.map((step) => planStep(sources, step, touched, record));
   const problem = planned.find((step) => typeof step === "string");

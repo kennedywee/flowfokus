@@ -232,14 +232,18 @@ const PAGE_OF = { member: 'Member page', program: 'Program page', sale: 'Sale pa
 
 export function listChangedPages(before: StoredManifest, after: StoredManifest): Schemas['AssistantPreviewPage'][] {
   const changedViews = new Set((after.views ?? []).filter((view) => !before.views?.some((old) => same(old, view))).map(({ id }) => id))
-  const pages = after.pages
-    .filter((page) => {
-      const old = before.pages.find(({ slug }) => slug === page.slug)
-      return !same(old, page) || page.blocks.some((block) => block.kind === 'view' && changedViews.has(block.view))
-    })
-    .map(({ slug, title }) => ({ slug, title }))
+  const changedTypes = new Set(after.objects.filter((object) => !before.objects.some((old) => same(old, object))).map(({ type }) => type))
+  const changed = after.pages.filter((page) => {
+    const old = before.pages.find(({ slug }) => slug === page.slug)
+    return !same(old, page) || page.blocks.some((block) => block.kind === 'view' && changedViews.has(block.view))
+  })
+  const uses = after.pages.filter(
+    (page) => !changed.includes(page) && page.blocks.some((block) => [block, ...readsOf(block)].some(({ object_type: type }) => changedTypes.has(type))),
+  )
   const sections = listPanels(after)
     .filter(({ part, panel }) => !before[part]?.some((old) => same(old, panel)) || (panel.view !== undefined && changedViews.has(panel.view)))
     .map(({ target, part, index, panel }) => ({ slug: panelSlug({ part, index }), title: `${PAGE_OF[target]} · ${panel.title}` }))
-  return [...pages, ...sections]
+  const nameOf = ({ slug, title }: { slug: string; title: string }) => ({ slug, title })
+  // WHY: The portal opens the first page by itself, so a page that changes comes before one that only shows a changed list.
+  return [...changed.map(nameOf), ...sections, ...uses.map(nameOf)]
 }

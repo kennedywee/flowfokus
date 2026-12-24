@@ -4,7 +4,7 @@ export interface PanelState extends AssistantPanel {
   app: { id: string; name: string } | null;
   savedDraft: string | null;
   asking: string | null;
-  part: string | null;
+  part: { text: string; path: string } | null;
   turn: number;
 }
 

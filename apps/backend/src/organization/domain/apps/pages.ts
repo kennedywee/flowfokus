@@ -52,7 +52,7 @@ const newRow = ({ organizationId }: Reader, object: StoredManifest['objects'][nu
 
 export type NewEntries = readonly { object_type: string; values: Record<string, unknown> }[]
 
-export const loadTables = Effect.fnUntraced(function* (
+const loadTables = Effect.fnUntraced(function* (
   reader: Reader,
   appId: string | null,
   manifest: StoredManifest,
@@ -75,7 +75,7 @@ export const loadTables = Effect.fnUntraced(function* (
   return tables
 })
 
-export const loadBuiltIn = Effect.fnUntraced(function* (
+const loadBuiltIn = Effect.fnUntraced(function* (
   reader: PageReader,
   manifest: StoredManifest,
   types: Iterable<string>,
@@ -95,7 +95,7 @@ export const loadBuiltIn = Effect.fnUntraced(function* (
   return tables
 })
 
-export const cut = <T extends { entries: Schemas['ObjectEntry'][] }>(table: T) => {
+const cut = <T extends { entries: Schemas['ObjectEntry'][] }>(table: T) => {
   const left = table.entries.length - MAX_SHOWN
   return left > 0 ? { ...table, entries: table.entries.slice(0, MAX_SHOWN), left_out: left } : table
 }
@@ -134,7 +134,7 @@ const showScreen = Effect.fnUntraced(function* (
 
 const MAX_FALLBACK_COLUMNS = 4
 
-export const showView = Effect.fnUntraced(function* (
+const showView = Effect.fnUntraced(function* (
   reader: PageReader,
   { views = [] }: StoredManifest,
   { view, title, reads = [] }: { view: string; title: string; reads?: readonly Schemas['AppRead'][] },

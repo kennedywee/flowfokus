@@ -47,6 +47,7 @@ describe("changes that go together", () => {
   });
 
   test("are refused as a whole when one cannot run without a question", () => {
+    expect(planTogether(sources, Array.from({ length: 51 }, () => ({ change: { id: "1" } })))).toEqual({ ok: false, problem: "At most 50 changes fit in one step" });
     const problems = [[], [{ change: { id: "9" } }], [{ run: { id: "1" }, action: "free" }], [{ add: "entries" }], [{ run: { id: "1" }, action: "rent" }, "x"]].map((steps) => planTogether(sources, steps).ok);
     expect(problems).toEqual([false, false, false, false, false]);
   });
