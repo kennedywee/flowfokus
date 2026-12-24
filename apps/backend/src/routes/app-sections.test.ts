@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Schemas } from '@flowfokus/api'
-import { closeGyms, createGym, type Gym, LOCATION_ID, MEMBER_ID, MEMBERSHIP_PRICE_ID, PROGRAM_ID } from '../test/gym.ts'
+import { readManifest } from '../organization/domain/apps/manifest.ts'
+import { openCodeLoader } from '../test/code.ts'
+import { closeGyms, createGym, type Gym, LOCATION_ID, MEMBER_ID, MEMBERSHIP_PRICE_ID, NOW, PROGRAM_ID } from '../test/gym.ts'
 
 afterEach(closeGyms)
 
@@ -144,5 +146,91 @@ describe('app sections on built-in screens', () => {
     const manifest = { ...manifestOf('note'), sale_panels: [panel('note', 'program')] }
     const refused = await gym.staff('POST', '/staff/apps', { manifest })
     expect(refused).toMatchObject({ status: 422, code: 'validation_failed' })
+  })
+})
+
+const VISITS = { title: 'Visits', object_type: '$bookings', reference_field: 'member', columns: ['name', 'status'], view: 'visits' }
+const SOURCE = `import { Text } from "flowfokus"
+export default function Visits({ entries, records, record, app }) {
+  return <Text>{record.name + " " + entries.length + " " + records.members.length}</Text>
+}`
+
+describe('views on the page of a record', () => {
+  const viewed = (changes: Record<string, unknown> = {}) =>
+    ({ ...manifestOf('note'), member_panels: [{ ...VISITS, reads: [{ as: 'members', object_type: '$members' }], ...changes }], views: [{ id: 'visits', source: SOURCE }] }) as Manifest
+
+  const apply = async ({ staff }: Gym, manifest: Manifest) => {
+    const { data, status } = await staff<Schemas['AppDetail']>('POST', '/staff/apps', { manifest })
+    expect(status).toBe(201)
+    expect((await staff('POST', `/staff/apps/${data.app.id}/apply`, { revision: 1 })).status).toBe(200)
+    return data.app.slug
+  }
+
+  it('gives the record, and only the entries that point at it, past ones too', async () => {
+    const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
+    const slug = await apply(gym, viewed())
+    const { data: members } = await gym.staff<{ id: string; name: string }[]>('GET', '/staff/members')
+    let seen = 0
+    for (const { id, name } of members) {
+      const { data } = await gym.staff<Panel[]>('GET', `/staff/members/${id}/app-panels`)
+      const { view, app } = data[0]!
+      expect(app).toBe(slug)
+      expect(view).toMatchObject({ view: 'visits', problem: null, record: { reference_field: 'member', entry: { id, display_name: name } } })
+      const [entries, others] = view!.sources
+      expect(entries!.table.entries.every(({ values }) => values.member === id)).toBe(true)
+      expect(others!.table.entries).toHaveLength(gym.count('members'))
+      seen += entries!.table.entries.length
+    }
+    expect(seen).toBe(gym.count('bookings WHERE cancelled_at IS NULL AND confirmed_at IS NOT NULL AND member_id IS NOT NULL'))
+    expect((await gym.staff<{ code: string }>('GET', `/staff/app-views/${slug}/visits`)).status).toBe(200)
+  })
+
+  it('leaves the section out for someone who may not read its records', async () => {
+    const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
+    await apply(gym, viewed())
+    expect((await gym.staffWith(['members:read'])<Panel[]>('GET', `/staff/members/${MEMBER_ID}/app-panels`)).data).toEqual([])
+  })
+
+  it('refuses a section that would not work', async () => {
+    const { staff } = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
+    const send = async (manifest: Manifest) => (await staff('POST', '/staff/apps', { manifest })).status
+    expect(await send(viewed({ view: 'other' }))).toBe(422)
+    expect(await send(viewed({ view: undefined }))).toBe(422)
+    expect(await send(viewed({ object_type: '$sessions' }))).toBe(422)
+    expect(await send({ ...viewed(), views: [{ id: 'visits', source: 'export default ({ record }) => record.missing.name' }] })).toBe(422)
+  })
+
+  it('previews a changed section on a record that has entries, and can take it away', async () => {
+    const gym = await createGym({ now: NOW }, { APP_CODE: openCodeLoader() })
+    const changes = { member_panels: viewed().member_panels, views: viewed().views }
+    const { status, data } = await gym.staff<Schemas['ShapePreview']>('POST', '/staff/shape/preview', { revision: null, changes, page: 'member_panels-0' })
+    expect(status).toBe(200)
+    expect(data).toMatchObject({ record: { screen: 'member' }, views: [{ view: 'visits' }], page: { draft: true, blocks: [{ table: null, view: { view: 'visits' } }] } })
+    expect((await gym.staff('POST', '/staff/shape/preview', { revision: null, changes, page: 'member_panels-1' })).status).toBe(404)
+
+    const saved = await gym.staff<Schemas['Shape']>('PATCH', '/staff/shape', { revision: null, changes })
+    expect(saved.data.manifest).toMatchObject({ member_panels: [{ view: 'visits' }], views: [{ id: 'visits' }] })
+    const remove = { panels: [{ record: 'member', object_type: '$bookings', reference_field: 'member' }] }
+    const after = await gym.staff<Schemas['Shape']>('PATCH', '/staff/shape', { revision: saved.data.revision, changes: { remove } })
+    expect(after.data.manifest.member_panels).toEqual([])
+    expect(after.data.manifest.views).toBeUndefined()
+  })
+})
+
+describe('the checks of a section', () => {
+  const view = { id: 'visits', source: 'import { Text } from "flowfokus"\nexport default function Visits({ entries }) { return <Text>{entries.length}</Text> }' }
+  const section = (object_type: string) => ({ title: object_type, object_type, reference_field: 'member', columns: ['status'], view: 'visits' })
+  const only = (...member_panels: ReturnType<typeof section>[]) => ({ schema_version: 1, name: 'Visits', icon: 'item', objects: [], pages: [], member_panels, views: [view] })
+
+  it('accept an app with only a section', () => {
+    expect(readManifest(only(section('$bookings')))).toMatchObject({ ok: true })
+    expect(readManifest(only())).toMatchObject({ ok: false, problems: { manifest: ['has nothing in it'] } })
+  })
+
+  it('refuse one view for two kinds of records', () => {
+    expect(readManifest(only(section('$bookings'), section('$sales')))).toMatchObject({
+      ok: false,
+      problems: { 'member_panels.1.view': ['already shows $bookings. Write another view for $sales'] },
+    })
   })
 })

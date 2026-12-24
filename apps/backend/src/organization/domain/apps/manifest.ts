@@ -60,7 +60,14 @@ const AppBlock = Schema.Union([
 ])
 
 const AppPanels = list(
-  Schema.Struct({ title: text(100), object_type: key, reference_field: key, columns: list(key, 1, 4) }),
+  Schema.Struct({
+    title: text(100),
+    object_type: shownType,
+    reference_field: key,
+    columns: list(key, 1, 4),
+    view: Schema.optionalKey(key),
+    reads: Schema.optionalKey(AppReads),
+  }),
   0,
   5,
 )
@@ -158,7 +165,7 @@ function checkUses(manifest: Manifest, problems: Problems): void {
 
   for (const { target, part, index, panel } of listPanels(manifest)) {
     const path = `${part}.${index}`
-    const fields = fieldsOf.get(panel.object_type)
+    const fields = fieldsOf.get(panel.object_type) ?? builtIn.get(panel.object_type)
     if (!fields) {
       add(problems, `${path}.object_type`, 'is not an object of this app')
       continue
@@ -167,6 +174,8 @@ function checkUses(manifest: Manifest, problems: Problems): void {
       add(problems, `${path}.reference_field`, `is not a field that points at a ${target}`)
     }
     checkColumns(fields, panel.columns, `${path}.columns`, problems)
+    if (panel.reads && !panel.view) add(problems, `${path}.reads`, 'needs a view')
+    checkReads(objects, panel.reads ?? [], `${path}.reads`, problems)
   }
 }
 
@@ -275,8 +284,8 @@ function checkCode(manifest: Manifest, problems: Problems): void {
   }
 }
 
-const isEmpty = ({ objects, pages, record_fields: added = {}, decisions = [], sidebar }: Manifest) =>
-  objects.length + pages.length + decisions.length + Object.values(added).flat().length === 0 && !sidebar
+const isEmpty = ({ objects, pages, record_fields: added = {}, decisions = [], sidebar, ...rest }: Manifest) =>
+  objects.length + pages.length + decisions.length + listPanels({ objects, pages, ...rest }).length + Object.values(added).flat().length === 0 && !sidebar
 
 export function readManifest(raw: unknown): Read {
   const decoded = decode(raw)

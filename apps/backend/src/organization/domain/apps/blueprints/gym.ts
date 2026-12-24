@@ -1,6 +1,7 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
 import { frontDesk } from './views/front-desk.ts'
+import { visits } from './views/visits.ts'
 
 const NOTE = `(member, program) => {
   if (program.needs_induction && !member.induction_on) return { text: "Needs an induction", tone: "warning" }
@@ -101,6 +102,7 @@ export const GYM: StoredManifest = {
     },
   ],
   member_panels: [
+    { title: 'Visits', object_type: '$bookings', reference_field: 'member', columns: ['name', 'date', 'time', 'status'], view: 'visits' },
     { title: 'Training plans', object_type: 'training_plan', reference_field: 'member', columns: ['name', 'status', 'review_on'] },
   ],
   decisions: [{ id: 'may_train', label: 'Induction check', asked: 'booking', reads: [] }],
@@ -111,5 +113,5 @@ export const GYM: StoredManifest = {
     ],
   },
   code: CODE,
-  views: [{ id: 'front_desk', source: frontDesk(NOTE) }],
+  views: [{ id: 'front_desk', source: frontDesk(NOTE) }, { id: 'visits', source: visits({ one: 'visit', many: 'visits' }) }],
 }

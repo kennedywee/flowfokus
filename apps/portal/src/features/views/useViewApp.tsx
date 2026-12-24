@@ -11,7 +11,7 @@ import { ActionDialog } from "../apps/ActionDialog";
 import { brokenRuleText } from "../apps/facts";
 import { useOpenRecord } from "../apps/useRecordOpener";
 import { EntryDialog } from "../objects/EntryDialog";
-import { type Entry, findEntry, lacksValue, mergeValues, needsQuestion, planTogether, type Source, type TogetherStep, type Values } from "./facts";
+import { type Entry, findEntry, lacksValue, mergeValues, linkedValues, needsQuestion, type PageRecord, planTogether, type Source, type TogetherStep, type Values } from "./facts";
 
 type Table = Schemas["AppTable"];
 type Question =
@@ -41,7 +41,7 @@ const PAGES = {
 
 const isOwned = (table: Table): table is Table & { object_id: string } => table.object_id !== null;
 
-export function useViewApp(sources: readonly Source[], draft: boolean): { app: ViewApp; onGesture: () => void; dialogs: ReactNode } {
+export function useViewApp({ sources, record }: Schemas["AppShownView"], draft: boolean): { app: ViewApp; onGesture: () => void; dialogs: ReactNode } {
   const { slug: org } = useOrganization();
   const canWrite = useCan()("members:create");
   const navigate = useNavigate();
@@ -104,7 +104,7 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
         if (!ready()) return false;
         const table = sources.find(({ as }) => as === source)?.table;
         if (!table || !isOwned(table)) return refuse("Entries cannot be added here");
-        const values = mergeValues({}, given);
+        const values = mergeValues({}, linkedValues(source, given, record));
         if (lacksValue(table.fields, values)) return ask((settle) => ({ kind: "entry", table, entry: undefined, values, settle }));
         return save(table, undefined, values);
       },
@@ -116,7 +116,7 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
       },
       async together(steps) {
         if (!ready()) return false;
-        const plan = planTogether(sources, steps);
+        const plan = planTogether(sources, steps, record);
         if (!plan.ok) return refuse("Nothing changed", plan.problem);
         const fields = sources.flatMap(({ table }) => table.fields);
         return send(changeEntries({ data: { slug: org, changes: plan.changes } }), (made) => (made.length === 1 ? "Saved" : `Saved · ${made.length} changes`), fields);
@@ -144,7 +144,7 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
         return true;
       },
     };
-  }, [draft, navigate, openRecord, org, refresh, sources, toast]);
+  }, [draft, navigate, openRecord, org, record, refresh, sources, toast]);
 
   const close = () => {
     question?.settle(answered.current);
@@ -169,7 +169,7 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
         object={{ id: question.table.object_id, name: question.table.object_name, fields: question.table.fields }}
         entry={question.entry}
         values={question.values}
-        preset={namedPreset(question.table, question.values, sources)}
+        preset={namedPreset(question.table, question.values, sources, record)}
         editable={canWrite}
         onClose={close}
         onSaved={refresh}
@@ -179,12 +179,12 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
   return { app, onGesture, dialogs };
 }
 
-function namedPreset({ fields }: Table, values: Values, sources: readonly Source[]): Entry["references"] {
+function namedPreset({ fields }: Table, values: Values, sources: readonly Source[], record: PageRecord): Entry["references"] {
   return Object.fromEntries(
     fields.flatMap(({ id, reference_target: target }) => {
       const value = values[id];
-      const found = target && typeof value === "string" ? findEntry(sources, value) : null;
-      return found && target ? [[id, { id: found.entry.id, name: found.entry.display_name, target }]] : [];
+      const entry = record?.entry.id === value ? record?.entry : typeof value === "string" ? findEntry(sources, value)?.entry : undefined;
+      return entry && target ? [[id, { id: entry.id, name: entry.display_name, target }]] : [];
     }),
   );
 }

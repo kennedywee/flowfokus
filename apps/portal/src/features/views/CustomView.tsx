@@ -67,13 +67,13 @@ function Running({ view, load, draft, plain }: { view: Shown; load: () => Promis
   const toast = useToast();
   const { timezone } = useOrganization();
   const now = useSyncExternalStore(subscribeToClock, () => nowIn(timezone));
-  const { app, onGesture, dialogs } = useViewApp(view.sources, draft);
+  const { app, onGesture, dialogs } = useViewApp(view, draft);
   const [session] = useState(() =>
     createViewSession({ load, onBroke: (body) => toast.show({ tone: "error", title: "That did not work", body }) }),
   );
   const [draw] = useState(() => createViewDrawer(REACT, KIT, session));
   const { tree, ready, problem } = useSyncExternalStore(session.subscribe, session.snapshot);
-  const data = useMemo(() => ({ ...viewData(view.sources), today: view.today, now }), [view.sources, view.today, now]);
+  const data = useMemo(() => ({ ...viewData(view.sources, view.record), today: view.today, now }), [view.sources, view.record, view.today, now]);
   const show = useCallback((element: HTMLDivElement | null) => (element ? session.show(data, app) : undefined), [session, data, app]);
   if (problem) return plain(problem);
   return (

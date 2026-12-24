@@ -21,11 +21,14 @@ const toViewEntry = ({ id, display_name, values, references, available_actions }
   actions: available_actions,
 });
 
-export function viewData(sources: readonly Source[]): { entries: ViewEntry[]; records: Record<string, ViewEntry[]> } {
+export type PageRecord = Schemas["AppShownView"]["record"];
+
+export function viewData(sources: readonly Source[], record?: PageRecord): { entries: ViewEntry[]; records: Record<string, ViewEntry[]>; record?: ViewEntry } {
   const [first, ...others] = sources;
   return {
     entries: (first?.table.entries ?? []).map(toViewEntry),
     records: Object.fromEntries(others.map(({ as, table }) => [as, table.entries.map(toViewEntry)])),
+    ...(record ? { record: toViewEntry(record.entry) } : {}),
   };
 }
 
@@ -55,15 +58,21 @@ export type TogetherStep =
   | { run: { id: string }; action: string; answers?: Record<string, unknown> };
 type EntryChange = Schemas["EntryChange"];
 
+// WHY: A new entry on the page of a member belongs to that member, so the code does not have to say it.
+export const linkedValues = (source: unknown, values: unknown, record: PageRecord): Record<string, unknown> => ({
+  ...(source === "entries" && record ? { [record.reference_field]: record.entry.id } : {}),
+  ...(isObject(values) ? values : {}),
+});
+
 const isEmpty = (value: unknown) => value === null || value === undefined || value === "";
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
-function planStep(sources: readonly Source[], step: unknown, touched: Set<string>): EntryChange | string {
+function planStep(sources: readonly Source[], step: unknown, touched: Set<string>, record: PageRecord): EntryChange | string {
   if (!isObject(step)) return "A change is not valid";
   if ("add" in step) {
     const table = sources.find(({ as }) => as === step.add)?.table;
     if (!table?.object_id) return "Entries cannot be added here";
-    const values = mergeValues({}, isObject(step.values) ? step.values : {});
+    const values = mergeValues({}, linkedValues(step.add, step.values, record));
     return lacksValue(table.fields, values) ? `${table.object_name} needs more values` : { kind: "add", object_id: table.object_id, values };
   }
   const target = "run" in step ? step.run : step.change;
@@ -90,11 +99,11 @@ function planStep(sources: readonly Source[], step: unknown, touched: Set<string
   return needsQuestion(action, values) ? `${action.label} needs an answer` : { kind: "run", ...at, action_id: action.id, values };
 }
 
-export function planTogether(sources: readonly Source[], steps: unknown): { ok: true; changes: EntryChange[] } | { ok: false; problem: string } {
+export function planTogether(sources: readonly Source[], steps: unknown, record?: PageRecord): { ok: true; changes: EntryChange[] } | { ok: false; problem: string } {
   if (!Array.isArray(steps) || steps.length === 0) return { ok: false, problem: "Nothing was picked" };
   if (steps.length > MAX_TOGETHER) return { ok: false, problem: `At most ${MAX_TOGETHER} changes fit in one step` };
   const touched = new Set<string>();
-  const planned = steps.map((step) => planStep(sources, step, touched));
+  const planned = steps.map((step) => planStep(sources, step, touched, record));
   const problem = planned.find((step) => typeof step === "string");
   return problem === undefined ? { ok: true, changes: planned as EntryChange[] } : { ok: false, problem };
 }

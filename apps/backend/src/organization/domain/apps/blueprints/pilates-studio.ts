@@ -1,6 +1,7 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
 import { frontDesk } from './views/front-desk.ts'
+import { visits } from './views/visits.ts'
 
 const NOTE = `(member) => (member.care ? { text: member.care, tone: "warning" } : { text: member.level ?? "Beginner", tone: "neutral" })`
 
@@ -79,6 +80,7 @@ export const PILATES: StoredManifest = {
     },
   ],
   member_panels: [
+    { title: 'Classes', object_type: '$bookings', reference_field: 'member', columns: ['name', 'date', 'time', 'status'], view: 'visits' },
     { title: 'Assessments', object_type: 'assessment', reference_field: 'member', columns: ['title', 'new_level', 'status', 'assessed_on'] },
   ],
   decisions: [{ id: 'may_join', label: 'Level check', asked: 'booking', reads: [] }],
@@ -92,5 +94,5 @@ export const PILATES: StoredManifest = {
     ],
   },
   code: CODE,
-  views: [{ id: 'front_desk', source: frontDesk(NOTE) }],
+  views: [{ id: 'front_desk', source: frontDesk(NOTE) }, { id: 'visits', source: visits({ one: 'class', many: 'classes' }) }],
 }

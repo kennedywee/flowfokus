@@ -11,13 +11,17 @@ const PARTS = [
 export const listPanels = (manifest: Manifest) =>
   PARTS.flatMap(({ target, part }) => (manifest[part] ?? []).map((panel, index) => ({ target, part, index, panel })))
 
-export function listSections(appId: string, manifest: Manifest) {
+// WHY: A preview has one name for a page or a section. The number says which section of the change it is.
+export const panelSlug = ({ part, index }: { part: string; index: number }) => `${part}-${index}`
+export const findPanel = (manifest: Manifest, slug: string) => listPanels(manifest).find((shown) => panelSlug(shown) === slug)
+
+export function listSections({ appId, slug, manifest }: { appId: string; slug: string; manifest: Manifest }) {
   const uses = new Map<string, number>()
   return listPanels(manifest).map(({ target, panel }) => {
     const base = [appId, panel.object_type, panel.reference_field].join('/')
     const use = (uses.get(base) ?? 0) + 1
     uses.set(base, use)
-    return { key: use === 1 ? base : `${base}/${use}`, appId, target, panel, manifest }
+    return { key: use === 1 ? base : `${base}/${use}`, appId, slug, target, panel, manifest }
   })
 }
 

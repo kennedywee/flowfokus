@@ -1,6 +1,7 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
 import { GRADING_BOARD } from './views/boards.ts'
+import { visits } from './views/visits.ts'
 import { frontDesk } from './views/front-desk.ts'
 
 const NOTE = `(member, program, today) => {
@@ -150,6 +151,7 @@ export const FIGHTING_GYM: StoredManifest = {
     },
   ],
   member_panels: [
+    { title: 'Training', object_type: '$bookings', reference_field: 'member', columns: ['name', 'date', 'time', 'status'], view: 'visits' },
     { title: 'Gradings', object_type: 'grading', reference_field: 'member', columns: ['name', 'new_belt', 'result', 'graded_on'] },
     { title: 'Bouts', object_type: 'bout', reference_field: 'member', columns: ['event', 'opponent', 'fought_on', 'result'] },
   ],
@@ -168,5 +170,6 @@ export const FIGHTING_GYM: StoredManifest = {
   views: [
     { id: 'front_desk', source: frontDesk(NOTE) },
     { id: 'grading_board', source: GRADING_BOARD },
+    { id: 'visits', source: visits({ one: 'session', many: 'sessions' }) },
   ],
 }

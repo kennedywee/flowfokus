@@ -106,7 +106,7 @@ const loadSessions = Effect.fnUntraced(function* (reader: RecordReader, { ids }:
   })
 })
 
-const loadBookings = Effect.fnUntraced(function* (reader: RecordReader, { memberId }: RecordFilter) {
+const loadBookings = Effect.fnUntraced(function* (reader: RecordReader, { memberId, past }: RecordFilter) {
   const organizationId = reader.organization.id
   const database = yield* Database
   const rows = yield* database.query((db) =>
@@ -120,7 +120,7 @@ const loadBookings = Effect.fnUntraced(function* (reader: RecordReader, { member
           eq(bookings.organizationId, organizationId),
           isNull(bookings.cancelledAt),
           isNotNull(bookings.confirmedAt),
-          gte(occurrences.startsAt, startOfToday(reader)),
+          past ? undefined : gte(occurrences.startsAt, startOfToday(reader)),
           memberId === undefined ? undefined : eq(bookings.memberId, memberId),
         ),
       )

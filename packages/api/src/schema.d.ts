@@ -4420,9 +4420,17 @@ export interface components {
         /** @description Shows the entries that point at a member, a program, or a sale on the page of that record. */
         AppRecordPanel: {
             title: string;
+            /**
+             * @description An object of the app, or built-in records that point at the record, such as `$bookings`.
+             *     On the page of a member, `$bookings` and `$sales` hold the past ones too.
+             */
             object_type: string;
             /** @description A `reference` field of the object that points at a record of that page. */
             reference_field: string;
+            /** @description An id in `views`. The view shows in place of the table, and gets the record of the page as `record`. */
+            view?: components["schemas"]["ObjectKey"];
+            /** @description More records for the view. On the page of a member, `$bookings` and `$sales` are those of that member. */
+            reads?: components["schemas"]["AppRead"][];
             /** @description Field ids, in order. */
             columns: string[];
         };
@@ -4701,6 +4709,12 @@ export interface components {
             }[];
             /** @description The `slug` of the app that has this page live. It is null when the page is new. */
             app: string | null;
+            /** @description The record that a changed section of a member, a program, or a sale shows on. Left out for a page of the app. */
+            record?: {
+                screen: components["schemas"]["ScreenName"];
+                /** Format: uuid */
+                id: string;
+            };
         };
         ShapePreviewResponse: {
             data: components["schemas"]["ShapePreview"];
@@ -4738,6 +4752,13 @@ export interface components {
                 objects?: string[];
                 pages?: string[];
                 decisions?: string[];
+                /** @description Sections on the page of a member, a program, or a sale. */
+                panels?: {
+                    /** @enum {string} */
+                    record: "member" | "program" | "sale";
+                    object_type: string;
+                    reference_field: string;
+                }[];
                 record_fields?: {
                     /** @enum {string} */
                     record: "member" | "program" | "sale";
@@ -5168,6 +5189,12 @@ export interface components {
             }[];
             /** @description Why the view cannot run here. The entries show as a table then. */
             problem: string | null;
+            /** @description The member, the program, or the sale of the page that shows the view. Left out on a page of the app. */
+            record?: {
+                /** @description The field of `entries` that points at this record. */
+                reference_field: string;
+                entry: components["schemas"]["ObjectEntry"];
+            };
         };
         AppViewCode: {
             /** @description An ES module. Its default export makes the component from what the portal hands it. */
@@ -5184,10 +5211,13 @@ export interface components {
         };
         AppPanel: {
             key: string;
+            /** @description The `slug` of the app. */
+            app: string;
             app_name: string;
             /** @description The field that points at the record. */
             reference_field: string;
             table: components["schemas"]["AppTable"];
+            view?: components["schemas"]["AppShownView"];
         };
         AppNav: {
             slug: string;

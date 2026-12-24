@@ -17,11 +17,24 @@ Its code runs in a worker, inside a frame without an origin. The portal draws wh
 }
 ```
 
-An app has at most 10 views, and a source is at most 32 KB of TSX. `filter` and `reads` work as in a [screen](app-code.md#screens).
+An app has at most 10 views, and a source is at most 32 KB of TSX. `filter` and `reads` work as in a [screen](app-code.md#screens). Someone who may not read one of its records does not see the view.
+
+## On the page of a record
+
+A section on the page of a member, a program, or a sale can show a view too. Give the panel a `view`, and `reads` when it needs more:
+
+```json
+{ "member_panels": [{ "title": "Visits", "object_type": "$bookings", "reference_field": "member", "columns": ["date", "status"], "view": "visits" }] }
+```
+
+- `entries` are the ones that point at the record. The component also gets `record`, with the values of that member, program, or sale.
+- On the page of a member, `$bookings` and `$sales` are those of that member, past ones too.
+- `app.add("entries")` points the new entry at the record.
+- `columns` are for the table that shows when the view fails.
 
 ## The component
 
-It gets `{ entries, records, today, now, app }`. Someone who may not see a kind of record gets an empty list. `app` changes things:
+It gets `{ entries, records, today, now, app }`. `app` changes things:
 
 | Call | What it does |
 | --- | --- |
