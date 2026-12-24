@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type ObjectRecordRow, programs, type StoredField, type StoredManifest, type StoredValues } from '../../db/schema.ts'
+import { type MetaobjectEntryRow, programs, type StoredField, type StoredManifest, type StoredValues } from '../../db/schema.ts'
 import { addMemberEntry, askedFields, fitsFilter, listAvailable, loadLiveRows, type Moment, nameOf, pickFields, runMemberAction } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { isSiteField, toStoredFields } from './fields.ts'
@@ -52,8 +52,8 @@ const loadPublishedPrograms = Effect.fnUntraced(function* (organizationId: strin
   return new Map(rows.map(({ id, name }) => [id, name]))
 })
 
-function sortByName(fields: readonly StoredField[], rows: readonly ObjectRecordRow[]): ObjectRecordRow[] {
-  const nameOfRow = ({ values, handle, id }: ObjectRecordRow) => nameOf({ fields: [...fields] }, values, handle ?? id)
+function sortByName(fields: readonly StoredField[], rows: readonly MetaobjectEntryRow[]): MetaobjectEntryRow[] {
+  const nameOfRow = ({ values, handle, id }: MetaobjectEntryRow) => nameOf({ fields: [...fields] }, values, handle ?? id)
   return [...rows].sort((a, b) => nameOfRow(a).localeCompare(nameOfRow(b), undefined, { numeric: true }) || a.id.localeCompare(b.id))
 }
 
@@ -61,7 +61,7 @@ const buildTable = Effect.fnUntraced(function* (
   organizationId: string,
   fields: readonly StoredField[],
   columnIds: readonly string[],
-  rows: readonly ObjectRecordRow[],
+  rows: readonly MetaobjectEntryRow[],
 ) {
   const columns = columnIds.flatMap((id) => fields.filter((field) => field.id === id && isSiteField(field)))
   const linked = columns.some(({ reference_target }) => reference_target)
@@ -85,7 +85,7 @@ const buildTable = Effect.fnUntraced(function* (
   return table
 })
 
-const fitsPage = ({ filter }: NonNullable<StoredManifest['site_pages']>[number]) => ({ values }: ObjectRecordRow) => fitsFilter(filter, values)
+const fitsPage = ({ filter }: NonNullable<StoredManifest['site_pages']>[number]) => ({ values }: MetaobjectEntryRow) => fitsFilter(filter, values)
 
 export const loadPublicPage = Effect.fn('Apps.loadPublicPage')(function* (organizationId: string, name: PageName) {
   const { page, fields, rows } = yield* loadSitePage(organizationId, name)

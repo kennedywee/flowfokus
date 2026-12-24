@@ -57,6 +57,36 @@ describe('organization migrations', () => {
     expect(members()).toEqual(before)
   })
 
+  it('keeps forms, metaobjects, custom fields, and their events when the tables get new names', () => {
+    const { sqlite, storage } = createTestStorage()
+    const migrations = loadOrganizationMigrations()
+    const until = (idx: number) => ({ ...migrations, journal: { entries: migrations.journal.entries.filter((entry) => entry.idx <= idx) } })
+    applyMigrations(storage, until(12), OPTIONS)
+    sqlite.exec(`
+      INSERT INTO object_definitions (id, organization_id, purpose, type, name, fields, created_at, updated_at) VALUES
+        ('waiver', 'org', 'form', 'form-1', 'Waiver', '[]', 'then', 'then'),
+        ('locker', 'org', 'object', 'locker', 'Locker', '[]', 'then', 'then'),
+        ('belt', 'org', 'screen', 'screen-member', 'Member', '[]', 'then', 'then');
+      INSERT INTO object_records (id, organization_id, definition_id, name, fields, "values", created_at) VALUES ('answer', 'org', 'waiver', 'Waiver', '[]', '{}', 'then');
+      INSERT INTO object_links (id, organization_id, record_id, target_type, target_id, created_at) VALUES ('link', 'org', 'answer', 'member', 'aina', 'then');
+      INSERT INTO events (id, organization_id, type, subject_id, actor_type, group_id, payload, occurred_at) VALUES
+        ('added', 'org', 'entry.created', 'a1', 'staff', 'g1', '{"object_id":"locker","object_type":"locker","app_id":"app"}', 'then'),
+        ('paid', 'org', 'sale.paid', 's1', 'staff', 'g2', '{"member_id":"aina"}', 'then');
+    `)
+    applyMigrations(storage, until(13), OPTIONS)
+    expect(sqlite.query('SELECT id, kind FROM metaobject_definitions ORDER BY id').all()).toEqual([
+      { id: 'belt', kind: 'custom_fields' },
+      { id: 'locker', kind: 'custom' },
+      { id: 'waiver', kind: 'form' },
+    ])
+    expect(sqlite.query('SELECT entry_id, target_id FROM metaobject_links').all()).toEqual([{ entry_id: 'answer', target_id: 'aina' }])
+    const payloads = sqlite.query('SELECT payload FROM events ORDER BY sequence').all() as { payload: string }[]
+    expect(payloads.map(({ payload }) => JSON.parse(payload) as unknown)).toEqual([
+      { app_id: 'app', metaobject_id: 'locker', metaobject_type: 'locker' },
+      { member_id: 'aina' },
+    ])
+  })
+
   it('rebuilds a table that other records point to and keeps its rows', () => {
     const { sqlite, storage } = objectWithNotes()
     applyMigrations(storage, source(CREATE, REBUILD), { ...OPTIONS, restorePoint: 'bookmark-1' })

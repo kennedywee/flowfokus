@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
-import { type ObjectDefinitionRow, type ObjectRecordRow, objectRecords } from '../../db/schema.ts'
+import { type MetaobjectDefinitionRow, type MetaobjectEntryRow, metaobjectEntries } from '../../db/schema.ts'
 import { recordEntryEvent, type Save } from '../events/index.ts'
 import { checkValues } from '../forms/values.ts'
 import { freeKey, isKey } from './keys.ts'
@@ -11,16 +11,16 @@ import { invalidValues, nameOf, requireRules } from './rows.ts'
 
 export const MAX_ENTRIES = 500
 
-export const loadHandles = Effect.fnUntraced(function* (definition: ObjectDefinitionRow) {
+export const loadHandles = Effect.fnUntraced(function* (definition: MetaobjectDefinitionRow) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
     db
-      .select({ handle: objectRecords.handle })
-      .from(objectRecords)
+      .select({ handle: metaobjectEntries.handle })
+      .from(metaobjectEntries)
       .where(
         and(
-          eq(objectRecords.organizationId, definition.organizationId),
-          eq(objectRecords.definitionId, definition.id),
+          eq(metaobjectEntries.organizationId, definition.organizationId),
+          eq(metaobjectEntries.definitionId, definition.id),
         ),
       ),
   )
@@ -28,7 +28,7 @@ export const loadHandles = Effect.fnUntraced(function* (definition: ObjectDefini
 })
 
 export const readEntryValues = Effect.fnUntraced(function* (
-  definition: Pick<ObjectDefinitionRow, 'organizationId' | 'fields'>,
+  definition: Pick<MetaobjectDefinitionRow, 'organizationId' | 'fields'>,
   raw: unknown,
 ) {
   if (raw !== undefined && (!Predicate.isObject(raw) || Array.isArray(raw))) {
@@ -49,7 +49,7 @@ export const checkHandle = Effect.fnUntraced(function* (raw: unknown, taken: Rea
 })
 
 export const insertEntry = Effect.fn('Objects.insertEntry')(function* (
-  { definition, entries }: { definition: ObjectDefinitionRow; entries: number },
+  { definition, entries }: { definition: MetaobjectDefinitionRow; entries: number },
   raw: { values?: unknown; handle?: unknown },
   { nowIso, actor, recordedByUserId }: Save & { recordedByUserId: string | null },
 ) {
@@ -63,7 +63,7 @@ export const insertEntry = Effect.fn('Objects.insertEntry')(function* (
     raw.handle === undefined
       ? freeKey(nameOf(definition, values, 'entry'), 'entry', taken)
       : yield* checkHandle(raw.handle, taken)
-  const row: ObjectRecordRow = {
+  const row: MetaobjectEntryRow = {
     id: crypto.randomUUID(),
     organizationId: definition.organizationId,
     definitionId: definition.id,
@@ -78,7 +78,7 @@ export const insertEntry = Effect.fn('Objects.insertEntry')(function* (
     updatedAt: nowIso,
   }
   const database = yield* Database
-  yield* database.query((db) => db.insert(objectRecords).values(row))
+  yield* database.query((db) => db.insert(metaobjectEntries).values(row))
   yield* recordEntryEvent(definition, row.id, { type: 'entry.created' }, { nowIso, actor })
   return row
 })

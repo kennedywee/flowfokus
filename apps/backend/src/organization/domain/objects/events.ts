@@ -8,9 +8,9 @@ import { Database, transact } from '../../db/client.ts'
 import {
   bookings,
   members,
-  objectLinks,
-  objectRecords,
-  type ObjectDefinitionRow,
+  metaobjectLinks,
+  metaobjectEntries,
+  type MetaobjectDefinitionRow,
   occurrences,
   programs,
   saleLineItems,
@@ -132,27 +132,27 @@ const isStarted = Effect.fnUntraced(function* (organizationId: string, { start }
   return start.kind === 'booking.confirmed' && start.first ? yield* isFirstBooking(organizationId, happened, start.programs) : true
 })
 
-const loadOtherBookings = Effect.fnUntraced(function* ({ id, organizationId }: ObjectDefinitionRow, bookingId: string) {
+const loadOtherBookings = Effect.fnUntraced(function* ({ id, organizationId }: MetaobjectDefinitionRow, bookingId: string) {
   const database = yield* Database
   const links = yield* database.query((db) =>
     db
-      .select({ recordId: objectLinks.recordId })
-      .from(objectLinks)
-      .innerJoin(objectRecords, and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.id, objectLinks.recordId)))
+      .select({ entryId: metaobjectLinks.entryId })
+      .from(metaobjectLinks)
+      .innerJoin(metaobjectEntries, and(eq(metaobjectEntries.organizationId, organizationId), eq(metaobjectEntries.id, metaobjectLinks.entryId)))
       .where(
         and(
-          eq(objectLinks.organizationId, organizationId),
-          eq(objectLinks.targetType, 'booking'),
-          ne(objectLinks.targetId, bookingId),
-          eq(objectRecords.definitionId, id),
+          eq(metaobjectLinks.organizationId, organizationId),
+          eq(metaobjectLinks.targetType, 'booking'),
+          ne(metaobjectLinks.targetId, bookingId),
+          eq(metaobjectEntries.definitionId, id),
         ),
       ),
   )
-  return new Set(links.map(({ recordId }) => recordId))
+  return new Set(links.map(({ entryId }) => entryId))
 })
 
 const changeEntries = Effect.fnUntraced(function* (
-  definition: ObjectDefinitionRow,
+  definition: MetaobjectDefinitionRow,
   automation: StoredAutomation,
   { bookingId, facts }: Happened,
   moment: Moment,
@@ -180,7 +180,7 @@ const changeEntries = Effect.fnUntraced(function* (
 })
 
 const addEntry = Effect.fnUntraced(function* (
-  object: { definition: ObjectDefinitionRow; entries: number },
+  object: { definition: MetaobjectDefinitionRow; entries: number },
   automation: StoredAutomation,
   { bookingId, facts }: Happened,
   { nowIso, today }: Moment,
@@ -196,9 +196,9 @@ const addEntry = Effect.fnUntraced(function* (
   const save = { nowIso, actor: { type: 'automation', id: automation.id }, recordedByUserId: null } as const
   const row = yield* insertEntry(object, { values }, save)
   if (bookingId) {
-    const link = { id: crypto.randomUUID(), organizationId: definition.organizationId, recordId: row.id, createdAt: nowIso }
+    const link = { id: crypto.randomUUID(), organizationId: definition.organizationId, entryId: row.id, createdAt: nowIso }
     const database = yield* Database
-    yield* database.query((db) => db.insert(objectLinks).values({ ...link, targetType: 'booking', targetId: bookingId }))
+    yield* database.query((db) => db.insert(metaobjectLinks).values({ ...link, targetType: 'booking', targetId: bookingId }))
   }
   yield* dropOldRuns(definition, nowIso)
   yield* recordRun(definition, automation, { row, error: null }, { dueOn: null, nowIso })

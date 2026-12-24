@@ -83,7 +83,7 @@ describe('forms a business defines', () => {
   ])('refuses the form %j', async (input) => {
     const gym = await createGym()
     expect(await gym.staff('POST', '/staff/forms', input)).toMatchObject({ status: 422, code: 'validation_failed' })
-    expect(gym.count('object_definitions')).toBe(0)
+    expect(gym.count('metaobject_definitions')).toBe(0)
   })
 
   it('keeps the kind of a field that already has answers', async () => {
@@ -102,7 +102,7 @@ describe('forms at booking', () => {
     expect((await options(gym, 0)).forms).toEqual([form])
     const refused = await checkOut(gym, 0)
     expect(refused).toMatchObject({ status: 422, code: 'answers_invalid' })
-    for (const table of ['checkouts', 'bookings', 'object_records', 'scheduled_jobs']) expect(gym.count(table)).toBe(0)
+    for (const table of ['checkouts', 'bookings', 'metaobject_entries', 'scheduled_jobs']) expect(gym.count(table)).toBe(0)
 
     expect((await checkOut(gym, 0, [signed(form)])).status).toBe(201)
     expect(gym.count('bookings')).toBe(1)
@@ -118,7 +118,7 @@ describe('forms at booking', () => {
     expect(refused).toMatchObject({ status: 422, code: 'answers_invalid' })
     const recorded = await gym.staff('POST', `/staff/members/${member!.id}/form_records`, signed(read))
     expect(recorded).toMatchObject({ status: 422, code: 'answers_invalid' })
-    for (const table of ['checkouts', 'object_records']) expect(gym.count(table)).toBe(0)
+    for (const table of ['checkouts', 'metaobject_entries']) expect(gym.count(table)).toBe(0)
     expect((await checkOut(gym, 0, [signed(current)])).status).toBe(201)
   })
 
@@ -127,7 +127,7 @@ describe('forms at booking', () => {
     addMembers(gym, 1)
     await addForm(gym, { ...WAIVER, fields: [{ label: 'Note', kind: 'text' }] })
     expect((await checkOut(gym, 0)).code).toBe('answers_invalid')
-    expect(gym.count('object_records')).toBe(0)
+    expect(gym.count('metaobject_entries')).toBe(0)
   })
 
   it('shows staff what the member answered, even after the form changes', async () => {
@@ -183,7 +183,7 @@ describe('forms at booking', () => {
     expect(gym.count('entitlement_usages')).toBe(0)
     expect((await book([signed(form)])).status).toBe(201)
     expect((await book()).status).toBe(200)
-    expect(gym.count('object_records')).toBe(1)
+    expect(gym.count('metaobject_entries')).toBe(1)
   })
 
   it('counts a form that staff recorded at the desk', async () => {

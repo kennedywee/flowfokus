@@ -3,7 +3,7 @@ import { and, eq, gt } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type ObjectDefinitionRow, objectRecords, type StoredAction } from '../../db/schema.ts'
+import { type MetaobjectDefinitionRow, metaobjectEntries, type StoredAction } from '../../db/schema.ts'
 import { byMember, byStaff, recordEntryEvent } from '../events/index.ts'
 import { runSavedAutomations } from './automations.ts'
 import { requireObject } from './definitions.ts'
@@ -37,15 +37,15 @@ export const createEntry = Effect.fn('Objects.createEntry')(function* (
 const MAX_REQUESTS_A_DAY = 5
 
 // WHY: An action or an automation can empty the member field, so the limit counts who sent the entry, not whom it points at.
-const countRequests = Effect.fnUntraced(function* ({ organizationId, id }: ObjectDefinitionRow, userId: string, since: string) {
+const countRequests = Effect.fnUntraced(function* ({ organizationId, id }: MetaobjectDefinitionRow, userId: string, since: string) {
   const database = yield* Database
   const sent = and(
-    eq(objectRecords.organizationId, organizationId),
-    eq(objectRecords.definitionId, id),
-    eq(objectRecords.recordedByUserId, userId),
-    gt(objectRecords.createdAt, since),
+    eq(metaobjectEntries.organizationId, organizationId),
+    eq(metaobjectEntries.definitionId, id),
+    eq(metaobjectEntries.recordedByUserId, userId),
+    gt(metaobjectEntries.createdAt, since),
   )
-  return (yield* database.query((db) => db.select({ id: objectRecords.id }).from(objectRecords).where(sent))).length
+  return (yield* database.query((db) => db.select({ id: metaobjectEntries.id }).from(metaobjectEntries).where(sent))).length
 })
 
 interface Requester {
@@ -55,7 +55,7 @@ interface Requester {
 }
 
 export const addMemberEntry = Effect.fn('Objects.addMemberEntry')(function* (
-  { organizationId, id }: Pick<ObjectDefinitionRow, 'organizationId' | 'id'>,
+  { organizationId, id }: Pick<MetaobjectDefinitionRow, 'organizationId' | 'id'>,
   requester: Requester,
   { asks, sets, body }: Pick<StoredAction, 'asks' | 'sets'> & { body: Record<string, unknown> },
   moment: Moment,
@@ -96,7 +96,7 @@ export const updateEntry = Effect.fn('Objects.updateEntry')(function* (
       : yield* checkHandle(body.handle, yield* loadHandles(definition))
   const change = { values, handle, name: definition.name, fields: definition.fields, updatedAt: moment.nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
+  yield* database.query((db) => db.update(metaobjectEntries).set(change).where(isEntry(row)))
   const saved = { ...row, ...change }
   const changedFields = listChanged(row.values, values)
   if (changedFields.length === 0) return yield* serializeOne(definition, saved, permissions)
@@ -115,7 +115,7 @@ export const archiveEntry = Effect.fn('Objects.archiveEntry')(function* (
   const { definition, row } = yield* requireEntry(organizationId, objectId, entryId)
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(archived).where(isEntry(row)))
+  yield* database.query((db) => db.update(metaobjectEntries).set(archived).where(isEntry(row)))
   yield* recordEntryEvent(definition, row.id, { type: 'entry.archived' }, { actor: byStaff(userId), nowIso })
   return yield* serializeOne(definition, { ...row, ...archived }, permissions)
 }, transact)

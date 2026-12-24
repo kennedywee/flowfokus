@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type AppRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
+import { type AppRow, metaobjectDefinitions, type StoredManifest } from '../../db/schema.ts'
 import { loadLiveApps } from '../live-apps.ts'
 import { replaceRecordFields, scheduleAutomations } from '../objects/index.ts'
 import { RECORD_NAMES } from './business.ts'
@@ -36,12 +36,12 @@ const writeObjects = Effect.fnUntraced(function* (
     const shape = { name, fields: toStoredFields(fields), rules, actions, automations, archivedAt: null, updatedAt: nowIso }
     yield* database.query((db) =>
       existing
-        ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, id)))
-        : db.insert(objectDefinitions).values({
+        ? db.update(metaobjectDefinitions).set(shape).where(and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, id)))
+        : db.insert(metaobjectDefinitions).values({
             id,
             organizationId,
             appId,
-            purpose: 'object',
+            kind: 'custom',
             type,
             createdAt: nowIso,
             ...shape,
@@ -54,9 +54,9 @@ const writeObjects = Effect.fnUntraced(function* (
     if (kept.has(definition.type) || definition.archivedAt) continue
     yield* database.query((db) =>
       db
-        .update(objectDefinitions)
+        .update(metaobjectDefinitions)
         .set({ archivedAt: nowIso, updatedAt: nowIso })
-        .where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, definition.id))),
+        .where(and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, definition.id))),
     )
   }
 })

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import type { OrganizationRow } from '../../../directory/schema.ts'
 import { Database } from '../../db/client.ts'
-import { type ObjectDefinitionRow, objectDefinitions, type StoredValues } from '../../db/schema.ts'
+import { type MetaobjectDefinitionRow, metaobjectDefinitions, type StoredValues } from '../../db/schema.ts'
 import { loadLiveApps } from '../live-apps.ts'
 import { loadPriceFacts } from '../objects/prices.ts'
 import { loadLiveRows, nameOf } from '../objects/rows.ts'
@@ -80,19 +80,19 @@ const loadOwnObjects = Effect.fnUntraced(function* (organizationId: string, appI
   return yield* database.query((db) =>
     db
       .select()
-      .from(objectDefinitions)
+      .from(metaobjectDefinitions)
       .where(
         and(
-          eq(objectDefinitions.organizationId, organizationId),
-          eq(objectDefinitions.appId, appId),
-          isNull(objectDefinitions.archivedAt),
-          inArray(objectDefinitions.type, [...types]),
+          eq(metaobjectDefinitions.organizationId, organizationId),
+          eq(metaobjectDefinitions.appId, appId),
+          isNull(metaobjectDefinitions.archivedAt),
+          inArray(metaobjectDefinitions.type, [...types]),
         ),
       ),
   )
 })
 
-const loadOwnFacts = Effect.fnUntraced(function* (definition: ObjectDefinitionRow, { member, program }: Subject) {
+const loadOwnFacts = Effect.fnUntraced(function* (definition: MetaobjectDefinitionRow, { member, program }: Subject) {
   const subjects = { member: member.id, program: program?.id }
   const isAbout = (values: StoredValues) =>
     definition.fields.every(({ id, reference_target: target }) => {

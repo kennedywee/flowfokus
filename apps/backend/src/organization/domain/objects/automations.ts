@@ -7,10 +7,10 @@ import {
   automationFailures,
   type AutomationRunRow,
   automationRuns,
-  type ObjectDefinitionRow,
-  objectDefinitions,
-  type ObjectRecordRow,
-  objectRecords,
+  type MetaobjectDefinitionRow,
+  metaobjectDefinitions,
+  type MetaobjectEntryRow,
+  metaobjectEntries,
   type StoredAutomation,
 } from '../../db/schema.ts'
 import { enqueueJob } from '../../jobs/queue.ts'
@@ -23,8 +23,8 @@ const MAX_RUNS_AT_ONCE = 50
 export const SHOWN_RUNS = 50
 const KEEP_RUNS_DAYS = 90
 
-type Definition = ObjectDefinitionRow
-type Outcome = { row: ObjectRecordRow; error: string | null }
+type Definition = MetaobjectDefinitionRow
+type Outcome = { row: MetaobjectEntryRow; error: string | null }
 
 const hasDates = ({ automations }: Pick<Definition, 'automations'>) => automations.some(({ start }) => start.kind === 'date')
 
@@ -45,10 +45,10 @@ export function explain({ fields }: Definition, { message, details }: ApiError):
   return problems.length > 0 ? problems.join(' ') : message
 }
 
-const findAction = ({ actions }: Definition, { action }: StoredAutomation, row: ObjectRecordRow) =>
+const findAction = ({ actions }: Definition, { action }: StoredAutomation, row: MetaobjectEntryRow) =>
   actions.find(({ id, when }) => id === action && fitsFilter(when, row.values))
 
-export const tryAction = (definition: Definition, automation: StoredAutomation, row: ObjectRecordRow, moment: Moment) => {
+export const tryAction = (definition: Definition, automation: StoredAutomation, row: MetaobjectEntryRow, moment: Moment) => {
   const action = findAction(definition, automation, row)
   const values = action ? applySets(row.values, definition.fields, action, moment.today) : row.values
   if (sameValues(values, row.values)) return Effect.succeed<Outcome>({ row, error: null })
@@ -68,14 +68,14 @@ export const recordRun = Effect.fnUntraced(function* (
 ) {
   const { id: definitionId, organizationId } = definition
   const result = { label: describeAutomation(definition, automation), error, ranAt: nowIso }
-  const run = { id: crypto.randomUUID(), organizationId, definitionId, recordId: row.id, automationId: automation.id, dueOn }
+  const run = { id: crypto.randomUUID(), organizationId, definitionId, entryId: row.id, automationId: automation.id, dueOn }
   const database = yield* Database
   yield* database.query((db) =>
     db
       .insert(automationRuns)
       .values({ ...run, ...result })
       .onConflictDoUpdate({
-        target: [automationRuns.recordId, automationRuns.automationId, automationRuns.dueOn],
+        target: [automationRuns.entryId, automationRuns.automationId, automationRuns.dueOn],
         set: result,
       }),
   )
@@ -131,7 +131,7 @@ export const recordFailure = Effect.fnUntraced(function* (
 
 export const runSavedAutomations = Effect.fn('Objects.runSavedAutomations')(function* (
   definition: Definition,
-  saved: ObjectRecordRow,
+  saved: MetaobjectEntryRow,
   kind: 'added' | 'changed',
   moment: Moment,
 ) {
@@ -151,14 +151,14 @@ export const runSavedAutomations = Effect.fn('Objects.runSavedAutomations')(func
 const addDays = (date: string, days: number) =>
   DateTime.formatIsoDate(DateTime.add(DateTime.makeUnsafe(`${date}T00:00:00Z`), { days }))
 
-function dueDate({ start }: StoredAutomation, { values }: ObjectRecordRow): string | null {
+function dueDate({ start }: StoredAutomation, { values }: MetaobjectEntryRow): string | null {
   if (start.kind !== 'date') return null
   const date = values[start.field]
   return typeof date === 'string' ? addDays(date, start.days) : null
 }
 
-const runKey = (run: Pick<AutomationRunRow, 'recordId' | 'automationId' | 'dueOn'>) =>
-  JSON.stringify([run.recordId, run.automationId, run.dueOn])
+const runKey = (run: Pick<AutomationRunRow, 'entryId' | 'automationId' | 'dueOn'>) =>
+  JSON.stringify([run.entryId, run.automationId, run.dueOn])
 
 const loadDatedRuns = Effect.fnUntraced(function* ({ id, organizationId }: Definition) {
   const database = yield* Database
@@ -177,7 +177,7 @@ const loadDatedRuns = Effect.fnUntraced(function* ({ id, organizationId }: Defin
   return new Map(runs.map((run) => [runKey(run), run]))
 })
 
-const isSettled = (run: AutomationRunRow | undefined, row: ObjectRecordRow, definition: Definition) =>
+const isSettled = (run: AutomationRunRow | undefined, row: MetaobjectEntryRow, definition: Definition) =>
   run !== undefined &&
   (run.error === null || (run.ranAt >= (row.updatedAt ?? row.createdAt) && run.ranAt >= definition.updatedAt))
 
@@ -198,7 +198,7 @@ export const runDateAutomations = Effect.fn('Objects.runDateAutomations')(functi
       for (const automation of definition.automations) {
         const dueOn = dueDate(automation, row)
         if (runs === MAX_RUNS_AT_ONCE || dueOn === null || dueOn > today || !findAction(definition, automation, row)) continue
-        const key = runKey({ recordId: row.id, automationId: automation.id, dueOn })
+        const key = runKey({ entryId: row.id, automationId: automation.id, dueOn })
         if (isSettled(past.get(key), row, definition)) continue
         const outcome = yield* tryAction(definition, automation, row, { nowIso, today })
         yield* recordRun(definition, automation, outcome, { dueOn, nowIso })
@@ -216,29 +216,29 @@ export const loadRuns = Effect.fn('Objects.loadRuns')(function* (organizationId:
   const database = yield* Database
   const rows = yield* database.query((db) =>
     db
-      .select({ run: automationRuns, record: objectRecords, definition: objectDefinitions })
+      .select({ run: automationRuns, record: metaobjectEntries, definition: metaobjectDefinitions })
       .from(automationRuns)
       .innerJoin(
-        objectDefinitions,
-        and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, automationRuns.definitionId)),
+        metaobjectDefinitions,
+        and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, automationRuns.definitionId)),
       )
       .innerJoin(
-        objectRecords,
-        and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.id, automationRuns.recordId)),
+        metaobjectEntries,
+        and(eq(metaobjectEntries.organizationId, organizationId), eq(metaobjectEntries.id, automationRuns.entryId)),
       )
-      .where(and(eq(automationRuns.organizationId, organizationId), eq(objectDefinitions.appId, appId)))
+      .where(and(eq(automationRuns.organizationId, organizationId), eq(metaobjectDefinitions.appId, appId)))
       .orderBy(desc(automationRuns.ranAt), desc(automationRuns.id))
       .limit(SHOWN_RUNS),
   )
   const failures = yield* database.query((db) =>
     db
-      .select({ failure: automationFailures, objectName: objectDefinitions.name })
+      .select({ failure: automationFailures, objectName: metaobjectDefinitions.name })
       .from(automationFailures)
       .innerJoin(
-        objectDefinitions,
-        and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, automationFailures.definitionId)),
+        metaobjectDefinitions,
+        and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, automationFailures.definitionId)),
       )
-      .where(and(eq(automationFailures.organizationId, organizationId), eq(objectDefinitions.appId, appId)))
+      .where(and(eq(automationFailures.organizationId, organizationId), eq(metaobjectDefinitions.appId, appId)))
       .orderBy(desc(automationFailures.ranAt), desc(automationFailures.id))
       .limit(SHOWN_RUNS),
   )

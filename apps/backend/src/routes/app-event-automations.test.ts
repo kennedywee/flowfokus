@@ -71,7 +71,7 @@ async function openGym(automations: Automation[], change: Partial<AppObject> = {
   const save = await gym.staff<Detail>('PUT', `${path}/draft`, { revision: 1, manifest: draft })
   expect(save.status).toBe(200)
   expect((await gym.staff('POST', `${path}/apply`, { revision: save.data.app.revision })).status).toBe(200)
-  const { id: objectId } = gym.gym.query("SELECT id FROM object_definitions WHERE type = 'intake'").get() as { id: string }
+  const { id: objectId } = gym.gym.query("SELECT id FROM metaobject_definitions WHERE type = 'intake'").get() as { id: string }
   const entriesPath = `/staff/objects/${objectId}/entries`
   const entries = async () => (await gym.staff<Entry[]>('GET', entriesPath)).data
   const add = async (values: Schemas['FormValues']) => (await gym.staff<Entry>('POST', entriesPath, { values })).data
@@ -268,10 +268,10 @@ describe('an automation that fails', () => {
     const gym = await openGym([ON_PAID])
     const { id } = await gym.add({ name: 'A', status: 'New' })
     gym.gym.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 499)
-      INSERT INTO object_records (id, organization_id, definition_id, handle, name, fields, "values", created_at)
-      SELECT 'copy-' || i, organization_id, definition_id, 'copy-' || i, name, fields, "values", created_at FROM object_records, n WHERE id = '${id}'`)
+      INSERT INTO metaobject_entries (id, organization_id, definition_id, handle, name, fields, "values", created_at)
+      SELECT 'copy-' || i, organization_id, definition_id, 'copy-' || i, name, fields, "values", created_at FROM metaobject_entries, n WHERE id = '${id}'`)
     await payInFull(gym, await recordSale(gym))
-    expect(gym.count('object_records')).toBe(500)
+    expect(gym.count('metaobject_entries')).toBe(500)
     expect(await gym.runs()).toMatchObject([{ error: 'An object can have at most 500 entries.' }])
   })
 
@@ -298,7 +298,7 @@ describe('an automation that fails', () => {
     const consoleError = spyOn(console, 'error').mockImplementation(() => undefined)
     const consoleLog = spyOn(console, 'log').mockImplementation(() => undefined)
     const gym = await openGym([ON_PAID])
-    gym.gym.exec("CREATE TRIGGER no_entries BEFORE INSERT ON object_records BEGIN SELECT RAISE(ABORT, 'broken'); END")
+    gym.gym.exec("CREATE TRIGGER no_entries BEFORE INSERT ON metaobject_entries BEGIN SELECT RAISE(ABORT, 'broken'); END")
     expect((await payInFull(gym, await recordSale(gym))).paid_minor).toBeGreaterThan(0)
     expect(await gym.runs()).toMatchObject([{ error: 'Something went wrong, so nothing changed.' }])
     gym.gym.exec('ALTER TABLE automation_failures RENAME TO hidden')
@@ -311,7 +311,7 @@ describe('an automation that fails', () => {
     const gym = await openGym([ON_PAID])
     expect((await gym.staff('POST', `${gym.path}/archive`, { revision: 3 })).status).toBe(200)
     await payInFull(gym, await recordSale(gym))
-    expect(gym.count('object_records')).toBe(0)
+    expect(gym.count('metaobject_entries')).toBe(0)
   })
 })
 
