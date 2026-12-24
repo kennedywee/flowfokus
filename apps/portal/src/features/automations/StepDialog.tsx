@@ -17,6 +17,7 @@ import {
   lostSteps,
   newTrigger,
   type Node,
+  readDays,
   sampleText,
   STEP_LABEL,
   textOptions,
@@ -27,8 +28,6 @@ import {
 import type { Choices } from "./load";
 
 const CATEGORY_LABEL = { service: "Service", marketing: "Marketing" } as const;
-
-const wholeNumber = (text: string, min: number, max: number) => Math.min(max, Math.max(min, Math.trunc(Number(text)) || min));
 
 type Change = (next: Node) => void;
 
@@ -106,21 +105,34 @@ function Settings({ node, trigger, choices, onChange }: { node: Node; trigger: T
       return (
         <Field>
           <FieldLabel htmlFor="step-days">Days</FieldLabel>
-          <Input
-            id="step-days"
-            type="number"
-            min={1}
-            max={365}
-            defaultValue={String(node.settings.days)}
-            onChange={(event) => onChange({ ...node, settings: { days: wholeNumber(event.target.value, 1, 365) } })}
-          />
+          <DaysInput days={node.settings.days} min={1} max={365} onChange={(days) => onChange({ ...node, settings: { days } })} />
         </Field>
       );
     case "send_email":
       return <EmailSettings settings={node.settings} trigger={trigger} onChange={(settings) => onChange({ ...node, settings })} />;
     case "add_entry":
-      return <EntrySettings settings={node.settings} trigger={trigger} objects={choices.objects} onChange={(settings) => onChange({ ...node, settings })} />;
+      return <EntrySettings settings={node.settings} trigger={trigger} objects={choices.objects} missing={choices.problems.objects} onChange={(settings) => onChange({ ...node, settings })} />;
   }
+}
+
+function DaysInput({ days, min, max, onChange }: { days: number; min: number; max: number; onChange: (days: number) => void }) {
+  const [text, setText] = useState(String(days));
+  return (
+    <Input
+      id="step-days"
+      type="number"
+      min={min}
+      max={max}
+      value={text}
+      aria-invalid={readDays(text, min, max) === null ? true : undefined}
+      onChange={(event) => {
+        setText(event.target.value);
+        const next = readDays(event.target.value, min, max);
+        if (next !== null) onChange(next);
+      }}
+      onBlur={() => setText(String(days))}
+    />
+  );
 }
 
 function TriggerSettings({ trigger, choices, onChange }: { trigger: Trigger; choices: Choices; onChange: (next: Trigger) => void }) {
@@ -145,14 +157,7 @@ function TriggerSettings({ trigger, choices, onChange }: { trigger: Trigger; cho
           {"days" in trigger ? (
             <Field>
               <FieldLabel htmlFor="step-days">Days before</FieldLabel>
-              <Input
-                id="step-days"
-                type="number"
-                min={0}
-                max={60}
-                defaultValue={String(trigger.days)}
-                onChange={(event) => onChange({ ...trigger, days: wholeNumber(event.target.value, 0, 60) })}
-              />
+              <DaysInput days={trigger.days} min={0} max={60} onChange={(days) => onChange({ ...trigger, days })} />
             </Field>
           ) : null}
           <Field>
@@ -171,6 +176,7 @@ function TriggerSettings({ trigger, choices, onChange }: { trigger: Trigger; cho
           label="Memberships"
           all="All memberships"
           known={choices.memberships}
+          missing={choices.problems.memberships}
           values={trigger.product_ids}
           onChange={(ids) => onChange({ type: trigger.type, days: trigger.days, time: trigger.time, ...(ids.length ? { product_ids: ids } : {}) })}
         />
@@ -180,6 +186,7 @@ function TriggerSettings({ trigger, choices, onChange }: { trigger: Trigger; cho
           label="Programs"
           all="All programs"
           known={choices.programs}
+          missing={choices.problems.programs}
           values={trigger.program_ids}
           onChange={(ids) => onChange({ type: trigger.type, days: trigger.days, time: trigger.time, ...(ids.length ? { program_ids: ids } : {}) })}
         />
@@ -192,12 +199,14 @@ function Picked({
   label,
   all,
   known,
+  missing,
   values = [],
   onChange,
 }: {
   label: string;
   all: string;
   known: Choices["programs"];
+  missing: string | undefined;
   values: string[] | undefined;
   onChange: (values: string[]) => void;
 }) {
@@ -209,10 +218,11 @@ function Picked({
         className="settings-select"
         aria-label={label}
         values={values}
-        options={pickOptions(known, values, "Not found")}
+        options={pickOptions(known, values, missing ? "Not shown" : "Not found")}
         placeholder={all}
         onValuesChange={(next) => onChange(next.slice(0, 20))}
       />
+      <FieldError>{missing}</FieldError>
     </Field>
   );
 }
@@ -273,11 +283,13 @@ function EntrySettings({
   settings,
   trigger,
   objects,
+  missing,
   onChange,
 }: {
   settings: EntryStep;
   trigger: Trigger;
   objects: readonly Schemas["ObjectDefinition"][];
+  missing: string | undefined;
   onChange: (next: EntryStep) => void;
 }) {
   const object = objects.find(({ id }) => id === settings.object_id);
@@ -300,12 +312,13 @@ function EntrySettings({
           className="settings-select"
           value={settings.object_id ?? ""}
           options={objects.map(({ id, name }) => ({ value: id, label: name }))}
-          placeholder={objects.length ? "Choose" : "No metaobjects"}
+          placeholder={objects.length || missing ? "Choose" : "No metaobjects"}
           onValueChange={(id) => {
             const chosen = editFields(objects.find((candidate) => candidate.id === id)?.fields ?? []);
             save(id, chosen, firstFills({ fields: chosen }, trigger.type));
           }}
         />
+        <FieldError>{missing}</FieldError>
       </Field>
       {object
         ? fields.map((field) => {

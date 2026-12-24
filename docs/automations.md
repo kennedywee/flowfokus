@@ -47,7 +47,7 @@ Both kinds share the tables below. The page lists them together, with one histor
 - A run is for one member. It finishes on the version that it started with.
 - Turning an automation off, or archiving it, stops its runs. Turning it on again does not continue them.
 - A step that fails ends the run, and the steps before it stay. An automation that cannot start never blocks a new member.
-- Runs wait while the business is deleted. A run that ended is kept for 90 days.
+- Runs wait while the business is deleted. A run that ended is kept for 90 days, and a birthday run also until its year ends.
 - One automation starts at most 50 runs at a time, then goes on at once.
 
 ## Who can do what

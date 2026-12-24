@@ -139,6 +139,11 @@ const SAMPLE: Record<Exclude<TextName, "business_name">, string> = {
 export const sampleText = (text: string, business: string) =>
   text.replace(/\{([a-z_]+)\}/g, (whole, name: string) => (name === "business_name" ? business : name in SAMPLE ? SAMPLE[name as keyof typeof SAMPLE] : whole));
 
+export function readDays(text: string, min: number, max: number): number | null {
+  const count = Number(text);
+  return text.trim() && Number.isInteger(count) && count >= min && count <= max ? count : null;
+}
+
 const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 
 export function describeTrigger(trigger: Trigger): string {
@@ -158,7 +163,7 @@ export function describeNode(node: Node, objects: readonly Pick<Schemas["ObjectD
     case "wait":
       return { title: STEP_LABEL.wait, detail: days(node.settings.days) };
     case "add_entry":
-      return { title: STEP_LABEL.add_entry, detail: objects.find(({ id }) => id === node.settings.object_id)?.name ?? "No metaobject" };
+      return { title: STEP_LABEL.add_entry, detail: objects.find(({ id }) => id === node.settings.object_id)?.name ?? (node.settings.object_id ? "Metaobject" : "No metaobject") };
   }
 }
 

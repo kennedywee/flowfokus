@@ -1,5 +1,5 @@
 import type { Schemas } from '@flowfokus/api'
-import { and, asc, desc, eq, inArray, isNull, lt } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lt, ne } from 'drizzle-orm'
 import { DateTime, Effect } from 'effect'
 import { Database } from '../../db/client.ts'
 import {
@@ -81,6 +81,8 @@ export const dropFinishedRuns = Effect.fn('Automations.dropFinishedRuns')(functi
       eq(automationRuns.organizationId, organizationId),
       inArray(automationRuns.automationId, own),
       lt(automationRuns.finishedAt, before),
+      // WHY: A birthday run has its year as key. Without it, a birthday that staff correct later would start again in the same year.
+      ne(automationRuns.runKey, nowIso.slice(0, 4)),
     )
     return [
       db

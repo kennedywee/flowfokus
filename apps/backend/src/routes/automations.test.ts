@@ -137,6 +137,14 @@ describe('building an automation', () => {
     expect(await problems(line({ ...upcoming(1), program_ids: [testId(1)] } as Trigger, email('Bye')))).toEqual(['Choose programs that exist.'])
   })
 
+  it.each(['constructor', '__proto__'])('names what is missing on a step called %s', async (id) => {
+    const gym = await openGym()
+    const { automation } = await gym.send('POST', '', { name: 'Reminder' }, 201)
+    const graph = line(JOINED, { id, kind: 'send_email', settings: { category: 'service', subject: '', body: 'Hi' } })
+    await gym.send('PUT', `/${automation.id}/draft`, { revision: 1, name: 'Reminder', graph })
+    expect((await gym.staff('POST', `/staff/automations/${automation.id}/publish`, { revision: 2 })).status).toBe(422)
+  })
+
   it('refuses a graph that is not a tree from one trigger', async () => {
     const gym = await openGym()
     const { automation } = await gym.send('POST', '', { name: 'Reminder' }, 201)
@@ -328,6 +336,20 @@ describe('a birthday', () => {
     expect(await gym.runs()).toHaveLength(2)
     await gym.wake('2027-12-20T01:00:00.000Z')
     expect((await gym.runs()).map(({ member }) => member.id).sort()).toEqual([aina, ben].sort())
+  })
+
+  it('sends wishes once a year, also when the birthday is corrected months later', async () => {
+    const gym = await openGym('2026-01-05T04:00:00.000Z')
+    const id = await gym.addMember('Aina')
+    await gym.setMember(id, { birthday: '1995-01-10' })
+    await gym.start(line(BIRTHDAY, WISHES))
+    await gym.wake('2026-01-10T01:00:00.000Z')
+    await gym.wake('2026-06-01T01:00:00.000Z')
+    await gym.setMember(id, { birthday: '1995-07-10' })
+    await gym.wake('2026-07-10T01:00:00.000Z')
+    expect(await gym.runs()).toMatchObject([{ created_at: '2026-01-10T01:00:00.000Z' }])
+    await gym.wake('2027-07-10T01:00:00.000Z')
+    expect(await gym.runs()).toMatchObject([{ created_at: '2027-07-10T01:00:00.000Z' }])
   })
 
   it('uses 28 February in a year without a leap day', async () => {

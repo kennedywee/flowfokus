@@ -205,9 +205,9 @@ export const publishDraft = Effect.fn('Automations.publish')(function* (business
   if (!draft || !trigger) return yield* apiError(422, 'validation_failed', 'This automation has no draft.')
   const problems = yield* loadProblems(business.id, draft.graph)
   if (problems.length > 0) {
-    const details: Record<string, string[]> = {}
-    for (const { node_id: node, message } of problems) details[node] = [...(details[node] ?? []), message]
-    return yield* apiError(422, 'validation_failed', 'This automation is not finished.', details)
+    const details = new Map<string, string[]>()
+    for (const { node_id: node, message } of problems) details.set(node, [...(details.get(node) ?? []), message])
+    return yield* apiError(422, 'validation_failed', 'This automation is not finished.', Object.fromEntries(details))
   }
   const database = yield* Database
   const own = and(eq(automationVersions.organizationId, business.id), eq(automationVersions.automationId, id))

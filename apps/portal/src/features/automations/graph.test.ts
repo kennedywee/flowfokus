@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addStep, changeNode, describeNode, type Graph, layoutGraph, lostSteps, newStep, newTrigger, NODE_WIDTH, removeStep, sampleText, type StepNode, textOptions } from "./graph";
+import { addStep, changeNode, describeNode, type Graph, layoutGraph, lostSteps, newStep, newTrigger, NODE_WIDTH, readDays, removeStep, sampleText, type StepNode, textOptions } from "./graph";
 
 const START: Graph = { nodes: [{ id: "t", kind: "trigger", settings: { type: "member.created" } }], edges: [] };
 const wait = (id: string): StepNode => ({ id, kind: "wait", settings: { days: 1 } });
@@ -67,6 +67,10 @@ describe("the picture of an automation", () => {
     });
     expect(describeNode({ id: "x", kind: "add_entry", settings: { object_id: "kit", adds: [] } }, [{ id: "kit", name: "Kit" }]).detail).toBe("Kit");
   });
+});
+
+test("days are read only when they are whole and in range", () => {
+  expect(["", " ", "0", "7", "60", "61", "-1", "1.5", "x"].map((text) => readDays(text, 0, 60))).toEqual([null, null, 0, 7, 60, null, null, null, null]);
 });
 
 test("an email shows sample facts and leaves unknown ones", () => {
