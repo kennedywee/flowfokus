@@ -28,7 +28,7 @@ interface Target {
   entryId: string
   actionId: string
 }
-type Options = Moment & { permissions: readonly Permission[]; organization: OrganizationRow; userId: string }
+export type RunOptions = Moment & { permissions: readonly Permission[]; organization: OrganizationRow; userId: string }
 
 export function askedFields(fields: readonly StoredField[], { asks }: StoredAction): StoredField[] {
   return pickFields(fields, asks).map((field) => ({ ...field, required: field.required || field.kind !== 'checkbox' }))
@@ -54,7 +54,7 @@ function decideValues({ definition, row, action, answers }: Step, decision: Deci
   return applySets(decided, definition.fields, action, today)
 }
 
-const updateRecords = Effect.fnUntraced(function* ({ definition, action }: Step, values: StoredValues, options: Options) {
+const updateRecords = Effect.fnUntraced(function* ({ definition, action }: Step, values: StoredValues, options: RunOptions) {
   for (const { record, field, from } of action.updates ?? []) {
     const id = values[record]
     const screen = definition.fields.find((candidate) => candidate.id === record)?.reference_target
@@ -64,7 +64,7 @@ const updateRecords = Effect.fnUntraced(function* ({ definition, action }: Step,
   }
 })
 
-const saveStep = Effect.fnUntraced(function* (step: Step, decision: Decision | null, locationId: string, options: Options) {
+const saveStep = Effect.fnUntraced(function* (step: Step, decision: Decision | null, locationId: string, options: RunOptions) {
   const { definition, row, action } = step
   const { permissions, organization, userId, ...moment } = options
   const seller = { organization, userId, locationId, nowIso: moment.nowIso }
@@ -85,7 +85,7 @@ const isSameStep = (before: Step, now: Step): boolean =>
   before.row.updatedAt === now.row.updatedAt &&
   before.definition.updatedAt === now.definition.updatedAt
 
-const decideStep = Effect.fnUntraced(function* (step: Step, options: Options) {
+const decideStep = Effect.fnUntraced(function* (step: Step, options: RunOptions) {
   const { action, definition, row, answers } = step
   if (!usesCode(action)) return null
   const { fields } = definition
@@ -117,11 +117,21 @@ export const runMemberAction = Effect.fn('Objects.runMemberAction')(function* (
   if (!sameValues(saved.values, step.row.values)) yield* runSavedAutomations(step.definition, saved, 'changed', options)
 })
 
+// WHY: Code runs outside a transaction, and a sale asks the person for a location. So neither can be one of several changes.
+export const runPlainAction = Effect.fnUntraced(function* (organizationId: string, target: Target, body: Record<string, unknown>, options: RunOptions) {
+  const step = yield* readStep(organizationId, target, body)
+  const { action } = step
+  if (action.sale || usesCode(action)) {
+    return yield* apiError(422, 'validation_failed', `${action.label} can only run by itself.`)
+  }
+  return yield* saveStep(step, null, '', options)
+})
+
 export const runEntryAction = Effect.fn('Objects.runEntryAction')(function* (
   organizationId: string,
   target: Target,
   body: Record<string, unknown>,
-  options: Options,
+  options: RunOptions,
 ) {
   const read = readStep(organizationId, target, body)
   const locationId = Predicate.isString(body.location_id) ? body.location_id : ''

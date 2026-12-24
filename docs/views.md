@@ -28,6 +28,7 @@ It gets `{ entries, records, today, now, app }`. Someone who may not see a kind 
 | `run(entry, action, answers)` | Runs an action of the entry |
 | `add(source, values)` | Adds an entry |
 | `change(entry, values)` | Changes fields of an entry |
+| `together([...])` | Makes up to 50 changes, all or none. An action with a sale or with code cannot be in it |
 | `open(entry)` | Opens the record or the entry |
 | `checkIn(booking)` | Marks a booked member as here |
 | `goTo(page)` | Opens a page of the portal |

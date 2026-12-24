@@ -48,6 +48,7 @@ The component gets { entries, records, today, now, app }.
   app.run(entry, "action_id", answers?) runs an action. When a question is open, or the action makes a sale, the portal opens its own dialog.
   app.add("entries", values?) adds an entry. Name the source: "entries" or the as of a read. Without all required values, a dialog opens.
   app.change(entry, { field_id: value }) changes fields of an entry of your own objects. null empties a field.
+  app.together([{ change: entry, values: { bed: "A" } }, { run: other, action: "free", answers: {} }, { add: "entries", values: {} }]) makes up to 50 changes in one step. All are saved, or none. Use it to swap two things, to move a group, or to change every card that people picked. Each change sees the ones before it, so to swap a value that must be unique, empty it on one first. It asks nothing, so send every required value. An action with a sale or with code cannot be in it.
   app.open(entry) opens the record or the entry.
   app.checkIn(booking) marks an entry of $bookings as here.
   app.goTo(page) opens ${VIEW_PAGES.join(', ')}.
