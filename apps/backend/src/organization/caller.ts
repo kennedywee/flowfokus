@@ -38,6 +38,7 @@ export type AgentToolAnswer =
 export interface OrganizationStub {
   handle(request: Request, caller: Caller): Promise<Response>
   runAgentTool(caller: AgentCaller, name: string, input: unknown): Promise<AgentToolAnswer>
+  standingShapeVersions(organizationId: string): Promise<number[]>
   status(): Promise<SchemaStatus>
 }
 

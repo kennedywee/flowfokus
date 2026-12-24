@@ -22,6 +22,10 @@ export class OrganizationObject extends DurableObject<EnvBindings> implements Or
     return this.#server.runAgentTool(caller, name, input)
   }
 
+  async standingShapeVersions(organizationId: string): Promise<number[]> {
+    return this.#server.standingShapeVersions(organizationId)
+  }
+
   async status(): Promise<SchemaStatus> {
     return this.#server.status()
   }

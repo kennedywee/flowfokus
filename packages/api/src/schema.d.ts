@@ -4541,6 +4541,8 @@ export interface components {
              */
             app_id: string | null;
             revision: number | null;
+            /** @description The number of the live version. */
+            version: number | null;
             manifest: components["schemas"]["AppManifest"];
             can_undo: boolean;
             /** @description What the last change did. Undo turns it back. */

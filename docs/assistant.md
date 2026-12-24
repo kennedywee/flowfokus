@@ -47,6 +47,7 @@ flowchart LR
 - After the last open change is confirmed, the assistant hears the result and can go on with the next step.
 - A change waits for a day. A change from a later message closes the ones that still wait, so an old version cannot be confirmed.
 - The chat keeps each change and its result.
+- When a person undoes a change to the shape, or brings it back, the assistant hears it with the next message.
 
 ## Who can use it
 

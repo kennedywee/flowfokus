@@ -87,6 +87,7 @@ export function createTestPlatform(
         const { server } = organization(id)
         return {
           handle: (request, caller) => server.handle(request, structuredClone(caller)),
+          standingShapeVersions: (id) => server.standingShapeVersions(id),
           runAgentTool: async (caller, name, input) =>
             structuredClone(await server.runAgentTool(structuredClone(caller), name, structuredClone(input))),
           status: () => Promise.resolve(server.status()),

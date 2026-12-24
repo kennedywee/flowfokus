@@ -10,6 +10,7 @@ export interface ShapeAnswer {
   title: string
   facts: Fact[]
   revision: number | null
+  version: number | null
   request: { method: string; path: string; body: Record<string, unknown> } | null
 }
 
@@ -47,15 +48,18 @@ export const SHAPE_TOOLS: readonly AppTool[] = [
         const { revision, isNew, name, pages, ...preview } = yield* previewStart(organizationId, blueprint)
         const body = { revision, blueprint }
         const answer = { title: `Set up as ${name}`, facts: [fact('Pages', pages.join('\n')), ...listRiskFacts(preview.risks)] }
-        if (!isNew) return { ...answer, revision: null, request: { method: 'POST', path: '/staff/shape/start', body } } satisfies ShapeAnswer
+        if (!isNew) return { ...answer, revision: null, version: null, request: { method: 'POST', path: '/staff/shape/start', body } } satisfies ShapeAnswer
         yield* startNewShape(organizationId, body, agent(caller), nowIso)
-        return { ...answer, revision: (yield* loadShape(organizationId)).revision, request: null } satisfies ShapeAnswer
+        const { revision: made, version } = yield* loadShape(organizationId)
+        return { ...answer, revision: made, version, request: null } satisfies ShapeAnswer
       }),
   }),
   defineTool({
     name: 'change_shape',
     description: `Changes the shape. Send only the parts that change, written as in check_manifest: name, look, objects, pages, record_fields, member_panels, program_panels, sale_panels, decisions, sidebar, record_pages, code, and remove.
-An object, a page, a field, a section, or a decision replaces the one with the same key, so send the whole part. sidebar and code replace all of it.
+An object, a page, a section, or a decision replaces the one with the same key, so send all of that one, and none of the others.
+record_fields works by field: to add one, send only the new field, such as { "member": [{ "id": "belt", "label": "Belt", "kind": "text", "required": false, "options": [] }] }. The fields you leave out stay.
+sidebar and code replace all of it.
 A new page goes into the sidebar by itself. entries adds the first entries of an object that is new in this change, such as { "object_type": "buggy", "values": { "number": "1" } }.
 look has accent (ink, blue, green, orange, rose, violet) and navigation (side, or top for large tabs without a sidebar).
 Names, fields, pages, lists, and layout are live at once, and the person can undo them. When a change can refuse a booking or a sale, records a sale, or runs code or an automation, the person confirms it first.`,
@@ -67,9 +71,10 @@ Names, fields, pages, lists, and layout are live at once, and the person can und
         const preview = yield* previewChange(organizationId, changes)
         const body = { revision: preview.revision, changes: changes as Record<string, unknown> }
         const answer = { title: 'Change the software', facts: factsOf(preview) }
-        if (preview.risks.length > 0) return { ...answer, revision: null, request: { method: 'PATCH', path: '/staff/shape', body } } satisfies ShapeAnswer
+        if (preview.risks.length > 0) return { ...answer, revision: null, version: null, request: { method: 'PATCH', path: '/staff/shape', body } } satisfies ShapeAnswer
         yield* changeShape(organizationId, body, agent(caller), nowIso)
-        return { ...answer, revision: (yield* loadShape(organizationId)).revision, request: null } satisfies ShapeAnswer
+        const { revision: made, version } = yield* loadShape(organizationId)
+        return { ...answer, revision: made, version, request: null } satisfies ShapeAnswer
       }),
   }),
 ]
