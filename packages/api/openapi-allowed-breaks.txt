@@ -47,3 +47,10 @@ GET /staff/app-blueprints the `data/items/manifest/site_pages/items/columns` res
 #
 # Issue #251: The shape of a business holds its own lists beside those of its blueprint, so an app can have 10 pages. Only the portal calls this, and no blueprint has more than 5.
 GET /staff/app-blueprints the `data/items/manifest/pages` response property's maxItems was increased from `5` to `10` for the response status `200`
+#
+# Issue #256: A page of an app can show an interactive view. Only the portal calls these, and it draws the new kind of block.
+GET /staff/app-blueprints added `#/components/schemas/AppViewBlock` to the `data/items/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`
+GET /staff/shape added `#/components/schemas/AppViewBlock` to the `data/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`
+PATCH /staff/shape added `#/components/schemas/AppViewBlock` to the `data/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`
+POST /staff/shape/start added `#/components/schemas/AppViewBlock` to the `data/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`
+POST /staff/shape/undo added `#/components/schemas/AppViewBlock` to the `data/manifest/pages/items/blocks/items/` response property `oneOf` list for the response status `200`

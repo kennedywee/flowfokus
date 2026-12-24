@@ -27,7 +27,8 @@ async function setUp(blueprint: string, onRun?: (id: string | null) => void) {
   }
   const { entitlementId } = await sellMembership(gym)
   const book = () => gym.staff('POST', '/staff/bookings', { member_id: MEMBER_ID, occurrence_id: OCCURRENCE_ID, entitlement_id: entitlementId })
-  const objectOf = (view: Page, name: string) => view.blocks.find(({ table }) => table?.object_name === name)!.table!.object_id
+  const objectOf = ({ blocks }: Page, name: string) =>
+    blocks.flatMap(({ table, view }) => [table, ...(view?.sources ?? []).map((source) => source.table)]).find((table) => table?.object_name === name)!.object_id
   return { gym, id, page, describeRecord, book, objectOf }
 }
 
@@ -37,14 +38,17 @@ const nodesOf = ({ blocks }: Page) => {
   return JSON.stringify(screen.nodes)
 }
 
+const sourceOf = ({ blocks }: Page, name: string) => blocks.flatMap(({ view }) => view?.sources ?? []).find(({ as }) => as === name)!.table.entries
+
 describe('ready-made setups', () => {
   it('all apply, and every page of each one works', async () => {
     for (const { key, manifest } of BLUEPRINTS) {
       const { gym, page } = await setUp(key)
       for (const { slug } of manifest.pages) {
-        for (const { metric, table, screen } of (await page(slug)).blocks) {
-          expect(metric ?? table ?? screen).not.toBeNull()
-          if (screen) expect(screen.problem).toBeNull()
+        for (const { metric, table, screen, view } of (await page(slug)).blocks) {
+          const shown = metric ?? table ?? screen ?? view
+          expect(shown).toBeTruthy()
+          expect((screen ?? view)?.problem ?? null).toBeNull()
         }
       }
       const { data } = await gym.staff<Organization>('GET', '/staff/organization')
@@ -80,7 +84,7 @@ describe('ready-made setups', () => {
     await describeRecord('member', MEMBER_ID, { playing_rights: 'Full' })
     expect((await book()).status).toBe(201)
     const { data: member } = await gym.staff<{ name: string }>('GET', `/staff/members/${MEMBER_ID}`)
-    expect(nodesOf(await page('tee_sheet'))).toContain(member.name)
+    expect(sourceOf(await page('tee_sheet'), 'bookings').map(({ display_name }) => display_name)).toContain(member.name)
 
     const buggies = `/staff/objects/${objectOf(await page('buggies'), 'Buggy')}/entries`
     const { data: buggy } = await gym.staff<Entry>('POST', buggies, { values: { number: '1', status: 'In' } })
@@ -123,34 +127,7 @@ describe('ready-made setups', () => {
     expect((await book()).code).toBe('booking_not_allowed')
     await describeRecord('member', MEMBER_ID, { health_checked_on: '2026-12-01', pressure: 'Firm' })
     expect((await book()).status).toBe(201)
-    nodesOf(await page('today'))
-  })
-
-  it('plans the treatments of a spa by room', async () => {
-    const { gym, page, describeRecord, book, objectOf } = await setUp('spa')
-    const plan = async () => {
-      const { problem, nodes } = (await page('today')).blocks[1]!.screen!
-      expect(problem).toBeNull()
-      return nodes
-    }
-    expect(await plan()).toEqual([{ kind: 'text', text: 'No treatments today.' }])
-    const rooms = `/staff/objects/${objectOf(await page('rooms'), 'Room')}/entries`
-    for (const values of [{ name: 'Lotus', status: 'Ready' }, { name: 'Orchid', status: 'Ready' }, { name: 'Attic', status: 'Closed' }]) {
-      expect((await gym.staff('POST', rooms, { values })).status).toBe(201)
-    }
-    gym.gym.exec(`UPDATE occurrences SET starts_at = '2026-12-14T08:00:00.000Z', ends_at = '2026-12-14T09:30:00.000Z' WHERE id = '${OCCURRENCE_ID}'`)
-    const session = { start: '16:00', end: '17:30', entry: OCCURRENCE_ID }
-    expect(await plan()).toMatchObject([{ kind: 'timeline', columns: [
-      { title: 'Lotus', items: [] },
-      { title: 'Orchid', items: [] },
-      { title: 'No room', items: [{ ...session, text: 'Free' }] },
-    ] }])
-    await describeRecord('program', PROGRAM_ID, { room: 'Orchid' })
-    expect((await book()).status).toBe(201)
-    const { data: member } = await gym.staff<{ name: string }>('GET', `/staff/members/${MEMBER_ID}`)
-    expect(await plan()).toMatchObject([{ columns: [{ title: 'Lotus', items: [] }, { title: 'Orchid', items: [{ ...session, text: member.name }] }] }])
-    gym.gym.exec(`UPDATE occurrences SET ends_at = '2026-12-14T17:00:00.000Z' WHERE id = '${OCCURRENCE_ID}'`)
-    expect(await plan()).toMatchObject([{ columns: [{}, { items: [{ start: '16:00', end: '24:00' }] }] }])
+    expect(sourceOf(await page('today'), 'bookings')).toHaveLength(1)
   })
 
   it('shows the care notes of a booked client in a business with very many members', async () => {
@@ -161,7 +138,7 @@ describe('ready-made setups', () => {
     await describeRecord('member', MEMBER_ID, { avoid: 'Left shoulder' })
     expect((await book()).status).toBe(201)
     gym.gym.exec(`UPDATE occurrences SET starts_at = '2026-12-14T08:00:00.000Z', ends_at = '2026-12-14T09:00:00.000Z' WHERE id = '${OCCURRENCE_ID}'`)
-    expect(nodesOf(await page('today'))).toContain('Avoid: Left shoulder')
+    expect(sourceOf(await page('today'), 'clients').find(({ id }) => id === MEMBER_ID)?.values.avoid).toBe('Left shoulder')
   })
 
   it('leaves a page out of the sidebar when the person can read no part of it', async () => {

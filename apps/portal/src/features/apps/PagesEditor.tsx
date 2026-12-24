@@ -104,7 +104,7 @@ function BlockRow({
         className="settings-select"
         aria-label={`Kind of ${name}`}
         value={block.kind}
-        options={choices(BLOCK_LABEL)}
+        options={choices(BLOCK_LABEL).filter(({ value }) => value !== "view" || block.view !== undefined)}
         searchable={false}
         onValueChange={(value) => {
           const kind = keyOf(BLOCK_LABEL, value) ?? block.kind;

@@ -11,6 +11,7 @@ import { findRecordKind } from '../records/fields.ts'
 import { toStoredFields } from './fields.ts'
 import { readManifest } from './manifest.ts'
 import { drawScreen } from './screens.ts'
+import { requireWorkingViews } from './views.ts'
 
 // WHY: Code can keep values between runs. A test run in a sandbox of its own never sees the entries of a real one.
 const testScope = (organizationId: string) => `${organizationId}:test`
@@ -27,7 +28,10 @@ const wrong = (path: string, problem: string) =>
 
 export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function* (organizationId: string, raw: unknown) {
   const read = readManifest(raw)
-  if (!read.ok || read.manifest.code === undefined) return
+  if (!read.ok) return
+  const today = dayInTimeZone(yield* DateTime.now, 'UTC')
+  yield* requireWorkingViews(organizationId, read.manifest, today)
+  if (read.manifest.code === undefined) return
   const answer = yield* (yield* AppCode).run({ scope: testScope(organizationId), reads: [], source: read.manifest.code, action: null, input: null })
   if (!answer.ok) return yield* wrong('code', `does not run: ${answer.reason}`)
   const known = Array.isArray(answer.value) ? answer.value : []
@@ -36,7 +40,6 @@ export const requireWorkingCode = Effect.fn('Apps.requireWorkingCode')(function*
   const unanswered = (read.manifest.decisions ?? []).find(({ id }) => !known.includes(id))
   if (unanswered) return yield* wrong('code', `has no function for the decision ${unanswered.id}`)
   // WHY: A screen of a new app has no entries yet, so the code must draw that too.
-  const today = dayInTimeZone(yield* DateTime.now, 'UTC')
   for (const [draw, names] of screensOf(read.manifest)) {
     if (!known.includes(draw)) return yield* wrong('code', `has no function for the screen ${draw}`)
     const screen = yield* drawScreen({ scope: testScope(organizationId), permissions: [], today }, { source: read.manifest.code, draw }, [], Object.fromEntries(names.map((name) => [name, []])))

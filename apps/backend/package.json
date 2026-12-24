@@ -22,7 +22,8 @@
     "@flowfokus/api": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "effect": "^4.2.1",
-    "hono": "^4.13.27"
+    "hono": "^4.13.27",
+    "sucrase": "3.35.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

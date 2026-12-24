@@ -7,9 +7,10 @@ import { checkDecisions, checkRecordFields, Decisions, Look, RecordFields, Recor
 import { AppAction, AppAutomation, AppRequest, AppRule, checkLogic, checkRequest, checkUpdates } from './logic.ts'
 import { AppReads, checkReads } from './reads.ts'
 import { listPanels } from './panels.ts'
+import { checkViews, usesReads } from './view-checks.ts'
 import { add, AppFilter, checkFilter, type Fields, findRepeats, key, list, type Problems, text } from './parts.ts'
 
-const MAX_MANIFEST_BYTES = 64 * 1024
+const MAX_MANIFEST_BYTES = 256 * 1024
 const MAX_CODE = 32 * 1024
 
 type Manifest = Schemas['AppManifest']
@@ -47,6 +48,14 @@ const AppBlock = Schema.Union([
     filter: Schema.optionalKey(AppFilter),
     reads: Schema.optionalKey(AppReads),
     draw: key,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal('view'),
+    title: text(100),
+    object_type: shownType,
+    filter: Schema.optionalKey(AppFilter),
+    reads: Schema.optionalKey(AppReads),
+    view: key,
   }),
 ])
 
@@ -89,6 +98,7 @@ export const ManifestSchema = Schema.Struct({
   record_pages: Schema.optionalKey(RecordPages),
   look: Schema.optionalKey(Look),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
+  views: Schema.optionalKey(list(Schema.Struct({ id: key, source: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE)) }), 0, 10)),
 })
 
 const decode = Schema.decodeUnknownExit(ManifestSchema, { errors: 'all', onExcessProperty: 'error' })
@@ -142,7 +152,7 @@ function checkUses(manifest: Manifest, problems: Problems): void {
       }
       if (block.kind === 'table') checkColumns(fields, block.columns, `${path}.columns`, problems)
       if (block.filter) checkFilter(fields, block.filter, `${path}.filter`, problems)
-      if (block.kind === 'screen') checkReads(objects, block.reads ?? [], `${path}.reads`, problems)
+      if (usesReads(block)) checkReads(objects, block.reads ?? [], `${path}.reads`, problems)
     }
   }
 
@@ -286,5 +296,6 @@ export function readManifest(raw: unknown): Read {
   checkSidebar(manifest, problems)
   checkRecordPages(manifest, problems)
   checkCode(manifest, problems)
+  checkViews(manifest, problems)
   return Object.keys(problems).length > 0 ? { ok: false, problems } : { ok: true, manifest }
 }

@@ -22,6 +22,7 @@ export function ActionDialog({
   fields,
   onClose,
   onRan,
+  onDone,
 }: {
   objectId: string;
   action: Schemas["AppAction"];
@@ -29,6 +30,7 @@ export function ActionDialog({
   fields: Schemas["FormField"][];
   onClose: () => void;
   onRan: () => Promise<void>;
+  onDone?: () => void;
 }) {
   const { slug } = useOrganization();
   const location = useDeskLocation();
@@ -52,6 +54,7 @@ export function ActionDialog({
       setProblems(formProblems(result.error.details));
       return;
     }
+    onDone?.();
     toast.show({ tone: "success", title: `${action.label} · ${result.data.display_name}` });
     onClose();
   }

@@ -53,7 +53,7 @@ export const APP_ICON_LABEL: Record<Schemas["AppIcon"], string> = {
   time: "Time",
 };
 
-export const BLOCK_LABEL: Record<Schemas["AppBlock"]["kind"], string> = { metric: "Count", table: "Table", screen: "Screen" };
+export const BLOCK_LABEL: Record<Schemas["AppBlock"]["kind"], string> = { metric: "Count", table: "Table", screen: "Screen", view: "Custom screen" };
 
 export function appState({ archived_at, live_version, has_draft }: Schemas["AppSummary"]): string {
   if (archived_at) return "Archived";
@@ -73,6 +73,7 @@ export interface BlockEdit {
   columns: string[];
   filter: string;
   draw: string | null;
+  view?: string;
   reads?: Schemas["AppRead"][];
 }
 
@@ -131,6 +132,7 @@ export interface AppEdit {
   code: string;
   business: BusinessEdit;
   look?: Manifest["look"];
+  views?: Manifest["views"];
 }
 
 const PANEL_PARTS = { member: "member_panels", program: "program_panels", sale: "sale_panels" } as const;
@@ -274,7 +276,8 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
         columns: block.kind === "table" ? block.columns : [],
         filter: block.filter ? filterKey(block.filter) : NO_FILTER,
         draw: block.kind === "screen" ? block.draw : null,
-        ...(block.kind === "screen" && block.reads ? { reads: block.reads } : {}),
+        ...(block.kind === "view" ? { view: block.view } : {}),
+        ...("reads" in block && block.reads ? { reads: block.reads } : {}),
       })),
     })),
     panels: PANEL_TARGETS.flatMap((target) => manifest[PANEL_PARTS[target]] ?? []).map((panel) => ({
@@ -301,6 +304,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
     code: manifest.code ?? "",
     business: editBusiness(manifest, live),
     look: manifest.look,
+    views: manifest.views,
   };
 }
 
@@ -397,6 +401,8 @@ export function appManifest(edit: AppEdit): Manifest {
   const actionIds = new Map(
     edit.objects.flatMap(({ actions }, index) => actions.map(({ key }, position) => [key, objects[index]?.actions?.[position]?.id ?? ""] as const)),
   );
+  const shownViews = new Set(edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, view }) => (kind === "view" && view ? [view] : []))));
+  const views = (edit.views ?? []).filter(({ id }) => shownViews.has(id));
   return {
     schema_version: 1,
     name: edit.name.trim(),
@@ -409,11 +415,12 @@ export function appManifest(edit: AppEdit): Manifest {
       return {
         slug,
         title: title.trim(),
-        blocks: blocks.map(({ kind, title: blockTitle, objectType, columns, filter: key, draw, reads }) => {
+        blocks: blocks.map(({ kind, title: blockTitle, objectType, columns, filter: key, draw, view, reads }) => {
           const filter = readFilter(key);
           const shared = { title: blockTitle.trim(), object_type: objectType, ...(filter ? { filter } : {}) };
           if (kind === "screen") return { kind, ...shared, ...(reads ? { reads } : {}), draw: draw ?? newName(blockTitle, "screen") };
-          return kind === "table" ? { kind, ...shared, columns } : { kind, ...shared };
+          if (kind === "view" && view) return { kind, ...shared, ...(reads ? { reads } : {}), view };
+          return kind === "table" ? { kind, ...shared, columns } : { kind: "metric", ...shared };
         }),
       };
     }),
@@ -447,6 +454,7 @@ export function appManifest(edit: AppEdit): Manifest {
     ...businessManifest(edit.business, { pageSlugs, nameCheck: (label) => newName(label, "check") }),
     ...(edit.look && edit.business.sidebar.length ? { look: edit.look } : {}),
     ...(edit.code.trim() ? { code: edit.code } : {}),
+    ...(views.length ? { views } : {}),
   };
 }
 
@@ -548,6 +556,7 @@ const PART_NAME: Record<string, string> = {
   groups: "sidebar group",
   items: "item",
   updates: "update",
+  views: "custom screen",
 };
 
 export function appErrorText(details: Record<string, string[]> | undefined): string | undefined {

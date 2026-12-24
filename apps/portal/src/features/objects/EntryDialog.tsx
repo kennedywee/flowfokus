@@ -19,15 +19,19 @@ export function EntryDialog({
   entry,
   editable,
   preset = {},
+  values,
   onClose,
   onSaved,
+  onDone,
 }: {
   object: Pick<Schemas["ObjectDefinition"], "id" | "name" | "fields">;
   entry: Schemas["ObjectEntry"] | undefined;
   editable: boolean;
   preset?: Schemas["ObjectEntry"]["references"];
+  values?: Schemas["FormValues"];
   onClose: () => void;
   onSaved: () => Promise<void>;
+  onDone?: () => void;
 }) {
   const { slug } = useOrganization();
   const toast = useToast();
@@ -38,7 +42,7 @@ export function EntryDialog({
     return result;
   }
   const save = useAction((input: EntryInput) => thenRefresh(saveEntry({ data: input })));
-  const [draft, setDraft] = useState(() => entryDraft(object.fields, entry?.values ?? presetValues(preset)));
+  const [draft, setDraft] = useState(() => entryDraft(object.fields, entry?.values ?? { ...values, ...presetValues(preset) }));
   const [problems, setProblems] = useState<Record<string, string>>({});
 
   async function submit() {
@@ -50,6 +54,7 @@ export function EntryDialog({
       setProblems(formProblems(result.error.details));
       return;
     }
+    onDone?.();
     toast.show({ tone: "success", title: `${entry ? "Entry saved" : "Entry added"} · ${result.data.display_name}` });
     onClose();
   }

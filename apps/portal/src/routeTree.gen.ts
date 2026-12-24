@@ -57,6 +57,7 @@ import { Route as OrgMetaobjectsObjectIdEditRouteImport } from './routes/$org/me
 import { Route as OrgMetaobjectsFieldsScreenRouteImport } from './routes/$org/metaobjects/fields/$screen'
 import { Route as OrgProductsProductIdEditRouteImport } from './routes/$org/products/$productId_.edit'
 import { Route as OrgProgramsProgramIdEditRouteImport } from './routes/$org/programs/$programId_.edit'
+import { Route as OrgViewCodeAppViewRouteImport } from './routes/$org/view-code/$app.$view'
 import { Route as OrgAppsAppIdDraftEditRouteImport } from './routes/$org/apps/$appId_.draft.edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -304,6 +305,11 @@ const OrgProgramsProgramIdEditRoute =
     path: '/programs/$programId/edit',
     getParentRoute: () => OrgRouteRoute,
   } as any)
+const OrgViewCodeAppViewRoute = OrgViewCodeAppViewRouteImport.update({
+  id: '/view-code/$app/$view',
+  path: '/view-code/$app/$view',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
 const OrgAppsAppIdDraftEditRoute = OrgAppsAppIdDraftEditRouteImport.update({
   id: '/apps/$appId_/draft/edit',
   path: '/apps/$appId/draft/edit',
@@ -359,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/$org/metaobjects/fields/$screen': typeof OrgMetaobjectsFieldsScreenRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/view-code/$app/$view': typeof OrgViewCodeAppViewRoute
   '/$org/apps/$appId/draft/edit': typeof OrgAppsAppIdDraftEditRoute
 }
 export interface FileRoutesByTo {
@@ -408,6 +415,7 @@ export interface FileRoutesByTo {
   '/$org/metaobjects/fields/$screen': typeof OrgMetaobjectsFieldsScreenRoute
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/view-code/$app/$view': typeof OrgViewCodeAppViewRoute
   '/$org/apps/$appId/draft/edit': typeof OrgAppsAppIdDraftEditRoute
 }
 export interface FileRoutesById {
@@ -460,6 +468,7 @@ export interface FileRoutesById {
   '/$org/metaobjects/fields/$screen': typeof OrgMetaobjectsFieldsScreenRoute
   '/$org/products/$productId_/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId_/edit': typeof OrgProgramsProgramIdEditRoute
+  '/$org/view-code/$app/$view': typeof OrgViewCodeAppViewRoute
   '/$org/apps/$appId_/draft/edit': typeof OrgAppsAppIdDraftEditRoute
 }
 export interface FileRouteTypes {
@@ -513,6 +522,7 @@ export interface FileRouteTypes {
     | '/$org/metaobjects/fields/$screen'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
+    | '/$org/view-code/$app/$view'
     | '/$org/apps/$appId/draft/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -562,6 +572,7 @@ export interface FileRouteTypes {
     | '/$org/metaobjects/fields/$screen'
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
+    | '/$org/view-code/$app/$view'
     | '/$org/apps/$appId/draft/edit'
   id:
     | '__root__'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/$org/metaobjects/fields/$screen'
     | '/$org/products/$productId_/edit'
     | '/$org/programs/$programId_/edit'
+    | '/$org/view-code/$app/$view'
     | '/$org/apps/$appId_/draft/edit'
   fileRoutesById: FileRoutesById
 }
@@ -963,6 +975,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgProgramsProgramIdEditRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/$org/view-code/$app/$view': {
+      id: '/$org/view-code/$app/$view'
+      path: '/view-code/$app/$view'
+      fullPath: '/$org/view-code/$app/$view'
+      preLoaderRoute: typeof OrgViewCodeAppViewRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
     '/$org/apps/$appId_/draft/edit': {
       id: '/$org/apps/$appId_/draft/edit'
       path: '/apps/$appId/draft/edit'
@@ -1014,6 +1033,7 @@ interface OrgRouteRouteChildren {
   OrgMetaobjectsFieldsScreenRoute: typeof OrgMetaobjectsFieldsScreenRoute
   OrgProductsProductIdEditRoute: typeof OrgProductsProductIdEditRoute
   OrgProgramsProgramIdEditRoute: typeof OrgProgramsProgramIdEditRoute
+  OrgViewCodeAppViewRoute: typeof OrgViewCodeAppViewRoute
   OrgAppsAppIdDraftEditRoute: typeof OrgAppsAppIdDraftEditRoute
 }
 
@@ -1058,6 +1078,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgMetaobjectsFieldsScreenRoute: OrgMetaobjectsFieldsScreenRoute,
   OrgProductsProductIdEditRoute: OrgProductsProductIdEditRoute,
   OrgProgramsProgramIdEditRoute: OrgProgramsProgramIdEditRoute,
+  OrgViewCodeAppViewRoute: OrgViewCodeAppViewRoute,
   OrgAppsAppIdDraftEditRoute: OrgAppsAppIdDraftEditRoute,
 }
 

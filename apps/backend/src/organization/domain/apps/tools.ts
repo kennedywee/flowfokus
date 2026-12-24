@@ -12,6 +12,7 @@ import { ManifestSchema, readManifest } from './manifest.ts'
 import { PAGE_TOOLS } from './page-tools.ts'
 import { SHAPE_TOOLS } from './shape-tools.ts'
 import { requireApp } from './store.ts'
+import { VIEW_TOOLS } from './view-tools.ts'
 
 const REQUIRED: Permission = 'settings:manage'
 
@@ -66,6 +67,7 @@ const agent = ({ userId }: ToolCaller) => ({ userId, source: 'agent' as const })
 const TOOLS: readonly AppTool[] = [
   ...PAGE_TOOLS,
   ...SHAPE_TOOLS,
+  ...VIEW_TOOLS,
   defineTool({
     name: 'inspect_workspace',
     description: 'The metaobjects of the business with their fields. Never returns entries.',

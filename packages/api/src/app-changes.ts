@@ -21,6 +21,7 @@ const SUBJECT: Partial<Record<string, string>> & Record<AppChange["subject"], st
   sidebar: "sidebar",
   record_page: "layout of the",
   look: "colors and layout of the shell",
+  view: "custom screen",
 };
 const UNNAMED: ReadonlySet<string> = new Set(["app", "code", "sidebar", "look"]);
 

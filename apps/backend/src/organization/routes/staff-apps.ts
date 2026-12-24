@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import type { ApiError } from '../../http/errors.ts'
 import { readJsonObject } from '../../http/idempotency.ts'
 import { dayInTimeZone } from '../../http/time.ts'
+import type { ApiEnv } from '../../env.ts'
 import type { AppCode } from '../../sandbox/service.ts'
 import { getStaff, requirePermission } from '../auth.ts'
 import type { Database, DatabaseError } from '../db/client.ts'
@@ -19,6 +20,7 @@ import {
   loadAppPanels,
   loadAppRuns,
   loadApps,
+  loadViewCode,
   restoreVersion,
   saveDraft,
   changeShape,
@@ -39,7 +41,7 @@ type Write = (
   body: Record<string, unknown>,
   actor: AppActor,
   nowIso: string,
-) => Effect.Effect<void, ApiError | DatabaseError, AppCode | Database>
+) => Effect.Effect<void, ApiError | DatabaseError, ApiEnv | AppCode | Database>
 
 const writeHandler = (write: Write) =>
   effectHandler<'/apps/:id'>((c) =>
@@ -57,7 +59,7 @@ type ShapeWrite = (
   body: Record<string, unknown>,
   actor: AppActor,
   nowIso: string,
-) => Effect.Effect<void, ApiError | DatabaseError, AppCode | Database>
+) => Effect.Effect<void, ApiError | DatabaseError, ApiEnv | AppCode | Database>
 
 const shapeHandler = (write: ShapeWrite) =>
   effectHandler((c) =>
@@ -141,6 +143,17 @@ staffAppRoutes.get(
       const reader = { organizationId: organization.id, organization, permissions, today, nowIso: DateTime.formatIso(now) }
       const draft = c.req.query('draft') === 'true'
       return c.json({ data: yield* loadAppPage(reader, c.req.param(), { draft }) })
+    }),
+  ),
+)
+
+staffAppRoutes.get(
+  '/app-views/:app/:view',
+  effectHandler<'/app-views/:app/:view'>((c) =>
+    Effect.gen(function* () {
+      const { organization, permissions } = yield* getStaff(c)
+      const draft = c.req.query('draft') === 'true'
+      return c.json({ data: yield* loadViewCode({ organizationId: organization.id, permissions }, c.req.param(), { draft }) })
     }),
   ),
 )

@@ -15,6 +15,7 @@ Flowfokus is a membership platform for businesses that work with bookings and me
 | [Automations](automations.md) | Work that runs without a person: triggers, steps, the canvas, and runs |
 | [Public pages](public-pages.md) | Pages of an app on the public site, and what members can do there |
 | [Code in apps](app-code.md) | Code that decides an action: how it runs, its limits, and how to write it |
+| [Views](views.md) | Interactive screens in React that the assistant writes: the kit, what they can change, and where they are on |
 | [Architecture](architecture.md) | System diagram, stack, layout, API contract, testing |
 | [Identity and access](access.md) | Identity, sign-in, API areas, permissions, WorkOS sync |
 | [Development](development.md) | Local setup, fake users, commands, checks, lint |

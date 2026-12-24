@@ -1,5 +1,8 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
+import { frontDesk } from './views/front-desk.ts'
+
+const NOTE = `(member) => (member.care ? { text: member.care, tone: "warning" } : { text: member.level ?? "Beginner", tone: "neutral" })`
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 
@@ -12,21 +15,6 @@ export default {
       return { refuse: program.name + ' is for ' + level.toLowerCase() + ' level and above.' }
     }
     return { allow: true }
-  },
-  day_plan({ entries, records, today }) {
-    const clients = new Map(records.clients.map((client) => [client.id, client.values]))
-    const classes = entries.filter(({ values }) => values.date === today).slice(0, 20)
-    if (classes.length === 0) return [{ kind: 'text', text: 'No classes today.' }]
-    return classes.map(({ id, values }) => {
-      const people = records.bookings.filter((booking) => booking.values.session === id)
-      const items = people.slice(0, 25).map(({ name, values: { member } }) => {
-        if (member && !clients.has(member)) return { title: name, text: 'Notes not loaded', tone: 'warning' }
-        const { level = 'Beginner', care } = clients.get(member) ?? {}
-        return { title: name, text: (care ? level + ' · ' + care : level).slice(0, 200), tone: care ? 'warning' : 'neutral' }
-      })
-      const summary = { title: 'Open class', text: values.booked + ' of ' + values.capacity + ' booked', entry: id }
-      return { kind: 'group', title: (values.time + ' ' + values.name).slice(0, 100), items: [{ kind: 'list', items: [summary, ...items] }] }
-    })
   },
 }
 `
@@ -72,14 +60,15 @@ export const PILATES: StoredManifest = {
       title: 'Today',
       blocks: [
         {
-          kind: 'screen',
-          title: 'Classes today',
+          kind: 'view',
+          title: 'Today',
           object_type: '$sessions',
           reads: [
             { as: 'bookings', object_type: '$bookings' },
-            { as: 'clients', object_type: '$members' },
+            { as: 'members', object_type: '$members' },
+            { as: 'programs', object_type: '$programs' },
           ],
-          draw: 'day_plan',
+          view: 'front_desk',
         },
       ],
     },
@@ -103,4 +92,5 @@ export const PILATES: StoredManifest = {
     ],
   },
   code: CODE,
+  views: [{ id: 'front_desk', source: frontDesk(NOTE) }],
 }

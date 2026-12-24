@@ -1,5 +1,6 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
+import { EQUIPMENT_BOARD } from './views/boards.ts'
 
 export const EQUIPMENT: StoredManifest = {
   schema_version: 1,
@@ -46,6 +47,11 @@ export const EQUIPMENT: StoredManifest = {
   ],
   pages: [
     {
+      slug: 'equipment_board',
+      title: 'Equipment board',
+      blocks: [{ kind: 'view', title: 'Equipment board', object_type: 'equipment', view: 'equipment_board' }],
+    },
+    {
       slug: 'equipment',
       title: 'Equipment',
       blocks: [
@@ -84,6 +90,7 @@ export const EQUIPMENT: StoredManifest = {
       ],
     },
   ],
+  views: [{ id: 'equipment_board', source: EQUIPMENT_BOARD }],
   member_panels: [],
   program_panels: [
     { title: 'Equipment', object_type: 'equipment', reference_field: 'program', columns: ['name', 'condition', 'last_checked'] },

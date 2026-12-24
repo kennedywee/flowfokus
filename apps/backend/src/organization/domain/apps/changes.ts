@@ -37,6 +37,9 @@ function compare<T>(
   ]
 }
 
+export const viewName = ({ pages }: StoredManifest, { id }: Schemas['AppView']) =>
+  pages.flatMap(({ blocks }) => blocks).find((block) => block.kind === 'view' && block.view === id)?.title
+
 // WHY: An automation acts without a person, so it has its own line also when its whole object is new.
 function listAutomations(object: StoredManifest['objects'][number], old: StoredManifest['objects'][number] | undefined): Change[] {
   const both = {
@@ -52,7 +55,7 @@ export function listChanges(
   draft: StoredManifest,
   entryCounts: ReadonlyMap<string, number>,
 ): Change[] {
-  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], record_fields: {}, decisions: [], sidebar: undefined, look: undefined, record_pages: undefined, code: undefined }
+  const before = live ?? { ...draft, objects: [], pages: [], member_panels: [], program_panels: [], sale_panels: [], site_pages: [], record_fields: {}, decisions: [], sidebar: undefined, look: undefined, record_pages: undefined, code: undefined, views: [] }
   const identity = ({ name, icon }: StoredManifest) => ({ name, icon })
   const app = same(identity(before), identity(draft))
     ? []
@@ -108,6 +111,7 @@ export function listChanges(
     ...compare('look', looks(before), looks(draft), { key: () => 'look', name: () => 'look' }),
     ...compare('record_page', layouts(before), layouts(draft), layout),
     ...compare('code', code(before), code(draft), { key: () => 'code', name: () => 'code' }),
+    ...compare('view', before.views ?? [], draft.views ?? [], { key: ({ id }) => id, name: (view) => viewName(draft, view) ?? viewName(before, view) ?? view.id }),
     ...compare('page', before.pages, draft.pages, { key: ({ slug }) => slug, name: ({ title }) => title }),
     ...compare('member_panel', before.member_panels, draft.member_panels, panel),
     ...compare('program_panel', before.program_panels ?? [], draft.program_panels ?? [], panel),

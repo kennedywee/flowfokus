@@ -3,6 +3,7 @@ import { DateTime, Effect, Exit, Schema } from 'effect'
 import type { Directory, DirectoryError } from '../../../directory/client.ts'
 import { type ApiError, apiError } from '../../../http/errors.ts'
 import { dayInTimeZone } from '../../../http/time.ts'
+import type { ApiEnv } from '../../../env.ts'
 import type { AppCode } from '../../../sandbox/service.ts'
 import type { Database, DatabaseError } from '../../db/client.ts'
 import { shapeProblems } from './manifest.ts'
@@ -15,7 +16,7 @@ export interface ToolCaller {
   timezone: string
 }
 
-type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryError, Database | Directory | AppCode>
+type ToolResult = Effect.Effect<unknown, ApiError | DatabaseError | DirectoryError, Database | Directory | AppCode | ApiEnv>
 
 export interface ToolNeeds {
   permission?: Permission

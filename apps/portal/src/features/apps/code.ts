@@ -32,6 +32,16 @@ const readTexts = (manifest: Used, reads: readonly Schemas["AppRead"][]) =>
     return shape ? [shapeText(shape)] : [];
   });
 
+export const listViews = (manifest: Used): CodeUse[] =>
+  manifest.pages.flatMap(({ blocks }) =>
+    blocks.flatMap((block) => {
+      const object = block.kind === "view" ? findShape(manifest, block.object_type) : undefined;
+      return block.kind === "view" && object
+        ? [{ id: block.view, name: block.title, reads: [shapeText(object), ...readTexts(manifest, block.reads ?? [])].join(", "), sets: null }]
+        : [];
+    }),
+  );
+
 const listScreens = (manifest: Used) => {
   const { pages } = manifest;
   const blocks = pages.flatMap((page) => page.blocks.flatMap((block) => (block.kind === "screen" ? [block] : [])));

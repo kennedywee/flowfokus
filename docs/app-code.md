@@ -1,6 +1,6 @@
 # Code in apps
 
-Code in an [app](apps.md) does three things. It works out what an action sets, such as which price to use. It describes [screens](#screens), such as a floor plan. It [decides](#decisions) if a member may book or buy. The assistant or a developer writes the code, and a person applies it.
+Code in an [app](apps.md) does three things. It works out what an action sets, such as which price to use. It describes [screens](#screens), such as a floor plan. For a screen that people work in, write a [view](views.md). It [decides](#decisions) if a member may book or buy. The assistant or a developer writes the code, and a person applies it.
 
 ## How an action runs
 

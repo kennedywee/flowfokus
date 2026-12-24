@@ -1,5 +1,12 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
+import { GRADING_BOARD } from './views/boards.ts'
+import { frontDesk } from './views/front-desk.ts'
+
+const NOTE = `(member, program, today) => {
+  if (program.sparring && !(member.medical_until >= today)) return { text: "No valid medical", tone: "critical" }
+  return { text: (member.belt ?? "White") + " belt", tone: "neutral" }
+}`
 
 const BELTS = ['White', 'Blue', 'Purple', 'Brown', 'Black']
 const WEIGHTS = ['Flyweight', 'Bantamweight', 'Featherweight', 'Lightweight', 'Welterweight', 'Middleweight', 'Light heavyweight', 'Heavyweight']
@@ -106,6 +113,23 @@ export const FIGHTING_GYM: StoredManifest = {
   ],
   pages: [
     {
+      slug: 'front_desk',
+      title: 'Front desk',
+      blocks: [
+        {
+          kind: 'view',
+          title: 'Front desk',
+          object_type: '$sessions',
+          reads: [
+            { as: 'bookings', object_type: '$bookings' },
+            { as: 'members', object_type: '$members' },
+            { as: 'programs', object_type: '$programs' },
+          ],
+          view: 'front_desk',
+        },
+      ],
+    },
+    {
       slug: 'fighters',
       title: 'Fighters by belt',
       blocks: [{ kind: 'screen', title: 'Fighters by belt', object_type: '$members', draw: 'roster' }],
@@ -113,16 +137,7 @@ export const FIGHTING_GYM: StoredManifest = {
     {
       slug: 'gradings',
       title: 'Gradings',
-      blocks: [
-        {
-          kind: 'table',
-          title: 'Planned gradings',
-          object_type: 'grading',
-          columns: ['name', 'member', 'new_belt'],
-          filter: { field: 'result', value: 'Planned' },
-        },
-        { kind: 'table', title: 'All gradings', object_type: 'grading', columns: ['name', 'member', 'new_belt', 'result', 'graded_on'] },
-      ],
+      blocks: [{ kind: 'view', title: 'Gradings', object_type: 'grading', view: 'grading_board' }],
     },
     {
       slug: 'bouts',
@@ -141,7 +156,7 @@ export const FIGHTING_GYM: StoredManifest = {
   decisions: [{ id: 'may_train', label: 'Belt and medical check', asked: 'booking', reads: [] }],
   sidebar: {
     groups: [
-      { items: [{ page: 'calendar', label: 'Timetable' }, { page: 'members', label: 'Fighters' }, { app_page: 'fighters' }] },
+      { items: [{ app_page: 'front_desk' }, { page: 'calendar', label: 'Timetable' }, { page: 'members', label: 'Fighters' }, { app_page: 'fighters' }] },
       { label: 'Progress', items: [{ app_page: 'gradings' }, { app_page: 'bouts' }] },
       {
         label: 'Business',
@@ -150,4 +165,8 @@ export const FIGHTING_GYM: StoredManifest = {
     ],
   },
   code: CODE,
+  views: [
+    { id: 'front_desk', source: frontDesk(NOTE) },
+    { id: 'grading_board', source: GRADING_BOARD },
+  ],
 }

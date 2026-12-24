@@ -1,5 +1,12 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
+import { frontDesk } from './views/front-desk.ts'
+
+const NOTE = `(member, program) => {
+  if (program.needs_induction && !member.induction_on) return { text: "Needs an induction", tone: "warning" }
+  if (member.membership === "Ended") return { text: "Membership ended", tone: "critical" }
+  return member.goal ? { text: member.goal, tone: "neutral" } : null
+}`
 
 const CODE = `export default {
   may_train({ member, program }) {
@@ -58,6 +65,23 @@ export const GYM: StoredManifest = {
   ],
   pages: [
     {
+      slug: 'front_desk',
+      title: 'Front desk',
+      blocks: [
+        {
+          kind: 'view',
+          title: 'Front desk',
+          object_type: '$sessions',
+          reads: [
+            { as: 'bookings', object_type: '$bookings' },
+            { as: 'members', object_type: '$members' },
+            { as: 'programs', object_type: '$programs' },
+          ],
+          view: 'front_desk',
+        },
+      ],
+    },
+    {
       slug: 'renewals',
       title: 'Renewals',
       blocks: [{ kind: 'screen', title: 'Renewals', object_type: '$members', draw: 'renewals' }],
@@ -82,9 +106,10 @@ export const GYM: StoredManifest = {
   decisions: [{ id: 'may_train', label: 'Induction check', asked: 'booking', reads: [] }],
   sidebar: {
     groups: [
-      { items: [{ page: 'calendar', label: 'Classes' }, { page: 'members' }, { app_page: 'renewals' }, { app_page: 'training_plans' }] },
+      { items: [{ app_page: 'front_desk' }, { page: 'calendar', label: 'Classes' }, { page: 'members' }, { app_page: 'renewals' }, { app_page: 'training_plans' }] },
       { label: 'Business', items: [{ page: 'programs' }, { page: 'products', label: 'Memberships' }, { page: 'sales' }, { page: 'forms' }] },
     ],
   },
   code: CODE,
+  views: [{ id: 'front_desk', source: frontDesk(NOTE) }],
 }

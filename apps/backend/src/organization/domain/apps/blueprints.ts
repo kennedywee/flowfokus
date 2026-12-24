@@ -39,7 +39,7 @@ export function fitBlueprint(manifest: StoredManifest, taken: ReadonlySet<string
       blocks: page.blocks.map((block) => ({
         ...block,
         object_type: rename(block.object_type),
-        ...(block.kind === 'screen' && block.reads ? { reads: renameReads(block.reads) } : {}),
+        ...('reads' in block && block.reads ? { reads: renameReads(block.reads) } : {}),
       })),
     })),
     member_panels: renamePanels(manifest.member_panels),

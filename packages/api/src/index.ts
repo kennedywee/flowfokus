@@ -12,6 +12,21 @@ export {
   type RecordPageName,
   type RecordPageSection,
 } from "./record-pages.ts";
+export {
+  readViewCss,
+  scopeClasses,
+  VIEW_HOOKS,
+  VIEW_ICONS,
+  VIEW_KIT,
+  VIEW_MODULE,
+  VIEW_PAGES,
+  VIEW_REFUSED,
+  VIEW_SHARED_PROPS,
+  type ViewComponent,
+  type ViewHook,
+  type ViewIcon,
+  type ViewPage,
+} from "./view-kit.ts";
 export { formProblems, toFormValues, type FormDraft } from "./forms.ts";
 
 export type Schemas = components["schemas"];

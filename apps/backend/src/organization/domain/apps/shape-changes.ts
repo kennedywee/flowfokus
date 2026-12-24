@@ -3,8 +3,11 @@ import { Exit, Schema } from 'effect'
 import type { StoredManifest } from '../../db/schema.ts'
 import { findRecordKind } from '../records/fields.ts'
 import { RECORD_NAMES } from './business.ts'
+import { viewName } from './changes.ts'
 import { needsCode, shapeProblems } from './manifest.ts'
+import { isReadyMade } from './views.ts'
 import type { Problems } from './parts.ts'
+import { readsOf } from './view-checks.ts'
 
 export type Changes = Schemas['ShapeChanges']
 
@@ -47,6 +50,7 @@ export const ChangesSchema = Schema.Struct({
   sidebar: Schema.optionalKey(Sidebar),
   record_pages: Schema.optionalKey(Part),
   code: Schema.optionalKey(Schema.String),
+  views: Schema.optionalKey(Schema.Array(partWith({ id: Schema.String }))),
   entries: Schema.optionalKey(
     Schema.Array(Schema.Struct({ object_type: Schema.String, values: Part })).check(Schema.isMaxLength(MAX_NEW_ENTRIES)),
   ),
@@ -100,7 +104,7 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
 
   const pages = put(before.pages, changes.pages, ({ slug }) => slug).flatMap((page) => {
     if (noPages.has(page.slug)) return []
-    const blocks = page.blocks.filter((block) => isLeft(block) && (block.kind !== 'screen' || (block.reads ?? []).every(isLeft)))
+    const blocks = page.blocks.filter((block) => isLeft(block) && readsOf(block).every(isLeft))
     return blocks.length > 0 || page.blocks.length === 0 ? [{ ...page, blocks }] : []
   })
   const slugs = new Set(pages.map(({ slug }) => slug))
@@ -120,7 +124,11 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
   const decisions = put(before.decisions, changes.decisions, ({ id }) => id)
     .filter(({ id }) => !noDecisions.has(id))
     .map((decision) => ({ ...decision, reads: decision.reads.filter(isLeft) }))
-  const { record_fields: _fields, decisions: _decisions, program_panels: _program, sale_panels: _sale, ...rest } = before
+  const { record_fields: _fields, decisions: _decisions, program_panels: _program, sale_panels: _sale, views: _views, ...rest } = before
+  const usedViews = new Set(pages.flatMap(({ blocks }) => blocks.flatMap((block) => (block.kind === 'view' ? [block.view] : []))))
+  // WHY: A new view that no page shows stays in, so the check can say so. An old one goes away with its page.
+  const sent = new Set(changes.views?.map(({ id }) => id))
+  const views = put(before.views, changes.views, ({ id }) => id).filter(({ id }) => usedViews.has(id) || sent.has(id))
   const merged: StoredManifest = {
     ...rest,
     ...(changes.name === undefined ? {} : { name: changes.name }),
@@ -134,6 +142,7 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
     ...listIfAny('sale_panels', panels('sale_panels')),
     ...(fields.length > 0 ? { record_fields: Object.fromEntries(fields) } : {}),
     ...listIfAny('decisions', decisions),
+    ...listIfAny('views', views),
     sidebar,
   }
   if (changes.code !== undefined || needsCode(merged)) return merged
@@ -176,6 +185,12 @@ function readsOtherData(before: StoredManifest, after: StoredManifest, decision:
   })
 }
 
+// WHY: A custom view runs in the session of everyone who opens it, so the assistant never puts one live by itself.
+const listNewViews = (before: StoredManifest, after: StoredManifest) =>
+  (after.views ?? [])
+    .filter(({ id, source }) => !isReadyMade(source) && before.views?.find((view) => view.id === id)?.source !== source)
+    .map((view) => viewName(after, view) ?? view.id)
+
 export interface Risk {
   label: string
   value: string
@@ -198,6 +213,7 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
     ...lines('No longer checked', ended.map(({ decision }) => decision.label)),
     ...lines('Records a sale', sales.map(({ action }) => action.label)),
     ...lines('Runs code', coded.map(({ action }) => action.label)),
+    ...lines('Screens with new code', listNewViews(before, after)),
     ...lines('Runs by itself', automations.map(({ name }) => name)),
   ]
 }
