@@ -22,7 +22,8 @@ export function FixScreen({ title, problem, chatId }: { title: string; problem: 
     const text = `Fix ${title}. It stopped with: ${problem.slice(0, MAX_PROBLEM)}`;
     const result = await (chatId ? sendAssistantMessage({ data: { slug, chatId, text, idempotencyKey, ...screen() } }) : start.send(text, idempotencyKey));
     if (!result.ok) return void toast.show({ tone: "error", title: "The assistant did not start", body: failureMessage(result.error) });
-    show({ open: true, chatId: result.data.id, opened: 0, turn: state.turn + 1 });
+    // WHY: The broken preview still waits in this chat, so only the next one must open by itself.
+    show({ open: true, chatId: result.data.id, opened: chatId ? null : 0, turn: state.turn + 1 });
   }
   return (
     <Button type="button" variant="secondary" size="compact" disabled={start.pending} onClick={() => void fix()}>
