@@ -61,7 +61,7 @@ const SALE_FACTS: readonly Fact[] = ['member', 'sale', 'member_name']
 
 export const AppRequest = Schema.Struct({ label: text(40), asks: list(key, 0, 20), sets: list(AppSet, 0, 20) })
 
-const AppFill = Schema.Union([
+export const AppFill = Schema.Union([
   Schema.Struct({ field: key, value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]) }),
   Schema.Struct({ field: key, from: Schema.Literals(Object.keys(FACTS) as Fact[]) }),
 ])
@@ -184,14 +184,13 @@ function fillProblem(field: Field, fill: Schemas['AppFill'], facts: readonly Fac
   return checkValues(toStoredFields([field]), { [field.id]: value }).values[field.id] === undefined ? 'does not fit the field' : null
 }
 
-function checkAdds(
-  { fields, rules = [] }: Schemas['AppObject'],
+export function checkAdds(
+  { fields, rules = [] }: Pick<Schemas['AppObject'], 'fields' | 'rules'>,
   adds: readonly Schemas['AppFill'][],
-  start: Automation['start'],
+  facts: readonly Fact[],
   path: string,
   problems: Problems,
 ): void {
-  const facts = start.kind === 'sale.paid' ? SALE_FACTS : BOOKING_FACTS
   for (const index of findRepeats(adds.map(({ field }) => field))) add(problems, `${path}.${index}.field`, 'is used twice')
   for (const [index, fill] of adds.entries()) {
     const field = fields.find(({ id }) => id === fill.field)
@@ -251,7 +250,7 @@ function checkEventAutomation(object: Schemas['AppObject'], automation: Automati
   }
   if (adds) {
     if (match !== undefined) add(problems, `${at}.match`, 'cannot be used with adds')
-    checkAdds(object, adds, start, `${at}.adds`, problems)
+    checkAdds(object, adds, start.kind === 'sale.paid' ? SALE_FACTS : BOOKING_FACTS, `${at}.adds`, problems)
   }
   if (action === undefined) return
   const other = start.kind === 'sale.paid' ? 'sale' : 'program'

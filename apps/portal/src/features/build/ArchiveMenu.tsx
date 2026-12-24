@@ -16,7 +16,7 @@ export function ArchiveMenu({
   send,
   onArchived,
 }: {
-  noun: "form" | "metaobject";
+  noun: "form" | "metaobject" | "automation";
   name: string;
   send: () => Promise<Result<unknown>>;
   onArchived: () => void;
@@ -28,7 +28,7 @@ export function ArchiveMenu({
     const result = await archive.run(undefined);
     if (!result.ok) return;
     setAsking(false);
-    toast.show({ tone: "success", title: `${noun === "form" ? "Form" : "Metaobject"} archived · ${name}` });
+    toast.show({ tone: "success", title: `${noun.charAt(0).toUpperCase()}${noun.slice(1)} archived · ${name}` });
     onArchived();
   }
   return (

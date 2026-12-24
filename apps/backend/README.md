@@ -44,6 +44,7 @@ An event says what happened, such as `sale.paid` or `entry.created`. It is a row
 Work that must happen later is a row in `scheduled_jobs`. One alarm per business wakes the object for the earliest row. A failed job is retried with a growing wait, and stops after eight attempts. The jobs are:
 
 - `release_checkout_hold` releases an unpaid checkout hold after 30 minutes.
+- `start_automation` finds the members who are due for a daily [automation of the business](../../docs/automations.md), and `advance_automation_run` takes one run through its next steps.
 - `run_automations` runs the [date automations](../../docs/apps.md#automations) of an app object, each day and after a save.
 - `delete_old_events` deletes [events](#events) older than 90 days. It waits until a business has one.
 

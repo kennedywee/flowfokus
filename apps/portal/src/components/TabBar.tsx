@@ -6,7 +6,7 @@ import { type NavItem, tabItems } from "../lib/sidebar";
 import { NavLink, navIcon } from "./NavLink";
 
 const CREATE_FORMS = ["/members/new", "/sales/new", "/programs/new", "/products/new", "/apps/new", "/forms/new", "/metaobjects/new"];
-const EDIT_FORM = /^\/((programs|products|metaobjects)\/[^/]+\/edit|metaobjects\/fields\/[^/]+|forms\/[^/]+|apps\/[^/]+\/draft\/edit)$/;
+const EDIT_FORM = /^\/((programs|products|metaobjects)\/[^/]+\/edit|metaobjects\/fields\/[^/]+|forms\/[^/]+|apps\/[^/]+\/draft\/edit|automations\/[^/]+)$/;
 
 export function ownerTab(pathname: string, slug: string, tabs: readonly Pick<NavItem, "label" | "path">[]): string {
   const base = `/${slug}`;

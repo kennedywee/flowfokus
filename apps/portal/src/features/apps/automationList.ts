@@ -16,9 +16,9 @@ export interface ListedAutomation {
 }
 
 export interface LoadedAutomations {
-  apps: Schemas["AppSummary"][];
+  own: Schemas["AutomationSummary"][];
   automations: ListedAutomation[];
-  runs: Result<Schemas["AppRun"][]>;
+  runs: Result<HistoryItem[]>;
 }
 
 export function automationName({ fields, actions = [] }: Item, { action, start }: Schemas["AppAutomation"]): string {
@@ -47,8 +47,12 @@ export function appAutomations({ app, draft, live }: Detail): ListedAutomation[]
   return [...running, ...list(draft, false).filter(({ key }) => !known.has(key))];
 }
 
-export const latestRuns = (lists: readonly Schemas["AppRun"][][]): Schemas["AppRun"][] =>
-  lists
-    .flat()
-    .sort((a, b) => Date.parse(b.ran_at) - Date.parse(a.ran_at))
+export type HistoryItem = { kind: "app"; at: string; run: Schemas["AppRun"] } | { kind: "own"; at: string; run: Schemas["AutomationRun"] };
+
+export const latestRuns = (apps: readonly Schemas["AppRun"][], own: readonly Schemas["AutomationRun"][]): HistoryItem[] =>
+  [
+    ...apps.map((run): HistoryItem => ({ kind: "app", at: run.ran_at, run })),
+    ...own.map((run): HistoryItem => ({ kind: "own", at: run.created_at, run })),
+  ]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, SHOWN_RUNS);

@@ -58,7 +58,7 @@ An object can hold two kinds of logic. Both are part of the manifest.
 
 ## Automations
 
-An automation runs an action of the app without a person, or adds an entry. It is part of the manifest.
+An automation runs an action of the app without a person, or adds an entry. It is part of the manifest. A business can also build [automations without an app](automations.md).
 
 | Start | When it runs |
 | --- | --- |
@@ -102,7 +102,7 @@ flowchart LR
 
 An object that belongs to an app changes only through the app. `/staff/objects` does not list it. Its entries use the same entry routes as every metaobject.
 
-Staff build apps on the Apps page of the sidebar. The list, an app, and its editor each have an address under `/<org>/apps`. The Automations page lists the automations of every open app, with one history. Each one opens in the editor of its app.
+Staff build apps on the Apps page of the sidebar. The list, an app, and its editor each have an address under `/<org>/apps`. The [Automations page](automations.md) also lists the automations of every open app. Each one opens in the editor of its app.
 
 ## Who can do what
 

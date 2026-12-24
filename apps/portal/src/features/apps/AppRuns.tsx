@@ -13,14 +13,14 @@ export function AppRuns({ runs }: { runs: Result<Schemas["AppRun"][]> }) {
     <Section id="app-runs" title="Automation history">
       <ul className="settings-rows">
         {runs.data.map((run) => (
-          <RunRow key={run.id} run={run} />
+          <AppRunRow key={run.id} run={run} />
         ))}
       </ul>
     </Section>
   );
 }
 
-function RunRow({ run }: { run: Schemas["AppRun"] }) {
+export function AppRunRow({ run }: { run: Schemas["AppRun"] }) {
   const { timezone } = useOrganization();
   return (
     <li className="app-version">
