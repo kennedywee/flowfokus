@@ -4084,7 +4084,7 @@ export interface components {
         };
         /**
          * @description What the sidebar shows, in order. A page that is left out stays at its address and in the search.
-         *     Pages of other apps follow. Apps always shows for people who manage them. Only one live app can have it.
+         *     Pages of other apps follow. Only one live app can have it.
          */
         AppSidebar: {
             groups: components["schemas"]["AppSidebarGroup"][];

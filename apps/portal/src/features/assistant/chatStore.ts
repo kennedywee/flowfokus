@@ -19,23 +19,36 @@ interface ChatSource {
   read: () => Promise<Result<Chat>>;
   opened: number | null;
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
+  shaped?: number;
+  onShaped?: () => void;
   every?: number;
 }
 
 export const LOST: Failure = { status: 0, code: "api_unreachable", message: "Flowfokus did not respond." };
 const SLOWER_AFTER_FAILURE = 4;
 
-export function createChatStore({ chat, read, opened, onOpen, every = 1000 }: ChatSource): ChatStore {
+const shapeRevision = ({ messages }: Chat) => Math.max(0, ...messages.map(({ change }) => change?.shape_revision ?? 0));
+
+export function createChatStore({ chat, read, opened, onOpen, shaped = 0, onShaped, every = 1000 }: ChatSource): ChatStore {
   const listeners = new Set<() => void>();
   let current: ChatSnapshot = { chat, error: null };
   let turn = 0;
   let seen = opened ?? chat.destination?.id ?? 0;
+  let shown = shaped;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function show(next: ChatSnapshot) {
     current = next;
     for (const listener of listeners) listener();
     openNew();
+    showShape();
+  }
+
+  function showShape() {
+    const revision = shapeRevision(current.chat);
+    if (revision <= shown) return;
+    shown = revision;
+    onShaped?.();
   }
 
   function openNew() {
@@ -64,6 +77,7 @@ export function createChatStore({ chat, read, opened, onOpen, every = 1000 }: Ch
     subscribe(listener) {
       listeners.add(listener);
       openNew();
+      showShape();
       schedule();
       return () => {
         listeners.delete(listener);

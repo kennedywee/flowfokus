@@ -8,9 +8,12 @@ import { SubmitButton } from "../../components/ui";
 import { failureMessage } from "../../lib/format";
 import { useAction, useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
+import { getShape } from "../../lib/shape.functions";
 import { getRecordFields, saveRecordFields } from "../../lib/staff.functions";
 import { FormFields } from "../forms/FormFields";
 import { SaleDialog } from "../sales/SaleDialogs";
+import { RecordFieldsDialog } from "../shape/RecordFieldsDialog";
+import { useShape } from "../shape/shape";
 import { entryDraft, entryText, showsEveryProblem } from "./facts";
 import { SCREENS } from "./screens";
 
@@ -27,7 +30,13 @@ function Fields({ screen, id }: Target) {
   const editable = useCan()(SCREENS[screen].write);
   const load = useCallback(() => getRecordFields({ data: { slug, screen, id } }), [slug, screen, id]);
   const { data, reload, loaderRef } = useLoaded(load);
+  const { customizing } = useShape();
   const [editing, setEditing] = useState<Schemas["RecordFields"] | null>(null);
+  const [arranging, setArranging] = useState<Schemas["AppField"][] | null>(null);
+  async function arrange() {
+    const shape = await getShape({ data: { slug } }).catch(() => null);
+    if (shape?.ok) setArranging(shape.data.manifest.record_fields?.[screen] ?? []);
+  }
   return (
     <div className="panel-loaded" ref={loaderRef}>
       {data && !data.ok ? (
@@ -35,11 +44,15 @@ function Fields({ screen, id }: Target) {
           <p className="panel-group__text">The fields did not load. {failureMessage(data.error)}</p>
         </PanelGroup>
       ) : null}
-      {data?.ok && data.data.fields.length ? (
+      {data?.ok && (customizing || data.data.fields.length) ? (
         <PanelGroup
           title="Custom fields"
           action={
-            editable ? (
+            customizing ? (
+              <Button type="button" variant="secondary" size="compact" onClick={() => void arrange()}>
+                Change fields
+              </Button>
+            ) : editable ? (
               <Button type="button" variant="ghost" size="compact" aria-label="Edit custom fields" onClick={() => setEditing(data.data)}>
                 Edit
               </Button>
@@ -55,6 +68,7 @@ function Fields({ screen, id }: Target) {
           </PanelRows>
         </PanelGroup>
       ) : null}
+      {arranging ? <RecordFieldsDialog record={screen} fields={arranging} onClose={() => setArranging(null)} /> : null}
       {editing ? <FieldsDialog screen={screen} id={id} record={editing} onClose={() => setEditing(null)} onSaved={reload} /> : null}
     </div>
   );

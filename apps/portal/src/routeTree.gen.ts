@@ -17,6 +17,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignOutRouteImport } from './routes/sign-out'
 import { Route as OrgIndexRouteImport } from './routes/$org/index'
 import { Route as OrgSplatRouteImport } from './routes/$org/$'
+import { Route as OrgStartRouteImport } from './routes/$org/start'
 import { Route as ComponentsIndexRouteImport } from './routes/components/index'
 import { Route as ComponentsNameRouteImport } from './routes/components/$name'
 import { Route as OrgAppsIndexRouteImport } from './routes/$org/apps/index'
@@ -95,6 +96,11 @@ const OrgIndexRoute = OrgIndexRouteImport.update({
 const OrgSplatRoute = OrgSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
+const OrgStartRoute = OrgStartRouteImport.update({
+  id: '/start',
+  path: '/start',
   getParentRoute: () => OrgRouteRoute,
 } as any)
 const ComponentsIndexRoute = ComponentsIndexRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-out': typeof SignOutRoute
   '/$org/$': typeof OrgSplatRoute
+  '/$org/start': typeof OrgStartRoute
   '/components/$name': typeof ComponentsNameRoute
   '/$org/': typeof OrgIndexRoute
   '/components/': typeof ComponentsIndexRoute
@@ -352,6 +359,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-out': typeof SignOutRoute
   '/$org/$': typeof OrgSplatRoute
+  '/$org/start': typeof OrgStartRoute
   '/components/$name': typeof ComponentsNameRoute
   '/$org': typeof OrgIndexRoute
   '/components': typeof ComponentsIndexRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-out': typeof SignOutRoute
   '/$org/$': typeof OrgSplatRoute
+  '/$org/start': typeof OrgStartRoute
   '/components/$name': typeof ComponentsNameRoute
   '/$org/': typeof OrgIndexRoute
   '/components/': typeof ComponentsIndexRoute
@@ -453,6 +462,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-out'
     | '/$org/$'
+    | '/$org/start'
     | '/components/$name'
     | '/$org/'
     | '/components/'
@@ -500,6 +510,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-out'
     | '/$org/$'
+    | '/$org/start'
     | '/components/$name'
     | '/$org'
     | '/components'
@@ -549,6 +560,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-out'
     | '/$org/$'
+    | '/$org/start'
     | '/components/$name'
     | '/$org/'
     | '/components/'
@@ -656,6 +668,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$org/$'
       preLoaderRoute: typeof OrgSplatRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
+    '/$org/start': {
+      id: '/$org/start'
+      path: '/start'
+      fullPath: '/$org/start'
+      preLoaderRoute: typeof OrgStartRouteImport
       parentRoute: typeof OrgRouteRoute
     }
     '/components/': {
@@ -936,6 +955,7 @@ declare module '@tanstack/react-router' {
 
 interface OrgRouteRouteChildren {
   OrgSplatRoute: typeof OrgSplatRoute
+  OrgStartRoute: typeof OrgStartRoute
   OrgIndexRoute: typeof OrgIndexRoute
   OrgAppsAppIdRoute: typeof OrgAppsAppIdRoute
   OrgAppsNewRoute: typeof OrgAppsNewRoute
@@ -978,6 +998,7 @@ interface OrgRouteRouteChildren {
 
 const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgSplatRoute: OrgSplatRoute,
+  OrgStartRoute: OrgStartRoute,
   OrgIndexRoute: OrgIndexRoute,
   OrgAppsAppIdRoute: OrgAppsAppIdRoute,
   OrgAppsNewRoute: OrgAppsNewRoute,

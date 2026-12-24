@@ -19,6 +19,11 @@ import { ContextSwitcher } from "../../components/ContextSwitcher";
 import { KeyboardShortcuts } from "../../components/KeyboardShortcuts";
 import { AssistantButton, AssistantPanel } from "../../features/assistant/AssistantPanel";
 import { AssistantPanelProvider, useAssistantPanel } from "../../features/assistant/panel";
+import { CustomizeBar, CustomizeButton, CustomizeSheet, SetUpLink, useInlinePanel } from "../../features/shape/Customize";
+import { CustomizePanel } from "../../features/shape/CustomizePanel";
+import { useShape } from "../../features/shape/shape";
+import { ShapeProvider } from "../../features/shape/ShapeProvider";
+import { TopNav } from "../../features/shape/TopNav";
 import { SettingsDialog, useSettings } from "../../features/settings/SettingsDialog";
 import { readSettingsSearch } from "../../features/settings/sections";
 import { PageActionsSlot } from "../../components/PageActions";
@@ -128,7 +133,9 @@ function OrganizationLayout() {
 
   return (
     <AssistantPanelProvider start={panel}>
-      <Shell organization={organization.data} organizations={organizations} canSignOut={access.kind === "workos"} />
+      <ShapeProvider>
+        <Shell organization={organization.data} organizations={organizations} canSignOut={access.kind === "workos"} />
+      </ShapeProvider>
     </AssistantPanelProvider>
   );
 }
@@ -202,6 +209,8 @@ function Shell({
   const assistant = useAssistantPanel();
   useShortcut("i", () => assistant.show({ open: !assistant.state.open }), { mod: true, enabled: assistant.allowed && !assistant.onPage });
   useShortcut("?", () => setShortcuts(true));
+  const shaping = useShape();
+  const isEmpty = data.shape?.empty === true;
 
   async function chooseLocation(id: string) {
     const token = ++locationRequest.current;
@@ -270,15 +279,35 @@ function Shell({
         : [],
     ),
     { label: "Settings", icon: "general", open: () => settings.open("general") },
+    ...(shaping.allowed && !isEmpty ? [{ label: "Customize", icon: "edit" as const, open: () => shaping.customize(true) }] : []),
   ];
 
+  const account = (side: "top" | "bottom", onNavigate?: () => void) => (
+    <AccountMenu
+      actor={data.actor}
+      side={side}
+      canSignOut={canSignOut}
+      onNavigate={() => onNavigate?.()}
+      onShortcuts={() => {
+        onNavigate?.();
+        setShortcuts(true);
+      }}
+    />
+  );
+
   return (
-    <SidebarProvider closeOnKey={pathname}>
+    <SidebarProvider
+      closeOnKey={pathname}
+      data-accent={shaping.look.accent}
+      data-navigation={isEmpty ? undefined : shaping.look.navigation}
+      data-customizing={shaping.customizing || undefined}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <div className="window">
-        <AppSidebar data={data} canSignOut={canSignOut} activeTo={owner?.to} onAppPage={onAppPage} onShortcuts={() => setShortcuts(true)} />
+        {shaping.look.navigation === "top" && !isEmpty ? <TopNav data={data} account={account("bottom")} exact={owner !== undefined || onAppPage} activeTo={owner?.to} /> : null}
+        <AppSidebar data={data} account={(close) => account("top", close)} activeTo={owner?.to} onAppPage={onAppPage} />
         <SidebarInset data-scroll-restoration-id="main">
           <header className="topbar">
             <div className="topbar__start">
@@ -417,11 +446,13 @@ function Shell({
               <Outlet />
             </PageActionsSlot.Provider>
           </main>
-          <TabBar slug={data.slug} />
+          {isEmpty ? null : <TabBar slug={data.slug} />}
         </SidebarInset>
         <AssistantButton modKey={modKey} />
         <AssistantPanel />
       </div>
+      <CustomizeSheet />
+      <CustomizeBar />
       <SettingsDialog />
       <KeyboardShortcuts open={shortcuts} onOpenChange={setShortcuts} />
       <CommandMenu
@@ -442,21 +473,28 @@ function Shell({
 
 function AppSidebar({
   data,
-  canSignOut,
+  account,
   activeTo,
   onAppPage,
-  onShortcuts,
 }: {
   data: OrganizationData;
-  onShortcuts: () => void;
-  canSignOut: boolean;
+  account: (close: () => void) => ReactNode;
   activeTo?: RoutedPath;
   onAppPage: boolean;
 }) {
   const { open, setOpenMobile } = useSidebar();
   const closeDrawer = () => setOpenMobile(false);
-  const groups = sidebarGroups(data);
-  const assistant = assistantItem(data);
+  const isEmpty = data.shape?.empty === true;
+  const groups = isEmpty ? [] : sidebarGroups(data);
+  const assistant = isEmpty ? null : assistantItem(data);
+  const inline = useInlinePanel();
+  if (inline) {
+    return (
+      <Sidebar id="app-sidebar">
+        <CustomizePanel />
+      </Sidebar>
+    );
+  }
   const entry = (item: NavItem) => (
     <SidebarMenuItem key={item.key}>
       <SidebarMenuButton
@@ -509,16 +547,9 @@ function AppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <AccountMenu
-          actor={data.actor}
-          slug={data.slug}
-          canSignOut={canSignOut}
-          onNavigate={closeDrawer}
-          onShortcuts={() => {
-            closeDrawer();
-            onShortcuts();
-          }}
-        />
+        <SetUpLink onOpen={closeDrawer} />
+        <CustomizeButton onOpen={closeDrawer} />
+        {account(closeDrawer)}
       </SidebarFooter>
     </Sidebar>
   );
@@ -535,13 +566,13 @@ function NavSection({ label, hideLabel = false, children }: { label: string; hid
 
 function AccountMenu({
   actor,
-  slug: _slug,
+  side,
   canSignOut,
   onNavigate,
   onShortcuts,
 }: {
   actor: OrganizationData["actor"];
-  slug: string;
+  side: "top" | "bottom";
   canSignOut: boolean;
   onNavigate: () => void;
   onShortcuts: () => void;
@@ -568,7 +599,7 @@ function AccountMenu({
         <Icon name="chevrons" className="account__chevron" {...icon} />
         <span className="visually-hidden">, account menu</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start">
+      <DropdownMenuContent side={side} align={side === "top" ? "start" : "end"}>
         <DropdownMenuHeader>
           <span className="menu__email">{actor.email}</span>
         </DropdownMenuHeader>

@@ -23,6 +23,9 @@ const STEP: Record<string, readonly [running: string, done: string]> = {
   try_action: ["Trying an action", "Tried an action"],
   try_screen: ["Trying a screen", "Tried a screen"],
   try_decision: ["Trying a check", "Tried a check"],
+  get_shape: ["Looking at your business", "Looked at your business"],
+  start_shape: ["Shaping your business", "Shaped your business"],
+  change_shape: ["Changing your business", "Changed your business"],
   create_app_draft: ["Saving a new draft", "Saved a new draft"],
   save_app_draft: ["Saving the draft", "Saved the draft"],
 };

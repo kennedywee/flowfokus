@@ -49,12 +49,13 @@ export function AppsList({ apps }: { apps: Result<Schemas["AppSummary"][]> }) {
       </ListFrame>
     );
   }
+  const shown = openFirst(apps.data.filter(({ purpose }) => purpose !== "business"));
   return (
     <ListFrame title={title} action={<NewLink to="/$org/apps/new">New app</NewLink>}>
       <ListTable label="Apps" columns={APP_COLUMNS}>
-        {apps.data.length ? (
+        {shown.length ? (
           <ListTableBody>
-            {openFirst(apps.data).map((app) => (
+            {shown.map((app) => (
               <ListTableRow key={app.id}>
                 <ListTableCell>
                   <Link to="/$org/apps/$appId" params={{ org: slug, appId: app.id }} className="list-table__link">

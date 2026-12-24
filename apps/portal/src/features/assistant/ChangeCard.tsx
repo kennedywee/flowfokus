@@ -1,18 +1,23 @@
 import { useId, useState } from "react";
 import type { Schemas } from "@flowfokus/api";
 import { Button } from "@/components/ui/button";
+import { useOrganization } from "../../lib/organization";
+import { useShape } from "../shape/shape";
 import { changeStateText } from "./facts";
 
 type Answer = "confirm" | "dismiss";
 
 export function ChangeCard({
-  change: { id, title, facts, destructive, state, problem },
+  change: { id, title, facts, destructive, state, problem, shape_revision: revision },
   onAnswer,
 }: {
   change: Schemas["AssistantChange"];
   onAnswer?: (changeId: string, answer: Answer) => Promise<void>;
 }) {
   const titleId = useId();
+  const { shape } = useOrganization();
+  const { undo, saving } = useShape();
+  const canUndo = shape?.can_undo && revision !== undefined && revision === shape.revision;
   const [sent, setSent] = useState<Answer | null>(null);
   const answer = async (next: Answer) => {
     setSent(next);
@@ -51,7 +56,14 @@ export function ChangeCard({
           </Button>
         </div>
       ) : (
-        <p className="change-card__state">{changeStateText(state)}</p>
+        <div className="change-card__foot">
+          <p className="change-card__state">{changeStateText(state)}</p>
+          {canUndo ? (
+            <Button type="button" size="compact" variant="secondary" disabled={saving} onClick={() => void undo()}>
+              Undo
+            </Button>
+          ) : null}
+        </div>
       )}
     </section>
   );

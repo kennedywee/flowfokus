@@ -296,6 +296,15 @@ pages in `lib/pages.ts`.
   keep that address clear of an app page, which has two.
 - The app page lists what each action and screen reads and sets, and
   shows the source on demand.
+- **Color.** A business can choose one of six (`--color-brand`). It fills the primary button, the
+  organization tile, and the mark of the current page. It is never a status, and links, focus, and
+  checked boxes stay blue. `data-accent` on the shell sets it (`tokens.css`).
+- **Tabs on top** (`features/shape/TopNav.tsx`) replace the sidebar from 768px when the business
+  chooses them: 56px, 36px tabs, a gap between groups. A phone keeps its tab bar.
+- **Customize** (`features/shape/CustomizePanel.tsx`) turns the sidebar into its own editor. The
+  icon of a page is its drag handle, its name is a field, and the ⋯ menu has every move for a
+  keyboard. Sections of a record page get a dashed frame with Hide and two arrows. Changes save at
+  once, with one Undo at the top and no toast.
 - Account control: initials and name. Its menu holds Settings, Keyboard
   shortcuts, Theme, and Sign out.
 - Top bar: 52px. Breadcrumb (organization, location, section, page), then
@@ -356,6 +365,9 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   with ⌘↵ and ask before discarding changes. After a create, the record opens
   with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
   A form has no other page, so its editor returns to the list.
+- **Start page** (`features/shape/StartPage.tsx`): one question, the message box, and a card for each
+  kind of business with the pages it brings. After a choice the sidebar forms in place, and the page
+  becomes a short list of what is missing.
 - **Assistant page** (`features/assistant/AssistantPage.tsx`): the first item of the sidebar. A new
   chat is one centered column, 720px at most: the mark, a question, a large composer, suggestions
   that fill the composer, and the person's chats. A chat fills the height and scrolls inside. When

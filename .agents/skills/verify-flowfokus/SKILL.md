@@ -98,6 +98,7 @@ Every password is `123123qwe`. The emulator seed is `workos-emulate.config.yaml`
 | --- | --- | --- |
 | `kennedy@flowfokus.com` | Chainsaw | Owner. Can do the full sale, payment, fulfillment, and booking flow. |
 | `rachel@flowfokus.com` | Both | Owner at Irongate, Manager at Chainsaw. Must pick an organization. |
+| `nora@flowfokus.com` | Sunrise | Owner of a new, empty business. Opens the onboarding page. |
 | `aiman@flowfokus.com` | Chainsaw | Receptionist. Reads, books members, and marks them as here. Cannot create members or sales. |
 | `patrick@example.com` | Public site | No staff access. Matches the seeded member Patrick Ng by its verified email. |
 

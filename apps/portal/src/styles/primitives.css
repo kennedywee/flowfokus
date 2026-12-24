@@ -48,6 +48,18 @@
   --swatch-245eaa: #245eaa;
   --swatch-80b7f5: #80b7f5;
 
+  /* The colors a business can choose. Light, then dark. */
+  --swatch-2f5fd0: #2f5fd0;
+  --swatch-8fb4ff: #8fb4ff;
+  --swatch-1f7a5c: #1f7a5c;
+  --swatch-6fd0aa: #6fd0aa;
+  --swatch-b4501a: #b4501a;
+  --swatch-f5a66e: #f5a66e;
+  --swatch-b83263: #b83263;
+  --swatch-f794b4: #f794b4;
+  --swatch-6544c4: #6544c4;
+  --swatch-b8a5fb: #b8a5fb;
+
   /* Chart series. They name data series, not status. */
   --swatch-9085e9: #9085e9;
   --swatch-199e70: #199e70;

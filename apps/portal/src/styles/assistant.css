@@ -297,6 +297,12 @@
   margin-inline-end: var(--space-2);
   color: var(--color-ink-2);
 }
+.change-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
 .change-card__problem {
   color: var(--color-warning);
 }

@@ -1,6 +1,6 @@
 # Assistant
 
-The assistant is an AI chat. It has its own page in the sidebar, and a panel beside every other portal page. It can do what the person can do: answer questions about the business's records, fill in a new page, and prepare a change. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
+The assistant is an AI chat. It has its own page in the sidebar, and a panel beside every other portal page. It can do what the person can do: answer questions about the business's records, change the shape of the software, fill in a new page, and prepare a change to the records. A person saves the page or confirms the change. `apps/backend/src/assistant/` holds the chats.
 
 ```mermaid
 flowchart LR
@@ -19,13 +19,14 @@ flowchart LR
 | --- | --- | --- |
 | `draft_form`, `draft_metaobject`, `draft_product`, `draft_program` | The New page, filled in | Nothing, until a person saves the page |
 | `create_app_draft`, `save_app_draft` | The preview of the app | An app draft. A person applies it, or confirms that the assistant does |
+| `start_shape`, `change_shape` | Nothing. The sidebar and the pages change in place | The [shape](shape.md), live at once with Undo in the chat. A change that undo cannot take back waits for a person |
 | `open_page`, `open_app_page`, `open_record` | A page of the sidebar, a page of an app, or a record | Nothing |
 
 - `domain/apps/page-tools.ts` checks a draft and returns it. The chat keeps the last one as its `destination`, with an `id` that goes up. The portal opens each new `id` once.
 - The New page reads its draft from the chat, through `?draft=<chat>-<id>` in its address. If the page has unsaved edits, the portal asks before it replaces them. After a save, the chat stops offering that draft.
 - The page and the panel share the same chats. When a chat on the assistant page opens another page, it goes on in the panel there.
 - A tool needs the permission of its page.
-- For a request such as "turn this into a golf club", it starts from the closest [blueprint](apps.md#where-it-lives) and changes it to fit the business. The result is one app draft.
+- For a request such as "turn this into a golf club", it starts from the closest [blueprint](apps.md#where-it-lives) and changes it to fit the business.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
 
 ## Records and changes
@@ -59,7 +60,7 @@ flowchart LR
 - The records that it reads for a question: members, sales, programs, products, forms, entries, bookings, and staff. This includes names, emails, and form answers.
 - Never the link of an invitation, or any other field that ends in `url`.
 
-Members write some of that text, such as names and form answers. It can try to give the model instructions. So the model can only save an app draft by itself. Every other change needs a person.
+Members write some of that text, such as names and form answers. It can try to give the model instructions. So by itself the model can only save an app draft, or make a change to the shape that undo takes back. Every other change needs a person.
 
 ## Budget
 

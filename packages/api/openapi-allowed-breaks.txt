@@ -44,3 +44,6 @@ GET /staff/app-blueprints added `#/components/schemas/AppBookedStart, #/componen
 #
 # Issue #237: A public page can show entries only to the members they belong to, so it can have no public columns. Only the portal calls this, and no blueprint does it.
 GET /staff/app-blueprints the `data/items/manifest/site_pages/items/columns` response property's minItems was unset from `1` for the response status `200`
+#
+# Issue #251: The shape of a business holds its own lists beside those of its blueprint, so an app can have 10 pages. Only the portal calls this, and no blueprint has more than 5.
+GET /staff/app-blueprints the `data/items/manifest/pages` response property's maxItems was increased from `5` to `10` for the response status `200`

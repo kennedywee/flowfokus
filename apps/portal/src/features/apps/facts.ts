@@ -130,6 +130,7 @@ export interface AppEdit {
   sitePages: SitePageEdit[];
   code: string;
   business: BusinessEdit;
+  look?: Manifest["look"];
 }
 
 const PANEL_PARTS = { member: "member_panels", program: "program_panels", sale: "sale_panels" } as const;
@@ -299,6 +300,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
     })),
     code: manifest.code ?? "",
     business: editBusiness(manifest, live),
+    look: manifest.look,
   };
 }
 
@@ -443,6 +445,7 @@ export function appManifest(edit: AppEdit): Manifest {
         }
       : {}),
     ...businessManifest(edit.business, { pageSlugs, nameCheck: (label) => newName(label, "check") }),
+    ...(edit.look && edit.business.sidebar.length ? { look: edit.look } : {}),
     ...(edit.code.trim() ? { code: edit.code } : {}),
   };
 }

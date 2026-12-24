@@ -77,6 +77,20 @@
   --color-primary-ring: var(--swatch-white-12);
 
   /*
+   * The color of the business (`look.accent` of its shape). It fills the
+   * primary button, the organization tile, and the mark of the current page.
+   * Ink is the usual one. It is never a status color.
+   */
+  --color-brand-ink: var(--color-ink);
+  --color-brand-blue: light-dark(var(--swatch-2f5fd0), var(--swatch-8fb4ff));
+  --color-brand-green: light-dark(var(--swatch-1f7a5c), var(--swatch-6fd0aa));
+  --color-brand-orange: light-dark(var(--swatch-b4501a), var(--swatch-f5a66e));
+  --color-brand-rose: light-dark(var(--swatch-b83263), var(--swatch-f794b4));
+  --color-brand-violet: light-dark(var(--swatch-6544c4), var(--swatch-b8a5fb));
+  --color-brand: var(--color-brand-ink);
+  --color-brand-wash: var(--color-selected);
+
+  /*
    * A person or record tile (Paper "Avatar"): lighter at the top in both
    * themes. The dark tile has a brighter ring and a 1px highlight on its top
    * edge. The light stops follow the surface, not Paper's literal hex.
@@ -224,6 +238,29 @@
   --color-avatar-light: light-dark(var(--swatch-52525b), var(--swatch-d4d4d8));
   /* Rail tooltip. */
   --color-tooltip: var(--color-raised);
+}
+
+:root:has([data-accent="blue"]) {
+  --color-brand: var(--color-brand-blue);
+}
+:root:has([data-accent="green"]) {
+  --color-brand: var(--color-brand-green);
+}
+:root:has([data-accent="orange"]) {
+  --color-brand: var(--color-brand-orange);
+}
+:root:has([data-accent="rose"]) {
+  --color-brand: var(--color-brand-rose);
+}
+:root:has([data-accent="violet"]) {
+  --color-brand: var(--color-brand-violet);
+}
+:root:has([data-accent]:not([data-accent="ink"])) {
+  --color-brand-wash: color-mix(in srgb, var(--color-brand) 12%, transparent);
+  --color-primary-top: color-mix(in oklab, var(--color-brand) 94%, var(--swatch-ffffff));
+  --color-primary-bottom: var(--color-brand);
+  --color-primary-top-hover: color-mix(in oklab, var(--color-brand) 92%, var(--color-ink));
+  --color-primary-bottom-hover: color-mix(in oklab, var(--color-brand) 88%, var(--color-ink));
 }
 
 /* The phone top bar stays 48px; the window shell is for 768px and up. */

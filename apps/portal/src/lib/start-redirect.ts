@@ -28,6 +28,7 @@ export async function redirectToStart(
 ): Promise<null> {
   const organization = (await parentMatch).loaderData?.organization;
   if (!organization?.ok) return null;
+  if (organization.data.shape?.empty) throw redirect({ to: "/$org/start", params: { org: slug }, search: settings ? { settings } : {}, replace: true });
   const item = startItem(organization.data);
   if (!item) throw redirect({ to: "/$org/settings", params: { org: slug }, search: { settings: settings ?? "general" }, replace: true });
   throw toItem(slug, item, settings);
