@@ -34,16 +34,18 @@ export const VIEW_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'try_view',
     description:
-      'Draws the source of a view once with entries that you make up, without saving. Returns what it shows as text, or why it fails. Send records for each name that the view reads, record for a view on the page of a member, a program, or a sale, and own for one on the public site: the entries of the member who is signed in, or an empty list. Try it with entries before you save it.',
+      'Draws the source of a view once with entries that you make up, without saving. Returns what it shows as text, or why it fails. Send records for each name that the view reads, record for a view on the page of a member, a program, or a sale, and own for one on the public site: the entries of the member who is signed in, or an empty list for a visitor. signed_in and can_request say more: a member without entries is own [] with signed_in true, and a page without a request has can_request false. Try it with entries before you save it.',
     input: Schema.Struct({
       source: Schema.String,
       entries: Samples,
       records: Schema.optionalKey(Schema.Record(Schema.String, Samples)),
       record: Schema.optionalKey(Sample),
       own: Schema.optionalKey(Samples),
+      signed_in: Schema.optionalKey(Schema.Boolean),
+      can_request: Schema.optionalKey(Schema.Boolean),
     }),
-    run: (caller, { source, entries, records = {}, record, own }) =>
-      Effect.map(drawView(caller.organizationId, source, { today: todayOf(caller), now: '10:00', entries, records, ...(record ? { record } : {}), ...(own ? { own } : {}) }), (drawn) =>
+    run: (caller, { source, entries, records = {}, record, own, signed_in: signedIn = Boolean(own?.length), can_request: canRequest = signedIn }) =>
+      Effect.map(drawView(caller.organizationId, source, { today: todayOf(caller), now: '10:00', entries, records, ...(record ? { record } : {}), ...(own ? { site: { own, signedIn, canRequest } } : {}) }), (drawn) =>
         drawn.ok ? { shows: drawn.outline } : { problem: drawn.reason },
       ),
   }),

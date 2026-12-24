@@ -29,7 +29,7 @@ const VISITOR = { own: [], signedIn: false, canRequest: false };
 export function viewData({ sources, record, public: isPublic }: Pick<Schemas["AppShownView"], "sources" | "record" | "public">): { entries: ViewEntry[]; records: Record<string, ViewEntry[]>; record?: ViewEntry } {
   const [first, ...others] = sources;
   return {
-    entries: (first?.table.entries ?? []).map(toViewEntry),
+    entries: (first?.table.entries ?? []).map((entry, index) => ({ ...toViewEntry(entry), ...(isPublic ? { id: String(index + 1) } : {}) })),
     records: Object.fromEntries(others.map(({ as, table }) => [as, table.entries.map(toViewEntry)])),
     ...(record ? { record: toViewEntry(record.entry) } : {}),
     ...(isPublic ? VISITOR : {}),

@@ -19,6 +19,10 @@ describe("the data of a view", () => {
     expect(findEntry(sources, "3")).toBeNull();
   });
 
+  test("hides the real ids in the preview of a public page", () => {
+    expect(viewData({ sources: [source("entries", [entry("real", {})])], public: true })).toMatchObject({ entries: [{ id: "1" }], own: [], signedIn: false });
+  });
+
   test("empties a field with null, and asks for what is missing", () => {
     expect(mergeValues({ a: "x", b: "y" }, { a: null, c: 0 })).toEqual({ b: "y", c: 0 });
     const action = { asks: ["member"] } as Schemas["AppAction"];

@@ -223,7 +223,8 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
   const coded = (newCode ? listActions(after) : actions).filter(({ action }) => action.code)
   const automations = listNew(listAutomations(before), listAutomations(after))
   const lines = (label: string, names: readonly string[]) => (names.length > 0 ? [{ label, value: names.join('\n') }] : [])
-  const sitePages = (after.site_pages ?? []).filter((page) => !before.site_pages?.some((old) => same(old, page)))
+  const newViews = new Set((after.views ?? []).filter((view) => !before.views?.some((old) => same(old, view))).map(({ id }) => id))
+  const sitePages = (after.site_pages ?? []).filter((page) => !before.site_pages?.some((old) => same(old, page)) || (page.view && newViews.has(page.view)))
   return [
     ...lines('Everyone can see', sitePages.map(({ title }) => title)),
     ...lines('Can refuse a booking or a sale', decisions.map(({ decision }) => decision.label)),

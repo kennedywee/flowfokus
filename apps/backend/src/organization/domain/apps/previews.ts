@@ -3,7 +3,10 @@ import { Effect } from 'effect'
 import { fitsFilter } from '../objects/index.ts'
 import { cut, loadBuiltIn, loadTables, NOT_SAVED_ID, notFound, type PageReader, type SectionUse, showPage, showSections, showView, type Shown } from './pages.ts'
 import { findPanel, findSitePage } from './panels.ts'
+import { loadPublishedPrograms } from './site-pages.ts'
 import { compileView } from './view-code.ts'
+
+type Values = Schemas['ObjectEntry']['values']
 
 const RECORD_TYPE = { member: '$members', program: '$programs', sale: '$sales' } as const
 
@@ -34,9 +37,24 @@ const previewSitePage = Effect.fnUntraced(function* (reader: PageReader, { id, r
   const table = (yield* loadTables(reader, id, manifest, new Set([page.object_type]), added)).get(page.object_type)
   if (!table) return yield* notFound()
   const only = <T>(values: Record<string, T>) => Object.fromEntries(Object.entries(values).filter(([field]) => page.columns.includes(field)))
+  const programs = yield* loadPublishedPrograms(reader.organizationId)
+  const linked = new Set(table.fields.filter(({ reference_target: target }) => target).map(({ id: field }) => field))
+  const naming = page.columns.find((column) => table.fields.some(({ id: field, kind }) => field === column && kind === 'text'))
+  const show = (values: Values): Values =>
+    Object.fromEntries(
+      Object.entries(only(values)).flatMap(([field, value]) => {
+        const shown = linked.has(field) ? programs.get(String(value)) : value
+        return shown === undefined ? [] : [[field, shown]]
+      }),
+    )
   const entries = (page.columns.length > 0 ? table.entries : [])
     .filter(({ values }) => fitsFilter(page.filter, values))
-    .map((entry) => ({ ...entry, values: only(entry.values), references: only(entry.references), available_actions: [] }))
+    .sort((a, b) => a.display_name.localeCompare(b.display_name, undefined, { numeric: true }))
+    .map((entry) => {
+      const values = show(entry.values)
+      const references = Object.fromEntries(Object.entries(entry.references).filter(([field]) => field in values))
+      return { ...entry, display_name: String((naming && values[naming]) ?? ''), values, references, available_actions: [] }
+    })
   const fields = table.fields.filter(({ id: field }) => page.columns.includes(field))
   const shown = cut({ ...table, title: page.title, columns: page.columns, fields, actions: [], entries })
   const view = page.view ? { ...(yield* showView(reader, manifest, { view: page.view, title: page.title }, shown, new Map())), public: true } : undefined

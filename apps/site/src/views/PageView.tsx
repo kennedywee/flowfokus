@@ -15,6 +15,10 @@ interface Shown {
   own: OwnEntries;
   name: PageName;
 }
+interface Around {
+  notice: ReactNode;
+  fallback: ReactNode;
+}
 type Result = Awaited<ReturnType<typeof submitPageAction>>;
 type Values = Schemas["FormValues"];
 interface Question {
@@ -43,12 +47,12 @@ function subscribeToClock(onTick: () => void) {
 const Waiting = () => <div className="view-waiting" />;
 
 // WHY: The table says the same with less, so visitors get it whenever the view cannot run.
-export function PageView({ fallback, ...shown }: Shown & { fallback: ReactNode }) {
+export function PageView({ notice, fallback, ...shown }: Shown & Around) {
   const version = shown.page.view?.version ?? "";
   return (
     <CatchBoundary getResetKey={() => version} errorComponent={() => fallback}>
       <ClientOnly fallback={<Waiting />}>
-        <Running key={[shown.name.app, shown.name.page, version].join("/")} fallback={fallback} {...shown} />
+        <Running key={[shown.name.app, shown.name.page, version].join("/")} notice={notice} fallback={fallback} {...shown} />
       </ClientOnly>
     </CatchBoundary>
   );
@@ -132,7 +136,7 @@ function useSiteApp({ own, name: { app: appSlug, page: pageSlug } }: Shown) {
   return { app, onGesture, dialog, message };
 }
 
-function Running({ fallback, ...shown }: Shown & { fallback: ReactNode }) {
+function Running({ notice, fallback, ...shown }: Shown & Around) {
   const { page, own, name } = shown;
   const { organization } = useGym();
   const { dayKey } = useDates();
@@ -157,6 +161,7 @@ function Running({ fallback, ...shown }: Shown & { fallback: ReactNode }) {
   if (problem || broke) return fallback;
   return (
     <>
+      {notice}
       <div ref={show} className="app-view" onClickCapture={onGesture} onPointerUpCapture={onGesture} onKeyDownCapture={onGesture}>
         {ready ? (draw(tree) as ReactNode) : <Waiting />}
       </div>

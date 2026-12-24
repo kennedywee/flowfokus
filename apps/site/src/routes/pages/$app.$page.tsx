@@ -37,7 +37,7 @@ function AppPage() {
     <section className="app-page" aria-labelledby="page-heading">
       <div className="wrap">
         <h1 id="page-heading">{page.title}</h1>
-        {page.view ? <PageView page={page} own={own} name={name} fallback={tables} /> : tables}
+        {page.view ? <PageView page={page} own={own} name={name} notice={<OwnProblem own={own} />} fallback={tables} /> : tables}
       </div>
     </section>
   );
@@ -72,6 +72,23 @@ function Own({ own }: { own: OwnEntries }) {
       </div>
     );
   }
+  if (own.kind === "joining") return <OwnProblem own={own} />;
+  return (
+    <section className="app-page__own" aria-labelledby="own-heading">
+      <h2 id="own-heading">Yours</h2>
+      {own.kind === "error" ? (
+        <OwnProblem own={own} />
+      ) : (
+        <>
+          {own.table.request ? <Request request={own.table.request} /> : null}
+          {own.table.rows.length ? <OwnTable table={own.table} /> : <p className="empty">You have none right now.</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function OwnProblem({ own }: { own: OwnEntries }) {
   if (own.kind === "joining") {
     return (
       <div className="actions">
@@ -81,22 +98,13 @@ function Own({ own }: { own: OwnEntries }) {
       </div>
     );
   }
+  if (own.kind !== "error") return null;
   return (
-    <section className="app-page__own" aria-labelledby="own-heading">
-      <h2 id="own-heading">Yours</h2>
-      {own.kind === "error" ? (
-        <div className="notice" data-tone="error" role="alert">
-          <span className="lamp" data-state="denied" aria-hidden="true" />
-          <p className="notice__title">Yours did not load</p>
-          <p className="notice__body">Reload the page to try again.</p>
-        </div>
-      ) : (
-        <>
-          {own.table.request ? <Request request={own.table.request} /> : null}
-          {own.table.rows.length ? <OwnTable table={own.table} /> : <p className="empty">You have none right now.</p>}
-        </>
-      )}
-    </section>
+    <div className="notice" data-tone="error" role="alert">
+      <span className="lamp" data-state="denied" aria-hidden="true" />
+      <p className="notice__title">Yours did not load</p>
+      <p className="notice__body">Reload the page to try again.</p>
+    </div>
   );
 }
 

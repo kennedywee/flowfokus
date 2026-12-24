@@ -105,7 +105,7 @@ export interface SitePageEdit {
   memberColumns: string[];
   memberActions: string[];
   request: RequestEdit;
-  view?: string;
+  view?: string | undefined;
 }
 
 export interface RequestEdit {
@@ -249,6 +249,8 @@ export function newSitePage(object: ObjectEdit | undefined): SitePageEdit {
     memberColumns: [],
     memberActions: [],
     request: NO_REQUEST,
+    // WHY: A view reads the fields of one object, so a page that shows another object starts without one.
+    view: undefined,
   };
 }
 

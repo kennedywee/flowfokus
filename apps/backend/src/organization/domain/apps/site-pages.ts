@@ -46,7 +46,7 @@ const loadSitePage = Effect.fnUntraced(function* (organizationId: string, name: 
   return { page, view, definition, fields: toStoredFields(object.fields), rows: yield* loadLiveRows(definition) }
 })
 
-const loadPublishedPrograms = Effect.fnUntraced(function* (organizationId: string) {
+export const loadPublishedPrograms = Effect.fnUntraced(function* (organizationId: string) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
     db
