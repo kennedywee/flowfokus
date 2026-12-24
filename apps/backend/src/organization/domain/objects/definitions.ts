@@ -3,7 +3,7 @@ import { and, asc, count, eq, isNull, sql } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type ObjectDefinitionRow, objectDefinitions, objectRecords } from '../../db/schema.ts'
+import { type MetaobjectDefinitionRow, metaobjectDefinitions, metaobjectEntries } from '../../db/schema.ts'
 import { readFields } from '../forms/fields.ts'
 import { freeKey, isKey } from './keys.ts'
 import { loadTypes } from './types.ts'
@@ -13,28 +13,28 @@ export const MAX_OBJECTS = 50
 
 const liveObjects = (organizationId: string) =>
   and(
-    eq(objectDefinitions.organizationId, organizationId),
-    eq(objectDefinitions.purpose, 'object'),
-    isNull(objectDefinitions.archivedAt),
+    eq(metaobjectDefinitions.organizationId, organizationId),
+    eq(metaobjectDefinitions.kind, 'custom'),
+    isNull(metaobjectDefinitions.archivedAt),
   )
 
 export const loadObjects = Effect.fn('Objects.loadObjects')(function* (organizationId: string) {
   const database = yield* Database
   return yield* database.query((db) =>
     db
-      .select({ definition: objectDefinitions, entries: count(objectRecords.id) })
-      .from(objectDefinitions)
+      .select({ definition: metaobjectDefinitions, entries: count(metaobjectEntries.id) })
+      .from(metaobjectDefinitions)
       .leftJoin(
-        objectRecords,
+        metaobjectEntries,
         and(
-          eq(objectRecords.organizationId, organizationId),
-          eq(objectRecords.definitionId, objectDefinitions.id),
-          isNull(objectRecords.archivedAt),
+          eq(metaobjectEntries.organizationId, organizationId),
+          eq(metaobjectEntries.definitionId, metaobjectDefinitions.id),
+          isNull(metaobjectEntries.archivedAt),
         ),
       )
       .where(liveObjects(organizationId))
-      .groupBy(objectDefinitions.id)
-      .orderBy(asc(sql`lower(${objectDefinitions.name})`), asc(objectDefinitions.id)),
+      .groupBy(metaobjectDefinitions.id)
+      .orderBy(asc(sql`lower(${metaobjectDefinitions.name})`), asc(metaobjectDefinitions.id)),
   )
 })
 
@@ -48,7 +48,7 @@ export const requireObject = Effect.fn('Objects.requireObject')(function* (organ
   return found ?? (yield* apiError(404, 'not_found', 'The record was not found.'))
 })
 
-export function serializeObject(row: ObjectDefinitionRow, entries: number): Schemas['ObjectDefinition'] {
+export function serializeObject(row: MetaobjectDefinitionRow, entries: number): Schemas['ObjectDefinition'] {
   return {
     id: row.id,
     type: row.type,
@@ -61,7 +61,7 @@ export function serializeObject(row: ObjectDefinitionRow, entries: number): Sche
 
 const readObjectInput = Effect.fnUntraced(function* (
   body: Record<string, unknown>,
-  current: ObjectDefinitionRow | null,
+  current: MetaobjectDefinitionRow | null,
 ) {
   const errors: Record<string, string[]> = {}
   const name = Predicate.isString(body.name) ? body.name.trim() : body.name === undefined ? (current?.name ?? '') : ''
@@ -97,11 +97,11 @@ export const createObject = Effect.fn('Objects.createObject')(function* (
   if ((yield* loadObjects(organizationId)).length >= MAX_OBJECTS) {
     return yield* apiError(422, 'validation_failed', `A business can have at most ${MAX_OBJECTS} objects.`)
   }
-  const row: ObjectDefinitionRow = {
+  const row: MetaobjectDefinitionRow = {
     id: crypto.randomUUID(),
     organizationId,
     appId: null,
-    purpose: 'object',
+    kind: 'custom',
     type,
     ...input,
     body: null,
@@ -110,14 +110,13 @@ export const createObject = Effect.fn('Objects.createObject')(function* (
     programIds: [],
     rules: [],
     actions: [],
-    automations: [],
     sectionOrder: [],
     archivedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso,
   }
   const database = yield* Database
-  yield* database.query((db) => db.insert(objectDefinitions).values(row))
+  yield* database.query((db) => db.insert(metaobjectDefinitions).values(row))
   return serializeObject(row, 0)
 }, transact)
 
@@ -133,7 +132,7 @@ export const updateObject = Effect.fn('Objects.updateObject')(function* (
   }
   const input = { ...(yield* readObjectInput(body, definition)), updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectDefinitions).set(input).where(eq(objectDefinitions.id, definition.id)))
+  yield* database.query((db) => db.update(metaobjectDefinitions).set(input).where(eq(metaobjectDefinitions.id, definition.id)))
   return serializeObject({ ...definition, ...input }, entries)
 }, transact)
 
@@ -146,7 +145,7 @@ export const archiveObject = Effect.fn('Objects.archiveObject')(function* (
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
   yield* database.query((db) =>
-    db.update(objectDefinitions).set(archived).where(eq(objectDefinitions.id, definition.id)),
+    db.update(metaobjectDefinitions).set(archived).where(eq(metaobjectDefinitions.id, definition.id)),
   )
   return serializeObject({ ...definition, ...archived }, entries)
 }, transact)

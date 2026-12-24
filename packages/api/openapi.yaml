@@ -2236,6 +2236,289 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/automations:
+    get:
+      tags: [staff]
+      operationId: listStaffAutomations
+      summary: The automations of the business. Needs settings:manage.
+      description: |
+        The automations of apps are not here. They are part of the manifest of their app.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+    post:
+      tags: [staff]
+      operationId: createStaffAutomation
+      summary: Start an automation as a draft. Needs settings:manage.
+      description: |
+        It has a trigger and no steps, and it is off.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/automations/{id}:
+    get:
+      tags: [staff]
+      operationId: getStaffAutomation
+      summary: One automation with its live version and its draft. Needs settings:manage.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/automations/{id}/draft:
+    put:
+      tags: [staff]
+      operationId: saveStaffAutomationDraft
+      summary: Save the draft of an automation. Needs settings:manage.
+      description: |
+        The live version keeps running. A draft can be unfinished: `problems` lists what is missing.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationDraftInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/automations/{id}/publish:
+    post:
+      tags: [staff]
+      operationId: publishStaffAutomation
+      summary: Make the draft the live version. Needs settings:manage.
+      description: |
+        A draft with `problems` is refused. Runs that started before finish on their own version.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationRevisionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/automations/{id}/switch:
+    post:
+      tags: [staff]
+      operationId: switchStaffAutomation
+      summary: Turn an automation on or off. Needs settings:manage.
+      description: |
+        Only a published automation can be on. Turning it on starts nothing for dates that have passed. Turning it off stops its runs.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationSwitchInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/automations/{id}/archive:
+    post:
+      tags: [staff]
+      operationId: archiveStaffAutomation
+      summary: Archive an automation and stop its runs. Needs settings:manage.
+      description: |
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationRevisionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationArchivedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/automation-runs:
+    get:
+      tags: [staff]
+      operationId: listStaffAutomationRuns
+      summary: What the automations of the business did. Needs settings:manage and members:read.
+      description: |
+        The latest 50 runs, newest first. Runs that ended are kept for 90 days.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - name: automation_id
+          in: query
+          description: Only the runs of this automation.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationRunListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/apps:
     get:
       tags: [staff]
@@ -5005,6 +5288,13 @@ components:
         created_at:
           type: string
           format: date-time
+        birthday:
+          type: string
+          format: date
+          nullable: true
+        marketing_opt_out:
+          type: boolean
+          description: The member gets no marketing email.
         membership:
           allOf:
             - $ref: "#/components/schemas/Membership"
@@ -6285,6 +6575,13 @@ components:
           type: string
           format: email
           maxLength: 320
+        birthday:
+          type: string
+          format: date
+          nullable: true
+        marketing_opt_out:
+          type: boolean
+          description: The member gets no marketing email.
 
     MemberDetailResponse:
       type: object
@@ -7739,6 +8036,530 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/AppAutomation"
+
+    AutomationNodeId:
+      type: string
+      description: Unique in the graph.
+      pattern: "^[a-z0-9_-]{1,40}$"
+
+    AutomationTime:
+      type: string
+      description: A time of the day in the time zone of the business.
+      pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      example: "09:00"
+
+    AutomationTrigger:
+      oneOf:
+        - $ref: "#/components/schemas/AutomationMemberCreated"
+        - $ref: "#/components/schemas/AutomationMemberBirthday"
+        - $ref: "#/components/schemas/AutomationMembershipEnding"
+        - $ref: "#/components/schemas/AutomationSessionUpcoming"
+      discriminator:
+        propertyName: type
+        mapping:
+          member.created: "#/components/schemas/AutomationMemberCreated"
+          member.birthday: "#/components/schemas/AutomationMemberBirthday"
+          membership.ending: "#/components/schemas/AutomationMembershipEnding"
+          session.upcoming: "#/components/schemas/AutomationSessionUpcoming"
+
+    AutomationMemberCreated:
+      type: object
+      description: Starts once for each new member, added by staff or by joining online.
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [member.created]
+
+    AutomationMemberBirthday:
+      type: object
+      description: Starts once a year on the birthday of a member. A birthday on 29 February is on 28 February in other years.
+      additionalProperties: false
+      required: [type, time]
+      properties:
+        type:
+          type: string
+          enum: [member.birthday]
+        time:
+          $ref: "#/components/schemas/AutomationTime"
+
+    AutomationMembershipEnding:
+      type: object
+      description: |
+        Starts once for the last period of a membership, some days before it ends. A member who renewed before that has a later
+        period, so nothing starts for the earlier one. A period that was added after the time of the reminder starts nothing.
+      additionalProperties: false
+      required: [type, days, time]
+      properties:
+        type:
+          type: string
+          enum: [membership.ending]
+        days:
+          type: integer
+          description: Days before the end.
+          minimum: 0
+          maximum: 60
+        time:
+          $ref: "#/components/schemas/AutomationTime"
+        product_ids:
+          type: array
+          description: Only periods of these products. Left out, every membership counts.
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    AutomationSessionUpcoming:
+      type: object
+      description: |
+        Starts once for each confirmed booking of a member, some days before the session. A booking made after the time of the
+        reminder starts nothing.
+      additionalProperties: false
+      required: [type, days, time]
+      properties:
+        type:
+          type: string
+          enum: [session.upcoming]
+        days:
+          type: integer
+          description: Days before the session.
+          minimum: 0
+          maximum: 60
+        time:
+          $ref: "#/components/schemas/AutomationTime"
+        program_ids:
+          type: array
+          description: Only sessions of these programs. Left out, every program counts.
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    AutomationNode:
+      oneOf:
+        - $ref: "#/components/schemas/AutomationTriggerNode"
+        - $ref: "#/components/schemas/AutomationConditionNode"
+        - $ref: "#/components/schemas/AutomationEmailNode"
+        - $ref: "#/components/schemas/AutomationWaitNode"
+        - $ref: "#/components/schemas/AutomationEntryNode"
+      discriminator:
+        propertyName: kind
+        mapping:
+          trigger: "#/components/schemas/AutomationTriggerNode"
+          condition: "#/components/schemas/AutomationConditionNode"
+          send_email: "#/components/schemas/AutomationEmailNode"
+          wait: "#/components/schemas/AutomationWaitNode"
+          add_entry: "#/components/schemas/AutomationEntryNode"
+
+    AutomationTriggerNode:
+      type: object
+      description: What starts the automation. A graph has exactly one.
+      additionalProperties: false
+      required: [id, kind, settings]
+      properties:
+        id:
+          $ref: "#/components/schemas/AutomationNodeId"
+        kind:
+          type: string
+          enum: [trigger]
+        settings:
+          $ref: "#/components/schemas/AutomationTrigger"
+
+    AutomationConditionNode:
+      type: object
+      description: Splits the path into yes and no. It is checked when a run reaches it.
+      additionalProperties: false
+      required: [id, kind, settings]
+      properties:
+        id:
+          $ref: "#/components/schemas/AutomationNodeId"
+        kind:
+          type: string
+          enum: [condition]
+        settings:
+          type: object
+          additionalProperties: false
+          required: [check]
+          properties:
+            check:
+              type: string
+              enum: [membership_renewed, has_booking]
+              description: |
+                `membership_renewed`: the member has a later period. Only after a `membership.ending` trigger.
+                `has_booking`: the member has a confirmed booking that was made after the run started.
+
+    AutomationEmailNode:
+      type: object
+      description: An email to the member. No email service is connected yet, so the text is saved on the run and nothing is sent.
+      additionalProperties: false
+      required: [id, kind, settings]
+      properties:
+        id:
+          $ref: "#/components/schemas/AutomationNodeId"
+        kind:
+          type: string
+          enum: [send_email]
+        settings:
+          type: object
+          additionalProperties: false
+          required: [category, subject, body]
+          properties:
+            category:
+              type: string
+              enum: [marketing, service]
+              description: A member who opted out gets no `marketing` email. After a `member.birthday` trigger it is always `marketing`.
+            subject:
+              type: string
+              maxLength: 500
+            body:
+              type: string
+              description: |
+                Plain text. `{member_name}` and `{business_name}` are always known. `membership.ending` adds `{end_date}`.
+                `session.upcoming` adds `{program_name}`, `{session_date}`, and `{session_time}`.
+              maxLength: 5000
+
+    AutomationWaitNode:
+      type: object
+      description: Waits, then goes on at the same time of the day.
+      additionalProperties: false
+      required: [id, kind, settings]
+      properties:
+        id:
+          $ref: "#/components/schemas/AutomationNodeId"
+        kind:
+          type: string
+          enum: [wait]
+        settings:
+          type: object
+          additionalProperties: false
+          required: [days]
+          properties:
+            days:
+              type: integer
+              minimum: 1
+              maximum: 365
+
+    AutomationEntryNode:
+      type: object
+      description: Adds an entry to a metaobject that no app owns.
+      additionalProperties: false
+      required: [id, kind, settings]
+      properties:
+        id:
+          $ref: "#/components/schemas/AutomationNodeId"
+        kind:
+          type: string
+          enum: [add_entry]
+        settings:
+          type: object
+          additionalProperties: false
+          required: [object_id, adds]
+          properties:
+            object_id:
+              type: string
+              format: uuid
+              nullable: true
+              description: Null while the draft has no metaobject yet.
+            adds:
+              type: array
+              description: |
+                The values of the entry. Every required field needs one. `member` and `member_name` are always known.
+                `session.upcoming` adds `program`, `program_name`, and `session_date`.
+              maxItems: 20
+              items:
+                $ref: "#/components/schemas/AppFill"
+
+    AutomationEdge:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from:
+          $ref: "#/components/schemas/AutomationNodeId"
+        to:
+          $ref: "#/components/schemas/AutomationNodeId"
+        branch:
+          type: string
+          enum: ["yes", "no"]
+          description: Needed when `from` is a condition, and only then.
+
+    AutomationGraph:
+      type: object
+      description: |
+        A tree that starts at the trigger. Every other node has one edge that leads to it. A condition can lead to one node for
+        each branch, and any other node to one. A path without a next node ends the run.
+      additionalProperties: false
+      required: [nodes, edges]
+      properties:
+        nodes:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/AutomationNode"
+        edges:
+          type: array
+          maxItems: 29
+          items:
+            $ref: "#/components/schemas/AutomationEdge"
+
+    AutomationName:
+      type: string
+      minLength: 1
+      maxLength: 100
+
+    AutomationInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/AutomationName"
+
+    AutomationDraftInput:
+      type: object
+      additionalProperties: false
+      required: [revision, name, graph]
+      properties:
+        revision:
+          type: integer
+        name:
+          $ref: "#/components/schemas/AutomationName"
+        graph:
+          $ref: "#/components/schemas/AutomationGraph"
+
+    AutomationRevisionInput:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision:
+          type: integer
+
+    AutomationSwitchInput:
+      type: object
+      additionalProperties: false
+      required: [revision, enabled]
+      properties:
+        revision:
+          type: integer
+        enabled:
+          type: boolean
+
+    AutomationSummary:
+      type: object
+      description: The `trigger` is the one of the live version, or of the draft before the first one.
+      additionalProperties: false
+      required: [id, name, trigger, enabled, published, has_draft, revision, last_run, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        trigger:
+          $ref: "#/components/schemas/AutomationTrigger"
+        enabled:
+          type: boolean
+        published:
+          type: boolean
+          description: It has a live version.
+        has_draft:
+          type: boolean
+        revision:
+          type: integer
+        last_run:
+          allOf:
+            - $ref: "#/components/schemas/AutomationLastRun"
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+
+    AutomationLastRun:
+      type: object
+      additionalProperties: false
+      required: [status, at]
+      properties:
+        status:
+          $ref: "#/components/schemas/AutomationRunStatus"
+        at:
+          type: string
+          format: date-time
+
+    AutomationProblem:
+      type: object
+      additionalProperties: false
+      required: [node_id, message]
+      properties:
+        node_id:
+          $ref: "#/components/schemas/AutomationNodeId"
+        message:
+          type: string
+
+    AutomationDetail:
+      type: object
+      additionalProperties: false
+      required: [automation, live, draft, problems]
+      properties:
+        automation:
+          $ref: "#/components/schemas/AutomationSummary"
+        live:
+          allOf:
+            - $ref: "#/components/schemas/AutomationGraph"
+          nullable: true
+        draft:
+          allOf:
+            - $ref: "#/components/schemas/AutomationGraph"
+          nullable: true
+        problems:
+          type: array
+          description: What stops the draft from being published. Empty without a draft.
+          items:
+            $ref: "#/components/schemas/AutomationProblem"
+
+    AutomationRunStatus:
+      type: string
+      x-extensible-enum: [running, waiting, done, stopped, failed]
+
+    AutomationRunStep:
+      type: object
+      additionalProperties: false
+      required: [node_id, kind, status, reason, continues_at, email, answer, at]
+      properties:
+        node_id:
+          type: string
+        kind:
+          type: string
+          x-extensible-enum: [condition, send_email, wait, add_entry]
+        status:
+          type: string
+          x-extensible-enum: [waiting, done, skipped, failed]
+        reason:
+          type: string
+          nullable: true
+          description: Why the step was skipped or failed.
+        continues_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When a wait ends.
+        email:
+          allOf:
+            - $ref: "#/components/schemas/AutomationRunEmail"
+          nullable: true
+        answer:
+          type: string
+          x-extensible-enum: ["yes", "no"]
+          nullable: true
+          description: What a condition found.
+        at:
+          type: string
+          format: date-time
+
+    AutomationRunEmail:
+      type: object
+      description: The email as the member would have read it.
+      additionalProperties: false
+      required: [subject, body, sent]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+        sent:
+          type: boolean
+          description: False while no email service is connected.
+
+    AutomationRun:
+      type: object
+      additionalProperties: false
+      required: [id, automation_id, automation, member, status, error, created_at, finished_at, steps]
+      properties:
+        id:
+          type: string
+          format: uuid
+        automation_id:
+          type: string
+          format: uuid
+        automation:
+          type: string
+          description: The name of the automation when the run started.
+        member:
+          $ref: "#/components/schemas/AutomationRunMember"
+        status:
+          $ref: "#/components/schemas/AutomationRunStatus"
+        error:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        steps:
+          type: array
+          description: The steps the run has reached, in order.
+          items:
+            $ref: "#/components/schemas/AutomationRunStep"
+
+    AutomationRunMember:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    AutomationListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AutomationSummary"
+
+    AutomationDetailResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AutomationDetail"
+
+    AutomationArchivedResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
+
+    AutomationRunListResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AutomationRun"
 
     AppAutomation:
       type: object

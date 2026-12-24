@@ -1,9 +1,9 @@
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
 import {
-  type ObjectDefinitionRow,
-  type ObjectRecordRow,
-  objectRecords,
+  type MetaobjectDefinitionRow,
+  type MetaobjectEntryRow,
+  metaobjectEntries,
   type StoredAction,
   type StoredField,
   type StoredValues,
@@ -40,15 +40,15 @@ export const listChanged = (a: StoredValues, b: StoredValues): string[] =>
 export const sameValues = (a: StoredValues, b: StoredValues): boolean => listChanged(a, b).length === 0
 
 export const saveValues = Effect.fn('Objects.saveValues')(function* (
-  definition: ObjectDefinitionRow,
-  row: ObjectRecordRow,
+  definition: MetaobjectDefinitionRow,
+  row: MetaobjectEntryRow,
   values: StoredValues,
   save: Save,
 ) {
   yield* requireRules(definition, values, row.id)
   const change = { values, name: definition.name, fields: definition.fields, updatedAt: save.nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectRecords).set(change).where(isEntry(row)))
+  yield* database.query((db) => db.update(metaobjectEntries).set(change).where(isEntry(row)))
   const changedFields = listChanged(row.values, values)
   if (changedFields.length > 0) yield* recordEntryEvent(definition, row.id, { type: 'entry.updated', changedFields }, save)
   return { ...row, ...change }

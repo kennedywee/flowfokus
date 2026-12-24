@@ -8,9 +8,9 @@ import { Database, transact } from '../../db/client.ts'
 import {
   bookings,
   members,
-  objectLinks,
-  objectRecords,
-  type ObjectDefinitionRow,
+  metaobjectLinks,
+  metaobjectEntries,
+  type MetaobjectDefinitionRow,
   occurrences,
   programs,
   saleLineItems,
@@ -18,9 +18,10 @@ import {
   type StoredAutomation,
 } from '../../db/schema.ts'
 import { recordBookingEvents, recordSaleEvent, type Save } from '../events/index.ts'
-import { dropOldRuns, explain, recordFailure, recordRun, scheduleAutomations, SHOWN_RUNS, tryAction } from './automations.ts'
+import { dropOldRuns, explain, recordRun, scheduleAutomations, SHOWN_RUNS, tryAction } from './automations.ts'
 import { loadObjects } from './definitions.ts'
 import { insertEntry } from './insert.ts'
+import { type LiveAutomation, loadLiveAutomations } from './live-automations.ts'
 import { isEventStart } from './logic.ts'
 import { loadLiveRows } from './rows.ts'
 import type { Moment } from './step.ts'
@@ -35,9 +36,9 @@ export type CoreEvent = { kind: 'booking.confirmed' | 'booking.cancelled'; booki
 
 interface Happened {
   kind: CoreEvent['kind']
+  subjectId: string
   bookingId: string | null
   memberId: string
-  memberName: string
   about: readonly string[]
   facts: Partial<Record<Fact, string>>
 }
@@ -74,7 +75,7 @@ const loadBooked = Effect.fnUntraced(function* (
         program_name: programName,
         session_date: dayInTimeZone(DateTime.makeUnsafe(startsAt), timezone),
       }
-      happened.push({ kind, bookingId, memberId, memberName, about: [programId], facts })
+      happened.push({ kind, subjectId: bookingId, bookingId, memberId, about: [programId], facts })
     }
   }
   return happened
@@ -92,9 +93,9 @@ const loadPaid = Effect.fnUntraced(function* ({ id: organizationId }: Business, 
   )
   return rows.slice(0, 1).map(({ memberId, memberName }): Happened => ({
     kind: 'sale.paid',
+    subjectId: saleId,
     bookingId: null,
     memberId,
-    memberName,
     about: rows.map(({ productId }) => productId),
     facts: { member: memberId, sale: saleId, member_name: memberName },
   }))
@@ -132,31 +133,32 @@ const isStarted = Effect.fnUntraced(function* (organizationId: string, { start }
   return start.kind === 'booking.confirmed' && start.first ? yield* isFirstBooking(organizationId, happened, start.programs) : true
 })
 
-const loadOtherBookings = Effect.fnUntraced(function* ({ id, organizationId }: ObjectDefinitionRow, bookingId: string) {
+const loadOtherBookings = Effect.fnUntraced(function* ({ id, organizationId }: MetaobjectDefinitionRow, bookingId: string) {
   const database = yield* Database
   const links = yield* database.query((db) =>
     db
-      .select({ recordId: objectLinks.recordId })
-      .from(objectLinks)
-      .innerJoin(objectRecords, and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.id, objectLinks.recordId)))
+      .select({ entryId: metaobjectLinks.entryId })
+      .from(metaobjectLinks)
+      .innerJoin(metaobjectEntries, and(eq(metaobjectEntries.organizationId, organizationId), eq(metaobjectEntries.id, metaobjectLinks.entryId)))
       .where(
         and(
-          eq(objectLinks.organizationId, organizationId),
-          eq(objectLinks.targetType, 'booking'),
-          ne(objectLinks.targetId, bookingId),
-          eq(objectRecords.definitionId, id),
+          eq(metaobjectLinks.organizationId, organizationId),
+          eq(metaobjectLinks.targetType, 'booking'),
+          ne(metaobjectLinks.targetId, bookingId),
+          eq(metaobjectEntries.definitionId, id),
         ),
       ),
   )
-  return new Set(links.map(({ recordId }) => recordId))
+  return new Set(links.map(({ entryId }) => entryId))
 })
 
 const changeEntries = Effect.fnUntraced(function* (
-  definition: ObjectDefinitionRow,
-  automation: StoredAutomation,
-  { bookingId, facts }: Happened,
+  definition: MetaobjectDefinitionRow,
+  found: LiveAutomation,
+  { memberId, bookingId, facts }: Happened,
   moment: Moment,
 ) {
+  const { automation } = found
   const target = definition.fields.find(({ id }) => id === automation.match)?.reference_target
   const wanted = target && target !== 'price' ? facts[target] : undefined
   if (!automation.match || !wanted) return
@@ -174,18 +176,19 @@ const changeEntries = Effect.fnUntraced(function* (
       return yield* apiError(422, 'validation_failed', `It can change at most ${MAX_CHANGED_ENTRIES} entries at once, so nothing changed.`)
     }
     if (outcome.error && failed > SHOWN_RUNS) continue
-    yield* recordRun(definition, automation, outcome, { dueOn: null, nowIso: moment.nowIso })
+    yield* recordRun(definition, found, { subjectId: row.id, memberId, ...outcome }, { dueOn: null, nowIso: moment.nowIso })
   }
   if (changed + failed > 0) yield* dropOldRuns(definition, moment.nowIso)
 })
 
 const addEntry = Effect.fnUntraced(function* (
-  object: { definition: ObjectDefinitionRow; entries: number },
-  automation: StoredAutomation,
-  { bookingId, facts }: Happened,
+  object: { definition: MetaobjectDefinitionRow; entries: number },
+  found: LiveAutomation,
+  { subjectId, memberId, bookingId, facts }: Happened,
   { nowIso, today }: Moment,
 ) {
   const { definition } = object
+  const { automation } = found
   const dates = new Set(definition.fields.flatMap(({ id, kind }) => (kind === 'date' ? [id] : [])))
   const values = Object.fromEntries(
     (automation.adds ?? []).map((fill) => {
@@ -196,28 +199,31 @@ const addEntry = Effect.fnUntraced(function* (
   const save = { nowIso, actor: { type: 'automation', id: automation.id }, recordedByUserId: null } as const
   const row = yield* insertEntry(object, { values }, save)
   if (bookingId) {
-    const link = { id: crypto.randomUUID(), organizationId: definition.organizationId, recordId: row.id, createdAt: nowIso }
+    const link = { id: crypto.randomUUID(), organizationId: definition.organizationId, entryId: row.id, createdAt: nowIso }
     const database = yield* Database
-    yield* database.query((db) => db.insert(objectLinks).values({ ...link, targetType: 'booking', targetId: bookingId }))
+    yield* database.query((db) => db.insert(metaobjectLinks).values({ ...link, targetType: 'booking', targetId: bookingId }))
   }
   yield* dropOldRuns(definition, nowIso)
-  yield* recordRun(definition, automation, { row, error: null }, { dueOn: null, nowIso })
+  yield* recordRun(definition, found, { subjectId, memberId, row, error: null }, { dueOn: null, nowIso })
 })
 
 const runEach = Effect.fnUntraced(function* (business: Business, event: CoreEvent, moment: Moment) {
+  const live = yield* loadLiveAutomations(business.id)
   const objects = (yield* loadObjects(business.id)).filter(({ definition }) =>
-    definition.automations.some(({ start }) => start.kind === event.kind),
+    live.get(definition.id)?.some(({ automation }) => automation.start.kind === event.kind),
   )
   if (objects.length === 0) return
   const all = event.kind === 'sale.paid' ? yield* loadPaid(business, event.saleId) : yield* loadBooked(business, event)
   for (const { definition, entries } of objects) {
+    const own = live.get(definition.id) ?? []
     let added = 0
     for (const happened of all) {
-      for (const automation of definition.automations) {
+      for (const found of own) {
+        const { automation } = found
         if (!(yield* isStarted(business.id, automation, happened))) continue
         const run = automation.adds
-          ? addEntry({ definition, entries: entries + added }, automation, happened, moment).pipe(Effect.as(1))
-          : changeEntries(definition, automation, happened, moment).pipe(Effect.as(0))
+          ? addEntry({ definition, entries: entries + added }, found, happened, moment).pipe(Effect.as(1))
+          : changeEntries(definition, found, happened, moment).pipe(Effect.as(0))
         added += yield* run.pipe(
           transact,
           Effect.catchCause((cause) =>
@@ -225,8 +231,8 @@ const runEach = Effect.fnUntraced(function* (business: Business, event: CoreEven
               const failure = Option.getOrNull(Cause.findErrorOption(cause))
               const known = failure?._tag === 'ApiError' ? explain(definition, failure) : null
               if (known === null) yield* Effect.logError('An automation failed.', cause)
-              const { memberName } = happened
-              yield* recordFailure(definition, automation, { memberName, error: known ?? UNEXPECTED, nowIso: moment.nowIso })
+              const { subjectId, memberId } = happened
+              yield* recordRun(definition, found, { subjectId, memberId, row: null, error: known ?? UNEXPECTED }, { dueOn: null, nowIso: moment.nowIso })
               yield* dropOldRuns(definition, moment.nowIso)
               return 0
             }),
@@ -234,7 +240,7 @@ const runEach = Effect.fnUntraced(function* (business: Business, event: CoreEven
         )
       }
     }
-    yield* scheduleAutomations(definition, moment.nowIso)
+    yield* scheduleAutomations(definition, own.map(({ automation }) => automation), moment.nowIso)
   }
 })
 

@@ -3,21 +3,21 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
-import { type ObjectDefinitionRow, type ObjectRecordRow, objectRecords, type StoredValues } from '../../db/schema.ts'
+import { type MetaobjectDefinitionRow, type MetaobjectEntryRow, metaobjectEntries, type StoredValues } from '../../db/schema.ts'
 import { requireObject } from './definitions.ts'
 import { findBrokenRules, listAvailable } from './logic.ts'
 import { loadReferenceNames, serializeReferences } from './references.ts'
 
-export function nameOf({ fields }: Pick<ObjectDefinitionRow, 'fields'>, values: StoredValues, handle: string): string {
+export function nameOf({ fields }: Pick<MetaobjectDefinitionRow, 'fields'>, values: StoredValues, handle: string): string {
   const naming = fields.find(({ kind }) => kind === 'text')
   const value = naming && values[naming.id]
   return Predicate.isString(value) ? value : handle
 }
 
-export const isEntry = ({ organizationId, id }: Pick<ObjectRecordRow, 'organizationId' | 'id'>) =>
-  and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.id, id))
+export const isEntry = ({ organizationId, id }: Pick<MetaobjectEntryRow, 'organizationId' | 'id'>) =>
+  and(eq(metaobjectEntries.organizationId, organizationId), eq(metaobjectEntries.id, id))
 
-type Shape = Pick<ObjectDefinitionRow, 'organizationId' | 'fields' | 'actions'>
+type Shape = Pick<MetaobjectDefinitionRow, 'organizationId' | 'fields' | 'actions'>
 type Entry = Schemas['ObjectEntry']
 
 export function readableTargets(permissions: readonly Permission[]): ReadonlySet<Schemas['ReferenceTarget']> {
@@ -31,7 +31,7 @@ export function readableTargets(permissions: readonly Permission[]): ReadonlySet
 
 export const serializeEntries = Effect.fn('Objects.serializeEntries')(function* (
   definition: Shape,
-  rows: readonly ObjectRecordRow[],
+  rows: readonly MetaobjectEntryRow[],
   permissions: readonly Permission[],
 ) {
   const names = yield* loadReferenceNames(definition.organizationId, definition.fields, rows)
@@ -46,14 +46,14 @@ export const serializeEntries = Effect.fn('Objects.serializeEntries')(function* 
 
 export const serializeOne = Effect.fnUntraced(function* (
   definition: Shape,
-  row: ObjectRecordRow,
+  row: MetaobjectEntryRow,
   permissions: readonly Permission[],
 ) {
   const [entry] = yield* serializeEntries(definition, [row], permissions)
   return entry ?? (yield* apiError(404, 'not_found', 'The record was not found.'))
 })
 
-function serializeEntry(definition: Shape, row: ObjectRecordRow): Omit<Entry, 'references'> {
+function serializeEntry(definition: Shape, row: MetaobjectEntryRow): Omit<Entry, 'references'> {
   const handle = row.handle ?? row.id
   const values = Object.fromEntries(
     definition.fields.flatMap(({ id }) => (row.values[id] === undefined ? [] : [[id, row.values[id]]])),
@@ -71,17 +71,17 @@ function serializeEntry(definition: Shape, row: ObjectRecordRow): Omit<Entry, 'r
   }
 }
 
-export const loadLiveRows = Effect.fn('Objects.loadLiveRows')(function* (definition: ObjectDefinitionRow) {
+export const loadLiveRows = Effect.fn('Objects.loadLiveRows')(function* (definition: MetaobjectDefinitionRow) {
   const database = yield* Database
   return yield* database.query((db) =>
     db
       .select()
-      .from(objectRecords)
+      .from(metaobjectEntries)
       .where(
         and(
-          eq(objectRecords.organizationId, definition.organizationId),
-          eq(objectRecords.definitionId, definition.id),
-          isNull(objectRecords.archivedAt),
+          eq(metaobjectEntries.organizationId, definition.organizationId),
+          eq(metaobjectEntries.definitionId, definition.id),
+          isNull(metaobjectEntries.archivedAt),
         ),
       ),
   )
@@ -94,7 +94,7 @@ export const requireEntry = Effect.fnUntraced(function* (organizationId: string,
 })
 
 export const requireRules = Effect.fnUntraced(function* (
-  definition: ObjectDefinitionRow,
+  definition: MetaobjectDefinitionRow,
   values: StoredValues,
   entryId: string | null,
 ) {

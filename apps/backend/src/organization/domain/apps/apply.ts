@@ -2,9 +2,9 @@ import { and, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type AppRow, objectDefinitions, type StoredManifest } from '../../db/schema.ts'
+import { type AppRow, metaobjectDefinitions, type StoredManifest } from '../../db/schema.ts'
 import { loadLiveApps } from '../live-apps.ts'
-import { replaceRecordFields, scheduleAutomations } from '../objects/index.ts'
+import { replaceAutomations, replaceRecordFields, scheduleAutomations } from '../objects/index.ts'
 import { RECORD_NAMES } from './business.ts'
 import { checkManifest, checkRoomForApp, loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
@@ -33,30 +33,32 @@ export const writeObjects = Effect.fnUntraced(function* (
   for (const { type, name, fields, rules = [], actions = [], automations = [] } of objects) {
     const existing = owned.find((definition) => definition.type === type)
     const id = existing?.id ?? crypto.randomUUID()
-    const shape = { name, fields: toStoredFields(fields), rules, actions, automations, archivedAt: null, updatedAt: nowIso }
+    const shape = { name, fields: toStoredFields(fields), rules, actions, archivedAt: null, updatedAt: nowIso }
     yield* database.query((db) =>
       existing
-        ? db.update(objectDefinitions).set(shape).where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, id)))
-        : db.insert(objectDefinitions).values({
+        ? db.update(metaobjectDefinitions).set(shape).where(and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, id)))
+        : db.insert(metaobjectDefinitions).values({
             id,
             organizationId,
             appId,
-            purpose: 'object',
+            kind: 'custom',
             type,
             createdAt: nowIso,
             ...shape,
           }),
     )
-    yield* scheduleAutomations({ id, organizationId, automations }, nowIso)
+    yield* replaceAutomations({ id, organizationId, appId, fields: shape.fields, actions }, automations, nowIso)
+    yield* scheduleAutomations({ id, organizationId }, automations, nowIso)
   }
   const kept = new Set(objects.map(({ type }) => type))
   for (const definition of owned) {
     if (kept.has(definition.type) || definition.archivedAt) continue
+    yield* replaceAutomations({ ...definition, appId }, [], nowIso)
     yield* database.query((db) =>
       db
-        .update(objectDefinitions)
+        .update(metaobjectDefinitions)
         .set({ archivedAt: nowIso, updatedAt: nowIso })
-        .where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, definition.id))),
+        .where(and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, definition.id))),
     )
   }
 })

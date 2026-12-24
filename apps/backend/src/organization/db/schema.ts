@@ -1,3 +1,14 @@
+export {
+  type AppGraph,
+  type AutomationRow,
+  type AutomationRunRow,
+  automationRuns,
+  automationRunSteps,
+  automations,
+  automationVersions,
+  type StepOutput,
+  type StoredGraph,
+} from './schema/automations.ts'
 export { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from './schema/apps.ts'
 export {
   benefitGrants,
@@ -28,20 +39,17 @@ export {
 export { events } from './schema/events.ts'
 export { type ScheduledJobRow, scheduledJobs } from './schema/jobs.ts'
 export {
-  automationFailures,
-  type AutomationRunRow,
-  automationRuns,
-  type ObjectDefinitionRow,
-  objectDefinitions,
-  objectLinks,
-  type ObjectRecordRow,
-  objectRecords,
+  type MetaobjectDefinitionRow,
+  metaobjectDefinitions,
+  metaobjectLinks,
+  type MetaobjectEntryRow,
+  metaobjectEntries,
   type StoredAction,
   type StoredAutomation,
   type StoredField,
   type StoredRule,
   type StoredValues,
-} from './schema/objects.ts'
+} from './schema/metaobjects.ts'
 export {
   hostHours,
   type HostHoursRow,
@@ -61,7 +69,7 @@ export {
   type EventType,
   type FormAsked,
   type JobKind,
-  type ObjectLinkTarget,
+  type MetaobjectLinkTarget,
   type ProductKind,
   type ProgramKind,
   type StoredAttendee,

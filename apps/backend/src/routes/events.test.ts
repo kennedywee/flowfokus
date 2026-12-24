@@ -241,11 +241,11 @@ async function openRequests(automations: Schemas['AppAutomation'][]) {
   const saved = await gym.staff<Schemas['AppDetail']>('PUT', `${path}/draft`, { revision: 1, manifest: draft })
   expect(saved.status).toBe(200)
   expect((await gym.staff('POST', `${path}/apply`, { revision: saved.data.app.revision })).status).toBe(200)
-  const { id: objectId } = gym.gym.query("SELECT id FROM object_definitions WHERE type = 'request'").get() as { id: string }
+  const { id: objectId } = gym.gym.query("SELECT id FROM metaobject_definitions WHERE type = 'request'").get() as { id: string }
   const entries = `/staff/objects/${objectId}/entries`
   const add = (name: string, status = 'New') => gym.staff<Schemas['ObjectEntry']>('POST', entries, { values: { name, status } })
   gym.added()
-  return { ...gym, entries, add, object: { object_id: objectId, object_type: 'request', app_id: detail.app.id } }
+  return { ...gym, entries, add, object: { metaobject_id: objectId, metaobject_type: 'request', app_id: detail.app.id } }
 }
 
 describe('events of an entry', () => {
@@ -330,7 +330,7 @@ describe('events of an entry', () => {
     ])
     await payInFull(gym, await recordSale(gym))
     expect(typesOf(gym.added())).toEqual(['sale.created', 'payment.created', 'sale.paid'])
-    expect(gym.count('automation_failures')).toBe(1)
+    expect(gym.count("automation_runs WHERE status = 'failed'")).toBe(1)
   })
 })
 

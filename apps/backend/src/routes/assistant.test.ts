@@ -89,7 +89,7 @@ describe('the assistant', () => {
     ['open_page', { page: 'members' }, 'members', { page: 'members' }],
   ] as const)('%s opens a page and saves nothing', async (tool, input, table, page) => {
     const { gym, ask } = await openAssistant([use(call(tool, structuredClone(input) as unknown as ToolInput)), fauxAssistantMessage('Ready to check.')])
-    const stored = table === 'forms' || table === 'objects' ? 'object_definitions' : table
+    const stored = table === 'forms' || table === 'objects' ? 'metaobject_definitions' : table
     const before = gym.count(stored)
     const chat = await ask('Help me')
     expect(chat).toMatchObject({ app: null, destination: { id: 1, ...page } })

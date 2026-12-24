@@ -92,10 +92,11 @@ staffMemberRoutes.post(
     Effect.gen(function* () {
       const { organization } = c.env.caller
       const nowIso = DateTime.formatIso(yield* DateTime.now)
-      const { id, name, email } = yield* createMember(organization.id, { name: body.name, email: body.email }, nowIso)
+      const actor = yield* getActor(c)
+      const input = { name: body.name, email: body.email, addedByUserId: actor.id }
+      const { id, name, email } = yield* createMember(organization.id, input, nowIso)
 
       if (c.get('hasForms')) {
-        const actor = yield* getActor(c)
         yield* recordNewMemberAnswers(
           { organizationId: organization.id, memberId: id },
           body.answers,

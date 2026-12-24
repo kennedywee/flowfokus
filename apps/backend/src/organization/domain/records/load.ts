@@ -8,8 +8,8 @@ import {
   fulfillments,
   locations,
   members,
-  objectDefinitions,
-  objectRecords,
+  metaobjectDefinitions,
+  metaobjectEntries,
   occurrences,
   programs,
   saleLineItems,
@@ -208,12 +208,12 @@ const loadOwnFields = Effect.fnUntraced(function* (organizationId: string, recor
   const [definition] = yield* database.query((db) =>
     db
       .select()
-      .from(objectDefinitions)
+      .from(metaobjectDefinitions)
       .where(
         and(
-          eq(objectDefinitions.organizationId, organizationId),
-          eq(objectDefinitions.purpose, 'screen'),
-          eq(objectDefinitions.type, `$${record}`),
+          eq(metaobjectDefinitions.organizationId, organizationId),
+          eq(metaobjectDefinitions.kind, 'custom_fields'),
+          eq(metaobjectDefinitions.type, `$${record}`),
         ),
       )
       .limit(1),
@@ -221,9 +221,9 @@ const loadOwnFields = Effect.fnUntraced(function* (organizationId: string, recor
   if (!definition || definition.fields.length === 0) return { fields: [], values: new Map<string, StoredValues>() }
   const rows = yield* database.query((db) =>
     db
-      .select({ id: objectRecords.handle, values: objectRecords.values })
-      .from(objectRecords)
-      .where(and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.definitionId, definition.id))),
+      .select({ id: metaobjectEntries.handle, values: metaobjectEntries.values })
+      .from(metaobjectEntries)
+      .where(and(eq(metaobjectEntries.organizationId, organizationId), eq(metaobjectEntries.definitionId, definition.id))),
   )
   const known = new Set(definition.fields.map(({ id }) => id))
   const pick = (values: StoredValues) => Object.fromEntries(Object.entries(values).filter(([id]) => known.has(id)))

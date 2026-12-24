@@ -5,6 +5,7 @@ import { requireArea } from './auth.ts'
 import { memberRoutes } from './routes/member.ts'
 import { publicRoutes } from './routes/public.ts'
 import { staffAppRoutes } from './routes/staff-apps.ts'
+import { staffAutomationRoutes } from './routes/staff-automations.ts'
 import { staffAvailabilityRoutes } from './routes/staff-availability.ts'
 import { staffCatalogRoutes } from './routes/staff-catalog.ts'
 import { staffFormRoutes } from './routes/staff-forms.ts'
@@ -37,6 +38,7 @@ export function createOrganizationApp(runtime: EffectRuntime<AppServices>): Hono
   app.route('/staff', staffObjectRoutes)
   app.route('/staff', staffScreenFieldRoutes)
   app.route('/staff', staffAppRoutes)
+  app.route('/staff', staffAutomationRoutes)
   app.route('/staff', staffCatalogRoutes)
   app.route('/staff', staffProgramRoutes)
   app.route('/staff', staffAvailabilityRoutes)

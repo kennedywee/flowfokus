@@ -2,21 +2,21 @@ import type { Schemas } from '@flowfokus/api'
 import { and, desc, eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
-import { bookings, type ObjectDefinitionRow, objectLinks, objectRecords } from '../../db/schema.ts'
+import { bookings, type MetaobjectDefinitionRow, metaobjectLinks, metaobjectEntries } from '../../db/schema.ts'
 import { loadLiveForms } from './definitions.ts'
 
 const loadLatestRecords = Effect.fn('Forms.loadLatestRecords')(function* (
   organizationId: string,
-  form: ObjectDefinitionRow,
+  form: MetaobjectDefinitionRow,
 ) {
   const database = yield* Database
   const rows = yield* database.query((db) =>
     db
-      .select({ memberId: objectLinks.targetId, values: objectRecords.values })
-      .from(objectRecords)
-      .innerJoin(objectLinks, and(eq(objectLinks.recordId, objectRecords.id), eq(objectLinks.targetType, 'member')))
-      .where(and(eq(objectRecords.organizationId, organizationId), eq(objectRecords.definitionId, form.id)))
-      .orderBy(desc(objectRecords.createdAt), desc(objectRecords.id)),
+      .select({ memberId: metaobjectLinks.targetId, values: metaobjectEntries.values })
+      .from(metaobjectEntries)
+      .innerJoin(metaobjectLinks, and(eq(metaobjectLinks.entryId, metaobjectEntries.id), eq(metaobjectLinks.targetType, 'member')))
+      .where(and(eq(metaobjectEntries.organizationId, organizationId), eq(metaobjectEntries.definitionId, form.id)))
+      .orderBy(desc(metaobjectEntries.createdAt), desc(metaobjectEntries.id)),
   )
   const latest = new Map<string, Schemas['FormValues']>()
   for (const row of rows) if (!latest.has(row.memberId)) latest.set(row.memberId, row.values)
@@ -32,13 +32,13 @@ const loadAnsweredBookings = Effect.fn('Forms.loadAnsweredBookings')(function* (
   const rows = yield* database.query((db) =>
     db
       .selectDistinct({ bookingId: bookings.id })
-      .from(objectRecords)
-      .innerJoin(objectLinks, and(eq(objectLinks.recordId, objectRecords.id), eq(objectLinks.targetType, 'booking')))
-      .innerJoin(bookings, and(eq(bookings.id, objectLinks.targetId), eq(bookings.organizationId, organizationId)))
+      .from(metaobjectEntries)
+      .innerJoin(metaobjectLinks, and(eq(metaobjectLinks.entryId, metaobjectEntries.id), eq(metaobjectLinks.targetType, 'booking')))
+      .innerJoin(bookings, and(eq(bookings.id, metaobjectLinks.targetId), eq(bookings.organizationId, organizationId)))
       .where(
         and(
-          eq(objectRecords.organizationId, organizationId),
-          eq(objectRecords.definitionId, formId),
+          eq(metaobjectEntries.organizationId, organizationId),
+          eq(metaobjectEntries.definitionId, formId),
           eq(bookings.occurrenceId, occurrenceId),
         ),
       ),
@@ -46,7 +46,7 @@ const loadAnsweredBookings = Effect.fn('Forms.loadAnsweredBookings')(function* (
   return new Set(rows.map(({ bookingId }) => bookingId))
 })
 
-function highlightsOf(form: ObjectDefinitionRow, values: Schemas['FormValues'] | undefined): Schemas['FormHighlight'][] {
+function highlightsOf(form: MetaobjectDefinitionRow, values: Schemas['FormValues'] | undefined): Schemas['FormHighlight'][] {
   return form.fields.flatMap(({ id, label, kind, highlight }) => {
     const value = values?.[id]
     return highlight && value !== undefined ? [{ field_id: id, form_name: form.name, label, kind, value }] : []

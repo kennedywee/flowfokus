@@ -2,7 +2,7 @@ import { and, count, eq, inArray, isNull } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database } from '../../db/client.ts'
-import { apps, type AppVersionRow, appVersions, objectDefinitions, products, programs, type StoredManifest } from '../../db/schema.ts'
+import { apps, type AppVersionRow, appVersions, metaobjectDefinitions, products, programs, type StoredManifest } from '../../db/schema.ts'
 import { MAX_FIELDS } from '../forms/fields.ts'
 import { loadLiveApps } from '../live-apps.ts'
 import { MAX_OBJECTS } from '../objects/index.ts'
@@ -86,7 +86,7 @@ function publicNameProblems(manifest: StoredManifest, versions: readonly AppVers
 export const loadDefinitions = Effect.fn('Apps.loadDefinitions')(function* (organizationId: string) {
   const database = yield* Database
   return yield* database.query((db) =>
-    db.select().from(objectDefinitions).where(eq(objectDefinitions.organizationId, organizationId)),
+    db.select().from(metaobjectDefinitions).where(eq(metaobjectDefinitions.organizationId, organizationId)),
   )
 })
 
@@ -160,7 +160,7 @@ export const checkManifest = Effect.fn('Apps.checkManifest')(function* (
   if (Object.keys(problems).length > 0) return yield* invalid(problems)
 
   const others = definitions.filter(
-    ({ appId, purpose, archivedAt }) => purpose === 'object' && !archivedAt && !(appId && appId === current?.appId),
+    ({ appId, kind, archivedAt }) => kind === 'custom' && !archivedAt && !(appId && appId === current?.appId),
   )
   if (others.length + manifest.objects.length > MAX_OBJECTS) {
     return yield* invalid({ objects: [`would give the business more than ${MAX_OBJECTS} objects`] })

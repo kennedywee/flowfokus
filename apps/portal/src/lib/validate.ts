@@ -127,7 +127,7 @@ export function createMemberInput(value: unknown): CreateMemberInput {
   };
 }
 
-export type UpdateMemberInput = SlugInput & { id: string; name: string; email: string };
+export type UpdateMemberInput = SlugInput & { id: string; name: string; email: string; birthday: string | null; marketing_opt_out: boolean };
 
 export function updateMemberInput(value: unknown): UpdateMemberInput {
   const input = record(value);
@@ -136,6 +136,8 @@ export function updateMemberInput(value: unknown): UpdateMemberInput {
     id: uuidField(input, "id"),
     name: textField(input, "name", 200),
     email: textField(input, "email", 320),
+    birthday: input.birthday === null ? null : textField(input, "birthday", 10),
+    marketing_opt_out: input.marketing_opt_out === true,
   };
 }
 
@@ -883,6 +885,29 @@ export type AppRestoreInput = IdInput & Schemas["AppRestoreInput"];
 export function appRestoreInput(value: unknown): AppRestoreInput {
   const input = record(value);
   return { ...appRevisionInput(input), version: wholeNumber(input, "version", 1, Number.MAX_SAFE_INTEGER) };
+}
+
+export type AutomationDraftInput = IdInput & Schemas["AutomationDraftInput"];
+
+export function automationDraftInput(value: unknown): AutomationDraftInput {
+  const input = record(value);
+  const graph = record(input.graph);
+  if (JSON.stringify(graph).length > 200_000) throw new InputError("Invalid graph");
+  return { ...appRevisionInput(input), name: textField(input, "name", 100), graph: graph as Schemas["AutomationGraph"] };
+}
+
+export type AutomationSwitchInput = IdInput & Schemas["AutomationSwitchInput"];
+
+export function automationSwitchInput(value: unknown): AutomationSwitchInput {
+  const input = record(value);
+  return { ...appRevisionInput(input), enabled: input.enabled === true };
+}
+
+export type AutomationRunsInput = SlugInput & { id?: string };
+
+export function automationRunsInput(value: unknown): AutomationRunsInput {
+  const input = record(value);
+  return input.id === undefined ? { slug: slugField(input) } : idInput(input);
 }
 
 export type AppPageInput = SlugInput & { app: string; page: string; draft: boolean };

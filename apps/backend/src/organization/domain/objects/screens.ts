@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
-import { members, type ObjectDefinitionRow, objectDefinitions, type ObjectRecordRow, objectRecords, programs, sales, type StoredField, type StoredValues } from '../../db/schema.ts'
+import { members, type MetaobjectDefinitionRow, metaobjectDefinitions, type MetaobjectEntryRow, metaobjectEntries, programs, sales, type StoredField, type StoredValues } from '../../db/schema.ts'
 import { readFields } from '../forms/fields.ts'
 import { loadLiveApps } from '../live-apps.ts'
 import { readEntryValues } from './insert.ts'
@@ -45,8 +45,8 @@ const loadDefinitions = Effect.fnUntraced(function* (organizationId: string) {
   return yield* database.query((db) =>
     db
       .select()
-      .from(objectDefinitions)
-      .where(and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.purpose, 'screen'))),
+      .from(metaobjectDefinitions)
+      .where(and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.kind, 'custom_fields'))),
   )
 })
 
@@ -58,11 +58,11 @@ const requireScreen = Effect.fnUntraced(function* (screen: string) {
   return SCREENS.find((known) => known.screen === screen) ?? (yield* notFound())
 })
 
-const versionOf = (row: Pick<ObjectRecordRow, 'createdAt' | 'updatedAt'> | null) => (row ? (row.updatedAt ?? row.createdAt) : null)
+const versionOf = (row: Pick<MetaobjectEntryRow, 'createdAt' | 'updatedAt'> | null) => (row ? (row.updatedAt ?? row.createdAt) : null)
 
 const serializeScreen = (
   screen: ScreenName,
-  definition: Pick<ObjectDefinitionRow, 'fields' | 'sectionOrder' | 'createdAt' | 'updatedAt'> | null,
+  definition: Pick<MetaobjectDefinitionRow, 'fields' | 'sectionOrder' | 'createdAt' | 'updatedAt'> | null,
 ): StoredScreen => ({
   screen,
   fields: definition?.fields ?? [],
@@ -92,16 +92,16 @@ const isOrder = (value: unknown): value is string[] =>
 const writeDefinition = Effect.fnUntraced(function* (
   organizationId: string,
   { screen, name }: Screen,
-  current: ObjectDefinitionRow | null,
-  change: Pick<ObjectDefinitionRow, 'fields' | 'sectionOrder' | 'updatedAt'>,
+  current: MetaobjectDefinitionRow | null,
+  change: Pick<MetaobjectDefinitionRow, 'fields' | 'sectionOrder' | 'updatedAt'>,
 ) {
   const database = yield* Database
   if (current) {
-    const own = and(eq(objectDefinitions.organizationId, organizationId), eq(objectDefinitions.id, current.id))
-    yield* database.query((db) => db.update(objectDefinitions).set(change).where(own))
+    const own = and(eq(metaobjectDefinitions.organizationId, organizationId), eq(metaobjectDefinitions.id, current.id))
+    yield* database.query((db) => db.update(metaobjectDefinitions).set(change).where(own))
   } else {
-    const row = { id: crypto.randomUUID(), organizationId, purpose: 'screen' as const, type: typeOf(screen), name, createdAt: change.updatedAt, ...change }
-    yield* database.query((db) => db.insert(objectDefinitions).values(row))
+    const row = { id: crypto.randomUUID(), organizationId, kind: 'custom_fields' as const, type: typeOf(screen), name, createdAt: change.updatedAt, ...change }
+    yield* database.query((db) => db.insert(metaobjectDefinitions).values(row))
   }
 })
 
@@ -186,17 +186,17 @@ export const requireRecord = Effect.fnUntraced(function* (
   return yield* loadDefinition(organizationId, name)
 })
 
-const loadRow = Effect.fnUntraced(function* ({ organizationId, id }: Target, definition: ObjectDefinitionRow) {
+const loadRow = Effect.fnUntraced(function* ({ organizationId, id }: Target, definition: MetaobjectDefinitionRow) {
   const database = yield* Database
   const [row] = yield* database.query((db) =>
     db
       .select()
-      .from(objectRecords)
+      .from(metaobjectEntries)
       .where(
         and(
-          eq(objectRecords.organizationId, organizationId),
-          eq(objectRecords.definitionId, definition.id),
-          eq(objectRecords.handle, id),
+          eq(metaobjectEntries.organizationId, organizationId),
+          eq(metaobjectEntries.definitionId, definition.id),
+          eq(metaobjectEntries.handle, id),
         ),
       )
       .limit(1),
@@ -206,16 +206,16 @@ const loadRow = Effect.fnUntraced(function* ({ organizationId, id }: Target, def
 
 const writeRow = Effect.fnUntraced(function* (
   target: Target,
-  definition: ObjectDefinitionRow,
-  row: ObjectRecordRow | null,
+  definition: MetaobjectDefinitionRow,
+  row: MetaobjectEntryRow | null,
   values: StoredValues,
   { nowIso, userId }: { nowIso: string; userId: string },
 ) {
   const change = { values, fields: definition.fields, updatedAt: nowIso }
   const database = yield* Database
   if (row) {
-    const own = and(eq(objectRecords.organizationId, target.organizationId), eq(objectRecords.id, row.id))
-    yield* database.query((db) => db.update(objectRecords).set(change).where(own))
+    const own = and(eq(metaobjectEntries.organizationId, target.organizationId), eq(metaobjectEntries.id, row.id))
+    yield* database.query((db) => db.update(metaobjectEntries).set(change).where(own))
     return
   }
   const added = {
@@ -228,13 +228,13 @@ const writeRow = Effect.fnUntraced(function* (
     createdAt: nowIso,
     ...change,
   }
-  yield* database.query((db) => db.insert(objectRecords).values(added))
+  yield* database.query((db) => db.insert(metaobjectEntries).values(added))
 })
 
 const serialize = Effect.fnUntraced(function* (
   { organizationId, permissions }: Target,
-  definition: ObjectDefinitionRow | null,
-  row: Pick<ObjectRecordRow, 'values' | 'createdAt' | 'updatedAt'> | null,
+  definition: MetaobjectDefinitionRow | null,
+  row: Pick<MetaobjectEntryRow, 'values' | 'createdAt' | 'updatedAt'> | null,
 ) {
   const fields = definition?.fields ?? []
   const values = Object.fromEntries(fields.flatMap(({ id }) => (row?.values[id] === undefined ? [] : [[id, row.values[id]]])))

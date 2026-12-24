@@ -1,8 +1,8 @@
 import type { Schemas } from '@flowfokus/api'
 import { Predicate } from 'effect'
 import type {
-  ObjectDefinitionRow,
-  ObjectRecordRow,
+  MetaobjectDefinitionRow,
+  MetaobjectEntryRow,
   StoredAction,
   StoredAutomation,
   StoredField,
@@ -11,7 +11,7 @@ import type {
 } from '../../db/schema.ts'
 
 type Filter = Schemas['AppFilter']
-type Logic = Pick<ObjectDefinitionRow, 'fields' | 'rules'>
+type Logic = Pick<MetaobjectDefinitionRow, 'fields' | 'rules'>
 
 export const fitsFilter = (filter: Filter | undefined, values: StoredValues): boolean =>
   !filter || (values[filter.field] ?? (filter.value === false ? false : undefined)) === filter.value
@@ -73,7 +73,7 @@ const comparable = (value: StoredValues[string] | undefined) =>
 export function findBrokenRules(
   { fields, rules }: Logic,
   values: StoredValues,
-  others: readonly Pick<ObjectRecordRow, 'values'>[],
+  others: readonly Pick<MetaobjectEntryRow, 'values'>[],
 ): Record<string, string[]> {
   const broken: Record<string, string[]> = {}
   for (const rule of rules) {

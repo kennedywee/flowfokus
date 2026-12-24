@@ -39,7 +39,7 @@ describe('fields that a business adds to a built-in screen', () => {
     expect(await gym.staff('PUT', member, { values: {}, updated_at: null })).toMatchObject({ status: 409, code: 'version_conflict' })
     const cleared = await gym.staff<Fields>('PUT', member, { values: {}, updated_at: saved.data.updated_at })
     expect(cleared).toMatchObject({ status: 200, data: { values: {} } })
-    expect(gym.count('object_records')).toBe(1)
+    expect(gym.count('metaobject_entries')).toBe(1)
   })
 
   it('adds fields to programs and sales too', async () => {
@@ -80,7 +80,7 @@ describe('fields that a business adds to a built-in screen', () => {
     expect((await gym.staff('PUT', `${PATH}/member`, { updated_at, fields: [{ ...BELT, id: belt!.id, kind: 'text' }] })).status).toBe(422)
     expect((await gym.staff('PUT', `${PATH}/member`, { updated_at })).status).toBe(422)
     expect((await gym.staff('PUT', `${PATH}/booking`, { fields: [BELT] })).status).toBe(404)
-    expect(gym.count('object_records')).toBe(0)
+    expect(gym.count('metaobject_entries')).toBe(0)
   })
 
   it('keeps the values of a field that was removed', async () => {
@@ -92,7 +92,7 @@ describe('fields that a business adds to a built-in screen', () => {
     await addFields(gym, 'member', [coach!])
     const now = await gym.staff<Fields>('PUT', member, { values: {}, updated_at: saved.data.updated_at })
     expect(now).toMatchObject({ status: 200, data: { values: {} } })
-    expect(gym.gym.query('SELECT "values" AS v FROM object_records').get()).toEqual({ v: JSON.stringify({ [belt!.id]: 'Blue' }) })
+    expect(gym.gym.query('SELECT "values" AS v FROM metaobject_entries').get()).toEqual({ v: JSON.stringify({ [belt!.id]: 'Blue' }) })
     expect(await addFields(gym, 'member', [])).toEqual([])
   })
 

@@ -282,7 +282,7 @@ describe('app tools for an agent', () => {
       const body = { revision: 2, version: 1 }
       expect(await failureOf(runtime.runPromise(write(CHAINSAW_ID, app_id, body, actor, NOW_ISO)))).toMatchObject({ status: 403 })
     }
-    expect(sqlite.query('SELECT count(*) AS n FROM object_definitions').get()).toEqual({ n: 0 })
+    expect(sqlite.query('SELECT count(*) AS n FROM metaobject_definitions').get()).toEqual({ n: 0 })
   })
 
   it('offers no tool that makes an app live, and none without permission', async () => {

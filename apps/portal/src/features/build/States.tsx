@@ -10,6 +10,7 @@ const RECORDS = {
   app: { list: "/$org/apps", label: "Apps" },
   form: { list: "/$org/forms", label: "Forms" },
   metaobject: { list: "/$org/metaobjects", label: "Metaobjects" },
+  automation: { list: "/$org/automations", label: "Automations" },
 } as const;
 type RecordName = keyof typeof RECORDS;
 

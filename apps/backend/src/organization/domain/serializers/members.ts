@@ -124,6 +124,8 @@ export const loadMemberDetail = Effect.fn('Serializers.loadMemberDetail')(functi
     created_at: member.createdAt,
     linked_email: linkedEmail,
     sign_in_blocked: member.signInBlockedAt !== null,
+    birthday: member.birthday,
+    marketing_opt_out: member.marketingOptOutAt !== null,
     membership: serializedMembership,
     current_period: currentPeriod,
     renewal,

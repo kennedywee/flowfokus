@@ -135,6 +135,23 @@ describe('the shape of a business', () => {
     expect(await shown()).toBe(3)
   })
 
+  it('turns the automations of a list on, and off again with undo', async () => {
+    const gym = await open()
+    const { change, undo } = shaper(gym)
+    const status: AppField = { id: 'status', label: 'Status', kind: 'choice', required: false, options: ['Ready'] }
+    const ready = { id: 'ready', label: 'Ready', asks: [], sets: [{ field: 'status', value: 'Ready' }] }
+    const automated = { ...BUGGY, fields: [...BUGGY.fields, status], actions: [ready], automations: [{ id: 'new', start: { kind: 'added' as const }, action: 'ready' }] }
+    const on = () => gym.count('automations WHERE archived_at IS NULL AND app_id IS NOT NULL')
+    expect((await change({ objects: [automated], pages: [BUGGIES] })).status).toBe(200)
+    expect(on()).toBe(1)
+    await undo()
+    expect(on()).toBe(0)
+    expect((await change({ objects: [automated], pages: [BUGGIES] })).status).toBe(200)
+    expect(on()).toBe(1)
+    expect((await change({ remove: { objects: ['buggy'] } })).status).toBe(200)
+    expect(on()).toBe(0)
+  })
+
   it('saves nothing when one of the entries is not valid', async () => {
     const gym = await open()
     const { change, read } = shaper(gym)

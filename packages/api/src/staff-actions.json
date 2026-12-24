@@ -1911,6 +1911,15 @@
      "type": "string",
      "format": "email",
      "maxLength": 320
+    },
+    "birthday": {
+     "type": "string",
+     "format": "date",
+     "nullable": true
+    },
+    "marketing_opt_out": {
+     "type": "boolean",
+     "description": "The member gets no marketing email."
     }
    }
   },

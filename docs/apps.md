@@ -59,7 +59,7 @@ An object can hold two kinds of logic. Both are part of the manifest.
 
 ## Automations
 
-An automation runs an action of the app without a person, or adds an entry. It is part of the manifest.
+An automation runs an action of the app without a person, or adds an entry. It is part of the manifest. A business can also build [automations without an app](automations.md).
 
 | Start | When it runs |
 | --- | --- |
@@ -105,7 +105,7 @@ flowchart LR
 
 An object that belongs to an app changes only through the app. `/staff/objects` does not list it. Its entries use the same entry routes as every metaobject.
 
-Staff build apps on the Apps page of the sidebar. The list, an app, and its editor each have an address under `/<org>/apps`. The Automations page lists the automations of every open app, with one history. Each one opens in the editor of its app.
+Staff build apps on the Apps page of the sidebar. The list, an app, and its editor each have an address under `/<org>/apps`. The [Automations page](automations.md) also lists the automations of every open app. Each one opens in the editor of its app.
 
 ## Who can do what
 
@@ -135,7 +135,7 @@ The assistant drafts apps in a chat, beside a preview of the draft. See [Assista
 | Part | Place |
 | --- | --- |
 | Rules | `apps/backend/src/organization/domain/apps/` |
-| Tables | `apps`, `app_versions`, `automation_runs`, `automation_failures`, and `object_definitions.app_id` |
+| Tables | `apps`, `app_versions`, `automations`, `automation_versions`, `automation_runs`, and `metaobject_definitions.app_id` |
 | Blueprints | `domain/apps/blueprints/`: gym, fighting gym, golf club, Pilates studio, spa, locker rentals, and equipment care |
 | Built-in records | `domain/records/` |
 | Screens | `apps/portal/src/features/apps/`, and `apps/site/src/routes/pages/` for the public site |

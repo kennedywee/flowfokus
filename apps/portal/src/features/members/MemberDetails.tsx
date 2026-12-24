@@ -531,6 +531,8 @@ function Contact({ member }: { member: Schemas["MemberDetail"] }) {
             {member.email}
           </a>
         </PanelRow>
+        {member.birthday ? <PanelRow label="Birthday">{formatDay(member.birthday)}</PanelRow> : null}
+        {member.marketing_opt_out ? <PanelRow label="Marketing email">No</PanelRow> : null}
         <PanelRow label="Public site">{siteLabel(member)}</PanelRow>
       </PanelRows>
     </PanelGroup>

@@ -1,8 +1,6 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b2cec129-7d4b-48dc-b71f-971f0c5882a5",
-  "prevId": "def9b972-ee34-4765-9a38-b548812a924b",
   "tables": {
     "app_versions": {
       "name": "app_versions",
@@ -176,14 +174,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "purpose": {
-          "name": "purpose",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'app'"
-        },
         "revision": {
           "name": "revision",
           "type": "integer",
@@ -215,14 +205,6 @@
         }
       },
       "indexes": {
-        "index_apps_business": {
-          "name": "index_apps_business",
-          "columns": [
-            "organization_id"
-          ],
-          "isUnique": true,
-          "where": "\"apps\".\"purpose\" = 'business'"
-        },
         "apps_org_slug_unique": {
           "name": "apps_org_slug_unique",
           "columns": [
@@ -308,10 +290,10 @@
         }
       },
       "foreignKeys": {
-        "automation_failures_definition_id_object_definitions_id_fk": {
-          "name": "automation_failures_definition_id_object_definitions_id_fk",
+        "automation_failures_definition_id_metaobject_definitions_id_fk": {
+          "name": "automation_failures_definition_id_metaobject_definitions_id_fk",
           "tableFrom": "automation_failures",
-          "tableTo": "object_definitions",
+          "tableTo": "metaobject_definitions",
           "columnsFrom": [
             "definition_id"
           ],
@@ -350,8 +332,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "record_id": {
-          "name": "record_id",
+        "entry_id": {
+          "name": "entry_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -405,7 +387,7 @@
         "automation_runs_due_unique": {
           "name": "automation_runs_due_unique",
           "columns": [
-            "record_id",
+            "entry_id",
             "automation_id",
             "due_on"
           ],
@@ -413,10 +395,10 @@
         }
       },
       "foreignKeys": {
-        "automation_runs_definition_id_object_definitions_id_fk": {
-          "name": "automation_runs_definition_id_object_definitions_id_fk",
+        "automation_runs_definition_id_metaobject_definitions_id_fk": {
+          "name": "automation_runs_definition_id_metaobject_definitions_id_fk",
           "tableFrom": "automation_runs",
-          "tableTo": "object_definitions",
+          "tableTo": "metaobject_definitions",
           "columnsFrom": [
             "definition_id"
           ],
@@ -426,12 +408,12 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "automation_runs_record_id_object_records_id_fk": {
-          "name": "automation_runs_record_id_object_records_id_fk",
+        "automation_runs_entry_id_metaobject_entries_id_fk": {
+          "name": "automation_runs_entry_id_metaobject_entries_id_fk",
           "tableFrom": "automation_runs",
-          "tableTo": "object_records",
+          "tableTo": "metaobject_entries",
           "columnsFrom": [
-            "record_id"
+            "entry_id"
           ],
           "columnsTo": [
             "id"
@@ -2194,8 +2176,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "object_definitions": {
-      "name": "object_definitions",
+    "metaobject_definitions": {
+      "name": "metaobject_definitions",
       "columns": {
         "id": {
           "name": "id",
@@ -2218,8 +2200,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "purpose": {
-          "name": "purpose",
+        "kind": {
+          "name": "kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -2334,8 +2316,8 @@
         }
       },
       "indexes": {
-        "object_definitions_org_type_unique": {
-          "name": "object_definitions_org_type_unique",
+        "metaobject_definitions_org_type_unique": {
+          "name": "metaobject_definitions_org_type_unique",
           "columns": [
             "organization_id",
             "type"
@@ -2344,9 +2326,9 @@
         }
       },
       "foreignKeys": {
-        "object_definitions_app_id_apps_id_fk": {
-          "name": "object_definitions_app_id_apps_id_fk",
-          "tableFrom": "object_definitions",
+        "metaobject_definitions_app_id_apps_id_fk": {
+          "name": "metaobject_definitions_app_id_apps_id_fk",
+          "tableFrom": "metaobject_definitions",
           "tableTo": "apps",
           "columnsFrom": [
             "app_id"
@@ -2362,92 +2344,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "object_links": {
-      "name": "object_links",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "record_id": {
-          "name": "record_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "target_type": {
-          "name": "target_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "target_id": {
-          "name": "target_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "index_object_links_target": {
-          "name": "index_object_links_target",
-          "columns": [
-            "target_type",
-            "target_id"
-          ],
-          "isUnique": false
-        },
-        "object_links_record_target_unique": {
-          "name": "object_links_record_target_unique",
-          "columns": [
-            "record_id",
-            "target_type",
-            "target_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "object_links_record_id_object_records_id_fk": {
-          "name": "object_links_record_id_object_records_id_fk",
-          "tableFrom": "object_links",
-          "tableTo": "object_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "object_records": {
-      "name": "object_records",
+    "metaobject_entries": {
+      "name": "metaobject_entries",
       "columns": {
         "id": {
           "name": "id",
@@ -2535,15 +2433,15 @@
         }
       },
       "indexes": {
-        "index_object_records_definition": {
-          "name": "index_object_records_definition",
+        "index_metaobject_entries_definition": {
+          "name": "index_metaobject_entries_definition",
           "columns": [
             "definition_id"
           ],
           "isUnique": false
         },
-        "object_records_definition_handle_unique": {
-          "name": "object_records_definition_handle_unique",
+        "metaobject_entries_definition_handle_unique": {
+          "name": "metaobject_entries_definition_handle_unique",
           "columns": [
             "definition_id",
             "handle"
@@ -2552,12 +2450,96 @@
         }
       },
       "foreignKeys": {
-        "object_records_definition_id_object_definitions_id_fk": {
-          "name": "object_records_definition_id_object_definitions_id_fk",
-          "tableFrom": "object_records",
-          "tableTo": "object_definitions",
+        "metaobject_entries_definition_id_metaobject_definitions_id_fk": {
+          "name": "metaobject_entries_definition_id_metaobject_definitions_id_fk",
+          "tableFrom": "metaobject_entries",
+          "tableTo": "metaobject_definitions",
           "columnsFrom": [
             "definition_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "metaobject_links": {
+      "name": "metaobject_links",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "index_metaobject_links_target": {
+          "name": "index_metaobject_links_target",
+          "columns": [
+            "target_type",
+            "target_id"
+          ],
+          "isUnique": false
+        },
+        "metaobject_links_entry_target_unique": {
+          "name": "metaobject_links_entry_target_unique",
+          "columns": [
+            "entry_id",
+            "target_type",
+            "target_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "metaobject_links_entry_id_metaobject_entries_id_fk": {
+          "name": "metaobject_links_entry_id_metaobject_entries_id_fk",
+          "tableFrom": "metaobject_links",
+          "tableTo": "metaobject_entries",
+          "columnsFrom": [
+            "entry_id"
           ],
           "columnsTo": [
             "id"
@@ -4234,7 +4216,6 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "schemas": {},
     "tables": {},
     "columns": {}
   },
@@ -4255,5 +4236,7 @@
         }
       }
     }
-  }
+  },
+  "id": "d116d26a-0138-4993-ac37-18492d6b9f20",
+  "prevId": "def9b972-ee34-4765-9a38-b548812a924b"
 }

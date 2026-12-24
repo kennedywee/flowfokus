@@ -286,7 +286,7 @@ describe('a request from a member', () => {
     for (const number of ['B1', 'B2', 'B3', 'B4', 'B5']) expect((await send(0, { number })).status).toBe(201)
     expect(await send(0, { number: 'B6' })).toMatchObject({ status: 429, code: 'rate_limited' })
     expect((await send(1, { number: 'B6' })).status).toBe(201)
-    gym.gym.exec("UPDATE object_records SET created_at = '2020-01-01T00:00:00.000Z'")
+    gym.gym.exec("UPDATE metaobject_entries SET created_at = '2020-01-01T00:00:00.000Z'")
     expect((await send(0, { number: 'B7' })).status).toBe(201)
   })
 
