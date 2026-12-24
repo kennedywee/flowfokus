@@ -2771,6 +2771,14 @@
      "description": "JavaScript for the actions that have `code`, the `screen` blocks, and the `decisions`, as an ES module.\nThe default export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and\nreturns `{ set: { field: value } }`, or `{ refuse: \"reason\" }` to stop the action. `AppScreenBlock` says\nwhat the function of a screen gets. Code has no network, no storage, and little time.\n",
      "minLength": 1,
      "maxLength": 32768
+    },
+    "views": {
+     "type": "array",
+     "description": "The interactive screens of the app.",
+     "maxItems": 10,
+     "items": {
+      "$ref": "AppView"
+     }
     }
    }
   },
@@ -3454,6 +3462,9 @@
     },
     {
      "$ref": "AppScreenBlock"
+    },
+    {
+     "$ref": "AppViewBlock"
     }
    ]
   },
@@ -3589,6 +3600,46 @@
     "object_type": {
      "type": "string",
      "description": "An object of the app, or built-in records such as `$members`."
+    }
+   }
+  },
+  "AppViewBlock": {
+   "type": "object",
+   "description": "An interactive screen that the app brings itself. `view` names one of the `views` of the app. It gets\nthe entries of `object_type` as `entries`, and each of `reads` as `records`.\n",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "title",
+    "object_type",
+    "view"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "view"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "object_type": {
+     "type": "string"
+    },
+    "filter": {
+     "$ref": "AppFilter"
+    },
+    "view": {
+     "$ref": "ObjectKey"
+    },
+    "reads": {
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppRead"
+     }
     }
    }
   },
@@ -3989,6 +4040,25 @@
       "side",
       "top"
      ]
+    }
+   }
+  },
+  "AppView": {
+   "type": "object",
+   "description": "A React component in TSX, for `view` blocks. It imports hooks and components from `flowfokus`, and\nnothing else. It changes records only through `app`, with the permissions of the person who uses it.\n",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "ObjectKey"
+    },
+    "source": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32768
     }
    }
   },

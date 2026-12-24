@@ -37,7 +37,7 @@ describe('gym apps', () => {
     const applied = await gym.staff<Detail>('POST', `/staff/apps/${detail.app.id}/apply`, { revision: 1 })
     expect(applied.data).toMatchObject({ app: { live_version: 1, has_draft: false, revision: 2 }, draft: null, changes: [] })
     expect((await gym.staff<Schemas['StaffOrganization']>('GET', '/staff/organization')).data.apps).toEqual([
-      { slug: 'locker-rentals', name: 'Locker rentals', icon: 'item', pages: [{ slug: 'lockers', title: 'Lockers' }] },
+      { slug: 'locker-rentals', name: 'Locker rentals', icon: 'item', pages: [{ slug: 'locker_wall', title: 'Locker wall' }, { slug: 'lockers', title: 'Lockers' }] },
     ])
   })
 
@@ -85,6 +85,7 @@ describe('gym apps', () => {
       { action: 'removed', subject: 'action', name: 'Rent', parent: 'Locker' },
       { action: 'removed', subject: 'action', name: 'Release', parent: 'Locker' },
       { action: 'changed', subject: 'page', name: 'Lockers' },
+      { action: 'removed', subject: 'page', name: 'Locker wall' },
     ])
     expect((await page()).blocks).toHaveLength(3)
     await gym.staff('POST', `${path}/apply`, { revision: 3 })
@@ -295,6 +296,9 @@ describe('app tools for an agent', () => {
       'get_shape',
       'start_shape',
       'change_shape',
+      'read_view_guide',
+      'read_view',
+      'try_view',
       'inspect_workspace',
       'list_blueprints',
       'get_blueprint',

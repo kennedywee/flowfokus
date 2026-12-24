@@ -20,6 +20,7 @@ export interface EnvBindings {
   FLOWFOKUS_TEST_PAYMENTS?: string
   FLOWFOKUS_TEST_ASSISTANT?: string
   PAYMENTS_ENABLED?: string
+  CUSTOM_VIEWS?: string
   WORKER_SECRET?: string
   WORKER_SECRET_PREVIOUS?: string
   OPERATIONS_SECRET?: string
@@ -53,6 +54,11 @@ export function isTestPaymentsEnabled(env: EnvBindings): boolean {
 
 export function isOnlinePaymentsEnabled(env: EnvBindings): boolean {
   return env.PAYMENTS_ENABLED?.trim().toLowerCase() === 'true' || isTestPaymentsEnabled(env)
+}
+
+// WHY: A view runs in the portal beside the session of the person, so it stays off in production until it has a frame of its own.
+export function areViewsEnabled(env: EnvBindings): boolean {
+  return isLocalEnv(env) || env.CUSTOM_VIEWS?.trim().toLowerCase() === 'true'
 }
 
 export function isTestAssistantEnabled(env: EnvBindings): boolean {

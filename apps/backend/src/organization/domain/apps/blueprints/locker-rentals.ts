@@ -1,5 +1,13 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
+import { wall } from './views/wall.ts'
+
+const LOCKER_WALL = {
+  noun: 'locker',
+  tones: { Free: 'good', Rented: 'neutral', 'Out of order': 'critical' },
+  actions: { rent: 'Rent', release: 'Release' },
+  until: 'rented_until',
+}
 
 export const LOCKERS: StoredManifest = {
   schema_version: 1,
@@ -44,6 +52,11 @@ export const LOCKERS: StoredManifest = {
   ],
   pages: [
     {
+      slug: 'locker_wall',
+      title: 'Locker wall',
+      blocks: [{ kind: 'view', title: 'Locker wall', object_type: 'locker', view: 'locker_wall' }],
+    },
+    {
       slug: 'lockers',
       title: 'Lockers',
       blocks: [
@@ -58,6 +71,7 @@ export const LOCKERS: StoredManifest = {
       ],
     },
   ],
+  views: [{ id: 'locker_wall', source: wall(LOCKER_WALL) }],
   member_panels: [
     { title: 'Lockers', object_type: 'locker', reference_field: 'member', columns: ['number', 'rented_until'] },
   ],

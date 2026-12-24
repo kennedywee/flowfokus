@@ -1,10 +1,11 @@
 import type { StoredManifest } from '../../../db/schema.ts'
 import { field } from './field.ts'
+import { TEE_SHEET } from './views/tee-sheet.ts'
+import { wall } from './views/wall.ts'
 
-const CODE = `const dayName = (day) =>
-  new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+const BUGGY_WALL = { noun: 'buggy', tones: { In: 'good', Out: 'neutral', 'Out of order': 'critical' }, actions: { rent: 'Rent', return: 'Return' } }
 
-export default {
+const CODE = `export default {
   may_play({ member, program, session }) {
     if (!program.values.course) return { allow: true }
     const rights = member.values.playing_rights
@@ -17,35 +18,6 @@ export default {
       return { refuse: program.name + ' needs a handicap of ' + limit + ' or lower.' }
     }
     return { allow: true }
-  },
-  tee_sheet({ entries, records, today }) {
-    const courses = new Set(records.programs.filter(({ values }) => values.course).map(({ id }) => id))
-    if (courses.size === 0) return [{ kind: 'text', text: 'No program is marked as a golf course.' }]
-    const times = entries.filter(({ values }) => courses.has(values.program))
-    const days = [...new Set(times.map(({ values }) => values.date))].slice(0, 7)
-    if (days.length === 0) return [{ kind: 'text', text: 'No tee times are planned.' }]
-    const sheets = days.flatMap((date) => [...courses].map((course) => ({
-      name: (date === today ? 'Today' : dayName(date)) + ' · ' + records.programs.find(({ id }) => id === course).name,
-      times: times.filter(({ values }) => values.date === date && values.program === course),
-    })))
-    return sheets.filter((sheet) => sheet.times.length > 0).slice(0, 25).map((sheet) => ({
-      kind: 'group',
-      title: sheet.name.slice(0, 100),
-      items: [{
-        kind: 'grid',
-        columns: 4,
-        items: sheet.times.slice(0, 80).map(({ id, values }) => {
-          const players = records.bookings.filter((booking) => booking.values.session === id).map(({ name }) => name)
-          const free = values.free > 0 ? values.free + ' free' : 'Full'
-          return {
-            title: values.time,
-            text: [...players, free].join(', ').slice(0, 200),
-            tone: values.free > 0 ? 'good' : 'neutral',
-            entry: id,
-          }
-        }),
-      }],
-    }))
   },
   enter_score({ entry, answers, members }) {
     const handicap = members.member?.values.handicap
@@ -147,25 +119,22 @@ export const GOLF_CLUB: StoredManifest = {
       title: 'Tee sheet',
       blocks: [
         {
-          kind: 'screen',
+          kind: 'view',
           title: 'Tee sheet',
           object_type: '$sessions',
           reads: [
             { as: 'bookings', object_type: '$bookings' },
             { as: 'programs', object_type: '$programs' },
+            { as: 'members', object_type: '$members' },
           ],
-          draw: 'tee_sheet',
+          view: 'tee_sheet_day',
         },
       ],
     },
     {
       slug: 'buggies',
       title: 'Buggies',
-      blocks: [
-        { kind: 'metric', title: 'In', object_type: 'buggy', filter: { field: 'status', value: 'In' } },
-        { kind: 'metric', title: 'Out', object_type: 'buggy', filter: { field: 'status', value: 'Out' } },
-        { kind: 'table', title: 'Buggies', object_type: 'buggy', columns: ['number', 'status', 'member', 'sale'] },
-      ],
+      blocks: [{ kind: 'view', title: 'Buggies', object_type: 'buggy', view: 'buggy_wall' }],
     },
     {
       slug: 'competitions',
@@ -191,4 +160,8 @@ export const GOLF_CLUB: StoredManifest = {
     ],
   },
   code: CODE,
+  views: [
+    { id: 'tee_sheet_day', source: TEE_SHEET },
+    { id: 'buggy_wall', source: wall(BUGGY_WALL) },
+  ],
 }

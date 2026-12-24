@@ -1389,6 +1389,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/app-views/{app}/{view}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The compiled code of a view. Needs members:read, or settings:manage for a draft. */
+        get: operations["getStaffAppView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/assistant": {
         parameters: {
             query?: never;
@@ -4284,10 +4301,34 @@ export interface components {
             reads?: components["schemas"]["AppRead"][];
         };
         /**
+         * @description An interactive screen that the app brings itself. `view` names one of the `views` of the app. It gets
+         *     the entries of `object_type` as `entries`, and each of `reads` as `records`.
+         */
+        AppViewBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "view";
+            title: string;
+            object_type: string;
+            filter?: components["schemas"]["AppFilter"];
+            view: components["schemas"]["ObjectKey"];
+            reads?: components["schemas"]["AppRead"][];
+        };
+        /**
+         * @description A React component in TSX, for `view` blocks. It imports hooks and components from `flowfokus`, and
+         *     nothing else. It changes records only through `app`, with the permissions of the person who uses it.
+         */
+        AppView: {
+            id: components["schemas"]["ObjectKey"];
+            source: string;
+        };
+        /**
          * @description `object_type` is an object of the app, or one of the built-in records: `$members`, `$programs`,
          *     `$sessions`, `$bookings`, and `$sales`. People who may not read those records do not see the block.
          */
-        AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"] | components["schemas"]["AppScreenBlock"];
+        AppBlock: components["schemas"]["AppMetricBlock"] | components["schemas"]["AppTableBlock"] | components["schemas"]["AppScreenBlock"] | components["schemas"]["AppViewBlock"];
         AppPage: {
             slug: components["schemas"]["ObjectKey"];
             title: string;
@@ -4429,6 +4470,8 @@ export interface components {
              *     what the function of a screen gets. Code has no network, no storage, and little time.
              */
             code?: string;
+            /** @description The interactive screens of the app. */
+            views?: components["schemas"]["AppView"][];
         };
         /** @description How the shell looks. Only an app with a `sidebar` can have it. */
         AppLook: {
@@ -4579,6 +4622,8 @@ export interface components {
             sidebar?: components["schemas"]["AppSidebar"];
             record_pages?: components["schemas"]["AppRecordPages"];
             code?: string;
+            /** @description A view takes the place of the one with the same id. One that no page uses goes away. */
+            views?: components["schemas"]["AppView"][];
             /** @description Entries to add to the objects, such as the lockers of a new list. */
             entries?: {
                 object_type: string;
@@ -4646,7 +4691,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "record_field" | "decision" | "sidebar" | "record_page" | "look";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "view" | "record_field" | "decision" | "sidebar" | "record_page" | "look";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -4985,11 +5030,31 @@ export interface components {
             /** @description Why the code did not work. Only people who manage apps get the exact reason. */
             problem: string | null;
         };
-        /** @description One of the three is set. None is set when the person may not read the records. */
+        /** @description One is set. None is set when the person may not read the records. */
         AppPageBlock: {
             metric: components["schemas"]["AppMetric"] | null;
             table: components["schemas"]["AppTable"] | null;
             screen: components["schemas"]["AppScreen"] | null;
+            view?: components["schemas"]["AppShownView"];
+        };
+        /** @description What a view needs to run. `sources` starts with the entries of the block, as `entries`. */
+        AppShownView: {
+            view: components["schemas"]["ObjectKey"];
+            title: string;
+            /** @description Changes with the code, so a browser can keep the code of a version. */
+            version: string;
+            /** Format: date */
+            today: string;
+            sources: {
+                as: string;
+                table: components["schemas"]["AppTable"];
+            }[];
+            /** @description Why the view cannot run here. The entries show as a table then. */
+            problem: string | null;
+        };
+        AppViewCode: {
+            /** @description An ES module. Its default export makes the component from what the portal hands it. */
+            code: string;
         };
         AppPageView: {
             /** Format: uuid */
@@ -5027,6 +5092,9 @@ export interface components {
         };
         AppPageResponse: {
             data: components["schemas"]["AppPageView"];
+        };
+        AppViewCodeResponse: {
+            data: components["schemas"]["AppViewCode"];
         };
         AppPanelsResponse: {
             data: components["schemas"]["AppPanel"][];
@@ -7796,6 +7864,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffAppView: {
+        parameters: {
+            query?: {
+                /** @description Uses the draft. Needs settings:manage. */
+                draft?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: string;
+                /** @description The `id` of the view, from the manifest of the app. */
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppViewCodeResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

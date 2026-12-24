@@ -2890,6 +2890,51 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/app-views/{app}/{view}:
+    get:
+      tags: [staff]
+      operationId: getStaffAppView
+      summary: The compiled code of a view. Needs members:read, or settings:manage for a draft.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - name: app
+          in: path
+          required: true
+          description: The `slug` of the app.
+          schema:
+            type: string
+        - name: view
+          in: path
+          required: true
+          description: The `id` of the view, from the manifest of the app.
+          schema:
+            type: string
+        - name: draft
+          in: query
+          required: false
+          description: Uses the draft. Needs settings:manage.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppViewCodeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/assistant:
     get:
       tags: [staff]
@@ -9021,6 +9066,48 @@ components:
           items:
             $ref: "#/components/schemas/AppRead"
 
+    AppViewBlock:
+      type: object
+      description: |
+        An interactive screen that the app brings itself. `view` names one of the `views` of the app. It gets
+        the entries of `object_type` as `entries`, and each of `reads` as `records`.
+      additionalProperties: false
+      required: [kind, title, object_type, view]
+      properties:
+        kind:
+          type: string
+          enum: [view]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        object_type:
+          type: string
+        filter:
+          $ref: "#/components/schemas/AppFilter"
+        view:
+          $ref: "#/components/schemas/ObjectKey"
+        reads:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppRead"
+
+    AppView:
+      type: object
+      description: |
+        A React component in TSX, for `view` blocks. It imports hooks and components from `flowfokus`, and
+        nothing else. It changes records only through `app`, with the permissions of the person who uses it.
+      additionalProperties: false
+      required: [id, source]
+      properties:
+        id:
+          $ref: "#/components/schemas/ObjectKey"
+        source:
+          type: string
+          minLength: 1
+          maxLength: 32768
+
     AppBlock:
       description: |
         `object_type` is an object of the app, or one of the built-in records: `$members`, `$programs`,
@@ -9029,12 +9116,14 @@ components:
         - $ref: "#/components/schemas/AppMetricBlock"
         - $ref: "#/components/schemas/AppTableBlock"
         - $ref: "#/components/schemas/AppScreenBlock"
+        - $ref: "#/components/schemas/AppViewBlock"
       discriminator:
         propertyName: kind
         mapping:
           metric: "#/components/schemas/AppMetricBlock"
           table: "#/components/schemas/AppTableBlock"
           screen: "#/components/schemas/AppScreenBlock"
+          view: "#/components/schemas/AppViewBlock"
 
     AppPage:
       type: object
@@ -9377,6 +9466,12 @@ components:
             what the function of a screen gets. Code has no network, no storage, and little time.
           minLength: 1
           maxLength: 32768
+        views:
+          type: array
+          description: The interactive screens of the app.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppView"
 
     AppLook:
       type: object
@@ -9707,6 +9802,12 @@ components:
           type: string
           minLength: 1
           maxLength: 32768
+        views:
+          type: array
+          description: A view takes the place of the one with the same id. One that no page uses goes away.
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AppView"
         entries:
           type: array
           description: Entries to add to the objects, such as the lockers of a new list.
@@ -9856,7 +9957,7 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code, record_field, decision, sidebar, record_page, look]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code, view, record_field, decision, sidebar, record_page, look]
         name:
           type: string
         parent:
@@ -10634,7 +10735,7 @@ components:
 
     AppPageBlock:
       type: object
-      description: One of the three is set. None is set when the person may not read the records.
+      description: One is set. None is set when the person may not read the records.
       additionalProperties: false
       required: [metric, table, screen]
       properties:
@@ -10650,6 +10751,49 @@ components:
           nullable: true
           allOf:
             - $ref: "#/components/schemas/AppScreen"
+        view:
+          $ref: "#/components/schemas/AppShownView"
+
+    AppShownView:
+      type: object
+      description: What a view needs to run. `sources` starts with the entries of the block, as `entries`.
+      additionalProperties: false
+      required: [view, title, version, today, sources, problem]
+      properties:
+        view:
+          $ref: "#/components/schemas/ObjectKey"
+        title:
+          type: string
+        version:
+          type: string
+          description: Changes with the code, so a browser can keep the code of a version.
+        today:
+          type: string
+          format: date
+        sources:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [as, table]
+            properties:
+              as:
+                type: string
+              table:
+                $ref: "#/components/schemas/AppTable"
+        problem:
+          type: string
+          nullable: true
+          description: Why the view cannot run here. The entries show as a table then.
+
+    AppViewCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: An ES module. Its default export makes the component from what the portal hands it.
 
     AppPageView:
       type: object
@@ -10745,6 +10889,14 @@ components:
       properties:
         data:
           $ref: "#/components/schemas/AppPageView"
+
+    AppViewCodeResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AppViewCode"
 
     AppPanelsResponse:
       type: object

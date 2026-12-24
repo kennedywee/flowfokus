@@ -10,6 +10,9 @@ import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
 import { drawScreen, listEntries } from './screens.ts'
+import { compileView } from './view-code.ts'
+import { readsOf } from './view-checks.ts'
+import { isViewAllowed, versionOf, VIEWS_OFF } from './views.ts'
 import { draftOf, liveOf, loadOpenApps, type LoadedApp } from './store.ts'
 
 interface Reader {
@@ -101,9 +104,40 @@ const showScreen = Effect.fnUntraced(function* (
   return { table, nodes: listEntries(table.entries), problem }
 })
 
+const MAX_FALLBACK_COLUMNS = 4
+
+const showView = Effect.fnUntraced(function* (
+  reader: PageReader,
+  { views = [] }: StoredManifest,
+  { view, title, reads = [] }: Extract<Schemas['AppBlock'], { kind: 'view' }>,
+  table: Schemas['AppTable'],
+  tables: ReadonlyMap<string, TableData>,
+) {
+  // WHY: Someone who may not see a kind of record gets an empty list, so the view still draws.
+  const found = reads.map(({ as, object_type: type }) => ({
+    as,
+    data: tables.get(type) ?? { object_id: null, object_name: findRecordKind(type)?.name ?? type, fields: [], actions: [], entries: [] },
+  }))
+  const picked = pickRecords(table.entries, found.map(({ data }) => data.entries))
+  const source = views.find(({ id }) => id === view)?.source ?? ''
+  const columns = table.fields.filter(({ kind }) => kind !== 'long_text').slice(0, MAX_FALLBACK_COLUMNS).map(({ id }) => id)
+  const shown: Schemas['AppShownView'] = {
+    view,
+    title,
+    version: yield* Effect.promise(() => versionOf(source)),
+    today: reader.today,
+    sources: [
+      { as: 'entries', table: { ...table, columns } },
+      ...found.map(({ as, data }, index) => ({ as, table: { ...data, title: data.object_name, columns: [], entries: picked[index] ?? [] } })),
+    ],
+    problem: (yield* isViewAllowed(source)) ? null : VIEWS_OFF,
+  }
+  return shown
+})
+
 const typesOf = (block: Schemas['AppBlock']) => [
   block.object_type,
-  ...(block.kind === 'screen' ? (block.reads ?? []).map(({ object_type: type }) => type) : []),
+  ...readsOf(block).map(({ object_type: type }) => type),
 ]
 
 const buildBlock = Effect.fnUntraced(function* (
@@ -120,23 +154,33 @@ const buildBlock = Effect.fnUntraced(function* (
   if (block.kind === 'metric') return { ...view, metric: { title: block.title, value: entries.length } }
   const shown = cut({ ...table, title: block.title, columns: block.kind === 'table' ? block.columns : [], entries })
   if (block.kind === 'table') return { ...view, table: shown }
+  if (block.kind === 'view') return { ...view, view: yield* showView(reader, manifest, block, shown, tables) }
   return { ...view, screen: yield* showScreen(reader, manifest, block, shown, tables) }
 })
 
-export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (
-  reader: PageReader,
-  names: { app: string; page: string },
-  options: { draft: boolean },
-) {
+const requireShownApp = Effect.fnUntraced(function* (reader: Reader, slug: string, options: { draft: boolean }) {
   const needed = options.draft ? 'settings:manage' : 'members:read'
   if (!reader.permissions.includes(needed)) {
     return yield* apiError(403, 'forbidden', `This action needs the ${needed} permission.`)
   }
-  const loaded = (yield* loadOpenApps(reader.organizationId)).find(({ app }) => app.slug === names.app)
+  const loaded = (yield* loadOpenApps(reader.organizationId)).find(({ app }) => app.slug === slug)
   if (!loaded || loaded.app.archivedAt) return yield* notFound()
   const manifest = (options.draft ? draftOf(loaded) : liveOf(loaded))?.manifest
-  const page = manifest?.pages.find(({ slug }) => slug === names.page)
-  if (!manifest || !page) return yield* notFound()
+  return manifest ? { loaded, manifest } : yield* notFound()
+})
+
+export const loadViewCode = Effect.fn('Apps.loadViewCode')(function* (reader: Reader, names: { app: string; view: string }, options: { draft: boolean }) {
+  const { manifest } = yield* requireShownApp(reader, names.app, options)
+  const view = manifest.views?.find(({ id }) => id === names.view)
+  if (!view || !(yield* isViewAllowed(view.source))) return yield* notFound()
+  const compiled = compileView(view.source)
+  return compiled.ok ? { code: compiled.code } : yield* notFound()
+})
+
+export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (reader: PageReader, names: { app: string; page: string }, options: { draft: boolean }) {
+  const { loaded, manifest } = yield* requireShownApp(reader, names.app, options)
+  const page = manifest.pages.find(({ slug }) => slug === names.page)
+  if (!page) return yield* notFound()
   const types = new Set(page.blocks.flatMap(typesOf))
   const own = yield* loadTables(reader, loaded.app.id, manifest, types)
   const tables = new Map([...own, ...(yield* loadBuiltIn(reader, manifest, types))])

@@ -233,7 +233,7 @@ describe('a change that the assistant prepares', () => {
     const { data: app } = await gym.staff<Schemas['AppDetail']>('POST', '/staff/apps', { blueprint: 'locker-rentals' })
     await gym.staff('POST', `/staff/apps/${app.app.id}/apply`, { revision: 1 })
     expect((await ask('Show the lockers')).destination).toEqual({ id: 1, page: 'app_page', app_slug: 'locker-rentals', page_slug: 'lockers' })
-    expect(seen[1]).toContain('No page has this title. The pages are: Locker rentals: Lockers')
+    expect(seen[1]).toContain('No page has this title. The pages are: Locker rentals: Locker wall, Locker rentals: Lockers')
   })
 
   it('runs an action of an app, and names the app records in it', async () => {
