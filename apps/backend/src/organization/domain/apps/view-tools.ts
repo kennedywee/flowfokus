@@ -34,15 +34,16 @@ export const VIEW_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'try_view',
     description:
-      'Draws the source of a view once with entries that you make up, without saving. Returns what it shows as text, or why it fails. Send records for each name that the view reads, and record for a view on the page of a member, a program, or a sale. Try it with entries before you save it.',
+      'Draws the source of a view once with entries that you make up, without saving. Returns what it shows as text, or why it fails. Send records for each name that the view reads, record for a view on the page of a member, a program, or a sale, and own for one on the public site: the entries of the member who is signed in, or an empty list. Try it with entries before you save it.',
     input: Schema.Struct({
       source: Schema.String,
       entries: Samples,
       records: Schema.optionalKey(Schema.Record(Schema.String, Samples)),
       record: Schema.optionalKey(Sample),
+      own: Schema.optionalKey(Samples),
     }),
-    run: (caller, { source, entries, records = {}, record }) =>
-      Effect.map(drawView(caller.organizationId, source, { today: todayOf(caller), now: '10:00', entries, records, ...(record ? { record } : {}) }), (drawn) =>
+    run: (caller, { source, entries, records = {}, record, own }) =>
+      Effect.map(drawView(caller.organizationId, source, { today: todayOf(caller), now: '10:00', entries, records, ...(record ? { record } : {}), ...(own ? { own } : {}) }), (drawn) =>
         drawn.ok ? { shows: drawn.outline } : { problem: drawn.reason },
       ),
   }),

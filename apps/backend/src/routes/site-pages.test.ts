@@ -3,7 +3,8 @@ import type { Schemas } from '@flowfokus/api'
 import { ORGANIZATION_HEADER } from '../gateway/claims.ts'
 import { readManifest } from '../organization/domain/apps/manifest.ts'
 import { openLockers } from '../test/apps.ts'
-import { addMembers, closeGyms, createGym, type Gym, PROGRAM_ID } from '../test/gym.ts'
+import { openCodeLoader } from '../test/code.ts'
+import { addMembers, closeGyms, createGym, type Gym, NOW, PROGRAM_ID } from '../test/gym.ts'
 
 afterEach(closeGyms)
 
@@ -27,8 +28,8 @@ async function visit<T>({ app, env }: Gym, path: string) {
 
 const linksOf = async (gym: Gym) => (await visit<Schemas['PublicOrganization']>(gym, 'organization')).data.pages
 
-async function openSite(pages: SitePage[] = [lockers]) {
-  const gym = await createGym()
+async function openSite(pages: SitePage[] = [lockers], views?: Manifest['views']) {
+  const gym = views ? await createGym({ now: NOW }, { APP_CODE: openCodeLoader() }) : await createGym()
   const app = await openLockers(gym)
   const save = (site_pages: SitePage[], revision: number, change: Partial<Manifest> = {}) =>
     gym.staff<Schemas['AppDetail']>('PUT', `${app.path}/draft`, { revision, manifest: { ...app.manifest, ...change, site_pages } })
@@ -37,7 +38,7 @@ async function openSite(pages: SitePage[] = [lockers]) {
   await add({ number: 'A10', status: 'Free', notes: 'Hinge is loose' })
   await add({ number: 'A2', status: 'Rented', member: renter!.id, rented_until: '2027-03-31' })
   await add({ number: 'A3', status: 'Rented', member: other!.id, rented_until: '2027-01-31' })
-  const { data, status } = await save(pages, 2)
+  const { data, status } = await save(pages, 2, views ? { views: [...(app.manifest.views ?? []), ...views] } : {})
   expect(status).toBe(200)
   const apply = async (revision: number) => expect((await gym.staff('POST', `${app.path}/apply`, { revision })).status).toBe(200)
   return { gym, app, save, apply, draft: data }
@@ -136,6 +137,34 @@ describe('app pages on the public site', () => {
     gym.directory.exec('UPDATE organizations SET published = 1')
     await gym.staff('POST', `${app.path}/archive`, { revision: 4 })
     expect((await visit(gym, `pages/${PAGE}`)).status).toBe(404)
+  })
+})
+
+describe('a view on a public page', () => {
+  const source = `import { Text } from "flowfokus"\nexport default function Doors({ entries, own, signedIn }) { return <Text>{entries.length + own.length + (signedIn ? 1 : 0)}</Text> }`
+  const shown = { ...lockers, view: 'doors' }
+  const codeOf = (gym: Gym, page = PAGE) => visit<Schemas['AppViewCode']>(gym, `pages/${page}/view`)
+
+  it('gives everyone its code, and still only the public columns', async () => {
+    const { gym, apply } = await openSite([shown], [{ id: 'doors', source }])
+    expect((await codeOf(gym)).status).toBe(404)
+    await apply(3)
+    const { data, body } = await visit<Schemas['PublicPage']>(gym, `pages/${PAGE}`)
+    expect(data.view?.version).toMatch(/^[0-9a-f]{16}$/)
+    expect(body).not.toMatch(/Racer|Hinge|2027|0000-4000/)
+    expect((await codeOf(gym)).data.code).toContain('Doors')
+    expect((await codeOf(gym, 'locker-rentals/other')).status).toBe(404)
+  })
+
+  it('gives no code for a page without a view', async () => {
+    const { gym, apply } = await openSite()
+    await apply(3)
+    expect((await codeOf(gym)).status).toBe(404)
+  })
+
+  it('must be a view of the app', async () => {
+    const { save } = await openSite()
+    expect(await save([shown], 3)).toMatchObject({ status: 422, code: 'validation_failed' })
   })
 })
 

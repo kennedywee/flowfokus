@@ -60,6 +60,7 @@ describe("security headers", () => {
     const csp = contentSecurityPolicy("n0nce", false);
     expect(csp).toContain("script-src 'self' 'nonce-n0nce'");
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("frame-src 'self'");
     expect(csp).not.toContain("unsafe-eval");
   });
 

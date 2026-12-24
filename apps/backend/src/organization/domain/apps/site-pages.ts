@@ -8,6 +8,8 @@ import { addMemberEntry, askedFields, fitsFilter, listAvailable, loadLiveRows, t
 import { loadDefinitions } from './check.ts'
 import { isSiteField, toStoredFields } from './fields.ts'
 import { liveOf, loadOpenApps } from './store.ts'
+import { compileView } from './view-code.ts'
+import { isViewAllowed, versionOf } from './views.ts'
 
 interface PageName {
   app: string
@@ -38,7 +40,10 @@ const loadSitePage = Effect.fnUntraced(function* (organizationId: string, name: 
   if (!live || !page || !object) return yield* notFound()
   const definition = (yield* loadDefinitions(organizationId)).find(({ appId, type }) => appId === live.app.id && type === object.type)
   if (!definition) return yield* notFound()
-  return { page, definition, fields: toStoredFields(object.fields), rows: yield* loadLiveRows(definition) }
+  const source = live.manifest.views?.find(({ id }) => id === page.view)?.source
+  // WHY: Where custom screens are off, visitors get the plain table, and nothing says that something is missing.
+  const view = source !== undefined && (yield* isViewAllowed(source)) ? { source } : null
+  return { page, view, definition, fields: toStoredFields(object.fields), rows: yield* loadLiveRows(definition) }
 })
 
 const loadPublishedPrograms = Effect.fnUntraced(function* (organizationId: string) {
@@ -88,14 +93,21 @@ const buildTable = Effect.fnUntraced(function* (
 const fitsPage = ({ filter }: NonNullable<StoredManifest['site_pages']>[number]) => ({ values }: MetaobjectEntryRow) => fitsFilter(filter, values)
 
 export const loadPublicPage = Effect.fn('Apps.loadPublicPage')(function* (organizationId: string, name: PageName) {
-  const { page, fields, rows } = yield* loadSitePage(organizationId, name)
+  const { page, view, fields, rows } = yield* loadSitePage(organizationId, name)
   const open = page.columns.length ? rows.filter(fitsPage(page)) : []
   const shown: Schemas['PublicPage'] = {
     title: page.title,
     table: yield* buildTable(organizationId, fields, page.columns, sortByName(fields, open)),
     has_own_entries: page.own_entries !== undefined,
+    ...(view ? { view: { version: yield* Effect.promise(() => versionOf(view.source)) } } : {}),
   }
   return shown
+})
+
+export const loadPublicViewCode = Effect.fn('Apps.loadPublicViewCode')(function* (organizationId: string, name: PageName) {
+  const { view } = yield* loadSitePage(organizationId, name)
+  const compiled = view && compileView(view.source)
+  return compiled?.ok ? { code: compiled.code } : yield* notFound()
 })
 
 export const loadMemberPage = Effect.fn('Apps.loadMemberPage')(function* (organizationId: string, memberId: string, name: PageName) {

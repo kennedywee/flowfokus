@@ -5,7 +5,7 @@ import { findRecordKind } from '../records/fields.ts'
 import { RECORD_NAMES } from './business.ts'
 import { viewName } from './changes.ts'
 import { needsCode, shapeProblems } from './manifest.ts'
-import { listPanels, panelSlug } from './panels.ts'
+import { listPanels, partSlug } from './panels.ts'
 import { isReadyMade } from './views.ts'
 import type { Problems } from './parts.ts'
 import { listViewUses, readsOf } from './view-checks.ts'
@@ -49,6 +49,7 @@ export const ChangesSchema = Schema.Struct({
   member_panels: Parts,
   program_panels: Parts,
   sale_panels: Parts,
+  site_pages: Parts,
   decisions: Schema.optionalKey(Schema.Array(partWith({ reads: Reads }))),
   sidebar: Schema.optionalKey(Sidebar),
   record_pages: Schema.optionalKey(Part),
@@ -61,6 +62,7 @@ export const ChangesSchema = Schema.Struct({
     Schema.Struct({
       objects: Names,
       pages: Names,
+      site_pages: Names,
       decisions: Names,
       panels: Schema.optionalKey(
         Schema.Array(Schema.Struct({ record: Schema.Literals(RECORD_NAMES), object_type: Schema.String, reference_field: Schema.String })),
@@ -132,10 +134,12 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
     const left = put(before.record_fields?.[record]?.filter(isKept), changes.record_fields?.[record]?.filter(isKept), ({ id }) => id)
     return left.length > 0 ? [[record, left] as const] : []
   })
+  const noSitePages = new Set(remove.site_pages)
+  const sitePages = put(before.site_pages, changes.site_pages, ({ slug }) => slug).filter((page) => isLeft(page) && !noSitePages.has(page.slug))
   const decisions = put(before.decisions, changes.decisions, ({ id }) => id)
     .filter(({ id }) => !noDecisions.has(id))
     .map((decision) => ({ ...decision, reads: decision.reads.filter(isLeft) }))
-  const { record_fields: _fields, decisions: _decisions, program_panels: _program, sale_panels: _sale, views: _views, ...rest } = before
+  const { record_fields: _fields, decisions: _decisions, program_panels: _program, sale_panels: _sale, site_pages: _site, views: _views, ...rest } = before
   const shown: StoredManifest = {
     ...rest,
     ...(changes.name === undefined ? {} : { name: changes.name }),
@@ -147,6 +151,7 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
     member_panels: panels('member'),
     ...listIfAny('program_panels', panels('program')),
     ...listIfAny('sale_panels', panels('sale')),
+    ...listIfAny('site_pages', sitePages),
     ...(fields.length > 0 ? { record_fields: Object.fromEntries(fields) } : {}),
     ...listIfAny('decisions', decisions),
     sidebar,
@@ -218,7 +223,9 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
   const coded = (newCode ? listActions(after) : actions).filter(({ action }) => action.code)
   const automations = listNew(listAutomations(before), listAutomations(after))
   const lines = (label: string, names: readonly string[]) => (names.length > 0 ? [{ label, value: names.join('\n') }] : [])
+  const sitePages = (after.site_pages ?? []).filter((page) => !before.site_pages?.some((old) => same(old, page)))
   return [
+    ...lines('Everyone can see', sitePages.map(({ title }) => title)),
     ...lines('Can refuse a booking or a sale', decisions.map(({ decision }) => decision.label)),
     ...lines('No longer checked', ended.map(({ decision }) => decision.label)),
     ...lines('Records a sale', sales.map(({ action }) => action.label)),
@@ -242,8 +249,12 @@ export function listChangedPages(before: StoredManifest, after: StoredManifest):
   )
   const sections = listPanels(after)
     .filter(({ part, panel }) => !before[part]?.some((old) => same(old, panel)) || (panel.view !== undefined && changedViews.has(panel.view)))
-    .map(({ target, part, index, panel }) => ({ slug: panelSlug({ part, index }), title: `${PAGE_OF[target]} · ${panel.title}` }))
+    .map(({ target, part, index, panel }) => ({ slug: partSlug({ part, index }), title: `${PAGE_OF[target]} · ${panel.title}` }))
+  const sitePages = (after.site_pages ?? []).flatMap((page, index) => {
+    const isSame = before.site_pages?.some((old) => same(old, page)) && !(page.view && changedViews.has(page.view))
+    return isSame ? [] : [{ slug: partSlug({ part: 'site_pages', index }), title: `Public page · ${page.title}` }]
+  })
   const nameOf = ({ slug, title }: { slug: string; title: string }) => ({ slug, title })
   // WHY: The portal opens the first page by itself, so a page that changes comes before one that only shows a changed list.
-  return [...changed.map(nameOf), ...sections, ...uses.map(nameOf)]
+  return [...changed.map(nameOf), ...sections, ...sitePages, ...uses.map(nameOf)]
 }

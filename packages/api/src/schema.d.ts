@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/pages/{app}/{page}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The compiled code of the view of a public page.
+         * @description Anyone can read this code. 404 `not_found` when the page has no view, or custom views are off.
+         */
+        get: operations["getPublicPageView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/pages/{app}/{page}": {
         parameters: {
             query?: never;
@@ -4445,6 +4465,11 @@ export interface components {
             /** @description Field ids, in order. Everyone sees these. Only a page with `own_entries` can leave this empty, so visitors see no entries. */
             columns: string[];
             filter?: components["schemas"]["AppFilter"];
+            /**
+             * @description An id in `views`. The view shows in place of the tables, and gets only `columns` and `own_entries`.
+             *     Anyone can read its code.
+             */
+            view?: components["schemas"]["ObjectKey"];
             own_entries?: components["schemas"]["AppOwnEntries"];
         };
         /** @description Also shows a signed-in member the entries that point at them. The filter of the page does not apply. */
@@ -4494,6 +4519,11 @@ export interface components {
             table: components["schemas"]["PageTable"];
             /** @description True when a signed-in member can also see their own entries. */
             has_own_entries: boolean;
+            /** @description Set when the page shows a view in place of the table. Its code is at `/view` of this page. */
+            view?: {
+                /** @description Changes with the code. */
+                version: string;
+            };
         };
         PublicPageResponse: {
             data: components["schemas"]["PublicPage"];
@@ -4734,6 +4764,7 @@ export interface components {
             member_panels?: components["schemas"]["AppRecordPanel"][];
             program_panels?: components["schemas"]["AppRecordPanel"][];
             sale_panels?: components["schemas"]["AppRecordPanel"][];
+            site_pages?: components["schemas"]["AppSitePage"][];
             decisions?: components["schemas"]["AppDecision"][];
             sidebar?: components["schemas"]["AppSidebar"];
             record_pages?: components["schemas"]["AppRecordPages"];
@@ -4752,6 +4783,7 @@ export interface components {
                 objects?: string[];
                 pages?: string[];
                 decisions?: string[];
+                site_pages?: string[];
                 /** @description Sections on the page of a member, a program, or a sale. */
                 panels?: {
                     /** @enum {string} */
@@ -5189,6 +5221,8 @@ export interface components {
             }[];
             /** @description Why the view cannot run here. The entries show as a table then. */
             problem: string | null;
+            /** @description True in a preview of a public page. The view then draws as for a visitor. */
+            public?: boolean;
             /** @description The member, the program, or the sale of the page that shows the view. Left out on a page of the app. */
             record?: {
                 /** @description The field of `entries` that points at this record. */
@@ -5633,6 +5667,34 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["PublicProduct"][];
                     };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicPageView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `slug` of the app. */
+                app: components["parameters"]["AppSlugPath"];
+                /** @description The `slug` of the page. */
+                page: components["parameters"]["PageSlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppViewCodeResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

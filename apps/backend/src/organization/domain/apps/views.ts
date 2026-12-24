@@ -16,6 +16,7 @@ interface Samples {
   entries: readonly Sample[]
   records: Readonly<Record<string, readonly Sample[]>>
   record?: Sample
+  own?: readonly Sample[]
 }
 
 const fill = (prefix: string) => ({ id, name, values = {}, names = {}, actions = [] }: Sample, index: number) => ({
@@ -33,10 +34,12 @@ export const isReadyMade = (source: string) => READY_MADE.has(source)
 export const VIEWS_OFF = 'Custom screens are switched off here.'
 export const isViewAllowed = (source: string) => Effect.map(ApiEnv, (env) => isReadyMade(source) || areViewsEnabled(env))
 
+const DRAWN_WITH = { page: {}, section: { record: {} }, site: { own: [] } } as const
+
 const wrongView = (index: number, problem: string) =>
   apiError(422, 'validation_failed', 'The app would not work like this.', { [`views.${index}.source`]: [problem] })
 
-export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: string, source: string, { today, now, entries, records, record }: Samples) {
+export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: string, source: string, { today, now, entries, records, record, own }: Samples) {
   const compiled = compileView(source)
   if (!compiled.ok) return { ok: false as const, reason: compiled.reason }
   const input = {
@@ -45,6 +48,7 @@ export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: st
     entries: entries.map(fill('entry')),
     records: Object.fromEntries(Object.entries(records).map(([name, list]) => [name, list.map(fill(name))])),
     ...(record ? { record: fill('record')(record, 0) } : {}),
+    ...(own ? { own: own.map(fill('own')), signedIn: own.length > 0, canRequest: own.length > 0 } : {}),
   }
   const answer = yield* (yield* AppCode).run({ scope: `${organizationId}:test`, reads: ['view'], source: drawModule(compiled.code), action: 'draw', input })
   if (!answer.ok) return { ok: false as const, reason: answer.reason }
@@ -59,9 +63,9 @@ export const requireWorkingViews = Effect.fn('Apps.requireWorkingViews')(functio
   for (const [index, { id, source }] of (manifest.views ?? []).entries()) {
     if (isReadyMade(source)) continue
     if (!(yield* isViewAllowed(source))) return yield* wrongView(index, 'cannot be used here: custom screens are switched off')
-    for (const { reads, target } of listViewUses(manifest).filter(({ view }) => view === id)) {
+    for (const { reads, place } of listViewUses(manifest).filter(({ view }) => view === id)) {
       const records = Object.fromEntries(reads.map(({ as }) => [as, []]))
-      const drawn = yield* drawView(organizationId, source, { today, now: '09:00', entries: [], records, ...(target ? { record: {} } : {}) })
+      const drawn = yield* drawView(organizationId, source, { today, now: '09:00', entries: [], records, ...DRAWN_WITH[place] })
       if (!drawn.ok) return yield* wrongView(index, `does not draw without entries: ${drawn.reason}`)
     }
   }

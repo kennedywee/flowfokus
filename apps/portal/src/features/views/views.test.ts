@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readViewCss, type Schemas, scopeClasses } from "@flowfokus/api";
 import { appManifest, editApp } from "../apps/facts";
-import { findEntry, lacksValue, listDays, mergeValues, needsQuestion, placeSchedule, planTogether, type Source, timeOf, viewData } from "./facts";
+import { findEntry, lacksValue, mergeValues, needsQuestion, placeSchedule, planTogether, type Source, timeOf, viewData } from "./facts";
+import { listDays } from "@flowfokus/api";
 
 const entry = (id: string, values: Schemas["FormValues"], references = {}): Schemas["ObjectEntry"] =>
   ({ id, display_name: `Name ${id}`, values, references, available_actions: ["rent"] }) as unknown as Schemas["ObjectEntry"];
@@ -11,7 +12,7 @@ describe("the data of a view", () => {
   const sources = [source("entries", [entry("1", { status: "Free" }, { member: { name: "Mia" } })]), source("rooms", [entry("2", {})])];
 
   test("splits the entries from what it reads", () => {
-    const { entries, records } = viewData(sources);
+    const { entries, records } = viewData({ sources });
     expect(entries).toEqual([{ id: "1", name: "Name 1", values: { status: "Free" }, names: { member: "Mia" }, actions: ["rent"] }]);
     expect(Object.keys(records)).toEqual(["rooms"]);
     expect(findEntry(sources, "2")?.entry.id).toBe("2");

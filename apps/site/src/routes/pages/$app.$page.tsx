@@ -7,6 +7,7 @@ import { formatValue } from "../../lib/format";
 import { useDates, useSession } from "../../lib/site";
 import { getAppPage, submitPageAction, submitPageRequest } from "../../lib/site.functions";
 import type { OwnEntries } from "../../server/site";
+import { PageView } from "../../views/PageView";
 
 export const Route = createFileRoute("/pages/$app/$page")({
   loader: async ({ params }) => {
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/pages/$app/$page")({
 
 function AppPage() {
   const result = Route.useLoaderData();
+  const name = Route.useParams();
   if (result.kind === "error") {
     return (
       <section className="message">
@@ -30,20 +32,29 @@ function AppPage() {
     );
   }
   const { page, own } = result;
+  const tables = <Tables page={page} own={own} />;
   return (
     <section className="app-page" aria-labelledby="page-heading">
       <div className="wrap">
         <h1 id="page-heading">{page.title}</h1>
-        <Own own={own} />
-        {page.table.columns.length === 0 ? null : page.table.rows.length ? (
-          <Entries table={page.table} labelledBy="page-heading" />
-        ) : (
-          <div className="empty">
-            <p className="empty__title">Nothing listed yet</p>
-          </div>
-        )}
+        {page.view ? <PageView page={page} own={own} name={name} fallback={tables} /> : tables}
       </div>
     </section>
+  );
+}
+
+function Tables({ page, own }: { page: Schemas["PublicPage"]; own: OwnEntries }) {
+  return (
+    <>
+      <Own own={own} />
+      {page.table.columns.length === 0 ? null : page.table.rows.length ? (
+        <Entries table={page.table} labelledBy="page-heading" />
+      ) : (
+        <div className="empty">
+          <p className="empty__title">Nothing listed yet</p>
+        </div>
+      )}
+    </>
   );
 }
 

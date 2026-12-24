@@ -2,7 +2,7 @@
 
 A view is an interactive screen of an [app](apps.md), such as a front desk, a tee sheet, or a board. It is one React component. The assistant writes it, or a developer does.
 
-Its code runs in a worker, inside a frame without an origin. The portal draws what the code describes. So any design is possible, and the code still cannot reach the session or the network.
+Its code runs in a worker, inside a frame without an origin. The app that shows it draws what the code describes. So any design is possible, and the code still cannot reach the session or the network.
 
 `CUSTOM_VIEWS=false` on the backend switches every custom view off at once. Staff then see a plain table. The views of our own blueprints stay on, as long as their source is unchanged.
 
@@ -31,6 +31,19 @@ A section on the page of a member, a program, or a sale can show a view too. Giv
 - On the page of a member, `$bookings` and `$sales` are those of that member, past ones too.
 - `app.add("entries")` points the new entry at the record.
 - `columns` are for the table that shows when the view fails.
+
+## On the public site
+
+A [public page](public-pages.md) can show a view. Give the page a `view`. It replaces the tables of the page.
+
+```json
+{ "site_pages": [{ "slug": "lockers", "title": "Lockers", "object_type": "locker", "columns": ["number", "status"], "view": "locker_map" }] }
+```
+
+- The component gets `{ entries, own, signedIn, canRequest, today, now, app }`. `entries` hold only the public columns, without real ids. `own` are the entries of the signed-in member.
+- `app` has `run` for the member's own entries, `request` for the request of the page, and `goTo` for a page of the site. The server checks each one as it does for the plain page.
+- Everyone can read the code of the view, at `GET /public/pages/{app}/{page}/view`. The code must hold no secrets.
+- The site has its own kit in its own style. When the view fails, the tables of the page show.
 
 ## The component
 
@@ -85,4 +98,6 @@ The blueprints ship with views in `apps/backend/src/organization/domain/apps/blu
 | --- | --- |
 | Compile, check, draw | `apps/backend/src/organization/domain/apps/view-*.ts`, `views.ts` |
 | Frame, worker, drawing rules | `packages/api/src/view-frame.ts`, `view-runtime.ts`, `view-session.ts`, `view-tree.ts` |
-| Kit, drag, `app` | `apps/portal/src/features/views/` |
+| Parts and CSS that both apps use | `packages/api/src/view-parts.tsx`, `views.css` |
+| Kit, drag, `app` of the portal | `apps/portal/src/features/views/` |
+| Kit and `app` of the public site | `apps/site/src/views/` |

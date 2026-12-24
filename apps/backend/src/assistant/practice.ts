@@ -98,7 +98,49 @@ export default function Owed({ entries, record }) {
   return <Row><Stat label={"Sales to " + record.name} value={entries.length} /><Stat label="Owes" value={record.values.owes ?? 0} /></Row>
 }`
 
+const PRACTICE_PUBLIC = `import { Badge, Button, Card, Dialog, Row, Stack, Stat, Style, Tabs, Text, useState } from "flowfokus"
+const css = ".wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; } .door { display: grid; gap: 4px; place-content: center; aspect-ratio: 3 / 4; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-well); color: var(--color-ink-3); font: inherit; } .free { border-color: var(--color-good-line); background: var(--color-good-wash); color: var(--color-ink); cursor: pointer; }"
+export default function LockerWall({ entries, own, signedIn, canRequest, app }) {
+  const [show, setShow] = useState("all")
+  const [picked, setPicked] = useState(null)
+  const doors = entries.filter(({ values }) => values.status !== "Asked")
+  const free = doors.filter(({ values }) => values.status === "Free")
+  return <Stack gap={5}>
+    <Style css={css} />
+    {own.map((entry) => <Card key={entry.id} title={entry.values.status === "Asked" ? "You asked for a locker" : "Your locker " + entry.name}>
+      <Row justify="between"><Text>{"Until " + entry.values.until}</Text>{entry.actions.includes("practice_extend") ? <Button onClick={() => app.run(entry, "practice_extend")}>Extend</Button> : null}</Row>
+    </Card>)}
+    <Row justify="between"><Stat label="Free" value={free.length} tone="good" /><Tabs label="Show" value={show} onChange={setShow} items={[{ value: "all", label: "All" }, { value: "free", label: "Free" }]} /></Row>
+    <div className="wall">{(show === "free" ? free : doors).map((door) => <button key={door.id} className={door.values.status === "Free" ? "door free" : "door"} disabled={door.values.status !== "Free"} onClick={() => setPicked(door.name)}><strong>{door.name}</strong><span>{door.values.status}</span></button>)}</div>
+    <Dialog open={picked !== null} title={"Locker " + picked} onClose={() => setPicked(null)} footer={signedIn
+      ? <Button variant="primary" disabled={!canRequest} onClick={async () => { if (await app.request()) setPicked(null) }}>Ask for a locker</Button>
+      : <Button variant="primary" onClick={() => app.goTo("sign_in")}>Sign in</Button>}><Badge tone="good">Free</Badge></Dialog>
+  </Stack>
+}`
+
 const PRACTICE_SCREENS: readonly (readonly [asked: RegExp, changes: Schemas['ShapeChanges']])[] = [
+  [/public/i, {
+    objects: [{
+      type: 'practice_locker',
+      name: 'Locker',
+      fields: [
+        { id: 'number', label: 'Number', kind: 'text', required: true, options: [] },
+        { id: 'status', label: 'Status', kind: 'choice', required: true, options: ['Free', 'Taken', 'Asked'] },
+        { id: 'member', label: 'Member', kind: 'reference', required: false, options: [], reference_target: 'member' },
+        { id: 'until', label: 'Until', kind: 'date', required: false, options: [] },
+      ],
+      actions: [{ id: 'practice_extend', label: 'Extend', when: { field: 'status', value: 'Taken' }, asks: ['until'], sets: [] }],
+    }],
+    views: [{ id: 'practice_lockers', source: PRACTICE_PUBLIC }],
+    site_pages: [{
+      slug: 'practice_lockers', title: 'Lockers', object_type: 'practice_locker', columns: ['number', 'status'], view: 'practice_lockers',
+      own_entries: {
+        member_field: 'member', columns: ['number', 'status', 'until'], actions: ['practice_extend'],
+        request: { label: 'Ask for a locker', asks: ['until'], sets: [{ field: 'number', value: 'New' }, { field: 'status', value: 'Asked' }] },
+      },
+    }],
+    entries: Array.from({ length: 12 }, (_, index) => ({ object_type: 'practice_locker', values: { number: `A${index + 1}`, status: index % 3 === 1 ? 'Taken' : 'Free' } })),
+  }],
   [/section/i, {
     views: [{ id: 'practice_owed', source: PRACTICE_SECTION }],
     member_panels: [{ title: 'Money', object_type: '$sales', reference_field: 'member', columns: ['number', 'status'], view: 'practice_owed' }],

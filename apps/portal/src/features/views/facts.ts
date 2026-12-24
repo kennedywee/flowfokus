@@ -23,12 +23,16 @@ const toViewEntry = ({ id, display_name, values, references, available_actions }
 
 export type PageRecord = Schemas["AppShownView"]["record"];
 
-export function viewData(sources: readonly Source[], record?: PageRecord): { entries: ViewEntry[]; records: Record<string, ViewEntry[]>; record?: ViewEntry } {
+// WHY: A preview of a public page draws as for a visitor who is not signed in.
+const VISITOR = { own: [], signedIn: false, canRequest: false };
+
+export function viewData({ sources, record, public: isPublic }: Pick<Schemas["AppShownView"], "sources" | "record" | "public">): { entries: ViewEntry[]; records: Record<string, ViewEntry[]>; record?: ViewEntry } {
   const [first, ...others] = sources;
   return {
     entries: (first?.table.entries ?? []).map(toViewEntry),
     records: Object.fromEntries(others.map(({ as, table }) => [as, table.entries.map(toViewEntry)])),
     ...(record ? { record: toViewEntry(record.entry) } : {}),
+    ...(isPublic ? VISITOR : {}),
   };
 }
 
@@ -143,15 +147,3 @@ export function placeSchedule(items: readonly ScheduleItem[], from: string, to: 
     spans,
   };
 }
-
-export function listDays(first: string, count: number): string[] {
-  const day = new Date(`${first}T00:00:00Z`);
-  return Array.from({ length: count }, (_, index) => {
-    const next = new Date(day);
-    next.setUTCDate(day.getUTCDate() + index);
-    return next.toISOString().slice(0, 10);
-  });
-}
-
-export const nowIn = (timeZone: string, date = new Date()) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);

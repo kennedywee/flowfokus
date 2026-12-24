@@ -1,6 +1,8 @@
 /* Public site styles. Values live in styles/primitives.css and styles/tokens.css. */
 @import "./styles/primitives.css";
 @import "./styles/tokens.css";
+@import "@flowfokus/api/views.css";
+@import "./styles/views.css";
 
 *,
 *::before,

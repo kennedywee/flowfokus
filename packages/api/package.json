@@ -17,6 +17,11 @@
       "types": "./src/view-session.ts",
       "default": "./src/view-session.ts"
     },
+    "./view-parts": {
+      "types": "./src/view-parts.tsx",
+      "default": "./src/view-parts.tsx"
+    },
+    "./views.css": "./src/views.css",
     "./staff-actions": {
       "types": "./src/staff-actions.d.ts",
       "default": "./src/staff-actions.json"
@@ -36,7 +41,11 @@
   "dependencies": {
     "openapi-fetch": "^0.17.0"
   },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
   "devDependencies": {
+    "@types/react": "19.3.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "7.1.2"
   }

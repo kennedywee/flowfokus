@@ -351,6 +351,31 @@ describe('the assistant and the shape', () => {
     expect((await gym.staff('POST', '/staff/shape/preview', { revision: 4, changes, page: 'buggies' })).status).toBe(409)
   })
 
+  it('shows a public page to the person before everyone can see it', async () => {
+    const [number, member] = BUGGY.fields
+    const page = { slug: 'fleet', title: 'Buggies', object_type: 'buggy', columns: ['number'], view: 'fleet', own_entries: { member_field: 'member', columns: ['number'] } }
+    const changes = {
+      objects: [{ ...BUGGY, fields: [number!, member!] }],
+      site_pages: [page],
+      views: [{ id: 'fleet', source: 'import { Text } from "flowfokus"\nexport default ({ entries, own }) => <Text>{entries.length + own.length}</Text>' }],
+      entries: [{ object_type: 'buggy', values: { number: '1', member: MEMBER_ID } }],
+    }
+    const { gym, ask, read } = await start([call('change_shape', { changes: changes as never })])
+    const chat = await ask('Show my buggies on the site')
+    const card = cardOf(chat)
+    expect(card).toMatchObject({ state: 'waiting', preview_pages: [{ slug: 'site_pages-0', title: 'Public page · Buggies' }] })
+    expect(card?.facts).toContainEqual({ label: 'Everyone can see', value: 'Buggies', before: null })
+    const { data } = await gym.staff<Schemas['ShapePreview']>('GET', `/staff/assistant/chats/${chat.id}/changes/${card!.id}/preview/site_pages-0`)
+    const view = data.page.blocks[0]?.view
+    expect(view).toMatchObject({ public: true, sources: [{ table: { entries: [{ values: { number: '1' }, references: {}, available_actions: [] }] } }] })
+    expect(JSON.stringify(view)).not.toContain(MEMBER_ID)
+
+    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/changes/${card!.id}/confirm`)
+    const { manifest } = await read()
+    expect(manifest.site_pages).toMatchObject([{ slug: 'fleet', view: 'fleet' }])
+    expect(mergeChanges(manifest, { remove: { site_pages: ['fleet'] } }).site_pages).toBeUndefined()
+  })
+
   it('makes a safe change at once, and asks before one that can refuse a booking', async () => {
     const { gym, ask, read } = await start(
       [call('change_shape', { changes: { record_fields: { member: [HANDICAP] } } })],

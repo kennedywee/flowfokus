@@ -1,4 +1,4 @@
-import { VIEW_HOOKS, VIEW_ICONS, VIEW_PAGES } from '@flowfokus/api'
+import { SITE_VIEW_PAGES, VIEW_HOOKS, VIEW_ICONS, VIEW_PAGES } from '@flowfokus/api'
 
 const EXAMPLE = `import { Badge, Button, Card, Dialog, Grid, Row, Stack, Stat, Style, Tabs, Text, useState } from "flowfokus"
 
@@ -42,6 +42,13 @@ export const VIEW_GUIDE = `A view is a screen of the business that you design yo
 In the manifest: views: [{ id: "locker_wall", source: "<the TSX>" }], and a page with a block { kind: "view", title, object_type: "locker", view: "locker_wall", reads: [{ as: "members", object_type: "$members" }] }. filter works as in a table. One view for each page is best. The title of the page already shows, so do not repeat it.
 
 A view can also be a section on the page of a member, a program, or a sale: member_panels: [{ title: "Visits", object_type: "$bookings", reference_field: "member", columns: ["name", "date", "status"], view: "visits", reads: [] }]. Then entries are only those that point at that record, and the component also gets record: the member, the program, or the sale, with its own values. On the page of a member, $bookings and $sales are those of this member, past ones too. A section is short: show the one thing that matters about this person, not a whole page. app.add("entries") fills in the reference_field by itself.
+
+A view can also be a page on the public site, for visitors and members: site_pages: [{ slug: "lockers", title: "Lockers", object_type: "locker", columns: ["number", "status"], view: "locker_map", own_entries: { member_field: "member", columns: ["number", "rented_until"], actions: ["extend"], request: { label: "Ask for a locker", asks: ["rented_until"], sets: [...] } } }]. The component gets { entries, own, signedIn, canRequest, today, now, app }.
+- entries are what everyone can see: only the fields in columns, no actions, and an id that is only a place in the list. own are the entries of the member who is signed in, with the fields and actions of own_entries.
+- names has the text of a linked record. A member never shows.
+- app.run(entry, "action_id", answers?) works on an entry of own. app.request(answers?) sends the request of the page, when canRequest is true. The site asks for the answers that are missing. app.goTo opens ${SITE_VIEW_PAGES.join(', ')}. Offer sign_in when signedIn is false and the page has something for members. No other call works there.
+- Everyone can read the code of this view. Never put a name, a price that is not public, or a note for staff in it.
+- Visitors use a phone. Design for 390 pixels first. Schedule shows as a list by column, and Board has a menu and no drag. Use a different view for staff.
 
 The component gets { entries, records, today, now, app }, and record in a section.
 - entries: the entries of object_type. records[as]: those of each item in reads. An entry has id, name, values by field id, names of linked records by field id, and actions: the ids of the actions it offers now. An empty value is undefined.

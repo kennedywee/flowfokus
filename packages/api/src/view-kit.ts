@@ -39,13 +39,15 @@ export type ViewHook = (typeof VIEW_HOOKS)[number];
 
 export const VIEW_PAGES = ["calendar", "members", "new_member", "sales", "new_sale", "programs", "products"] as const;
 export type ViewPage = (typeof VIEW_PAGES)[number];
+export const SITE_VIEW_PAGES = ["offers", "schedule", "account", "sign_in"] as const;
+export type SiteViewPage = (typeof SITE_VIEW_PAGES)[number];
 
 export const VIEW_ICONS = [
   "activity", "add", "calendar", "check", "close", "edit", "item", "left", "location", "money", "people", "products", "right", "search", "time", "warning",
 ] as const;
 export type ViewIcon = (typeof VIEW_ICONS)[number];
 
-export const VIEW_APP = ["run", "add", "change", "together", "open", "checkIn", "goTo"] as const;
+export const VIEW_APP = ["run", "add", "change", "together", "open", "checkIn", "request", "goTo"] as const;
 export type ViewAppCall = (typeof VIEW_APP)[number];
 
 // WHY: The portal draws what a view sends, in the page of the person. A list of what may pass is a wall, and a list of what may not is a guess.

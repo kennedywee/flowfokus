@@ -10,7 +10,7 @@ An [app](apps.md) is private until a business adds a public page to it and appli
 - A field that points at a member, a price, or a sale cannot be a column. The API refuses it.
 - The name of a program shows only while the program is published.
 - A public column cannot be a field that an automation fills with the name of a member or a program, now or in an earlier version.
-- Screens stay in the portal.
+- A page shows a table, or a [view](views.md#on-the-public-site) when it names one.
 
 ## What members can do
 

@@ -105,6 +105,7 @@ export interface SitePageEdit {
   memberColumns: string[];
   memberActions: string[];
   request: RequestEdit;
+  view?: string;
 }
 
 export interface RequestEdit {
@@ -304,6 +305,7 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
         id && page.own_entries?.actions?.includes(id) ? [key] : [],
       ),
       request: page.own_entries?.request ? { ...page.own_entries.request, sets: page.own_entries.request.sets.map(setKey) } : NO_REQUEST,
+      ...(page.view ? { view: page.view } : {}),
     })),
     code: manifest.code ?? "",
     business: editBusiness(manifest, live),
@@ -410,6 +412,7 @@ export function appManifest(edit: AppEdit): Manifest {
   const shownViews = new Set([
     ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, view }) => (kind === "view" && view ? [view] : []))),
     ...edit.panels.flatMap(({ view }) => view ?? []),
+    ...edit.sitePages.flatMap(({ view }) => view ?? []),
   ]);
   const views = (edit.views ?? []).filter(({ id }) => shownViews.has(id));
   return {
@@ -438,7 +441,7 @@ export function appManifest(edit: AppEdit): Manifest {
     ...(panelsOf("sale").length ? { sale_panels: panelsOf("sale") } : {}),
     ...(edit.sitePages.length
       ? {
-          site_pages: edit.sitePages.map(({ slug: kept, title, objectType, columns, filter: key, memberField, memberColumns, memberActions: offered, request }) => {
+          site_pages: edit.sitePages.map(({ slug: kept, title, objectType, columns, filter: key, memberField, memberColumns, memberActions: offered, request, view }) => {
             const slug = kept ?? slugFor(title, "page", siteSlugs);
             siteSlugs.add(slug);
             const filter = readFilter(key);
@@ -455,6 +458,7 @@ export function appManifest(edit: AppEdit): Manifest {
               object_type: objectType,
               columns,
               ...(filter ? { filter } : {}),
+              ...(view ? { view } : {}),
               ...(memberField === NO_MEMBER_FIELD ? {} : { own_entries: own }),
             };
           }),
