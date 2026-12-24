@@ -76,7 +76,7 @@ function Running({ view, load, draft, plain }: { view: Shown; load: () => Promis
   if (problem) return plain(problem);
   return (
     <>
-      <div ref={show} className="app-view" onClickCapture={onGesture} onPointerUpCapture={onGesture} onKeyDownCapture={onGesture}>
+      <div ref={show} className="app-view" onClickCapture={onGesture} onPointerUpCapture={onGesture} onKeyDownCapture={onGesture} onDropCapture={onGesture}>
         {ready ? (draw(tree) as ReactNode) : <Waiting />}
       </div>
       {dialogs}

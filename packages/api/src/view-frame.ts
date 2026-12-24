@@ -6,13 +6,22 @@ addEventListener("message", ({ source, data, ports }) => {
   if (source !== parent) return;
   const { id, code } = data;
   if (code === undefined) {
-    workers.get(id)?.terminate();
+    const old = workers.get(id);
+    old?.worker.terminate();
+    if (old) URL.revokeObjectURL(old.url);
     workers.delete(id);
     return;
   }
   const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-  const worker = new Worker(url);
-  workers.set(id, worker);
+  let worker;
+  try {
+    worker = new Worker(url);
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    parent.postMessage({ id, problem: String(error?.message || error) }, "*");
+    return;
+  }
+  workers.set(id, { worker, url });
   worker.onerror = ({ message }) => parent.postMessage({ id, problem: message || "The code stopped." }, "*");
   worker.postMessage(null, [ports[0]]);
 });
