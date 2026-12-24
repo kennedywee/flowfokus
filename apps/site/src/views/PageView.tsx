@@ -75,18 +75,18 @@ function useSiteApp({ own, name: { app: appSlug, page: pageSlug } }: Shown) {
       setMessage(next);
       setTimeout(() => setMessage((now) => (now === next ? null : now)), MESSAGE_LASTS_MS);
     };
-    const send = async (label: string, run: Question["run"], values: Values) => {
+    const send = async (title: string, run: Question["run"], values: Values) => {
       const result = await run(values).catch((): Result => ({ ok: false, code: "UNAVAILABLE", message: "Nothing was sent. Reload the page and try again." }));
       if (result.ok) await router.invalidate({ sync: true });
-      say(result.ok ? { text: `Done · ${label}`, isError: false } : { text: result.message, isError: true });
+      say(result.ok ? { text: `Done · ${title}`, isError: false } : { text: result.message, isError: true });
       return result;
     };
     const start = async ({ title, label, asks }: Pick<Question, "title" | "label" | "asks">, given: unknown, run: Question["run"]) => {
       const { values, draft, isComplete } = splitAnswers(asks, given);
-      if (isComplete) return (await send(label, run, values)).ok;
+      if (isComplete) return (await send(title, run, values)).ok;
       return new Promise<boolean>((settle) => {
         answered.current = false;
-        setQuestion({ title, label, asks, draft, settle, run: (answers) => send(label, run, answers) });
+        setQuestion({ title, label, asks, draft, settle, run: (answers) => send(title, run, answers) });
       });
     };
     return {

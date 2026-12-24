@@ -124,7 +124,7 @@ const PRACTICE_SCREENS: readonly (readonly [asked: RegExp, changes: Schemas['Sha
       type: 'practice_locker',
       name: 'Locker',
       fields: [
-        { id: 'number', label: 'Number', kind: 'text', required: true, options: [] },
+        { id: 'number', label: 'Number', kind: 'text', required: false, options: [] },
         { id: 'status', label: 'Status', kind: 'choice', required: true, options: ['Free', 'Taken', 'Asked'] },
         { id: 'member', label: 'Member', kind: 'reference', required: false, options: [], reference_target: 'member' },
         { id: 'until', label: 'Until', kind: 'date', required: false, options: [] },
@@ -136,7 +136,7 @@ const PRACTICE_SCREENS: readonly (readonly [asked: RegExp, changes: Schemas['Sha
       slug: 'practice_lockers', title: 'Lockers', object_type: 'practice_locker', columns: ['number', 'status'], view: 'practice_lockers',
       own_entries: {
         member_field: 'member', columns: ['number', 'status', 'until'], actions: ['practice_extend'],
-        request: { label: 'Ask for a locker', asks: ['until'], sets: [{ field: 'number', value: 'New' }, { field: 'status', value: 'Asked' }] },
+        request: { label: 'Ask for a locker', asks: ['until'], sets: [{ field: 'status', value: 'Asked' }] },
       },
     }],
     entries: Array.from({ length: 12 }, (_, index) => ({ object_type: 'practice_locker', values: { number: `A${index + 1}`, status: index % 3 === 1 ? 'Taken' : 'Free' } })),
@@ -202,7 +202,7 @@ export function practiceProvider(): Provider {
   const model = fauxProvider({
     provider: 'anthropic',
     models: [{ id: 'claude-haiku-5-5', reasoning: true, cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } }],
-    tokensPerSecond: 40,
+    tokensPerSecond: 200,
   })
   const next: FauxResponseStep = (context) => {
     model.appendResponses([next])
