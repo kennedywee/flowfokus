@@ -41,7 +41,9 @@ export const VIEW_GUIDE = `A view is a screen of the business that you design yo
 
 In the manifest: views: [{ id: "locker_wall", source: "<the TSX>" }], and a page with a block { kind: "view", title, object_type: "locker", view: "locker_wall", reads: [{ as: "members", object_type: "$members" }] }. filter works as in a table. One view for each page is best. The title of the page already shows, so do not repeat it.
 
-The component gets { entries, records, today, now, app }.
+A view can also be a section on the page of a member, a program, or a sale: member_panels: [{ title: "Visits", object_type: "$bookings", reference_field: "member", columns: ["name", "date", "status"], view: "visits", reads: [] }]. Then entries are only those that point at that record, and the component also gets record: the member, the program, or the sale, with its own values. On the page of a member, $bookings and $sales are those of this member, past ones too. A section is short: show the one thing that matters about this person, not a whole page. app.add("entries") fills in the reference_field by itself.
+
+The component gets { entries, records, today, now, app }, and record in a section.
 - entries: the entries of object_type. records[as]: those of each item in reads. An entry has id, name, values by field id, names of linked records by field id, and actions: the ids of the actions it offers now. An empty value is undefined.
 - today is "2026-01-31" and now is "14:05", in the time zone of the business. Dates and times are strings, so compare them with < and >.
 - app changes things. Call it only from a click or a drop. Each call returns a promise of true when it worked. The portal shows the message, asks for what is missing, and loads the records again. Never keep your own copy of the records.

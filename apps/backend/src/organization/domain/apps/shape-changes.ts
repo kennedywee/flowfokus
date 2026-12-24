@@ -5,11 +5,14 @@ import { findRecordKind } from '../records/fields.ts'
 import { RECORD_NAMES } from './business.ts'
 import { viewName } from './changes.ts'
 import { needsCode, shapeProblems } from './manifest.ts'
+import { listPanels, panelSlug } from './panels.ts'
 import { isReadyMade } from './views.ts'
 import type { Problems } from './parts.ts'
-import { readsOf } from './view-checks.ts'
+import { listViewUses, readsOf } from './view-checks.ts'
 
 export type Changes = Schemas['ShapeChanges']
+
+type PanelName = NonNullable<NonNullable<Changes['remove']>['panels']>[number]
 
 const MAX_NEW_ENTRIES = 50
 
@@ -59,6 +62,9 @@ export const ChangesSchema = Schema.Struct({
       objects: Names,
       pages: Names,
       decisions: Names,
+      panels: Schema.optionalKey(
+        Schema.Array(Schema.Struct({ record: Schema.Literals(RECORD_NAMES), object_type: Schema.String, reference_field: Schema.String })),
+      ),
       record_fields: Schema.optionalKey(Schema.Array(Schema.Struct({ record: Schema.Literals(RECORD_NAMES), id: Schema.String }))),
     }),
   ),
@@ -99,8 +105,13 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
   const noPages = new Set(remove.pages)
   const noDecisions = new Set(remove.decisions)
   const isLeft = ({ object_type: type }: { object_type: string }) => !noObjects.has(type)
-  const panels = (key: 'member_panels' | 'program_panels' | 'sale_panels') =>
-    put(before[key], changes[key], ({ object_type, reference_field }) => `${object_type}/${reference_field}`).filter(isLeft)
+  const panelKey = ({ object_type, reference_field }: Omit<PanelName, 'record'>) => `${object_type}/${reference_field}`
+  const panels = (record: PanelName['record']) => {
+    const gone = new Set(remove.panels?.flatMap((panel) => (panel.record === record ? [panelKey(panel)] : [])))
+    return put(before[`${record}_panels`], changes[`${record}_panels`], panelKey).filter(
+      (panel) => isLeft(panel) && (panel.reads ?? []).every(isLeft) && !gone.has(panelKey(panel)),
+    )
+  }
 
   const pages = put(before.pages, changes.pages, ({ slug }) => slug).flatMap((page) => {
     if (noPages.has(page.slug)) return []
@@ -125,11 +136,7 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
     .filter(({ id }) => !noDecisions.has(id))
     .map((decision) => ({ ...decision, reads: decision.reads.filter(isLeft) }))
   const { record_fields: _fields, decisions: _decisions, program_panels: _program, sale_panels: _sale, views: _views, ...rest } = before
-  const usedViews = new Set(pages.flatMap(({ blocks }) => blocks.flatMap((block) => (block.kind === 'view' ? [block.view] : []))))
-  // WHY: A new view that no page shows stays in, so the check can say so. An old one goes away with its page.
-  const sent = new Set(changes.views?.map(({ id }) => id))
-  const views = put(before.views, changes.views, ({ id }) => id).filter(({ id }) => usedViews.has(id) || sent.has(id))
-  const merged: StoredManifest = {
+  const shown: StoredManifest = {
     ...rest,
     ...(changes.name === undefined ? {} : { name: changes.name }),
     ...(changes.look === undefined ? {} : { look: { ...before.look, ...changes.look } }),
@@ -137,14 +144,17 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
     ...(changes.record_pages === undefined ? {} : { record_pages: { ...before.record_pages, ...changes.record_pages } }),
     objects: put(before.objects, changes.objects, ({ type }) => type).filter(({ type }) => !noObjects.has(type)),
     pages,
-    member_panels: panels('member_panels'),
-    ...listIfAny('program_panels', panels('program_panels')),
-    ...listIfAny('sale_panels', panels('sale_panels')),
+    member_panels: panels('member'),
+    ...listIfAny('program_panels', panels('program')),
+    ...listIfAny('sale_panels', panels('sale')),
     ...(fields.length > 0 ? { record_fields: Object.fromEntries(fields) } : {}),
     ...listIfAny('decisions', decisions),
-    ...listIfAny('views', views),
     sidebar,
   }
+  const used = new Set(listViewUses(shown).map(({ view }) => view))
+  // WHY: A new view that no page shows stays in, so the check can say so. An old one goes away with its page.
+  const sent = new Set(changes.views?.map(({ id }) => id))
+  const merged = { ...shown, ...listIfAny('views', put(before.views, changes.views, ({ id }) => id).filter(({ id }) => used.has(id) || sent.has(id))) }
   if (changes.code !== undefined || needsCode(merged)) return merged
   const { code: _unused, ...plain } = merged
   return plain
@@ -218,12 +228,18 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
   ]
 }
 
+const PAGE_OF = { member: 'Member page', program: 'Program page', sale: 'Sale page' } as const
+
 export function listChangedPages(before: StoredManifest, after: StoredManifest): Schemas['AssistantPreviewPage'][] {
   const changedViews = new Set((after.views ?? []).filter((view) => !before.views?.some((old) => same(old, view))).map(({ id }) => id))
-  return after.pages
+  const pages = after.pages
     .filter((page) => {
       const old = before.pages.find(({ slug }) => slug === page.slug)
       return !same(old, page) || page.blocks.some((block) => block.kind === 'view' && changedViews.has(block.view))
     })
     .map(({ slug, title }) => ({ slug, title }))
+  const sections = listPanels(after)
+    .filter(({ part, panel }) => !before[part]?.some((old) => same(old, panel)) || (panel.view !== undefined && changedViews.has(panel.view)))
+    .map(({ target, part, index, panel }) => ({ slug: panelSlug({ part, index }), title: `${PAGE_OF[target]} · ${panel.title}` }))
+  return [...pages, ...sections]
 }

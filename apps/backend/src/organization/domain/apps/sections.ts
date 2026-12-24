@@ -1,10 +1,10 @@
-import type { Permission, Schemas } from '@flowfokus/api'
+import type { Schemas } from '@flowfokus/api'
 import { eq, min } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
 import { appVersions } from '../../db/schema.ts'
 import { requireRecord, type StoredScreen } from '../objects/index.ts'
-import { loadTables } from './pages.ts'
+import { type PageReader, showSections } from './pages.ts'
 import { inOrder, listSections } from './panels.ts'
 import { liveOf, loadOpenApps } from './store.ts'
 
@@ -20,11 +20,11 @@ const loadSections = Effect.fnUntraced(function* (organizationId: string) {
   const openedAt = new Map(opened.map(({ appId, at }) => [appId, at ?? '']))
   const live = (yield* loadOpenApps(organizationId)).flatMap((loaded) => {
     const manifest = liveOf(loaded)?.manifest
-    return manifest ? [{ id: loaded.app.id, manifest }] : []
+    return manifest ? [{ id: loaded.app.id, slug: loaded.app.slug, manifest }] : []
   })
   return live
     .sort((a, b) => (openedAt.get(a.id) ?? '').localeCompare(openedAt.get(b.id) ?? ''))
-    .flatMap(({ id, manifest }) => listSections(id, manifest))
+    .flatMap(({ id, slug, manifest }) => listSections({ appId: id, slug, manifest }))
 })
 
 export const describeScreens = Effect.fn('Apps.describeScreens')(function* (
@@ -41,25 +41,18 @@ export const describeScreens = Effect.fn('Apps.describeScreens')(function* (
   })
 })
 
-export const loadAppPanels = Effect.fn('Apps.loadAppPanels')(function* (target: {
-  organizationId: string
-  permissions: readonly Permission[]
-  screen: Schemas['ScreenName']
-  id: string
-}) {
-  const screen = yield* requireRecord(target, 'read')
-  const sections = (yield* loadSections(target.organizationId)).filter((section) => section.target === target.screen)
-  const tables = new Map<string, Effect.Success<ReturnType<typeof loadTables>>>()
-  for (const { appId, manifest } of sections) {
-    if (tables.has(appId)) continue
-    const types = new Set(sections.filter((section) => section.appId === appId).map(({ panel }) => panel.object_type))
-    tables.set(appId, yield* loadTables(target, appId, manifest, types))
+export const loadAppPanels = Effect.fn('Apps.loadAppPanels')(function* (reader: PageReader, target: { screen: Schemas['ScreenName']; id: string }) {
+  const { organizationId } = reader
+  const screen = yield* requireRecord({ ...reader, ...target }, 'read')
+  const sections = (yield* loadSections(organizationId)).filter((section) => section.target === target.screen)
+  const panels: Schemas['AppPanel'][] = []
+  for (const appId of new Set(sections.map((section) => section.appId))) {
+    const own = sections.filter((section) => section.appId === appId)
+    const shown = yield* showSections(reader, { appId, manifest: own[0]!.manifest }, own, target)
+    for (const [index, { key, slug, manifest, panel }] of own.entries()) {
+      const section = shown[index]
+      if (section) panels.push({ key, app: slug, app_name: manifest.name, reference_field: panel.reference_field, ...section })
+    }
   }
-  return inOrder(sections, screen?.sectionOrder ?? []).flatMap(({ key, appId, manifest, panel }): Schemas['AppPanel'][] => {
-    const { title, object_type, reference_field, columns } = panel
-    const table = tables.get(appId)?.get(object_type)
-    if (!table) return []
-    const entries = table.entries.filter(({ values }) => values[reference_field] === target.id)
-    return [{ key, app_name: manifest.name, reference_field, table: { ...table, title, columns, entries } }]
-  })
+  return inOrder(panels, screen?.sectionOrder ?? [])
 })

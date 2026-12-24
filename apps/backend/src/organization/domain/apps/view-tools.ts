@@ -5,15 +5,14 @@ import { loadShape } from './shape.ts'
 import { VIEW_GUIDE } from './view-guide.ts'
 import { drawView, isViewAllowed, VIEWS_OFF } from './views.ts'
 
-const Samples = Schema.Array(
-  Schema.Struct({
-    id: Schema.optionalKey(Schema.String),
-    name: Schema.optionalKey(Schema.String),
-    values: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-    names: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-    actions: Schema.optionalKey(Schema.Array(Schema.String)),
-  }),
-).check(Schema.isMaxLength(50))
+const Sample = Schema.Struct({
+  id: Schema.optionalKey(Schema.String),
+  name: Schema.optionalKey(Schema.String),
+  values: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+  names: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  actions: Schema.optionalKey(Schema.Array(Schema.String)),
+})
+const Samples = Schema.Array(Sample).check(Schema.isMaxLength(50))
 
 export const VIEW_TOOLS: readonly AppTool[] = [
   defineTool({
@@ -35,14 +34,15 @@ export const VIEW_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'try_view',
     description:
-      'Draws the source of a view once with entries that you make up, without saving. Returns what it shows as text, or why it fails. Send records for each name that the view reads. Try it with entries before you save it.',
+      'Draws the source of a view once with entries that you make up, without saving. Returns what it shows as text, or why it fails. Send records for each name that the view reads, and record for a view on the page of a member, a program, or a sale. Try it with entries before you save it.',
     input: Schema.Struct({
       source: Schema.String,
       entries: Samples,
       records: Schema.optionalKey(Schema.Record(Schema.String, Samples)),
+      record: Schema.optionalKey(Sample),
     }),
-    run: (caller, { source, entries, records = {} }) =>
-      Effect.map(drawView(caller.organizationId, source, { today: todayOf(caller), now: '10:00', entries, records }), (drawn) =>
+    run: (caller, { source, entries, records = {}, record }) =>
+      Effect.map(drawView(caller.organizationId, source, { today: todayOf(caller), now: '10:00', entries, records, ...(record ? { record } : {}) }), (drawn) =>
         drawn.ok ? { shows: drawn.outline } : { problem: drawn.reason },
       ),
   }),

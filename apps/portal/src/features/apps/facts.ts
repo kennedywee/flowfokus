@@ -90,6 +90,8 @@ export interface PanelEdit {
   objectType: string;
   referenceField: string;
   columns: string[];
+  view?: string;
+  reads?: Schemas["AppRead"][];
 }
 
 export interface SitePageEdit {
@@ -149,8 +151,8 @@ export const pageFields = (object: ObjectEdit | undefined) =>
     return target ? [{ key: field.key, label: field.label, target }] : [];
   });
 
-const targetOf = ({ objects }: AppEdit, { objectType, referenceField }: PanelEdit) =>
-  pageFields(objects.find(({ type }) => type === objectType)).find(({ key }) => key === referenceField)?.target;
+const targetOf = (edit: AppEdit, { objectType, referenceField }: PanelEdit) =>
+  pageFields(blockObjects(edit).find(({ type }) => type === objectType)).find(({ key }) => key === referenceField)?.target;
 
 // WHY: The public site never shows a member, a price, or a sale, so the API refuses these fields as columns.
 export const siteFields = (object: ObjectEdit | undefined) =>
@@ -286,6 +288,8 @@ export function editApp(manifest: Manifest | null, live: Manifest | null): AppEd
       objectType: panel.object_type,
       referenceField: panel.reference_field,
       columns: panel.columns,
+      ...(panel.view ? { view: panel.view } : {}),
+      ...(panel.reads ? { reads: panel.reads } : {}),
     })),
     sitePages: (manifest.site_pages ?? []).map((page) => ({
       key: page.slug,
@@ -386,11 +390,13 @@ export function appManifest(edit: AppEdit): Manifest {
   const panelsOf = (target: PanelTarget) =>
     edit.panels
       .filter((panel) => (targetOf(edit, panel) ?? "member") === target)
-      .map(({ title, objectType, referenceField, columns }) => ({
+      .map(({ title, objectType, referenceField, columns, view, reads }) => ({
         title: title.trim(),
         object_type: objectType,
         reference_field: referenceField,
         columns,
+        ...(view ? { view } : {}),
+        ...(reads ? { reads } : {}),
       }));
   const objects = edit.objects.map(({ type, name, fields, rules, actions, automations }) => ({
     type,
@@ -401,7 +407,10 @@ export function appManifest(edit: AppEdit): Manifest {
   const actionIds = new Map(
     edit.objects.flatMap(({ actions }, index) => actions.map(({ key }, position) => [key, objects[index]?.actions?.[position]?.id ?? ""] as const)),
   );
-  const shownViews = new Set(edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, view }) => (kind === "view" && view ? [view] : []))));
+  const shownViews = new Set([
+    ...edit.pages.flatMap(({ blocks }) => blocks.flatMap(({ kind, view }) => (kind === "view" && view ? [view] : []))),
+    ...edit.panels.flatMap(({ view }) => view ?? []),
+  ]);
   const views = (edit.views ?? []).filter(({ id }) => shownViews.has(id));
   return {
     schema_version: 1,

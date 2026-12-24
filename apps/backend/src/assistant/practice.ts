@@ -93,13 +93,24 @@ export default function PracticeDesk({ entries, app }) {
   </Stack>
 }`
 
-const PRACTICE_SCREENS: readonly (readonly [asked: RegExp, changes: Schemas['ShapeChanges']])[] = [[/bigger/i, 32], [/screen/i, 18]].map(([asked, size]) => [
-  asked as RegExp,
-  {
-    views: [{ id: 'practice_desk', source: practiceDesk(size as number) }],
-    pages: [{ slug: 'practice_desk', title: 'Practice desk', blocks: [{ kind: 'view', title: 'Practice desk', object_type: '$sessions', view: 'practice_desk' }] }],
-  },
-])
+const PRACTICE_SECTION = `import { Row, Stat } from "flowfokus"
+export default function Owed({ entries, record }) {
+  return <Row><Stat label={"Sales to " + record.name} value={entries.length} /><Stat label="Owes" value={record.values.owes ?? 0} /></Row>
+}`
+
+const PRACTICE_SCREENS: readonly (readonly [asked: RegExp, changes: Schemas['ShapeChanges']])[] = [
+  [/section/i, {
+    views: [{ id: 'practice_owed', source: PRACTICE_SECTION }],
+    member_panels: [{ title: 'Money', object_type: '$sales', reference_field: 'member', columns: ['number', 'status'], view: 'practice_owed' }],
+  }],
+  ...[[/bigger/i, 32], [/screen/i, 18]].map(([asked, size]): [RegExp, Schemas['ShapeChanges']] => [
+    asked as RegExp,
+    {
+      views: [{ id: 'practice_desk', source: practiceDesk(size as number) }],
+      pages: [{ slug: 'practice_desk', title: 'Practice desk', blocks: [{ kind: 'view', title: 'Practice desk', object_type: '$sessions', view: 'practice_desk' }] }],
+    },
+  ]),
+]
 
 function shape(changes: Schemas['ShapeChanges'], results: Map<string, unknown>): AssistantMessage {
   const made = results.get('change_shape') as { live: boolean } | undefined

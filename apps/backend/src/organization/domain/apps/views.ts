@@ -1,4 +1,4 @@
-import { isTagProp, readViewCss, type Schemas } from '@flowfokus/api'
+import { isTagProp, readViewCss } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { AppCode } from '../../../sandbox/service.ts'
@@ -6,15 +6,16 @@ import type { StoredManifest } from '../../db/schema.ts'
 import { ApiEnv, areViewsEnabled } from '../../../env.ts'
 import { BLUEPRINTS } from './blueprints.ts'
 import { compileView } from './view-code.ts'
+import { listViewUses } from './view-checks.ts'
 import { drawModule } from './view-draw.ts'
 
-type ViewBlock = Extract<Schemas['AppBlock'], { kind: 'view' }>
 export type Sample = { id?: string; name?: string; values?: Record<string, unknown>; names?: Record<string, string>; actions?: readonly string[] }
 interface Samples {
   today: string
   now: string
   entries: readonly Sample[]
   records: Readonly<Record<string, readonly Sample[]>>
+  record?: Sample
 }
 
 const fill = (prefix: string) => ({ id, name, values = {}, names = {}, actions = [] }: Sample, index: number) => ({
@@ -24,9 +25,6 @@ const fill = (prefix: string) => ({ id, name, values = {}, names = {}, actions =
   names,
   actions,
 })
-
-const listViewBlocks = ({ pages }: Pick<StoredManifest, 'pages'>): ViewBlock[] =>
-  pages.flatMap(({ blocks }) => blocks.flatMap((block) => (block.kind === 'view' ? [block] : [])))
 
 // WHY: Our own ready-made views come from this repository, so they also work where custom ones are off, and need no test draw.
 const READY_MADE: ReadonlySet<string> = new Set(BLUEPRINTS.flatMap(({ manifest }) => (manifest.views ?? []).map(({ source }) => source)))
@@ -38,7 +36,7 @@ export const isViewAllowed = (source: string) => Effect.map(ApiEnv, (env) => isR
 const wrongView = (index: number, problem: string) =>
   apiError(422, 'validation_failed', 'The app would not work like this.', { [`views.${index}.source`]: [problem] })
 
-export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: string, source: string, { today, now, entries, records }: Samples) {
+export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: string, source: string, { today, now, entries, records, record }: Samples) {
   const compiled = compileView(source)
   if (!compiled.ok) return { ok: false as const, reason: compiled.reason }
   const input = {
@@ -46,6 +44,7 @@ export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: st
     now,
     entries: entries.map(fill('entry')),
     records: Object.fromEntries(Object.entries(records).map(([name, list]) => [name, list.map(fill(name))])),
+    ...(record ? { record: fill('record')(record, 0) } : {}),
   }
   const answer = yield* (yield* AppCode).run({ scope: `${organizationId}:test`, reads: ['view'], source: drawModule(compiled.code), action: 'draw', input })
   if (!answer.ok) return { ok: false as const, reason: answer.reason }
@@ -60,10 +59,9 @@ export const requireWorkingViews = Effect.fn('Apps.requireWorkingViews')(functio
   for (const [index, { id, source }] of (manifest.views ?? []).entries()) {
     if (isReadyMade(source)) continue
     if (!(yield* isViewAllowed(source))) return yield* wrongView(index, 'cannot be used here: custom screens are switched off')
-    const reads = listViewBlocks(manifest).filter(({ view }) => view === id)
-    for (const { reads: more = [] } of reads) {
-      const records = Object.fromEntries(more.map(({ as }) => [as, []]))
-      const drawn = yield* drawView(organizationId, source, { today, now: '09:00', entries: [], records })
+    for (const { reads, target } of listViewUses(manifest).filter(({ view }) => view === id)) {
+      const records = Object.fromEntries(reads.map(({ as }) => [as, []]))
+      const drawn = yield* drawView(organizationId, source, { today, now: '09:00', entries: [], records, ...(target ? { record: {} } : {}) })
       if (!drawn.ok) return yield* wrongView(index, `does not draw without entries: ${drawn.reason}`)
     }
   }

@@ -175,9 +175,7 @@ staffAppRoutes.get(
 const panelsHandler = (screen: Schemas['ScreenName']) =>
   effectHandler<'/members/:id/app-panels'>((c) =>
     Effect.gen(function* () {
-      const { organization, permissions } = yield* getStaff(c)
-      const target = { organizationId: organization.id, permissions, screen, id: c.req.param('id') }
-      return c.json({ data: yield* loadAppPanels(target) })
+      return c.json({ data: yield* loadAppPanels(yield* readPageReader(c), { screen, id: c.req.param('id') }) })
     }),
   )
 

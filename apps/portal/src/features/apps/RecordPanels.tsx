@@ -7,7 +7,9 @@ import { useLoaded } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
 import { Empty, Section } from "../members/Section";
 import { EntryDialog } from "../objects/EntryDialog";
+import { CustomView } from "../views/CustomView";
 import { AppTable } from "./AppTable";
+import { useRecordOpener } from "./useRecordOpener";
 
 interface AppRecord {
   screen: Schemas["ScreenName"];
@@ -40,24 +42,32 @@ function Panels(record: AppRecord) {
 function Panel({ id, panel, record, onChanged }: { id: string; panel: Schemas["AppPanel"]; record: AppRecord; onChanged: () => Promise<void> }) {
   const canWrite = useCan()("members:create");
   const [editing, setEditing] = useState<Schemas["ObjectEntry"] | "new" | null>(null);
-  const { table, reference_field } = panel;
-  if (!table.object_id) return null;
+  const { table, reference_field, view, app } = panel;
+  const openRecord = useRecordOpener(table.record);
+  const object = table.object_id ? { id: table.object_id, name: table.object_name, fields: table.fields } : null;
+  const onOpen = openRecord ?? setEditing;
   return (
     <Section
       id={id}
       title={table.title}
       action={
-        canWrite ? (
+        canWrite && object && !view ? (
           <Button type="button" variant="ghost" size="compact" onClick={() => setEditing("new")}>
             Add {table.object_name.toLowerCase()}
           </Button>
         ) : null
       }
     >
-      {table.entries.length ? <AppTable table={table} onOpen={setEditing} onChanged={onChanged} /> : <Empty>No entries yet.</Empty>}
-      {editing ? (
+      {view ? (
+        <CustomView view={view} app={app} draft={false} onOpen={onOpen} onChanged={onChanged} />
+      ) : table.entries.length ? (
+        <AppTable table={table} onOpen={onOpen} onChanged={onChanged} />
+      ) : (
+        <Empty>No entries yet.</Empty>
+      )}
+      {object && editing ? (
         <EntryDialog
-          object={{ id: table.object_id, name: table.object_name, fields: table.fields }}
+          object={object}
           entry={editing === "new" ? undefined : editing}
           preset={{ [reference_field]: { target: record.screen, id: record.id, name: record.name } }}
           editable={canWrite}

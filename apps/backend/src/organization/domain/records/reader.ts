@@ -13,6 +13,7 @@ export interface RecordReader {
 export interface RecordFilter {
   ids?: readonly string[]
   memberId?: string
+  past?: boolean
 }
 
 export interface Row {

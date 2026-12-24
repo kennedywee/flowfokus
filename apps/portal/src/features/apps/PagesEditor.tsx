@@ -139,7 +139,7 @@ function BlockRow({
 }
 
 export function PanelsEditor({
-  edit: { objects, panels },
+  edit,
   problems,
   onChange,
 }: {
@@ -147,9 +147,10 @@ export function PanelsEditor({
   problems: Record<string, string>;
   onChange: (panels: PanelEdit[]) => void;
 }) {
+  const { panels } = edit;
+  const objects = blockObjects(edit);
   const linked = objects.filter((object) => pageFields(object).length > 0);
   const [first] = linked;
-  if (!first && panels.length === 0) return <p className="settings-empty">No object has a Member, Program, or Sale field.</p>;
   const put = (key: string, next: Partial<PanelEdit>) => onChange(panels.map((panel) => (panel.key === key ? { ...panel, ...next } : panel)));
   return (
     <>

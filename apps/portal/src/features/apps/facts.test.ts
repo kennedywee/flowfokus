@@ -122,6 +122,9 @@ describe("sections on built-in pages", () => {
     };
     const edit = editApp(wide, wide);
     expect(appManifest(edit)).toMatchObject({ member_panels: manifest.member_panels, program_panels: [panel("class")], sale_panels: [panel("order")] });
+    const visits = { title: "Visits", object_type: "$bookings", reference_field: "member", columns: ["name"], view: "visits", reads: [{ as: "sales", object_type: "$sales" }] };
+    const views = [{ id: "visits", source: "x" }];
+    expect(appManifest(editApp({ ...manifest, member_panels: [visits], views }, null))).toMatchObject({ member_panels: [visits], views });
     const six = Array.from({ length: 6 }, (_, index) => ({ ...edit.panels[1]!, key: `p${index}` }));
     expect(appProblems({ ...edit, panels: six }).panels).toEqual({ p5: "Show at most 5 sections on the program page" });
   });

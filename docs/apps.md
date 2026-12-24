@@ -10,7 +10,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | --- | --- |
 | Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
 | Pages | Counts, tables, [screens](app-code.md#screens), and interactive [views](views.md) of those objects or of the [built-in records](#built-in-records). Staff open them from the sidebar. |
-| Sections | The entries that point at a member, a program, or a sale, shown on the page of that record. The manifest calls them `member_panels`, `program_panels`, and `sale_panels`. |
+| Sections | The entries that point at a member, a program, or a sale, shown on the page of that record as a table or a [view](views.md#on-the-page-of-a-record). The manifest calls them `member_panels`, `program_panels`, and `sale_panels`. |
 | Public pages | [Pages on the public site](public-pages.md), for visitors and for signed-in members. The manifest calls them `site_pages`. |
 | Record fields | Fields on every member, program, or sale, such as a belt or a handicap |
 | Decisions | Code that Flowfokus [asks before it books or sells](app-code.md#decisions) |

@@ -9322,9 +9322,22 @@ components:
           maxLength: 100
         object_type:
           type: string
+          description: |
+            An object of the app, or built-in records that point at the record, such as `$bookings`.
+            On the page of a member, `$bookings` and `$sales` hold the past ones too.
         reference_field:
           type: string
           description: A `reference` field of the object that points at a record of that page.
+        view:
+          description: An id in `views`. The view shows in place of the table, and gets the record of the page as `record`.
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
+        reads:
+          type: array
+          description: More records for the view. On the page of a member, `$bookings` and `$sales` are those of that member.
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AppRead"
         columns:
           type: array
           description: Field ids, in order.
@@ -9957,6 +9970,17 @@ components:
           type: string
           nullable: true
           description: The `slug` of the app that has this page live. It is null when the page is new.
+        record:
+          type: object
+          description: The record that a changed section of a member, a program, or a sale shows on. Left out for a page of the app.
+          additionalProperties: false
+          required: [screen, id]
+          properties:
+            screen:
+              $ref: "#/components/schemas/ScreenName"
+            id:
+              type: string
+              format: uuid
 
     ShapePreviewResponse:
       type: object
@@ -10052,6 +10076,21 @@ components:
               type: array
               items:
                 type: string
+            panels:
+              type: array
+              description: Sections on the page of a member, a program, or a sale.
+              items:
+                type: object
+                additionalProperties: false
+                required: [record, object_type, reference_field]
+                properties:
+                  record:
+                    type: string
+                    enum: [member, program, sale]
+                  object_type:
+                    type: string
+                  reference_field:
+                    type: string
             record_fields:
               type: array
               items:
@@ -11034,6 +11073,17 @@ components:
           type: string
           nullable: true
           description: Why the view cannot run here. The entries show as a table then.
+        record:
+          type: object
+          description: The member, the program, or the sale of the page that shows the view. Left out on a page of the app.
+          additionalProperties: false
+          required: [reference_field, entry]
+          properties:
+            reference_field:
+              type: string
+              description: The field of `entries` that points at this record.
+            entry:
+              $ref: "#/components/schemas/ObjectEntry"
 
     AppViewCode:
       type: object
@@ -11068,10 +11118,13 @@ components:
     AppPanel:
       type: object
       additionalProperties: false
-      required: [key, app_name, reference_field, table]
+      required: [key, app, app_name, reference_field, table]
       properties:
         key:
           type: string
+        app:
+          type: string
+          description: The `slug` of the app.
         app_name:
           type: string
         reference_field:
@@ -11079,6 +11132,8 @@ components:
           description: The field that points at the record.
         table:
           $ref: "#/components/schemas/AppTable"
+        view:
+          $ref: "#/components/schemas/AppShownView"
 
     AppNav:
       type: object

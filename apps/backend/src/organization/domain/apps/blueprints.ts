@@ -30,7 +30,7 @@ export function fitBlueprint(manifest: StoredManifest, taken: ReadonlySet<string
   const rename = (type: string) => names.get(type) ?? type
   const renameReads = (reads: readonly Schemas['AppRead'][]) => reads.map((read) => ({ ...read, object_type: rename(read.object_type) }))
   const renamePanels = (panels: StoredManifest['member_panels']) =>
-    panels.map((panel) => ({ ...panel, object_type: rename(panel.object_type) }))
+    panels.map((panel) => ({ ...panel, object_type: rename(panel.object_type), ...(panel.reads ? { reads: renameReads(panel.reads) } : {}) }))
   return {
     ...manifest,
     objects: manifest.objects.map((object) => ({ ...object, type: rename(object.type) })),

@@ -61,6 +61,7 @@ export const SHAPE_TOOLS: readonly AppTool[] = [
 An object, a page, a section, or a decision replaces the one with the same key, so send all of that one, and none of the others.
 record_fields works by field: to add one, send only the new field, such as { "member": [{ "id": "belt", "label": "Belt", "kind": "text", "required": false, "options": [] }] }. The fields you leave out stay.
 sidebar and code replace all of it. A view replaces the one with the same id, so send only the views that change, each with its whole source.
+remove takes away objects, pages, decisions, record_fields, and panels, such as { "panels": [{ "record": "member", "object_type": "$bookings", "reference_field": "member" }] }.
 A new page goes into the sidebar by itself. entries adds the first entries of an object that is new in this change, such as { "object_type": "buggy", "values": { "number": "1" } }.
 look has accent (ink, blue, green, orange, rose, violet) and navigation (side, or top for large tabs without a sidebar).
 Names, fields, pages, lists, and layout are live at once, and the person can undo them. When a change can refuse a booking or a sale, records a sale, runs code or an automation, or has a new or changed view, the person confirms it first.`,

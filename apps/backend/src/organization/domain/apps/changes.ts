@@ -1,6 +1,7 @@
 import { arrangeSections, RECORD_PAGE_NAMES, type RecordPageName, type Schemas } from '@flowfokus/api'
 import type { StoredAction, StoredAutomation, StoredManifest, StoredRule } from '../../db/schema.ts'
 import { RECORD_NAMES } from './business.ts'
+import { listViewUses } from './view-checks.ts'
 import { describeAutomation, describeRule } from '../objects/index.ts'
 
 const RECORD_LABEL = { member: 'Member', program: 'Program', sale: 'Sale' } as const
@@ -37,8 +38,7 @@ function compare<T>(
   ]
 }
 
-export const viewName = ({ pages }: StoredManifest, { id }: Schemas['AppView']) =>
-  pages.flatMap(({ blocks }) => blocks).find((block) => block.kind === 'view' && block.view === id)?.title
+export const viewName = (manifest: StoredManifest, { id }: Schemas['AppView']) => listViewUses(manifest).find(({ view }) => view === id)?.title
 
 // WHY: An automation acts without a person, so it has its own line also when its whole object is new.
 function listAutomations(object: StoredManifest['objects'][number], old: StoredManifest['objects'][number] | undefined): Change[] {

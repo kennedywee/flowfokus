@@ -3734,11 +3734,28 @@
      "maxLength": 100
     },
     "object_type": {
-     "type": "string"
+     "type": "string",
+     "description": "An object of the app, or built-in records that point at the record, such as `$bookings`.\nOn the page of a member, `$bookings` and `$sales` hold the past ones too.\n"
     },
     "reference_field": {
      "type": "string",
      "description": "A `reference` field of the object that points at a record of that page."
+    },
+    "view": {
+     "description": "An id in `views`. The view shows in place of the table, and gets the record of the page as `record`.",
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ]
+    },
+    "reads": {
+     "type": "array",
+     "description": "More records for the view. On the page of a member, `$bookings` and `$sales` are those of that member.",
+     "maxItems": 5,
+     "items": {
+      "$ref": "AppRead"
+     }
     },
     "columns": {
      "type": "array",
