@@ -330,7 +330,7 @@ describe('events of an entry', () => {
     ])
     await payInFull(gym, await recordSale(gym))
     expect(typesOf(gym.added())).toEqual(['sale.created', 'payment.created', 'sale.paid'])
-    expect(gym.count('automation_failures')).toBe(1)
+    expect(gym.count("automation_runs WHERE status = 'failed'")).toBe(1)
   })
 })
 

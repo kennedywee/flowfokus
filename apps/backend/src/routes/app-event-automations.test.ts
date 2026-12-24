@@ -301,7 +301,7 @@ describe('an automation that fails', () => {
     gym.gym.exec("CREATE TRIGGER no_entries BEFORE INSERT ON metaobject_entries BEGIN SELECT RAISE(ABORT, 'broken'); END")
     expect((await payInFull(gym, await recordSale(gym))).paid_minor).toBeGreaterThan(0)
     expect(await gym.runs()).toMatchObject([{ error: 'Something went wrong, so nothing changed.' }])
-    gym.gym.exec('ALTER TABLE automation_failures RENAME TO hidden')
+    gym.gym.exec('ALTER TABLE automation_runs RENAME TO hidden')
     expect((await payInFull(gym, await recordSale(gym))).paid_minor).toBeGreaterThan(0)
     consoleError.mockRestore()
     consoleLog.mockRestore()
