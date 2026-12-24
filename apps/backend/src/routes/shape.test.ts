@@ -364,7 +364,7 @@ describe('the assistant and the shape', () => {
 
     const { app_id: id, revision } = await read()
     await gym.staff('POST', `/staff/apps/${id}/restore`, { revision, version: 3 })
-    expect(await next('Now?')).toContain('It is live again.')
+    expect(await next('Now?')).toContain('restored a version from after this change')
   })
 
   it('asks before a change that records a sale', async () => {

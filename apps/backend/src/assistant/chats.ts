@@ -154,7 +154,7 @@ export function takeUndone(changes: StoredChange[] = [], standing: readonly numb
     const undone = !standing.includes(shapeVersion)
     if (undone === before) return []
     change.undone = undone
-    return [`${undone ? 'This change was live, and then a person undid it. It is not live anymore.' : 'A person brought this change back. It is live again.'} ${JSON.stringify({ title, facts })}`]
+    return [`${undone ? 'This change was live, and then a person undid it. It is not live anymore.' : 'A person restored a version from after this change. Later changes can have replaced it, so read get_shape before you say that it is live.'} ${JSON.stringify({ title, facts })}`]
   })
 }
 
