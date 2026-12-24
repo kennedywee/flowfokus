@@ -132,7 +132,7 @@ The assistant drafts apps in a chat, beside a preview of the draft. See [Assista
 | Part | Place |
 | --- | --- |
 | Rules | `apps/backend/src/organization/domain/apps/` |
-| Tables | `apps`, `app_versions`, `automation_runs`, `automation_failures`, and `object_definitions.app_id` |
+| Tables | `apps`, `app_versions`, `automation_runs`, `automation_failures`, and `metaobject_definitions.app_id` |
 | Blueprints | `domain/apps/blueprints/`: gym, fighting gym, golf club, Pilates studio, spa, locker rentals, and equipment care |
 | Built-in records | `domain/records/` |
 | Screens | `apps/portal/src/features/apps/`, and `apps/site/src/routes/pages/` for the public site |

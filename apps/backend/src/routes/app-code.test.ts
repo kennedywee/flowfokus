@@ -119,7 +119,7 @@ describe('app code', () => {
   it('gives up when the entry changed while the code ran', async () => {
     let change: (() => void) | undefined
     const { gym, rent, values } = await openCode(PICK_PRICE, () => change?.())
-    change = () => gym.gym.exec(`UPDATE object_records SET "values" = '{"number":"A1","status":"Free","notes":"New"}' WHERE handle = 'a1'`)
+    change = () => gym.gym.exec(`UPDATE metaobject_entries SET "values" = '{"number":"A1","status":"Free","notes":"New"}' WHERE handle = 'a1'`)
     expect(await rent()).toMatchObject({ status: 409, code: 'version_conflict' })
     expect(await values()).toEqual({ number: 'A1', status: 'Free', notes: 'New' })
   })

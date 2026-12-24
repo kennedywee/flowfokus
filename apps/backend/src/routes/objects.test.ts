@@ -46,7 +46,7 @@ describe('metaobjects', () => {
   ])('refuses the object %j', async (input) => {
     const gym = await createGym()
     expect(await gym.staff('POST', '/staff/objects', input)).toMatchObject({ status: 422, code: 'validation_failed' })
-    expect(gym.count('object_definitions')).toBe(0)
+    expect(gym.count('metaobject_definitions')).toBe(0)
   })
 
   it('adds, changes, and archives entries', async () => {
@@ -89,7 +89,7 @@ describe('metaobjects', () => {
     const { object, path, values } = await define(gym)
     expect((await gym.staff('POST', path, { values: values('') })).code).toBe('answers_invalid')
     expect((await gym.staff('POST', path, { values: values('Aina', 'Yoga') })).code).toBe('answers_invalid')
-    expect(gym.count('object_records')).toBe(0)
+    expect(gym.count('metaobject_entries')).toBe(0)
 
     await gym.staff('POST', path, { values: values('Aina') })
     await gym.staff('PATCH', `/staff/objects/${object.id}`, {

@@ -3,25 +3,25 @@ import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { Database, transact } from '../../db/client.ts'
 import {
-  type ObjectDefinitionRow,
-  type ObjectLinkTarget,
-  objectLinks,
-  objectRecords,
+  type MetaobjectDefinitionRow,
+  type MetaobjectLinkTarget,
+  metaobjectLinks,
+  metaobjectEntries,
   type StoredValues,
 } from '../../db/schema.ts'
 import { formVersion, loadLiveForms, requireLiveForm } from './definitions.ts'
 import { checkValues } from './values.ts'
 
 interface LinkTarget {
-  type: ObjectLinkTarget
+  type: MetaobjectLinkTarget
   id: string
 }
 
-const formChanged = (form: ObjectDefinitionRow) =>
+const formChanged = (form: MetaobjectDefinitionRow) =>
   apiError(422, 'answers_invalid', `${form.name} is new or changed. Read it and answer again.`)
 
 const saveRecord = Effect.fn('Forms.saveRecord')(function* (
-  form: ObjectDefinitionRow,
+  form: MetaobjectDefinitionRow,
   values: StoredValues,
   targets: readonly LinkTarget[],
   options: { recordedByUserId: string | null; nowIso: string },
@@ -43,12 +43,12 @@ const saveRecord = Effect.fn('Forms.saveRecord')(function* (
   }
   const database = yield* Database
   yield* database.batch((db) => [
-    db.insert(objectRecords).values(record),
+    db.insert(metaobjectEntries).values(record),
     ...targets.map((target) =>
-      db.insert(objectLinks).values({
+      db.insert(metaobjectLinks).values({
         id: crypto.randomUUID(),
         organizationId,
-        recordId: record.id,
+        entryId: record.id,
         targetType: target.type,
         targetId: target.id,
         createdAt: options.nowIso,
@@ -86,14 +86,14 @@ export const loadFormsToAsk = Effect.fn('Forms.loadFormsToAsk')(function* (
   const database = yield* Database
   const answered = yield* database.query((db) =>
     db
-      .selectDistinct({ id: objectRecords.definitionId })
-      .from(objectRecords)
-      .innerJoin(objectLinks, eq(objectLinks.recordId, objectRecords.id))
+      .selectDistinct({ id: metaobjectEntries.definitionId })
+      .from(metaobjectEntries)
+      .innerJoin(metaobjectLinks, eq(metaobjectLinks.entryId, metaobjectEntries.id))
       .where(
         and(
-          eq(objectRecords.organizationId, organizationId),
-          eq(objectLinks.targetType, 'member'),
-          eq(objectLinks.targetId, memberId),
+          eq(metaobjectEntries.organizationId, organizationId),
+          eq(metaobjectLinks.targetType, 'member'),
+          eq(metaobjectLinks.targetId, memberId),
         ),
       ),
   )
@@ -121,7 +121,7 @@ function readAnswers(raw: unknown): Map<string, Answer> {
 }
 
 const recordAnswers = Effect.fn('Forms.recordAnswers')(function* (
-  forms: readonly ObjectDefinitionRow[],
+  forms: readonly MetaobjectDefinitionRow[],
   targets: readonly LinkTarget[],
   rawAnswers: unknown,
   options: { recordedByUserId: string | null; nowIso: string },

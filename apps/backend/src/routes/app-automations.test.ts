@@ -82,7 +82,7 @@ describe('automations on a date', () => {
     const { add, apply, wake, gym, runs } = await openGym(() => ({}))
     for (let n = 0; n < 60; n += 1) await add({ ...RENTED, number: `B${n}`, rented_until: '2026-12-01' })
     await apply(() => ({ automations: [RELEASE] }))
-    const freed = () => gym.count(`object_records WHERE json_extract("values", '$.status') = 'Free'`)
+    const freed = () => gym.count(`metaobject_entries WHERE json_extract("values", '$.status') = 'Free'`)
     await wake('2026-12-14T05:00:00.000Z')
     expect(freed()).toBe(50)
     await wake('2026-12-14T05:00:01.000Z')
@@ -112,7 +112,7 @@ describe('automations on a date', () => {
     const { add, wake, gym, path, entries, currentRevision } = await openGym(() => ({ automations: [RELEASE] }))
     const { id } = await add(RENTED)
     const status = () =>
-      (gym.gym.query('SELECT json_extract("values", \'$.status\') AS status FROM object_records WHERE id = ?').get(id) as { status: string }).status
+      (gym.gym.query('SELECT json_extract("values", \'$.status\') AS status FROM metaobject_entries WHERE id = ?').get(id) as { status: string }).status
     await wake('2026-12-17T16:00:00.000Z')
     expect(status()).toBe('Free')
     await gym.staff('PATCH', `${entries}/${id}`, { values: RENTED })

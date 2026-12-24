@@ -109,14 +109,14 @@ A business can define its own kinds of record, such as coach profiles or lockers
 - Staff with `members:read` see objects and entries. Staff with `members:create` change entries. Staff with `settings:manage` change objects.
 - An [app](apps.md) owns its objects. They change only through the app.
 - Objects and entries are archived, not deleted.
-- Forms and objects share `object_definitions` and `object_records`. The `purpose` column separates them.
+- Forms and objects share `metaobject_definitions` and `metaobject_entries`. The `kind` column separates them.
 - An entry never changes a price, a spot, or a right.
 
 ### Custom fields and app sections on built-in screens
 
 - A business can add up to 20 fields to the member, program, and sale screens. They use the same field kinds as metaobjects.
 - Staff with `settings:manage` choose the fields. Reading and changing the values needs the permission of the record: `members:create`, `programs:manage`, or `purchases:create` to change them.
-- Each member, program, or sale has one row of values in `object_records`. Its handle is the ID of the record.
+- Each member, program, or sale has one row of values in `metaobject_entries`. Its handle is the ID of the record.
 - A change to the fields or the values sends the `updated_at` it read. An older one gets `version_conflict`.
 - A removed field is hidden, and its values are kept.
 - The [sections of apps](apps.md) follow the built-in parts, in the order the business chooses. Sections without a place come last, in the order their apps went live.

@@ -5,9 +5,9 @@ import { loadUserNames } from '../../../directory/staff.ts'
 import { Database } from '../../db/client.ts'
 import {
   bookings,
-  objectLinks,
-  type ObjectRecordRow,
-  objectRecords,
+  metaobjectLinks,
+  type MetaobjectEntryRow,
+  metaobjectEntries,
   occurrences,
   programs,
 } from '../../db/schema.ts'
@@ -17,24 +17,24 @@ const loadSessions = Effect.fn('Forms.loadSessions')(function* (organizationId: 
   const rows = yield* database.query((db) =>
     db
       .select({
-        recordId: objectLinks.recordId,
+        entryId: metaobjectLinks.entryId,
         occurrenceId: occurrences.id,
         startsAt: occurrences.startsAt,
         programName: programs.name,
       })
-      .from(objectLinks)
-      .innerJoin(bookings, and(eq(bookings.id, objectLinks.targetId), eq(objectLinks.targetType, 'booking')))
+      .from(metaobjectLinks)
+      .innerJoin(bookings, and(eq(bookings.id, metaobjectLinks.targetId), eq(metaobjectLinks.targetType, 'booking')))
       .innerJoin(occurrences, eq(occurrences.id, bookings.occurrenceId))
       .innerJoin(programs, eq(programs.id, occurrences.programId))
-      .where(and(eq(objectLinks.organizationId, organizationId), eq(bookings.holderMemberId, memberId))),
+      .where(and(eq(metaobjectLinks.organizationId, organizationId), eq(bookings.holderMemberId, memberId))),
   )
-  return new Map(rows.map((row) => [row.recordId, row]))
+  return new Map(rows.map((row) => [row.entryId, row]))
 })
 
 export const serializeFormRecords = Effect.fn('Forms.serializeFormRecords')(function* (
   organizationId: string,
   memberId: string,
-  records: readonly ObjectRecordRow[],
+  records: readonly MetaobjectEntryRow[],
 ) {
   if (records.length === 0) return []
   const sessions = yield* loadSessions(organizationId, memberId)
@@ -64,17 +64,17 @@ export const loadMemberFormRecords = Effect.fn('Forms.loadMemberFormRecords')(fu
   const database = yield* Database
   const rows = yield* database.query((db) =>
     db
-      .select({ record: objectRecords })
-      .from(objectRecords)
-      .innerJoin(objectLinks, eq(objectLinks.recordId, objectRecords.id))
+      .select({ record: metaobjectEntries })
+      .from(metaobjectEntries)
+      .innerJoin(metaobjectLinks, eq(metaobjectLinks.entryId, metaobjectEntries.id))
       .where(
         and(
-          eq(objectRecords.organizationId, organizationId),
-          eq(objectLinks.targetType, 'member'),
-          eq(objectLinks.targetId, memberId),
+          eq(metaobjectEntries.organizationId, organizationId),
+          eq(metaobjectLinks.targetType, 'member'),
+          eq(metaobjectLinks.targetId, memberId),
         ),
       )
-      .orderBy(desc(objectRecords.createdAt), desc(objectRecords.id))
+      .orderBy(desc(metaobjectEntries.createdAt), desc(metaobjectEntries.id))
       .limit(100),
   )
   return yield* serializeFormRecords(

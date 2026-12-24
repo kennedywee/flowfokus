@@ -4,7 +4,7 @@ import { Effect, Predicate } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { requestFingerprint } from '../../../http/idempotency.ts'
 import { Database, transact } from '../../db/client.ts'
-import { type FormAsked, type ObjectDefinitionRow, objectDefinitions, programs } from '../../db/schema.ts'
+import { type FormAsked, type MetaobjectDefinitionRow, metaobjectDefinitions, programs } from '../../db/schema.ts'
 import { freeKey } from '../objects/keys.ts'
 import { loadTypes } from '../objects/types.ts'
 import { readFields } from './fields.ts'
@@ -16,10 +16,10 @@ const MAX_FORMS = 50
 const isAsked = (value: unknown): value is FormAsked =>
   value === 'never' || value === 'once' || value === 'every_booking'
 
-export const formVersion = ({ name, body, fields }: ObjectDefinitionRow) =>
+export const formVersion = ({ name, body, fields }: MetaobjectDefinitionRow) =>
   requestFingerprint({ name, body, fields: fields.map(({ highlight: _highlight, ...shown }) => shown) })
 
-export function serializeForm(row: ObjectDefinitionRow): Schemas['Form'] {
+export function serializeForm(row: MetaobjectDefinitionRow): Schemas['Form'] {
   return {
     id: row.id,
     version: formVersion(row),
@@ -38,15 +38,15 @@ export const loadLiveForms = Effect.fn('Forms.loadLiveForms')(function* (organiz
   return yield* database.query((db) =>
     db
       .select()
-      .from(objectDefinitions)
+      .from(metaobjectDefinitions)
       .where(
         and(
-          eq(objectDefinitions.organizationId, organizationId),
-          eq(objectDefinitions.purpose, 'form'),
-          isNull(objectDefinitions.archivedAt),
+          eq(metaobjectDefinitions.organizationId, organizationId),
+          eq(metaobjectDefinitions.kind, 'form'),
+          isNull(metaobjectDefinitions.archivedAt),
         ),
       )
-      .orderBy(asc(sql`lower(${objectDefinitions.name})`), asc(objectDefinitions.id)),
+      .orderBy(asc(sql`lower(${metaobjectDefinitions.name})`), asc(metaobjectDefinitions.id)),
   )
 })
 
@@ -70,7 +70,7 @@ const readProgramIds = Effect.fnUntraced(function* (organizationId: string, raw:
 const readFormInput = Effect.fnUntraced(function* (
   organizationId: string,
   body: Record<string, unknown>,
-  current: ObjectDefinitionRow | null,
+  current: MetaobjectDefinitionRow | null,
 ) {
   const errors: Record<string, string[]> = {}
   const name = Predicate.isString(body.name) ? body.name.trim() : body.name === undefined ? (current?.name ?? '') : ''
@@ -116,7 +116,7 @@ export const createForm = Effect.fn('Forms.createForm')(function* (
     id: crypto.randomUUID(),
     organizationId,
     appId: null,
-    purpose: 'form' as const,
+    kind: 'form' as const,
     type: freeKey(input.name, 'form', yield* loadTypes(organizationId)),
     ...input,
     rules: [],
@@ -127,7 +127,7 @@ export const createForm = Effect.fn('Forms.createForm')(function* (
     updatedAt: nowIso,
   }
   const database = yield* Database
-  yield* database.query((db) => db.insert(objectDefinitions).values(row))
+  yield* database.query((db) => db.insert(metaobjectDefinitions).values(row))
   return row
 }, transact)
 
@@ -140,7 +140,7 @@ export const updateForm = Effect.fn('Forms.updateForm')(function* (
   const current = yield* requireLiveForm(organizationId, formId)
   const input = { ...(yield* readFormInput(organizationId, body, current)), updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectDefinitions).set(input).where(eq(objectDefinitions.id, current.id)))
+  yield* database.query((db) => db.update(metaobjectDefinitions).set(input).where(eq(metaobjectDefinitions.id, current.id)))
   return { ...current, ...input }
 }, transact)
 
@@ -152,6 +152,6 @@ export const archiveForm = Effect.fn('Forms.archiveForm')(function* (
   const current = yield* requireLiveForm(organizationId, formId)
   const archived = { archivedAt: nowIso, updatedAt: nowIso }
   const database = yield* Database
-  yield* database.query((db) => db.update(objectDefinitions).set(archived).where(eq(objectDefinitions.id, current.id)))
+  yield* database.query((db) => db.update(metaobjectDefinitions).set(archived).where(eq(metaobjectDefinitions.id, current.id)))
   return { ...current, ...archived }
 }, transact)
