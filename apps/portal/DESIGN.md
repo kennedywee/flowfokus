@@ -363,7 +363,8 @@ pager range, and key hints use `--color-ink-3`, and the switch's off track uses
   and destructive actions go in the ⋯ menu.
 - **New and edit pages** are pages, not dialogs, on the record frame. They save
   with ⌘↵ and ask before discarding changes. After a create, the record opens
-  with a toast. Forms, metaobjects, and apps share `features/build/EditorPage.tsx`.
+  with a toast. Forms, metaobjects, apps, and automations share `features/build/EditorPage.tsx`.
+  Fields are at most 756px wide. The automation canvas fills the page (`wide`).
   A form has no other page, so its editor returns to the list.
 - **Start page** (`features/shape/StartPage.tsx`): one question, the message box, and a card for each
   kind of business with the pages it brings. After a choice the sidebar forms in place, and the page

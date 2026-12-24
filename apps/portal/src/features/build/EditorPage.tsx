@@ -18,6 +18,7 @@ export function EditorPage({
   pending,
   onSubmit,
   actions,
+  wide = false,
   children,
 }: {
   title: string;
@@ -28,6 +29,7 @@ export function EditorPage({
   pending: boolean;
   onSubmit: () => Promise<void>;
   actions?: ReactNode;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -44,7 +46,7 @@ export function EditorPage({
   useShortcut("Enter", save, { mod: true, enabled: !pending });
 
   return (
-    <DetailLayout record="app" className="program-form">
+    <DetailLayout record="app" className={wide ? "program-form program-form--wide" : "program-form"}>
       <DetailHero tile={<HeroTile icon={icon} />} title={title} />
       <PageActions>
         <Button
