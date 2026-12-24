@@ -53,7 +53,7 @@ Use the Workers Paid plan in production. Custom domains are deferred. They need 
 
 ## Staging
 
-The `staging` environment in each app's `wrangler.jsonc` runs the backend, the portal, and one public site. It uses a real WorkOS environment. It never takes test payments.
+The `staging` environment in each app's `wrangler.jsonc` runs the backend, the portal, and one public site. It uses a real WorkOS environment. It never takes test payments. Custom [views](views.md) are on there.
 
 | App | Address |
 | --- | --- |

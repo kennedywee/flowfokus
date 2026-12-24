@@ -9,7 +9,7 @@ An app is one manifest: a JSON document with these parts. The full shape is `App
 | Part | What it holds |
 | --- | --- |
 | Objects | The app's own [metaobjects](domain.md#metaobjects): their fields, [rules, actions](#rules-and-actions), and [automations](#automations) |
-| Pages | Counts, tables, and [screens](app-code.md#screens) of those objects or of the [built-in records](#built-in-records). Staff open them from the sidebar. |
+| Pages | Counts, tables, [screens](app-code.md#screens), and interactive [views](views.md) of those objects or of the [built-in records](#built-in-records). Staff open them from the sidebar. |
 | Sections | The entries that point at a member, a program, or a sale, shown on the page of that record. The manifest calls them `member_panels`, `program_panels`, and `sale_panels`. |
 | Public pages | [Pages on the public site](public-pages.md), for visitors and for signed-in members. The manifest calls them `site_pages`. |
 | Record fields | Fields on every member, program, or sale, such as a belt or a handicap |
