@@ -15,13 +15,14 @@ import { useCan, useOrganization } from "../../lib/organization";
 import { EntryDialog } from "../objects/EntryDialog";
 import { AppScreen } from "./AppScreen";
 import { AppTable } from "./AppTable";
+import { CustomView } from "../views/CustomView";
 import { useRecordOpener } from "./useRecordOpener";
 import { appErrorText } from "./facts";
 
 type Table = Schemas["AppTable"];
 const sendApply = (input: Parameters<typeof applyApp>[0]["data"]) => applyApp({ data: input });
 
-export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
+export function AppPage({ view, app }: { view: Schemas["AppPageView"]; app: string }) {
   const stats = view.blocks.flatMap(({ metric }) => (metric ? [{ value: metric.value, label: metric.title }] : []));
   return (
     <div className="page app-page">
@@ -30,7 +31,8 @@ export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
         {stats.length ? <HeroStats stats={stats} /> : null}
       </ListHead>
       {view.draft ? <ApplyDraft view={view} /> : null}
-      {view.blocks.map(({ table, screen }, index) => {
+      {view.blocks.map(({ table, screen, view: own }, index) => {
+        if (own) return <ViewBlock key={index} own={own} app={app} draft={view.draft} repeatsTitle={own.title === view.title} />;
         const shown = screen?.table ?? table;
         return shown ? (
           <EntriesBlock key={index} table={shown} draft={view.draft} repeatsTitle={shown.title === view.title}>
@@ -39,6 +41,21 @@ export function AppPage({ view }: { view: Schemas["AppPageView"] }) {
         ) : null;
       })}
     </div>
+  );
+}
+
+function ViewBlock({ own, app, draft, repeatsTitle }: { own: Schemas["AppShownView"]; app: string; draft: boolean; repeatsTitle: boolean }) {
+  const router = useRouter();
+  const openRecord = useRecordOpener(own.sources[0]?.table.record);
+  return (
+    <section className="app-block" aria-label={own.title}>
+      {repeatsTitle ? null : (
+        <div className="app-block__head">
+          <h2>{own.title}</h2>
+        </div>
+      )}
+      <CustomView view={own} app={app} draft={draft} onOpen={openRecord} onChanged={() => router.invalidate({ sync: true })} />
+    </section>
   );
 }
 

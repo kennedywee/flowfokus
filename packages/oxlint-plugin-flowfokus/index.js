@@ -221,7 +221,7 @@ function isServerModuleSource(source, filename) {
 function isAllowedServerBridgeFile(filename) {
   return /(?:^|\/)src\/start\.ts$/.test(filename) ||
     /(?:^|\/)src\/lib\/[^/]+\.functions\.ts$/.test(filename) ||
-    /(?:^|\/)src\/routes\/(?:sign-in|sign-out|callback|auth\/[^/]+)\.ts$/.test(filename)
+    /(?:^|\/)src\/routes\/(?:sign-in|sign-out|callback|auth\/[^/]+|\$org\/view-code\/[^/]+)\.ts$/.test(filename)
 }
 
 function isTypeOnlyImport(node) {
@@ -262,6 +262,7 @@ const ALLOWED_COMMENT_PATTERNS = [
   /^\s*WHY:\s*\S/,
   /^\s*@ts-(?:expect-error|ignore|nocheck|check)\b/,
   /^\s*\/\s*<reference\b/,
+  /^\s*@vite-ignore\s*$/,
   /^\s*(?:v8|c8|istanbul)\s+ignore\b/i,
 ]
 

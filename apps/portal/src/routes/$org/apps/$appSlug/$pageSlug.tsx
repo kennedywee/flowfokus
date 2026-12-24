@@ -29,5 +29,5 @@ function AppPageRoute() {
       </div>
     );
   }
-  return <AppPage key={`${appSlug}/${pageSlug}`} view={view.data} />;
+  return <AppPage key={`${appSlug}/${pageSlug}`} view={view.data} app={appSlug} />;
 }
