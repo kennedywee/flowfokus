@@ -6,7 +6,7 @@ import { listChangedPages, listRisks, mergeChanges, readChanges, USUAL } from '.
 import { startLockers } from '../test/apps.ts'
 import { call, openAssistant, use } from '../test/assistant.ts'
 import { openCodeLoader } from '../test/code.ts'
-import { closeGyms, createGym, type Gym, MEMBER_ID, NOW } from '../test/gym.ts'
+import { closeGyms, createGym, type Gym, MEMBER_ID, NOW, PROGRAM_ID } from '../test/gym.ts'
 
 afterEach(closeGyms)
 
@@ -349,6 +349,36 @@ describe('the assistant and the shape', () => {
     expect(gym.count('apps')).toBe(0)
     expect(gym.count('metaobject_entries')).toBe(0)
     expect((await gym.staff('POST', '/staff/shape/preview', { revision: 4, changes, page: 'buggies' })).status).toBe(409)
+  })
+
+  it('shows a public page to the person before everyone can see it', async () => {
+    const [number, member] = BUGGY.fields
+    const course: AppField = { id: 'class', label: 'Class', kind: 'reference', required: false, options: [], reference_target: 'program' }
+    const page = { slug: 'fleet', title: 'Buggies', object_type: 'buggy', columns: ['class'], view: 'fleet', own_entries: { member_field: 'member', columns: ['number'] } }
+    const changes = {
+      objects: [{ ...BUGGY, fields: [number!, member!, course] }],
+      site_pages: [page],
+      views: [{ id: 'fleet', source: 'import { Text } from "flowfokus"\nexport default ({ entries, own }) => <Text>{entries.length + own.length}</Text>' }],
+      entries: [{ object_type: 'buggy', values: { number: '1', member: MEMBER_ID, class: PROGRAM_ID } }],
+    }
+    const { gym, ask, read } = await start([call('change_shape', { changes: changes as never })])
+    gym.gym.exec('UPDATE programs SET published = 1')
+    const chat = await ask('Show my buggies on the site')
+    const card = cardOf(chat)
+    expect(card).toMatchObject({ state: 'waiting', preview_pages: [{ slug: 'site_pages-0', title: 'Public page · Buggies' }] })
+    expect(card?.facts).toContainEqual({ label: 'Everyone can see', value: 'Buggies', before: null })
+    const { data } = await gym.staff<Schemas['ShapePreview']>('GET', `/staff/assistant/chats/${chat.id}/changes/${card!.id}/preview/site_pages-0`)
+    const view = data.page.blocks[0]?.view
+    const { name } = gym.gym.query('SELECT name FROM programs WHERE id = ?').get(PROGRAM_ID) as { name: string }
+    expect(view).toMatchObject({ public: true, sources: [{ table: { entries: [{ display_name: '', values: { class: name }, available_actions: [] }] } }] })
+    expect(JSON.stringify(view)).not.toContain(MEMBER_ID)
+
+    await gym.staff('POST', `/staff/assistant/chats/${chat.id}/changes/${card!.id}/confirm`)
+    const { manifest } = await read()
+    expect(manifest.site_pages).toMatchObject([{ slug: 'fleet', view: 'fleet' }])
+    const views = [{ id: 'fleet', source: 'import { Text } from "flowfokus"\nexport default () => <Text>New</Text>' }]
+    expect(listRisks(manifest, mergeChanges(manifest, { views }))).toContainEqual({ label: 'Everyone can see', value: 'Buggies' })
+    expect(mergeChanges(manifest, { remove: { site_pages: ['fleet'] } }).site_pages).toBeUndefined()
   })
 
   it('makes a safe change at once, and asks before one that can refuse a booking', async () => {

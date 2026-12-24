@@ -17,6 +17,8 @@ export {
   isViewEvent,
   loadsFile,
   readViewCss,
+  SITE_VIEW_PAGES,
+  type SiteViewPage,
   scopeClasses,
   VIEW_APP,
   VIEW_HOOKS,
@@ -32,6 +34,7 @@ export {
   type ViewIcon,
   type ViewPage,
 } from "./view-kit.ts";
+export { listDays, nowIn } from "./view-days.ts";
 export { VIEW_FRAME_PATH, viewFrameHeaders, viewFramePage } from "./view-frame.ts";
 export { formProblems, toFormValues, type FormDraft } from "./forms.ts";
 

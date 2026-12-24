@@ -9,6 +9,7 @@ import {
   loadAccountPage,
   loadAppPage,
   loadBookingPage,
+  loadPageView,
   loadCheckoutPage,
   loadSchedulePage,
   loadSitePage,
@@ -67,6 +68,10 @@ function pageName(value: Record<string, unknown>): PageName {
 export const getAppPage = createServerFn({ method: "GET" })
   .validator((input: PageName) => pageName(object(input)))
   .handler(async ({ data }): Promise<AppPage> => loadAppPage(data));
+
+export const getPageView = createServerFn({ method: "GET" })
+  .validator((input: PageName) => pageName(object(input)))
+  .handler(async ({ data }) => loadPageView(data));
 
 type Answers = Schemas["FormAnswerInput"][];
 

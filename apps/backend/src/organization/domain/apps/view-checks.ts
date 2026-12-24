@@ -16,16 +16,17 @@ export interface ViewUse {
   title: string
   path: string
   reads: readonly Schemas['AppRead'][]
-  target?: Schemas['ScreenName']
+  place: 'page' | 'section' | 'site'
 }
 
 export const listViewUses = (manifest: Manifest): ViewUse[] => [
   ...manifest.pages.flatMap(({ blocks }, p) =>
-    blocks.flatMap((block, b) => (block.kind === 'view' ? [{ view: block.view, object_type: block.object_type, title: block.title, path: `pages.${p}.blocks.${b}`, reads: readsOf(block) }] : [])),
+    blocks.flatMap((block, b) => (block.kind === 'view' ? [{ view: block.view, object_type: block.object_type, title: block.title, path: `pages.${p}.blocks.${b}`, reads: readsOf(block), place: 'page' as const }] : [])),
   ),
-  ...listPanels(manifest).flatMap(({ target, part, index, panel: { view, object_type, title, reads = [] } }) =>
-    view ? [{ view, object_type, title, path: `${part}.${index}`, reads, target }] : [],
+  ...listPanels(manifest).flatMap(({ part, index, panel: { view, object_type, title, reads = [] } }) =>
+    view ? [{ view, object_type, title, path: `${part}.${index}`, reads, place: 'section' as const }] : [],
   ),
+  ...(manifest.site_pages ?? []).flatMap(({ view, object_type, title }, index) => (view ? [{ view, object_type, title, path: `site_pages.${index}`, reads: [], place: 'site' as const }] : [])),
 ]
 
 export function checkViews(manifest: Manifest, problems: Problems): void {

@@ -1,0 +1,221 @@
+/* The look of a custom screen on the public site. The shared parts read the portal's names, so each one maps to a role of this site. */
+.app-view {
+  --color-page: var(--ground);
+  --color-surface: var(--plate);
+  --color-raised: var(--plate);
+  --color-well: var(--rail);
+  --color-hover: var(--plate-sunk);
+  --color-line: var(--edge);
+  --color-line-strong: var(--edge-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-on-ink: var(--plate);
+  --color-brand: var(--action);
+  --color-brand-wash: var(--info-wash);
+  --color-good: var(--granted-ink);
+  --color-good-wash: var(--granted-wash);
+  --color-good-line: var(--granted);
+  --color-warning: var(--due-ink);
+  --color-warning-wash: var(--due-wash);
+  --color-warning-line: var(--due);
+  --color-critical: var(--denied-ink);
+  --color-critical-wash: var(--denied-wash);
+  --color-critical-line: var(--denied);
+  --color-info: var(--action);
+  --color-info-wash: var(--info-wash);
+  --color-info-line: var(--focus);
+  --color-series-1: var(--action);
+  --color-series-2: var(--granted);
+  --color-series-3: var(--due);
+  --color-series-4: var(--denied);
+  --color-series-5: var(--ink-3);
+  --text-2xs: 0.6875rem;
+  --text-xs: var(--step--1);
+  --text-sm: 0.875rem;
+  --text-base: var(--step-0);
+  --text-lg: var(--step-2);
+  --text-xl: var(--step-3);
+  --text-figure: var(--step-4);
+  --leading-figure: 1.1;
+  --tracking-tight: -0.01em;
+  --tracking-title: -0.02em;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --radius-sm: 5px;
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius);
+  --radius-full: 999px;
+  --shadow-control: none;
+  --shadow-popover: 0 8px 24px var(--lamp-shadow);
+  --focus-ring: 2px solid var(--focus);
+  --focus-offset: 2px;
+  --space-8: 4rem;
+}
+.app-view :is(h2, h3) {
+  font-family: var(--font-legend);
+}
+.app-view :is(.view-card, .view-days button, .view-tabs button, .view-schedule__item, .view-board__open, .view-menu button) {
+  font-family: inherit;
+  cursor: pointer;
+}
+.app-view section.view-card {
+  cursor: auto;
+}
+.view-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--badge-line, var(--edge-strong));
+  border-radius: var(--radius-full);
+  background: var(--badge-wash, var(--plate-sunk));
+  color: var(--badge-ink, var(--ink-2));
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.view-badge[data-tone="good"] {
+  --badge-line: var(--granted);
+  --badge-wash: var(--granted-wash);
+  --badge-ink: var(--granted-ink);
+}
+.view-badge[data-tone="warning"] {
+  --badge-line: var(--due);
+  --badge-wash: var(--due-wash);
+  --badge-ink: var(--due-ink);
+}
+.view-badge[data-tone="critical"] {
+  --badge-line: var(--denied);
+  --badge-wash: var(--denied-wash);
+  --badge-ink: var(--denied-ink);
+}
+.view-badge[data-tone="info"] {
+  --badge-line: var(--focus);
+  --badge-wash: var(--info-wash);
+  --badge-ink: var(--action);
+}
+.view-avatar {
+  display: inline-grid;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rail);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+  place-items: center;
+}
+.button.view-button--ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.button.view-button--ghost:hover:not(:disabled) {
+  background: var(--plate-sunk);
+}
+.button.view-button--danger {
+  border-color: var(--denied);
+  background: var(--plate);
+  color: var(--denied-ink);
+}
+.button.view-button--danger:hover:not(:disabled) {
+  background: var(--denied-wash);
+}
+.button.view-button--icon {
+  width: 2.5rem;
+  padding: 0;
+}
+.view-tabs--site {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  background: var(--rail);
+}
+.view-tabs--site button {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.view-tabs--site button[aria-pressed="true"] {
+  background: var(--plate);
+  color: var(--ink);
+}
+.view-input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-control);
+  background: var(--plate);
+  color: var(--ink);
+  font: inherit;
+}
+.view-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.view-dialog {
+  width: min(30rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  padding: 0;
+  color: var(--ink);
+}
+.view-menu {
+  position: relative;
+}
+.view-menu summary {
+  list-style: none;
+}
+.view-menu > div {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  display: grid;
+  min-width: 10rem;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  background: var(--plate);
+  box-shadow: var(--shadow-popover);
+}
+.view-menu > div button {
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+.view-menu > div button:hover {
+  background: var(--plate-sunk);
+}
+.view-board__card > .view-menu {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+.view-agenda {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-4);
+}
+.view-agenda section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.view-message {
+  position: fixed;
+  z-index: 10;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  max-width: calc(100vw - 2 * var(--space-4));
+}

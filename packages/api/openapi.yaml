@@ -110,6 +110,32 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
+  /public/pages/{app}/{page}/view:
+    get:
+      tags: [public]
+      operationId: getPublicPageView
+      summary: The compiled code of the view of a public page.
+      description: |
+        Anyone can read this code. 404 `not_found` when the page has no view, or custom views are off.
+      security:
+        - organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AppSlugPath"
+        - $ref: "#/components/parameters/PageSlugPath"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppViewCodeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
   /public/pages/{app}/{page}:
     get:
       tags: [public]
@@ -9370,6 +9396,12 @@ components:
             type: string
         filter:
           $ref: "#/components/schemas/AppFilter"
+        view:
+          description: |
+            An id in `views`. The view shows in place of the tables, and gets only `columns` and `own_entries`.
+            Anyone can read its code.
+          allOf:
+            - $ref: "#/components/schemas/ObjectKey"
         own_entries:
           $ref: "#/components/schemas/AppOwnEntries"
 
@@ -9476,6 +9508,15 @@ components:
         has_own_entries:
           type: boolean
           description: True when a signed-in member can also see their own entries.
+        view:
+          type: object
+          description: Set when the page shows a view in place of the table. Its code is at `/view` of this page.
+          additionalProperties: false
+          required: [version]
+          properties:
+            version:
+              type: string
+              description: Changes with the code.
 
     PublicPageResponse:
       type: object
@@ -10027,6 +10068,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AppRecordPanel"
+        site_pages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppSitePage"
         decisions:
           type: array
           items:
@@ -10073,6 +10118,10 @@ components:
               items:
                 type: string
             decisions:
+              type: array
+              items:
+                type: string
+            site_pages:
               type: array
               items:
                 type: string
@@ -11073,6 +11122,9 @@ components:
           type: string
           nullable: true
           description: Why the view cannot run here. The entries show as a table then.
+        public:
+          type: boolean
+          description: True in a preview of a public page. The view then draws as for a visitor.
         record:
           type: object
           description: The member, the program, or the sale of the page that shows the view. Left out on a page of the app.

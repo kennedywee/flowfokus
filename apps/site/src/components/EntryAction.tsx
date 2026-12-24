@@ -7,15 +7,17 @@ type Result = { ok: true } | { ok: false; message: string; details?: Record<stri
 export function EntryAction({
   title,
   action: { label, asks },
+  start = {},
   onRun,
   onClose,
 }: {
   title: string;
   action: Pick<Schemas["MemberAction"], "label" | "asks">;
+  start?: FormDraft;
   onRun: (values: Schemas["FormValues"]) => Promise<Result>;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState<FormDraft>({});
+  const [draft, setDraft] = useState<FormDraft>(start);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [refusal, setRefusal] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

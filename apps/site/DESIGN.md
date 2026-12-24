@@ -53,7 +53,9 @@ Lamps stay small and round. Do not apply the portal's radius system here.
 ## Components
 
 This app uses CSS compositions in route components. It does not use the
-portal's ui-sdk component wrappers. Keep that boundary until both apps need the same code.
+portal's ui-sdk component wrappers. Custom screens are the one shared part:
+both apps draw the simple parts from `packages/api/src/view-parts.tsx`, and
+`src/styles/views.css` maps their token names to the roles of this site.
 
 | Need | Existing pattern | States |
 | --- | --- | --- |
@@ -64,6 +66,7 @@ portal's ui-sdk component wrappers. Keep that boundary until both apps need the 
 | Offer | `Offer` in `src/routes/index.tsx` | Lists API benefits, immutable prices, currency, and terms; parent owns empty offers. |
 | Member account | `src/routes/account.tsx` | Handles sign-in/linking and account results. Preserve server ownership of access rules. |
 | Page of an app | `Entries` in `src/routes/pages/$app.$page.tsx` | A table that scrolls inside its plate. Handles no entries, signed out, no account yet, and a failed load of the member's own entries. |
+| Custom screen of an app | `PageView` in `src/views/` | Draws a [view](../../docs/views.md) with the kit in `kit.tsx`. Shows the tables of the page when the view fails. |
 | Host/load failure | `HostMessage` in `src/routes/__root.tsx` | Keeps unknown hosts and unavailable business data distinct. |
 
 Good: the home page reads `organization.online_payments` to select payment

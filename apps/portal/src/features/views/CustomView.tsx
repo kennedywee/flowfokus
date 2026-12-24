@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ReactNode, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { ClientOnly, CatchBoundary } from "@tanstack/react-router";
-import type { Schemas } from "@flowfokus/api";
+import { nowIn, type Schemas } from "@flowfokus/api";
 import { createViewSession } from "@flowfokus/api/view-session";
 import { createViewDrawer } from "@flowfokus/api/view-tree";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +9,7 @@ import { Notice } from "../../components/ui";
 import { getViewCode } from "../../lib/app.functions";
 import { useOrganization } from "../../lib/organization";
 import { AppTable } from "../apps/AppTable";
-import { nowIn, viewData } from "./facts";
+import { viewData } from "./facts";
 import { KIT } from "./kit";
 import { FixScreen } from "../assistant/FixScreen";
 import { useViewApp } from "./useViewApp";
@@ -73,7 +73,7 @@ function Running({ view, load, draft, plain }: { view: Shown; load: () => Promis
   );
   const [draw] = useState(() => createViewDrawer(REACT, KIT, session));
   const { tree, ready, problem } = useSyncExternalStore(session.subscribe, session.snapshot);
-  const data = useMemo(() => ({ ...viewData(view.sources, view.record), today: view.today, now }), [view.sources, view.record, view.today, now]);
+  const data = useMemo(() => ({ ...viewData(view), today: view.today, now }), [view, now]);
   const show = useCallback((element: HTMLDivElement | null) => (element ? session.show(data, app) : undefined), [session, data, app]);
   if (problem) return plain(problem);
   return (

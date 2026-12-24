@@ -228,6 +228,13 @@ export async function loadAppPage(path: PageName): Promise<AppPage> {
   return { kind: "error" };
 }
 
+export async function loadPageView(path: PageName): Promise<Schemas["AppViewCode"] | null> {
+  const host = currentHost();
+  if (host.kind !== "gym") return null;
+  const result = await publicClient(host.slug)?.GET("/public/pages/{app}/{page}/view", { params: { path } });
+  return result?.data?.data ?? null;
+}
+
 type MemberGate =
   | { kind: "off" }
   | { kind: "signed_out" }

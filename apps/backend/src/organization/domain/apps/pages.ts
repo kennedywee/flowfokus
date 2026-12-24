@@ -10,7 +10,6 @@ import { fitsFilter, loadLiveRows, serializeEntries } from '../objects/index.ts'
 import { loadDefinitions } from './check.ts'
 import { toStoredFields } from './fields.ts'
 import { drawScreen, listEntries } from './screens.ts'
-import { findPanel } from './panels.ts'
 import { compileView } from './view-code.ts'
 import { readsOf } from './view-checks.ts'
 import { isViewAllowed, versionOf, VIEWS_OFF } from './views.ts'
@@ -29,7 +28,7 @@ const MAX_SHOWN = 500
 
 type TableData = Omit<Schemas['AppTable'], 'title' | 'columns'>
 
-const notFound = () => apiError(404, 'not_found', 'The record was not found.')
+export const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
 const isLive = (loaded: LoadedApp) => liveOf(loaded) !== undefined
 
@@ -52,7 +51,7 @@ const newRow = ({ organizationId }: Reader, object: StoredManifest['objects'][nu
 
 export type NewEntries = readonly { object_type: string; values: Record<string, unknown> }[]
 
-const loadTables = Effect.fnUntraced(function* (
+export const loadTables = Effect.fnUntraced(function* (
   reader: Reader,
   appId: string | null,
   manifest: StoredManifest,
@@ -75,7 +74,7 @@ const loadTables = Effect.fnUntraced(function* (
   return tables
 })
 
-const loadBuiltIn = Effect.fnUntraced(function* (
+export const loadBuiltIn = Effect.fnUntraced(function* (
   reader: PageReader,
   manifest: StoredManifest,
   types: Iterable<string>,
@@ -95,7 +94,7 @@ const loadBuiltIn = Effect.fnUntraced(function* (
   return tables
 })
 
-const cut = <T extends { entries: Schemas['ObjectEntry'][] }>(table: T) => {
+export const cut = <T extends { entries: Schemas['ObjectEntry'][] }>(table: T) => {
   const left = table.entries.length - MAX_SHOWN
   return left > 0 ? { ...table, entries: table.entries.slice(0, MAX_SHOWN), left_out: left } : table
 }
@@ -134,7 +133,7 @@ const showScreen = Effect.fnUntraced(function* (
 
 const MAX_FALLBACK_COLUMNS = 4
 
-const showView = Effect.fnUntraced(function* (
+export const showView = Effect.fnUntraced(function* (
   reader: PageReader,
   { views = [] }: StoredManifest,
   { view, title, reads = [] }: { view: string; title: string; reads?: readonly Schemas['AppRead'][] },
@@ -185,7 +184,7 @@ const buildBlock = Effect.fnUntraced(function* (
   return { ...view, screen: yield* showScreen(reader, manifest, block, shown, tables) }
 })
 
-interface SectionUse {
+export interface SectionUse {
   target: Schemas['ScreenName']
   panel: Schemas['AppRecordPanel']
 }
@@ -246,7 +245,7 @@ export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (reader: Page
   return yield* showPage(reader, { id: loaded.app.id, revision: loaded.app.revision, draft: options.draft, manifest }, names.page)
 })
 
-interface Shown {
+export interface Shown {
   id: string | null
   revision: number
   draft: boolean
@@ -254,9 +253,9 @@ interface Shown {
   added?: NewEntries
 }
 
-const NOT_SAVED_ID = '00000000-0000-4000-8000-000000000000'
+export const NOT_SAVED_ID = '00000000-0000-4000-8000-000000000000'
 
-const showPage = Effect.fnUntraced(function* (reader: PageReader, { id, revision, draft, manifest, added }: Shown, slug: string) {
+export const showPage = Effect.fnUntraced(function* (reader: PageReader, { id, revision, draft, manifest, added }: Shown, slug: string) {
   const page = manifest.pages.find((candidate) => candidate.slug === slug)
   if (!page) return yield* notFound()
   const types = new Set(page.blocks.flatMap(typesOf))
@@ -271,43 +270,6 @@ const showPage = Effect.fnUntraced(function* (reader: PageReader, { id, revision
     blocks: yield* Effect.forEach(page.blocks, (block) => buildBlock(reader, manifest, block, tables), { concurrency: 'unbounded' }),
   }
   return view
-})
-
-const RECORD_TYPE = { member: '$members', program: '$programs', sale: '$sales' } as const
-
-// WHY: A section needs a record to show. One with entries says more than an empty one, so it goes first.
-const previewSection = Effect.fnUntraced(function* (reader: PageReader, { id, revision, manifest, added }: Omit<Shown, 'draft'>, { target, panel }: SectionUse) {
-  const candidates = yield* loadBuiltIn(reader, manifest, [RECORD_TYPE[target], panel.object_type])
-  const own = yield* loadTables(reader, id, manifest, new Set([panel.object_type]), added)
-  const linked = new Set((own.get(panel.object_type) ?? candidates.get(panel.object_type))?.entries.map(({ values }) => values[panel.reference_field]))
-  const records = candidates.get(RECORD_TYPE[target])?.entries ?? []
-  const record = records.find((entry) => linked.has(entry.id)) ?? records[0]
-  if (!record) return yield* notFound()
-  const [section] = yield* showSections(reader, { appId: id, manifest, added }, [{ target, panel }], { screen: target, id: record.id })
-  if (!section) return yield* notFound()
-  const { table, view } = section
-  const page: Schemas['AppPageView'] = {
-    app_id: id ?? NOT_SAVED_ID,
-    app_name: manifest.name,
-    app_revision: revision,
-    draft: true,
-    title: record.display_name,
-    blocks: [{ metric: null, table: view ? null : table, screen: null, ...(view ? { view } : {}) }],
-  }
-  return { page, record: { screen: target, id: record.id } }
-})
-
-export const previewPage = Effect.fn('Apps.previewPage')(function* (reader: PageReader, shown: Omit<Shown, 'draft'>, slug: string) {
-  const section = findPanel(shown.manifest, slug)
-  const { page, record } = section
-    ? yield* previewSection(reader, shown, section)
-    : { page: yield* showPage(reader, { ...shown, draft: true }, slug), record: null }
-  const views = new Set(page.blocks.flatMap(({ view }) => (view ? [view.view] : [])))
-  const codes = (shown.manifest.views ?? []).flatMap(({ id, source }) => {
-    const compiled = views.has(id) ? compileView(source) : null
-    return compiled?.ok ? [{ view: id, code: compiled.code }] : []
-  })
-  return { page, views: codes, ...(record ? { record } : {}) }
 })
 
 export const loadLayout = Effect.fn('Apps.loadLayout')(function* (organizationId: string) {

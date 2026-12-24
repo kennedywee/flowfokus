@@ -504,35 +504,3 @@ button.app-tile:focus-visible {
   align-items: center;
   gap: var(--space-2);
 }
-.app-bars {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-}
-.app-bars__row {
-  display: grid;
-  grid-template-columns: minmax(80px, 1fr) minmax(0, 6fr);
-  align-items: center;
-  gap: var(--space-3);
-}
-.app-bars__row dt {
-  overflow-wrap: anywhere;
-}
-.app-bars__row dd {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(48px, 3fr);
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-.app-bars__track {
-  display: flex;
-  height: 12px;
-}
-.app-bars__fill {
-  border-radius: 0 4px 4px 0;
-  background: var(--color-ink-3);
-}

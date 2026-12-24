@@ -7,6 +7,7 @@ import { formatValue } from "../../lib/format";
 import { useDates, useSession } from "../../lib/site";
 import { getAppPage, submitPageAction, submitPageRequest } from "../../lib/site.functions";
 import type { OwnEntries } from "../../server/site";
+import { PageView } from "../../views/PageView";
 
 export const Route = createFileRoute("/pages/$app/$page")({
   loader: async ({ params }) => {
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/pages/$app/$page")({
 
 function AppPage() {
   const result = Route.useLoaderData();
+  const name = Route.useParams();
   if (result.kind === "error") {
     return (
       <section className="message">
@@ -30,20 +32,29 @@ function AppPage() {
     );
   }
   const { page, own } = result;
+  const tables = <Tables page={page} own={own} />;
   return (
     <section className="app-page" aria-labelledby="page-heading">
       <div className="wrap">
         <h1 id="page-heading">{page.title}</h1>
-        <Own own={own} />
-        {page.table.columns.length === 0 ? null : page.table.rows.length ? (
-          <Entries table={page.table} labelledBy="page-heading" />
-        ) : (
-          <div className="empty">
-            <p className="empty__title">Nothing listed yet</p>
-          </div>
-        )}
+        {page.view ? <PageView page={page} own={own} name={name} notice={<OwnProblem own={own} />} fallback={tables} /> : tables}
       </div>
     </section>
+  );
+}
+
+function Tables({ page, own }: { page: Schemas["PublicPage"]; own: OwnEntries }) {
+  return (
+    <>
+      <Own own={own} />
+      {page.table.columns.length === 0 ? null : page.table.rows.length ? (
+        <Entries table={page.table} labelledBy="page-heading" />
+      ) : (
+        <div className="empty">
+          <p className="empty__title">Nothing listed yet</p>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -61,6 +72,23 @@ function Own({ own }: { own: OwnEntries }) {
       </div>
     );
   }
+  if (own.kind === "joining") return <OwnProblem own={own} />;
+  return (
+    <section className="app-page__own" aria-labelledby="own-heading">
+      <h2 id="own-heading">Yours</h2>
+      {own.kind === "error" ? (
+        <OwnProblem own={own} />
+      ) : (
+        <>
+          {own.table.request ? <Request request={own.table.request} /> : null}
+          {own.table.rows.length ? <OwnTable table={own.table} /> : <p className="empty">You have none right now.</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function OwnProblem({ own }: { own: OwnEntries }) {
   if (own.kind === "joining") {
     return (
       <div className="actions">
@@ -70,22 +98,13 @@ function Own({ own }: { own: OwnEntries }) {
       </div>
     );
   }
+  if (own.kind !== "error") return null;
   return (
-    <section className="app-page__own" aria-labelledby="own-heading">
-      <h2 id="own-heading">Yours</h2>
-      {own.kind === "error" ? (
-        <div className="notice" data-tone="error" role="alert">
-          <span className="lamp" data-state="denied" aria-hidden="true" />
-          <p className="notice__title">Yours did not load</p>
-          <p className="notice__body">Reload the page to try again.</p>
-        </div>
-      ) : (
-        <>
-          {own.table.request ? <Request request={own.table.request} /> : null}
-          {own.table.rows.length ? <OwnTable table={own.table} /> : <p className="empty">You have none right now.</p>}
-        </>
-      )}
-    </section>
+    <div className="notice" data-tone="error" role="alert">
+      <span className="lamp" data-state="denied" aria-hidden="true" />
+      <p className="notice__title">Yours did not load</p>
+      <p className="notice__body">Reload the page to try again.</p>
+    </div>
   );
 }
 

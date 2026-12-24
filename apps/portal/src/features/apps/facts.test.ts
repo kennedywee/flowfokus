@@ -156,6 +156,7 @@ describe("pages on the public site", () => {
     const edit = editApp({ ...manifest, site_pages: [page] }, manifest);
     const [first] = edit.sitePages;
     const added = { ...newSitePage(edit.objects[0]), key: "new", title: "Lockers" };
+    expect({ ...first!, view: "map", ...newSitePage(edit.objects[0]) }.view).toBeUndefined();
     expect(appManifest({ ...edit, sitePages: [first!, added] }).site_pages?.map(({ slug }) => slug)).toEqual(["lockers", "lockers-2"]);
     const [locker] = edit.objects;
     const withoutMember = fitUses({ ...edit, objects: [{ ...locker!, fields: locker!.fields.filter(({ key }) => key !== "member") }] });

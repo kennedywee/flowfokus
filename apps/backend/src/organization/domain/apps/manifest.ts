@@ -79,6 +79,7 @@ const AppSitePage = Schema.Struct({
   object_type: key,
   columns: list(key, 0, 6),
   filter: Schema.optionalKey(AppFilter),
+  view: Schema.optionalKey(key),
   own_entries: Schema.optionalKey(
     Schema.Struct({
       member_field: key,

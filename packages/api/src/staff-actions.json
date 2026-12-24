@@ -3801,6 +3801,14 @@
     "filter": {
      "$ref": "AppFilter"
     },
+    "view": {
+     "description": "An id in `views`. The view shows in place of the tables, and gets only `columns` and `own_entries`.\nAnyone can read its code.\n",
+     "allOf": [
+      {
+       "$ref": "ObjectKey"
+      }
+     ]
+    },
     "own_entries": {
      "$ref": "AppOwnEntries"
     }
