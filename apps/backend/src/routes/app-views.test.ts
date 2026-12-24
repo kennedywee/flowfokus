@@ -55,7 +55,7 @@ describe('a custom screen of an app', () => {
     expect((await gym.staff('POST', `${path}/apply`, { revision: 2 })).status).toBe(200)
     const { status, data } = await gym.staff<Schemas['AppViewCode']>('GET', code)
     expect(status).toBe(200)
-    expect(data.code).toStartWith('export default (function (h, Fragment, require,')
+    expect(data.code).toStartWith('(function (h, Fragment, require,')
     expect(data.code).not.toContain(': any')
     expect((await gym.staffWith([])('GET', code)).status).toBe(403)
 
@@ -75,6 +75,8 @@ describe('a custom screen of an app', () => {
       [component('<Badge color="red">New</Badge>'), 'Badge has no prop color'],
       [component('<iframe src="/" />'), 'cannot use <iframe>'],
       [component('<div dangerouslySetInnerHTML={{ __html: "" }} />'), 'dangerouslySetInnerHTML'],
+      [component('<a href="https://example.com">x</a>'), '<a> href cannot be used'],
+      [component('<Style css={"@font-face { font-family: x }"} />'), 'cannot use @font-face'],
       [component('<Style css={".a { background: url(https://example.com/a.png) }"} />'), 'cannot load a file'],
       [component('<b>{String(app.goTo("sales"))}</b>'), 'works after a click'],
       [component('<b>{document.title}</b>'), 'does not draw'],
@@ -85,8 +87,8 @@ describe('a custom screen of an app', () => {
     }
   })
 
-  it('is off in production, where only the ready-made ones work', async () => {
-    const call = await openTools({ FLOWFOKUS_ENV: 'production' })
+  it('can be switched off, and then only the ready-made ones work', async () => {
+    const call = await openTools({ CUSTOM_VIEWS: 'false' })
     expect((await failureOf(call('create_app_draft', { manifest: withView(OWN) }))).details['views.0.source']?.[0]).toContain('switched off')
     expect(await call('read_view_guide', {})).toHaveProperty('problem')
     expect(await call('create_app_draft', { blueprint: 'locker-rentals' })).toMatchObject({ revision: 1 })

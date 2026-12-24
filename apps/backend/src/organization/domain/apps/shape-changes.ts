@@ -185,7 +185,7 @@ function readsOtherData(before: StoredManifest, after: StoredManifest, decision:
   })
 }
 
-// WHY: A custom view runs in the session of everyone who opens it, so the assistant never puts one live by itself.
+// WHY: A custom view can offer each change its reader may make, so the assistant never puts one live by itself.
 const listNewViews = (before: StoredManifest, after: StoredManifest) =>
   (after.views ?? [])
     .filter(({ id, source }) => !isReadyMade(source) && before.views?.find((view) => view.id === id)?.source !== source)

@@ -1,4 +1,4 @@
-import { readViewCss, type Schemas } from '@flowfokus/api'
+import { isTagProp, readViewCss, type Schemas } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
 import { AppCode } from '../../../sandbox/service.ts'
@@ -49,7 +49,9 @@ export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: st
   }
   const answer = yield* (yield* AppCode).run({ scope: `${organizationId}:test`, reads: ['view'], source: drawModule(compiled.code), action: 'draw', input })
   if (!answer.ok) return { ok: false as const, reason: answer.reason }
-  const { outline, css } = answer.value as { outline: string; css: string[] }
+  const { outline, css, used } = answer.value as { outline: string; css: string[]; used: string[] }
+  const other = used.find((use) => !isTagProp(use.split(' ')[1] ?? ''))
+  if (other) return { ok: false as const, reason: `${other} cannot be used in a view` }
   const refused = css.map(readViewCss).find((read) => !read.ok)
   return refused && !refused.ok ? { ok: false as const, reason: refused.problem } : { ok: true as const, outline }
 })

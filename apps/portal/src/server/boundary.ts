@@ -80,6 +80,8 @@ export function contentSecurityPolicy(nonce: string, dev: boolean, formTargets: 
     "img-src 'self' data:",
     "font-src 'self'",
     `connect-src ${connect}`,
+    // WHY: A frame can send data away by opening another address, and this keeps the frame of the views on its own page.
+    "frame-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     ["form-action 'self'", ...formTargets].join(" "),

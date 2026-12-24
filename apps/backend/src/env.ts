@@ -56,9 +56,9 @@ export function isOnlinePaymentsEnabled(env: EnvBindings): boolean {
   return env.PAYMENTS_ENABLED?.trim().toLowerCase() === 'true' || isTestPaymentsEnabled(env)
 }
 
-// WHY: A view runs in the portal beside the session of the person, so it stays off in production until it has a frame of its own.
+// WHY: One setting switches every custom view off at once, if the frame ever turns out to have a hole.
 export function areViewsEnabled(env: EnvBindings): boolean {
-  return isLocalEnv(env) || env.CUSTOM_VIEWS?.trim().toLowerCase() === 'true'
+  return env.CUSTOM_VIEWS?.trim().toLowerCase() !== 'false'
 }
 
 export function isTestAssistantEnabled(env: EnvBindings): boolean {

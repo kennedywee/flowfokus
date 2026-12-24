@@ -104,6 +104,7 @@ describe("security headers", () => {
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("connect-src 'self';");
+    expect(csp).toContain("frame-src 'self';");
   });
 
   test("portal responses are never cached", () => {

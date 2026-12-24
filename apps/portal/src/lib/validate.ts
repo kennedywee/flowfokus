@@ -922,6 +922,18 @@ export function appPageInput(value: unknown): AppPageInput {
   };
 }
 
+export type ViewCodeInput = SlugInput & { app: string; view: string; draft: boolean };
+
+export function viewCodeInput(value: unknown): ViewCodeInput {
+  const input = record(value);
+  return {
+    slug: slugField(input),
+    app: textField(input, "app", 60),
+    view: textField(input, "view", 60),
+    draft: input.draft === true,
+  };
+}
+
 export type AssistantChatInput = SlugInput & { chatId: string };
 
 export const isChatId = (value: unknown): value is string => typeof value === "string" && /^[1-9][0-9]{0,14}$/.test(value);
