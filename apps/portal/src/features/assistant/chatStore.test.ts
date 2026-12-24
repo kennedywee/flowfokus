@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Schemas } from "@flowfokus/api";
 import type { Result } from "../../lib/result";
-import { createChatStore } from "./chatStore";
+import { type ChatStore, createChatStore } from "./chatStore";
 
 type Chat = Schemas["AssistantChat"];
 
@@ -9,6 +9,14 @@ const chat = (change: Partial<Chat> = {}): Chat => ({ id: "1", title: "Lockers",
 const ok = (data: Chat): Result<Chat> => ({ ok: true, data });
 const offline: Result<Chat> = { ok: false, error: { status: 502, code: "api_unreachable", message: "No answer" } };
 const wait = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
+async function until(done: () => boolean) {
+  const limit = Date.now() + 5000;
+  while (!done()) {
+    if (Date.now() > limit) throw new Error("The chat did not get there in 5 seconds");
+    await wait(1);
+  }
+}
+const idle = (store: ChatStore) => until(() => store.snapshot().chat.state === "idle");
 
 function storeWith(answers: Result<Chat>[], start = chat(), opened: number | null = 0) {
   const seen = { reads: 0, opened: [] as number[] };
@@ -26,25 +34,24 @@ describe("an open chat", () => {
   test("reads until the assistant is done", async () => {
     const { store, seen } = storeWith([ok(chat()), ok(chat({ state: "idle" }))]);
     store.subscribe(() => undefined);
-    await wait();
-    expect(store.snapshot().chat.state).toBe("idle");
+    await idle(store);
     expect(seen.reads).toBe(2);
   });
 
   test("does not read an idle chat, or a chat that nobody looks at", async () => {
-    const idle = storeWith([ok(chat())], chat({ state: "idle" }));
-    idle.store.subscribe(() => undefined);
+    const done = storeWith([ok(chat())], chat({ state: "idle" }));
+    done.store.subscribe(() => undefined);
     const left = storeWith([ok(chat())]);
     left.store.subscribe(() => undefined)();
     await wait();
-    expect([idle.seen.reads, left.seen.reads]).toEqual([0, 0]);
+    expect([done.seen.reads, left.seen.reads]).toEqual([0, 0]);
   });
 
   test("opens each new page once", async () => {
     const first = ok(chat({ destination: { id: 1, page: "new_form" } }));
     const { store, seen } = storeWith([first, first, ok(chat({ destination: { id: 2, page: "new_form" }, state: "idle" }))]);
     store.subscribe(() => undefined);
-    await wait();
+    await idle(store);
     expect(seen.opened).toEqual([1, 2]);
   });
 
@@ -62,24 +69,24 @@ describe("an open chat", () => {
     const { store } = storeWith([offline, ok(chat({ title: "Back", state: "idle" }))]);
     const errors: (string | undefined)[] = [];
     store.subscribe(() => errors.push(store.snapshot().error?.code));
-    await wait(50);
+    await idle(store);
     expect(errors).toEqual(["api_unreachable", undefined]);
     expect(store.snapshot().chat.title).toBe("Back");
   });
 
   test("drops a read that is older than a sent message", async () => {
-    let answer: (result: Result<Chat>) => void = () => undefined;
+    const answers: ((result: Result<Chat>) => void)[] = [];
     const store = createChatStore({
       chat: chat(),
       every: 1,
       opened: 0,
       onOpen: () => undefined,
-      read: () => new Promise((resolve) => (answer = resolve)),
+      read: () => new Promise((resolve) => void answers.push(resolve)),
     });
     store.subscribe(() => undefined);
-    await wait(5);
+    await until(() => answers.length === 1);
     store.receive(chat({ title: "Sent", state: "idle" }));
-    answer(ok(chat({ title: "Old" })));
+    answers[0]!(ok(chat({ title: "Old" })));
     await wait(5);
     expect(store.snapshot().chat.title).toBe("Sent");
   });
@@ -101,6 +108,6 @@ test("tells once when the assistant changed the shape, also when that was before
   });
   store.subscribe(() => undefined);
   expect(told).toBe(1);
-  await wait();
+  await idle(store);
   expect(told).toBe(2);
 });
