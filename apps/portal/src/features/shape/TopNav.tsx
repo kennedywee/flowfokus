@@ -6,7 +6,7 @@ import markUrl from "../../assets/flowfokus-mark.svg?url";
 import { NavLink, navIcon } from "../../components/NavLink";
 import type { PagePath } from "../../lib/pages";
 import { assistantItem, sidebarGroups } from "../../lib/sidebar";
-import { CustomizeButton } from "./Customize";
+import { CustomizeButton, SetUpLink } from "./Customize";
 
 export function TopNav({ data, account, exact, activeTo }: { data: Schemas["StaffOrganization"]; account: ReactNode; exact: boolean; activeTo?: PagePath }) {
   const assistant = assistantItem(data);
@@ -31,6 +31,7 @@ export function TopNav({ data, account, exact, activeTo }: { data: Schemas["Staf
         ))}
       </nav>
       <div className="top-nav__end">
+        <SetUpLink bar />
         <CustomizeButton bar />
         {account}
       </div>

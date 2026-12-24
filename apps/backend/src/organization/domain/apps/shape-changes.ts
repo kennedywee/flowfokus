@@ -1,8 +1,9 @@
 import type { Schemas } from '@flowfokus/api'
 import { Exit, Schema } from 'effect'
 import type { StoredManifest } from '../../db/schema.ts'
+import { findRecordKind } from '../records/fields.ts'
 import { RECORD_NAMES } from './business.ts'
-import { shapeProblems } from './manifest.ts'
+import { needsCode, shapeProblems } from './manifest.ts'
 import type { Problems } from './parts.ts'
 
 export type Changes = Schemas['ShapeChanges']
@@ -28,18 +29,22 @@ export const USUAL: StoredManifest = {
 // WHY: The whole manifest is checked after the merge, so this only makes sure that the parts can be merged.
 const Part = Schema.Record(Schema.String, Schema.Unknown)
 const Parts = Schema.optionalKey(Schema.Array(Part))
+const partWith = <Fields extends Schema.Struct.Fields>(fields: Fields) => Schema.StructWithRest(Schema.Struct(fields), [Part])
+const Reads = Schema.Array(partWith({ object_type: Schema.String }))
+const Page = partWith({ blocks: Schema.Array(partWith({ object_type: Schema.String, reads: Schema.optionalKey(Reads) })) })
+const Sidebar = partWith({ groups: Schema.Array(partWith({ items: Schema.Array(Part) })) })
 const Names = Schema.optionalKey(Schema.Array(Schema.String))
 export const ChangesSchema = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
   look: Schema.optionalKey(Part),
   objects: Parts,
-  pages: Parts,
+  pages: Schema.optionalKey(Schema.Array(Page)),
   record_fields: Schema.optionalKey(Schema.Struct({ member: Parts, program: Parts, sale: Parts })),
   member_panels: Parts,
   program_panels: Parts,
   sale_panels: Parts,
-  decisions: Parts,
-  sidebar: Schema.optionalKey(Part),
+  decisions: Schema.optionalKey(Schema.Array(partWith({ reads: Reads }))),
+  sidebar: Schema.optionalKey(Sidebar),
   record_pages: Schema.optionalKey(Part),
   code: Schema.optionalKey(Schema.String),
   entries: Schema.optionalKey(
@@ -67,12 +72,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 function put<T>(before: readonly T[] = [], next: readonly T[] = [], keyOf: (item: T) => string): T[] {
   const given = new Map(next.map((item) => [keyOf(item), item]))
   const known = new Set(before.map(keyOf))
+  // WHY: A whole list also says its order. A part of a list does not, so its items keep their places.
+  if ([...known].every((key) => given.has(key))) return [...given.values()]
   return [...before.map((item) => given.get(keyOf(item)) ?? item), ...[...given].flatMap(([key, item]) => (known.has(key) ? [] : [item]))]
 }
 
-type Sidebar = NonNullable<StoredManifest['sidebar']>
+type ShownPages = NonNullable<StoredManifest['sidebar']>
 
-function fitSidebar({ groups }: Sidebar, { gone, added }: { gone: ReadonlySet<string>; added: readonly string[] }): Sidebar {
+function fitSidebar({ groups }: ShownPages, { gone, added }: { gone: ReadonlySet<string>; added: readonly string[] }): ShownPages {
   const kept = groups
     .map((group) => ({ ...group, items: group.items.filter(({ app_page: slug }) => slug === undefined || !gone.has(slug)) }))
     .filter(({ items }) => items.length > 0)
@@ -106,14 +113,15 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
 
   const fields = RECORD_NAMES.flatMap((record) => {
     const gone = new Set(remove.record_fields?.flatMap((field) => (field.record === record ? [field.id] : [])))
-    const left = put(before.record_fields?.[record], changes.record_fields?.[record], ({ id }) => id).filter(({ id }) => !gone.has(id))
+    const isKept = ({ id }: Field) => !gone.has(id)
+    const left = put(before.record_fields?.[record]?.filter(isKept), changes.record_fields?.[record]?.filter(isKept), ({ id }) => id)
     return left.length > 0 ? [[record, left] as const] : []
   })
   const decisions = put(before.decisions, changes.decisions, ({ id }) => id)
     .filter(({ id }) => !noDecisions.has(id))
-    .map((decision) => ({ ...decision, reads: Array.isArray(decision.reads) ? decision.reads.filter(isLeft) : decision.reads }))
+    .map((decision) => ({ ...decision, reads: decision.reads.filter(isLeft) }))
   const { record_fields: _fields, decisions: _decisions, program_panels: _program, sale_panels: _sale, ...rest } = before
-  return {
+  const merged: StoredManifest = {
     ...rest,
     ...(changes.name === undefined ? {} : { name: changes.name }),
     ...(changes.look === undefined ? {} : { look: { ...before.look, ...changes.look } }),
@@ -128,6 +136,9 @@ export function mergeChanges(before: StoredManifest, changes: Changes): StoredMa
     ...listIfAny('decisions', decisions),
     sidebar,
   }
+  if (changes.code !== undefined || needsCode(merged)) return merged
+  const { code: _unused, ...plain } = merged
+  return plain
 }
 
 const listActions = ({ objects }: StoredManifest) =>
@@ -140,6 +151,31 @@ function listNew<T extends { key: string }>(before: readonly T[], after: readonl
   return after.filter((item) => !before.some((old) => old.key === item.key && same(old, item)))
 }
 
+type Field = Schemas['AppField']
+type Decision = Schemas['AppDecision']
+
+function fieldsOf({ objects, record_fields: added = {} }: StoredManifest, type: string): readonly Field[] {
+  const record = findRecordKind(type)?.record
+  if (!record) return objects.find((object) => object.type === type)?.fields ?? []
+  return record === 'session' || record === 'booking' ? [] : (added[record] ?? [])
+}
+
+const typesReadBy = ({ asked, reads }: Decision) =>
+  new Set(['$members', ...(asked === 'booking' ? ['$programs'] : []), ...reads.map(({ object_type: type }) => type)])
+
+// WHY: Code reads a value by the id of its field, so a new name or place changes nothing for a check.
+function readsOtherData(before: StoredManifest, after: StoredManifest, decision: Decision): boolean {
+  return [...typesReadBy(decision)].some((type) => {
+    const old = fieldsOf(before, type)
+    const next = fieldsOf(after, type)
+    const lost = old.some(({ id, options }) => {
+      const kept = next.find((field) => field.id === id)
+      return !kept || options.some((option) => !kept.options.includes(option))
+    })
+    return lost || next.some(({ id }) => !old.some((field) => field.id === id) && after.code?.includes(id))
+  })
+}
+
 export interface Risk {
   label: string
   value: string
@@ -149,7 +185,8 @@ export interface Risk {
 export function listRisks(before: StoredManifest, after: StoredManifest): Risk[] {
   const newCode = !same(before.code, after.code)
   const decisionsOf = ({ decisions = [] }: StoredManifest) => decisions.map((decision) => ({ key: decision.id, decision }))
-  const decisions = newCode ? decisionsOf(after) : listNew(decisionsOf(before), decisionsOf(after))
+  const changed = new Set(listNew(decisionsOf(before), decisionsOf(after)).map(({ key }) => key))
+  const decisions = decisionsOf(after).filter(({ key, decision }) => newCode || changed.has(key) || readsOtherData(before, after, decision))
   const ended = decisionsOf(before).filter(({ key }) => !after.decisions?.some(({ id }) => id === key))
   const actions = listNew(listActions(before), listActions(after))
   const sales = actions.filter(({ action }) => action.sale)

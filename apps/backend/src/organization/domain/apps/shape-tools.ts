@@ -2,7 +2,7 @@ import { changeText, type Schemas } from '@flowfokus/api'
 import { Effect, Schema } from 'effect'
 import { type AppTool, defineTool, NoInput, type ToolCaller } from './define-tool.ts'
 import { ChangesSchema, type Risk } from './shape-changes.ts'
-import { changeShape, loadShape, previewChange, previewStart, startShape } from './shape.ts'
+import { changeShape, loadShape, previewChange, previewStart, startNewShape } from './shape.ts'
 
 type Fact = Schemas['AssistantChange']['facts'][number]
 
@@ -39,16 +39,16 @@ export const SHAPE_TOOLS: readonly AppTool[] = [
   defineTool({
     name: 'start_shape',
     description:
-      'Turns the software into the one for a kind of business, by the key of a blueprint. Use it when the person says what they run and the business has no shape yet. It replaces the whole shape. It is live at once when it is the first one. Otherwise the person confirms it.',
+      'Turns the software into the one for a kind of business, by the key of a blueprint. Use it when the person says what they run and the business has no shape yet. It replaces the whole shape. It is live at once when the business has no records yet. Otherwise the person confirms it.',
     input: Schema.Struct({ blueprint: Schema.String }),
     run: (caller, { blueprint }) =>
       Effect.gen(function* () {
         const { organizationId, nowIso } = caller
-        const { revision, isFirst, name, pages, ...preview } = yield* previewStart(organizationId, blueprint)
+        const { revision, isNew, name, pages, ...preview } = yield* previewStart(organizationId, blueprint)
         const body = { revision, blueprint }
         const answer = { title: `Set up as ${name}`, facts: [fact('Pages', pages.join('\n')), ...listRiskFacts(preview.risks)] }
-        if (!isFirst) return { ...answer, revision: null, request: { method: 'POST', path: '/staff/shape/start', body } } satisfies ShapeAnswer
-        yield* startShape(organizationId, body, agent(caller), nowIso)
+        if (!isNew) return { ...answer, revision: null, request: { method: 'POST', path: '/staff/shape/start', body } } satisfies ShapeAnswer
+        yield* startNewShape(organizationId, body, agent(caller), nowIso)
         return { ...answer, revision: (yield* loadShape(organizationId)).revision, request: null } satisfies ShapeAnswer
       }),
   }),

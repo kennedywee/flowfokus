@@ -23,12 +23,12 @@
   margin-top: var(--space-2);
 }
 @media (min-width: 768px) and (max-width: 1180px) {
-  .shell .nav-item__count {
+  .shell .sidebar .nav-item__count {
     display: none;
   }
 }
 @media (min-width: 1181px) {
-  .shell[data-collapsed="true"] .nav-item__count {
+  .shell[data-collapsed="true"] .sidebar .nav-item__count {
     display: none;
   }
 }

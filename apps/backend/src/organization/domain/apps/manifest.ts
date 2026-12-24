@@ -228,18 +228,28 @@ function checkSitePages({ objects, site_pages: pages = [] }: Manifest, problems:
   }
 }
 
-function checkCode({ objects, pages, decisions = [], code }: Manifest, problems: Problems): void {
-  const uses = objects.flatMap(({ actions = [] }, o) =>
+const listCodeUses = ({ objects, pages }: Manifest) => ({
+  uses: objects.flatMap(({ actions = [] }, o) =>
     actions.flatMap(({ id, code: used }, a) => (used ? [{ id, path: `objects.${o}.actions.${a}` }] : [])),
-  )
-  const screens = pages.flatMap(({ blocks }, p) =>
+  ),
+  screens: pages.flatMap(({ blocks }, p) =>
     blocks.flatMap((block, b) => (block.kind === 'screen' ? [{ draw: block.draw, path: `pages.${p}.blocks.${b}.draw` }] : [])),
-  )
+  ),
+})
+
+export function needsCode(manifest: Manifest): boolean {
+  const { uses, screens } = listCodeUses(manifest)
+  return uses.length + screens.length + (manifest.decisions ?? []).length > 0
+}
+
+function checkCode(manifest: Manifest, problems: Problems): void {
+  const { objects, decisions = [], code } = manifest
+  const { uses, screens } = listCodeUses(manifest)
   if (code === undefined) {
     for (const { path } of uses) add(problems, `${path}.code`, 'needs the code of the app')
     for (const { path } of screens) add(problems, path, 'needs the code of the app')
     for (const index of decisions.keys()) add(problems, `decisions.${index}`, 'needs the code of the app')
-  } else if (uses.length + screens.length + decisions.length === 0) {
+  } else if (!needsCode(manifest)) {
     add(problems, 'code', 'is not used by an action, a screen, or a decision')
   }
   const actionIds = new Set(objects.flatMap(({ actions = [] }) => actions.map(({ id }) => id)))

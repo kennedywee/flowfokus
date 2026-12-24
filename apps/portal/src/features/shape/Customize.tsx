@@ -54,17 +54,28 @@ export function CustomizeButton({ onOpen, bar = false, page = false }: { onOpen?
   );
 }
 
-export function SetUpLink({ onOpen }: { onOpen?: () => void }) {
+export function SetUpLink({ onOpen, bar = false }: { onOpen?: () => void; bar?: boolean }) {
   const { slug, shape } = useOrganization();
   if (!shape || shape.revision === null || shape.missing.length === 0) return null;
+  const left = (
+    <span className="nav-item__count">
+      <span className="visually-hidden">, left to do: </span>
+      {shape.missing.length}
+    </span>
+  );
+  if (bar) {
+    return (
+      <Link to="/$org/start" params={{ org: slug }} className="top-nav__page">
+        Set up
+        {left}
+      </Link>
+    );
+  }
   return (
     <SidebarMenuButton tooltip="Set up" render={<Link to="/$org/start" params={{ org: slug }} onClick={onOpen} />}>
       <Icon name="check" {...icon} />
       <span className="nav-item__label">Set up</span>
-      <span className="nav-item__count">
-        <span className="visually-hidden">, left to do: </span>
-        {shape.missing.length}
-      </span>
+      {left}
     </SidebarMenuButton>
   );
 }

@@ -66,15 +66,19 @@ const listMissing = Effect.fnUntraced(function* (organizationId: string) {
   return missing
 })
 
+const isEmptyBusiness = Effect.fnUntraced(function* (organizationId: string, missing: Schemas['ShapeState']['missing']) {
+  if (!(['programs', 'products', 'members'] as const).every((name) => missing.includes(name))) return false
+  return !(yield* loadOpenApps(organizationId)).some((loaded) => liveOf(loaded))
+})
+
 export const loadShapeState = Effect.fn('Shape.loadShapeState')(function* (organizationId: string, permissions: readonly Permission[]) {
   if (!permissions.includes('settings:manage')) return {}
   const loaded = yield* findShapeApp(organizationId)
   const missing = yield* listMissing(organizationId)
-  const isNew = loaded === null && ['programs', 'products', 'members'].every((name) => missing.some((other) => other === name))
   const shape: Schemas['ShapeState'] = {
     revision: loaded?.app.revision ?? null,
     can_undo: loaded !== null && previousOf(loaded) !== null,
-    empty: isNew && !(yield* loadOpenApps(organizationId)).some((other) => liveOf(other)),
+    empty: loaded === null && (yield* isEmptyBusiness(organizationId, missing)),
     missing,
   }
   return { shape }
@@ -146,6 +150,16 @@ const planStart = Effect.fn('Shape.planStart')(function* (organizationId: string
   return { loaded, before, manifest, entries: [] }
 })
 
+const isNewBusiness = Effect.fnUntraced(function* (organizationId: string, loaded: LoadedApp | null) {
+  return loaded === null && (yield* isEmptyBusiness(organizationId, yield* listMissing(organizationId)))
+})
+
+const planNew = Effect.fn('Shape.planNew')(function* (organizationId: string, body: Record<string, unknown>) {
+  const plan = yield* planStart(organizationId, body)
+  if (yield* isNewBusiness(organizationId, plan.loaded)) return plan
+  return yield* apiError(409, 'version_conflict', 'This business is not empty anymore. Load it again.')
+})
+
 type Plan = Effect.Success<ReturnType<typeof planChange>>
 
 const writePlan = Effect.fnUntraced(function* (organizationId: string, { loaded, manifest, entries }: Plan, actor: AppActor, nowIso: string) {
@@ -181,6 +195,7 @@ const write = <E, R>(plan: (organizationId: string, body: Record<string, unknown
 
 export const changeShape = write(planChange)
 export const startShape = write(planStart)
+export const startNewShape = write(planNew)
 
 const previewOf = Effect.fnUntraced(function* (organizationId: string, { before, manifest, entries }: Plan) {
   const names = new Map(manifest.objects.map(({ type, name }) => [type, name]))
@@ -207,7 +222,7 @@ export const previewStart = Effect.fn('Shape.previewStart')(function* (organizat
   const { name, pages, sidebar } = plan.manifest
   const builtIn = sidebar?.groups.flatMap(({ items }) => items.flatMap(({ page, label }) => (page ? [label ?? page.charAt(0).toUpperCase() + page.slice(1)] : []))) ?? []
   const shown = [...pages.map(({ title }) => title), ...builtIn]
-  return { revision, isFirst: plan.loaded === null, name, pages: shown, risks: listRisks(plan.before, plan.manifest) }
+  return { revision, isNew: yield* isNewBusiness(organizationId, plan.loaded), name, pages: shown, risks: listRisks(plan.before, plan.manifest) }
 })
 
 export const undoShape = Effect.fn('Shape.undoShape')(function* (

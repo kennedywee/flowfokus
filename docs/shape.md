@@ -32,11 +32,11 @@ flowchart LR
   live -- "undo" --> before["The version before"]
 ```
 
-- `PATCH /staff/shape` takes only the parts that change. An object, a page, or a field takes the place of the one with the same key.
+- `PATCH /staff/shape` takes only the parts that change. An object, a page, or a field takes the place of the one with the same key. A list that names every item it had also sets their order. Code that nothing uses anymore goes away.
 - Every change is checked as a whole, becomes a version, and is live at once. Undo restores the version before, one step at a time.
 - No change deletes an entry. A list or a field that leaves comes back with its values.
 - Every write sends the `revision` it read. An older one gets `version_conflict`.
-- `listRisks` in `shape-changes.ts` names what undo cannot take back: a check that can refuse a booking or a sale, or that ends, an action that records a sale or runs code, and an automation. From the assistant, these wait for a person. The first shape of a new business does not wait: there is nothing to refuse yet, and the card lists these parts.
+- `listRisks` in `shape-changes.ts` names what undo cannot take back: a check that can refuse a booking or a sale, that ends, or whose fields change, an action that records a sale or runs code, and an automation. From the assistant, these wait for a person. The first shape of an `empty` business does not wait: there is nothing to refuse yet, and the card lists these parts.
 
 ## Onboarding
 

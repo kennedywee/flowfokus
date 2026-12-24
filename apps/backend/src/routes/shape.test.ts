@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
 import type { Schemas } from '@flowfokus/api'
 import { BLUEPRINTS } from '../organization/domain/apps/index.ts'
+import { listRisks, readChanges, USUAL } from '../organization/domain/apps/shape-changes.ts'
 import { startLockers } from '../test/apps.ts'
 import { call, openAssistant, use } from '../test/assistant.ts'
 import { openCodeLoader } from '../test/code.ts'
@@ -45,6 +46,11 @@ function shaper({ staff }: Pick<Gym, 'staff'>) {
   }
 }
 
+function clear({ gym }: Pick<Gym, 'gym'>) {
+  gym.run('PRAGMA foreign_keys = OFF')
+  for (const table of ['members', 'programs', 'products', 'locations']) gym.run(`DELETE FROM ${table}`)
+}
+
 const pagesOf = ({ sidebar }: Organization) => sidebar?.groups.flatMap(({ items }) => items.map(({ page, app_page: own }) => page ?? own))
 const labelOf = ({ sidebar }: Organization, name: string) => sidebar?.groups.flatMap(({ items }) => items).find(({ page }) => page === name)?.label
 
@@ -70,8 +76,7 @@ describe('the shape of a business', () => {
     const gym = await open()
     const { organization, start } = shaper(gym)
     expect((await organization()).shape).toMatchObject({ empty: false, missing: [] })
-    gym.gym.run('PRAGMA foreign_keys = OFF')
-    for (const table of ['members', 'programs', 'products', 'locations']) gym.gym.run(`DELETE FROM ${table}`)
+    clear(gym)
     expect((await organization()).shape).toEqual({ revision: null, can_undo: false, empty: true, missing: ['locations', 'programs', 'products', 'members'] })
     await start(null)
     expect((await organization()).shape).toMatchObject({ empty: false, can_undo: false })
@@ -172,6 +177,48 @@ describe('the shape of a business', () => {
     expect((await change({ decisions: NO_WEEKENDS.decisions, code: 'export default {}' })).status).toBe(422)
   })
 
+  it('names the part of an incomplete change that is wrong', async () => {
+    const { change } = shaper(await open())
+    const parts = [
+      [{ pages: [{ slug: 'buggies', title: 'Buggies' }] }, 'pages.0.blocks'],
+      [{ pages: [{ ...BUGGIES, blocks: [null] }] }, 'pages.0.blocks.0'],
+      [{ pages: [{ ...BUGGIES, blocks: [{ kind: 'screen', title: 'Buggies', object_type: '$members', draw: 'buggies', reads: 'all' }] }] }, 'pages.0.blocks.0.reads'],
+      [{ sidebar: {} }, 'sidebar.groups'],
+      [{ sidebar: { groups: [{ label: 'Catalog' }] } }, 'sidebar.groups.0.items'],
+      [{ sidebar: { groups: [{ items: [null] }] } }, 'sidebar.groups.0.items.0'],
+      [{ decisions: [{ id: 'days', label: 'Days', asked: 'booking', reads: [null] }] }, 'decisions.0.reads.0'],
+    ] as const
+    for (const [changes, path] of parts) {
+      expect(await change(changes as never)).toMatchObject({ status: 422, code: 'validation_failed' })
+      expect(readChanges(changes)).toMatchObject({ ok: false, problems: { [path]: [expect.any(String)] } })
+    }
+  })
+
+  it('takes the code away with the last part that uses it', async () => {
+    const { change, read } = shaper(await open())
+    expect((await change(NO_WEEKENDS)).status).toBe(200)
+    expect((await change({ remove: { decisions: ['days'] } })).status).toBe(200)
+    expect((await read()).manifest).not.toHaveProperty('code')
+    expect((await read()).manifest).not.toHaveProperty('decisions')
+  })
+
+  it('keeps the order of fields when all of them are sent', async () => {
+    const gym = await open()
+    const { change, read } = shaper(gym)
+    const field = (id: string): AppField => ({ ...HANDICAP, id, label: id })
+    const ids = async () => (await read()).manifest.record_fields?.member?.map(({ id }) => id)
+    await change({ record_fields: { member: [field('a'), field('b'), field('c')] } })
+    expect((await change({ record_fields: { member: [field('c'), field('a'), field('b')] } })).status).toBe(200)
+    expect(await ids()).toEqual(['c', 'a', 'b'])
+    const { data } = await gym.staff<Schemas['RecordFields']>('GET', `/staff/screen-fields/member/${MEMBER_ID}`)
+    expect(data.fields.map(({ id }) => id)).toEqual(['c', 'a', 'b'])
+
+    await change({ record_fields: { member: [field('b'), field('d'), field('c')] }, remove: { record_fields: [{ record: 'member', id: 'a' }] } })
+    expect(await ids()).toEqual(['b', 'd', 'c'])
+    await change({ record_fields: { member: [{ ...field('d'), label: 'New name' }] } })
+    expect(await ids()).toEqual(['b', 'd', 'c'])
+  })
+
   it('needs settings:manage', async () => {
     const { staffWith } = await open()
     const send = staffWith(['members:read'])
@@ -202,17 +249,53 @@ describe('the shape of a business', () => {
 })
 
 describe('the assistant and the shape', () => {
-  const start = async (...answers: Parameters<typeof use>[]) => {
-    const opened = await openAssistant([...answers.map((blocks) => use(...blocks)), fauxAssistantMessage('Done.')], { env: { APP_CODE: openCodeLoader() } })
+  const startWith = async (onRun: () => void, ...answers: Parameters<typeof use>[]) => {
+    const opened = await openAssistant([...answers.map((blocks) => use(...blocks)), fauxAssistantMessage('Done.')], { env: { APP_CODE: openCodeLoader(onRun) } })
     return { ...opened, ...shaper(opened.gym) }
   }
+  const start = (...answers: Parameters<typeof use>[]) => startWith(() => {}, ...answers)
   const cardOf = ({ messages }: Schemas['AssistantChat']) => messages.find(({ change }) => change)?.change
 
-  it('starts the first shape at once, with a way back', async () => {
-    const { ask, read, organization } = await start([call('start_shape', { blueprint: 'golf-club' })])
+  it('starts the shape of an empty business at once', async () => {
+    const { gym, ask, read, organization } = await start([call('start_shape', { blueprint: 'golf-club' })])
+    clear(gym)
     const card = cardOf(await ask('I run a golf club'))
     expect(card).toMatchObject({ state: 'done', shape_revision: (await read()).revision })
     expect(pagesOf(await organization())).toContain('tee_sheet')
+  })
+
+  it('asks before the first shape of a business that has records', async () => {
+    const { ask, read } = await start([call('start_shape', { blueprint: 'gym' })])
+    const card = cardOf(await ask('I run a gym'))
+    expect(card).toMatchObject({ state: 'waiting' })
+    expect(card?.facts).toContainEqual({ label: 'Can refuse a booking or a sale', value: 'Induction check', before: null })
+    expect((await read()).revision).toBeNull()
+  })
+
+  it('does not start a shape at once when a record arrives while the code is checked', async () => {
+    let arrive = () => {}
+    const { gym, ask, read } = await startWith(() => arrive(), [call('start_shape', { blueprint: 'gym' })])
+    gym.gym.run('CREATE TABLE kept AS SELECT * FROM members')
+    clear(gym)
+    arrive = () => gym.gym.run('INSERT OR IGNORE INTO members SELECT * FROM kept')
+    await ask('I run a gym')
+    expect((await read()).revision).toBeNull()
+  })
+
+  it('asks before a change to a field that a check reads', async () => {
+    const remove = { record_fields: [{ record: 'program', id: 'needs_induction' }] }
+    const { gym, ask, read, start: begin } = await start(
+      [call('change_shape', { changes: { record_fields: { member: [HANDICAP] } } })],
+      [call('change_shape', { changes: { remove } as never })],
+    )
+    expect((await begin('gym')).status).toBe(200)
+    const chat = await ask('Programs do not need an induction')
+    const [safe, risky] = chat.messages.flatMap(({ change }) => (change ? [change] : []))
+    expect(safe).toMatchObject({ state: 'done' })
+    expect(risky).toMatchObject({ state: 'waiting' })
+    expect(risky?.facts).toContainEqual({ label: 'Can refuse a booking or a sale', value: 'Induction check', before: null })
+    expect((await read()).manifest.record_fields?.program).toHaveLength(1)
+    expect(gym.count('apps')).toBe(1)
   })
 
   it('makes a safe change at once, and asks before one that can refuse a booking', async () => {
@@ -240,5 +323,29 @@ describe('the assistant and the shape', () => {
     const { ask, read } = await start([call('change_shape', { changes: changes as never })])
     expect(cardOf(await ask('Renting a buggy costs RM 80'))).toMatchObject({ state: 'waiting' })
     expect((await read()).revision).toBeNull()
+  })
+})
+
+describe('the data that a check reads', () => {
+  const field = (id: string, more: Partial<AppField> = {}): AppField => ({ ...HANDICAP, id, label: id, ...more })
+  const level = (options: string[]) => field('level', { kind: 'choice', options })
+  const shapeWith = (member: AppField[], buggy = BUGGY): Schemas['AppManifest'] => ({
+    ...USUAL,
+    objects: [buggy],
+    record_fields: { member },
+    decisions: [{ id: 'days', label: 'Days', asked: 'booking', reads: [{ as: 'buggies', object_type: 'buggy' }] }],
+    code: 'export default { days({ member }) { return { allow: member.values.level === "Pro" || member.values.paid } } }',
+  })
+  const before = shapeWith([level(['New', 'Pro']), HANDICAP])
+
+  it.each([
+    ['a field goes', shapeWith([HANDICAP]), true],
+    ['a choice goes', shapeWith([level(['New']), HANDICAP]), true],
+    ['a field arrives that the code names', shapeWith([level(['New', 'Pro']), HANDICAP, field('paid')]), true],
+    ['a field of a list goes', shapeWith([level(['New', 'Pro']), HANDICAP], { ...BUGGY, fields: BUGGY.fields.filter(({ id }) => id !== 'member') }), true],
+    ['another field arrives', shapeWith([level(['New', 'Pro']), HANDICAP, field('shirt')]), false],
+    ['a field gets a new name and place', shapeWith([{ ...HANDICAP, label: 'Index' }, level(['New', 'Pro', 'Coach'])]), false],
+  ])('needs a person or not when %s', (_name, after, risky) => {
+    expect(listRisks(before, after)).toEqual(risky ? [{ label: 'Can refuse a booking or a sale', value: 'Days' }] : [])
   })
 })

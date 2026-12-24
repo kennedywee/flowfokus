@@ -4142,7 +4142,8 @@ export interface components {
         };
         /**
          * @description The parts to change. An object, a page, a field, a section, or a check takes the place of the one with
-         *     the same key, or is added. A new page goes to the end of the first group, unless `sidebar` names it.
+         *     the same key, or is added. A list with every item it had also sets their order.
+         *     A new page goes to the end of the first group, unless `sidebar` names it.
          *     `sidebar`, `code`, and each list of `record_pages` replace the whole part.
          */
         ShapeChanges: {
