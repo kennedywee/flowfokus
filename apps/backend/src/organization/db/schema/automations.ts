@@ -4,16 +4,25 @@ import { index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-
 import { apps } from './apps.ts'
 import { members } from './core.ts'
 import { metaobjectDefinitions, metaobjectEntries } from './metaobjects.ts'
-import { AUTOMATION_RUN_STATUSES, AUTOMATION_VERSION_STATUSES } from './types.ts'
+import { AUTOMATION_RUN_STATUSES, AUTOMATION_STEP_STATUSES, AUTOMATION_VERSION_STATUSES } from './types.ts'
 
 type AppNode =
   | { id: string; kind: 'trigger'; settings: { type: string } & Record<string, unknown> }
   | { id: string; kind: 'run_action'; settings: { action: string; match?: string } }
   | { id: string; kind: 'add_entry'; settings: { adds: Schemas['AppFill'][] } }
 
-export interface StoredGraph {
+export interface AppGraph {
   nodes: AppNode[]
-  edges: { from: string; to: string; branch?: 'yes' | 'no' }[]
+  edges: { from: string; to: string }[]
+}
+
+export type StoredGraph = AppGraph | Schemas['AutomationGraph']
+
+type StepKind = Exclude<Schemas['AutomationNode']['kind'], 'trigger'>
+
+export interface StepOutput {
+  answer?: 'yes' | 'no'
+  email?: { subject: string; body: string }
 }
 
 export const automations = sqliteTable(
@@ -85,4 +94,24 @@ export const automationRuns = sqliteTable(
   ],
 )
 
+export const automationRunSteps = sqliteTable(
+  'automation_run_steps',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    runId: text('run_id').notNull().references(() => automationRuns.id),
+    nodeId: text('node_id').notNull(),
+    position: integer('position').notNull(),
+    kind: text('kind').$type<StepKind>().notNull(),
+    status: text('status', { enum: AUTOMATION_STEP_STATUSES }).notNull(),
+    reason: text('reason'),
+    output: text('output', { mode: 'json' }).$type<StepOutput>().notNull().default({}),
+    continuesAt: text('continues_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [unique('automation_run_steps_node_unique').on(table.runId, table.nodeId)],
+)
+
+export type AutomationRow = typeof automations.$inferSelect
 export type AutomationRunRow = typeof automationRuns.$inferSelect

@@ -1,8 +1,12 @@
 export {
+  type AppGraph,
+  type AutomationRow,
   type AutomationRunRow,
   automationRuns,
+  automationRunSteps,
   automations,
   automationVersions,
+  type StepOutput,
   type StoredGraph,
 } from './schema/automations.ts'
 export { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from './schema/apps.ts'

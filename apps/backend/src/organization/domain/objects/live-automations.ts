@@ -2,11 +2,11 @@ import { and, asc, eq, isNotNull, isNull, max } from 'drizzle-orm'
 import { Effect } from 'effect'
 import { Database } from '../../db/client.ts'
 import {
+  type AppGraph,
   automations,
   automationVersions,
   type MetaobjectDefinitionRow,
   type StoredAutomation,
-  type StoredGraph,
 } from '../../db/schema.ts'
 import { describeAutomation } from './logic.ts'
 
@@ -19,7 +19,7 @@ export interface LiveAutomation {
 const ENTRY_STARTS = new Set(['date', 'added', 'changed'])
 const triggerOf = (kind: string) => (ENTRY_STARTS.has(kind) ? `entry.${kind}` : kind)
 
-function toGraph({ start: { kind, ...settings }, action, match, adds = [] }: StoredAutomation): StoredGraph {
+function toGraph({ start: { kind, ...settings }, action, match, adds = [] }: StoredAutomation): AppGraph {
   return {
     nodes: [
       { id: 'start', kind: 'trigger', settings: { ...settings, type: triggerOf(kind) } },
@@ -31,7 +31,7 @@ function toGraph({ start: { kind, ...settings }, action, match, adds = [] }: Sto
   }
 }
 
-function toAutomation(id: string, { nodes }: StoredGraph): StoredAutomation[] {
+function toAutomation(id: string, { nodes }: AppGraph): StoredAutomation[] {
   const trigger = nodes.find((node) => node.kind === 'trigger')
   const step = nodes.find((node) => node.kind !== 'trigger')
   if (!trigger || !step) return []
@@ -66,7 +66,7 @@ export const loadLiveAutomations = Effect.fn('Objects.loadLiveAutomations')(func
   const found = new Map<string, LiveAutomation[]>()
   for (const { metaobjectId, key, rowId, versionId, graph } of rows) {
     if (metaobjectId === null || key === null) continue
-    const loaded = toAutomation(key, graph).map((automation) => ({ automation, rowId, versionId }))
+    const loaded = toAutomation(key, graph as AppGraph).map((automation) => ({ automation, rowId, versionId }))
     found.set(metaobjectId, [...(found.get(metaobjectId) ?? []), ...loaded])
   }
   return found
@@ -74,7 +74,7 @@ export const loadLiveAutomations = Effect.fn('Objects.loadLiveAutomations')(func
 
 type Owner = Pick<MetaobjectDefinitionRow, 'id' | 'organizationId' | 'fields' | 'actions'> & { appId: string }
 
-const publish = Effect.fnUntraced(function* (organizationId: string, automationId: string, graph: StoredGraph, nowIso: string) {
+const publish = Effect.fnUntraced(function* (organizationId: string, automationId: string, graph: AppGraph, nowIso: string) {
   const database = yield* Database
   const own = and(eq(automationVersions.organizationId, organizationId), eq(automationVersions.automationId, automationId))
   const [last] = yield* database.query((db) => db.select({ number: max(automationVersions.number) }).from(automationVersions).where(own))

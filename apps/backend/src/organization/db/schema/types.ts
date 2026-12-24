@@ -11,10 +11,12 @@ export const METAOBJECT_LINK_TARGETS = ['member', 'booking'] as const
 export const APP_VERSION_STATUSES = ['draft', 'live', 'past', 'discarded'] as const
 export const AUTOMATION_VERSION_STATUSES = ['draft', 'live', 'past'] as const
 export const AUTOMATION_RUN_STATUSES = ['running', 'waiting', 'done', 'stopped', 'failed'] as const
+export const AUTOMATION_STEP_STATUSES = ['waiting', 'done', 'skipped', 'failed'] as const
 export const APP_SOURCES = ['staff', 'blueprint', 'agent'] as const
-export const JOB_KINDS = ['release_checkout_hold', 'run_automations', 'delete_old_events'] as const
+export const JOB_KINDS = ['release_checkout_hold', 'run_automations', 'start_automation', 'advance_automation_run', 'delete_old_events'] as const
 export const ACTOR_TYPES = ['staff', 'member', 'automation', 'system'] as const
 export const EVENT_TYPES = [
+  'member.created',
   'sale.created',
   'sale.paid',
   'sale.refunded',
@@ -85,6 +87,7 @@ interface EntryFacts {
 
 // WHY: Events hold no personal details, so a payload has no names, emails, reasons, or entry values.
 export interface EventPayloads extends Record<EventType, object> {
+  'member.created': Record<string, never>
   'sale.created': SoldFacts
   'sale.paid': SoldFacts
   'sale.refunded': { member_id: string; refunded_minor: number; currency: string }

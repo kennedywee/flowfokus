@@ -997,6 +997,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automations of the business. Needs settings:manage.
+         * @description The automations of apps are not here. They are part of the manifest of their app.
+         */
+        get: operations["listStaffAutomations"];
+        put?: never;
+        /**
+         * Start an automation as a draft. Needs settings:manage.
+         * @description It has a trigger and no steps, and it is off.
+         */
+        post: operations["createStaffAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/automations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One automation with its live version and its draft. Needs settings:manage. */
+        get: operations["getStaffAutomation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/automations/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the draft of an automation. Needs settings:manage.
+         * @description The live version keeps running. A draft can be unfinished: `problems` lists what is missing.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        put: operations["saveStaffAutomationDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/automations/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make the draft the live version. Needs settings:manage.
+         * @description A draft with `problems` is refused. Runs that started before finish on their own version.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["publishStaffAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/automations/{id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn an automation on or off. Needs settings:manage.
+         * @description Only a published automation can be on. Turning it on starts nothing for dates that have passed. Turning it off stops its runs.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["switchStaffAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/automations/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive an automation and stop its runs. Needs settings:manage.
+         * @description Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        post: operations["archiveStaffAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/automation-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the automations of the business did. Needs settings:manage and members:read.
+         * @description The latest 50 runs, newest first. Runs that ended are kept for 90 days.
+         */
+        get: operations["listStaffAutomationRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/apps": {
         parameters: {
             query?: never;
@@ -2288,6 +2432,10 @@ export interface components {
             email: string;
             /** Format: date-time */
             created_at: string;
+            /** Format: date */
+            birthday?: string | null;
+            /** @description The member gets no marketing email. */
+            marketing_opt_out?: boolean;
             membership: components["schemas"]["Membership"] | null;
             /** @description The period that covers now, if any. */
             current_period: components["schemas"]["MembershipPeriod"] | null;
@@ -2890,6 +3038,10 @@ export interface components {
             name?: string;
             /** Format: email */
             email?: string;
+            /** Format: date */
+            birthday?: string | null;
+            /** @description The member gets no marketing email. */
+            marketing_opt_out?: boolean;
         };
         MemberDetailResponse: {
             data: components["schemas"]["MemberDetail"];
@@ -3544,6 +3696,272 @@ export interface components {
             actions?: components["schemas"]["AppAction"][];
             /** @description The actions that run without a person. */
             automations?: components["schemas"]["AppAutomation"][];
+        };
+        /** @description Unique in the graph. */
+        AutomationNodeId: string;
+        /**
+         * @description A time of the day in the time zone of the business.
+         * @example 09:00
+         */
+        AutomationTime: string;
+        AutomationTrigger: components["schemas"]["AutomationMemberCreated"] | components["schemas"]["AutomationMemberBirthday"] | components["schemas"]["AutomationMembershipEnding"] | components["schemas"]["AutomationSessionUpcoming"];
+        /** @description Starts once for each new member, added by staff or by joining online. */
+        AutomationMemberCreated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member.created";
+        };
+        /** @description Starts once a year on the birthday of a member. A birthday on 29 February is on 28 February in other years. */
+        AutomationMemberBirthday: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member.birthday";
+            time: components["schemas"]["AutomationTime"];
+        };
+        /**
+         * @description Starts once for the last period of a membership, some days before it ends. A member who renewed before that has a later
+         *     period, so nothing starts for the earlier one. A period that was added after the time of the reminder starts nothing.
+         */
+        AutomationMembershipEnding: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "membership.ending";
+            /** @description Days before the end. */
+            days: number;
+            time: components["schemas"]["AutomationTime"];
+            /** @description Only periods of these products. Left out, every membership counts. */
+            product_ids?: string[];
+        };
+        /**
+         * @description Starts once for each confirmed booking of a member, some days before the session. A booking made after the time of the
+         *     reminder starts nothing.
+         */
+        AutomationSessionUpcoming: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.upcoming";
+            /** @description Days before the session. */
+            days: number;
+            time: components["schemas"]["AutomationTime"];
+            /** @description Only sessions of these programs. Left out, every program counts. */
+            program_ids?: string[];
+        };
+        AutomationNode: components["schemas"]["AutomationTriggerNode"] | components["schemas"]["AutomationConditionNode"] | components["schemas"]["AutomationEmailNode"] | components["schemas"]["AutomationWaitNode"] | components["schemas"]["AutomationEntryNode"];
+        /** @description What starts the automation. A graph has exactly one. */
+        AutomationTriggerNode: {
+            id: components["schemas"]["AutomationNodeId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "trigger";
+            settings: components["schemas"]["AutomationTrigger"];
+        };
+        /** @description Splits the path into yes and no. It is checked when a run reaches it. */
+        AutomationConditionNode: {
+            id: components["schemas"]["AutomationNodeId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "condition";
+            settings: {
+                /**
+                 * @description `membership_renewed`: the member has a later period. Only after a `membership.ending` trigger.
+                 *     `has_booking`: the member has a confirmed booking that was made after the run started.
+                 * @enum {string}
+                 */
+                check: "membership_renewed" | "has_booking";
+            };
+        };
+        /** @description An email to the member. No email service is connected yet, so the text is saved on the run and nothing is sent. */
+        AutomationEmailNode: {
+            id: components["schemas"]["AutomationNodeId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "send_email";
+            settings: {
+                /**
+                 * @description A member who opted out gets no `marketing` email. After a `member.birthday` trigger it is always `marketing`.
+                 * @enum {string}
+                 */
+                category: "marketing" | "service";
+                subject: string;
+                /**
+                 * @description Plain text. `{member_name}` and `{business_name}` are always known. `membership.ending` adds `{end_date}`.
+                 *     `session.upcoming` adds `{program_name}`, `{session_date}`, and `{session_time}`.
+                 */
+                body: string;
+            };
+        };
+        /** @description Waits, then goes on at the same time of the day. */
+        AutomationWaitNode: {
+            id: components["schemas"]["AutomationNodeId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "wait";
+            settings: {
+                days: number;
+            };
+        };
+        /** @description Adds an entry to a metaobject that no app owns. */
+        AutomationEntryNode: {
+            id: components["schemas"]["AutomationNodeId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "add_entry";
+            settings: {
+                /**
+                 * Format: uuid
+                 * @description Null while the draft has no metaobject yet.
+                 */
+                object_id: string | null;
+                /**
+                 * @description The values of the entry. Every required field needs one. `member` and `member_name` are always known.
+                 *     `session.upcoming` adds `program`, `program_name`, and `session_date`.
+                 */
+                adds: components["schemas"]["AppFill"][];
+            };
+        };
+        AutomationEdge: {
+            from: components["schemas"]["AutomationNodeId"];
+            to: components["schemas"]["AutomationNodeId"];
+            /**
+             * @description Needed when `from` is a condition, and only then.
+             * @enum {string}
+             */
+            branch?: "yes" | "no";
+        };
+        /**
+         * @description A tree that starts at the trigger. Every other node has one edge that leads to it. A condition can lead to one node for
+         *     each branch, and any other node to one. A path without a next node ends the run.
+         */
+        AutomationGraph: {
+            nodes: components["schemas"]["AutomationNode"][];
+            edges: components["schemas"]["AutomationEdge"][];
+        };
+        AutomationName: string;
+        AutomationInput: {
+            name: components["schemas"]["AutomationName"];
+        };
+        AutomationDraftInput: {
+            revision: number;
+            name: components["schemas"]["AutomationName"];
+            graph: components["schemas"]["AutomationGraph"];
+        };
+        AutomationRevisionInput: {
+            revision: number;
+        };
+        AutomationSwitchInput: {
+            revision: number;
+            enabled: boolean;
+        };
+        AutomationSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The trigger of the live version, or of the draft before the first one. */
+            trigger: Omit<components["schemas"]["AutomationTrigger"], "type">;
+            enabled: boolean;
+            /** @description It has a live version. */
+            published: boolean;
+            has_draft: boolean;
+            revision: number;
+            last_run: components["schemas"]["AutomationLastRun"] | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AutomationLastRun: {
+            status: components["schemas"]["AutomationRunStatus"];
+            /** Format: date-time */
+            at: string;
+        };
+        AutomationProblem: {
+            node_id: components["schemas"]["AutomationNodeId"];
+            message: string;
+        };
+        AutomationDetail: {
+            automation: components["schemas"]["AutomationSummary"];
+            live: components["schemas"]["AutomationGraph"] | null;
+            draft: components["schemas"]["AutomationGraph"] | null;
+            /** @description What stops the draft from being published. Empty without a draft. */
+            problems: components["schemas"]["AutomationProblem"][];
+        };
+        AutomationRunStatus: "running" | "waiting" | "done" | "stopped" | "failed";
+        AutomationRunStep: {
+            node_id: string;
+            kind: "condition" | "send_email" | "wait" | "add_entry";
+            status: "waiting" | "done" | "skipped" | "failed";
+            /** @description Why the step was skipped or failed. */
+            reason: string | null;
+            /**
+             * Format: date-time
+             * @description When a wait ends.
+             */
+            continues_at: string | null;
+            email: components["schemas"]["AutomationRunEmail"] | null;
+            /** @description What a condition found. */
+            answer: "yes" | "no" | null;
+            /** Format: date-time */
+            at: string;
+        };
+        /** @description The email as the member would have read it. */
+        AutomationRunEmail: {
+            subject: string;
+            body: string;
+            /** @description False while no email service is connected. */
+            sent: boolean;
+        };
+        AutomationRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            automation_id: string;
+            /** @description The name of the automation when the run started. */
+            automation: string;
+            member: components["schemas"]["AutomationRunMember"];
+            status: components["schemas"]["AutomationRunStatus"];
+            error: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** @description The steps the run has reached, in order. */
+            steps: components["schemas"]["AutomationRunStep"][];
+        };
+        AutomationRunMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        AutomationListResponse: {
+            data: components["schemas"]["AutomationSummary"][];
+        };
+        AutomationDetailResponse: {
+            data: components["schemas"]["AutomationDetail"];
+        };
+        AutomationArchivedResponse: {
+            data: {
+                /** Format: uuid */
+                id: string;
+            };
+        };
+        AutomationRunListResponse: {
+            data: components["schemas"]["AutomationRun"][];
         };
         /**
          * @description Runs an action on an entry that offers it, or adds an entry. It keeps to the rules, like a person.
@@ -6565,6 +6983,245 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStaffAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveStaffAutomationDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationDraftInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    publishStaffAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRevisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    switchStaffAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationSwitchInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveStaffAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRevisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationArchivedResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStaffAutomationRuns: {
+        parameters: {
+            query?: {
+                /** @description Only the runs of this automation. */
+                automation_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRunListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
