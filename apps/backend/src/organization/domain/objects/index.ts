@@ -7,6 +7,7 @@ export {
   updateObject,
 } from './definitions.ts'
 export { askedFields, runEntryAction, runMemberAction } from './actions.ts'
+export { insertEntry } from './insert.ts'
 export { decide, requireRealRecords, usesCode } from './decide.ts'
 export { loadRuns, runDateAutomations, scheduleAutomations } from './automations.ts'
 export { describeAutomation, describeRule, fitsFilter, listAvailable } from './logic.ts'

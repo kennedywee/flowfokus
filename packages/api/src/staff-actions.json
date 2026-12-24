@@ -2703,7 +2703,7 @@
     },
     "pages": {
      "type": "array",
-     "maxItems": 5,
+     "maxItems": 10,
      "items": {
       "$ref": "AppPage"
      }
@@ -2753,6 +2753,9 @@
     },
     "record_pages": {
      "$ref": "AppRecordPages"
+    },
+    "look": {
+     "$ref": "AppLook"
     },
     "code": {
      "type": "string",
@@ -3950,6 +3953,33 @@
     },
     "hidden": {
      "type": "boolean"
+    }
+   }
+  },
+  "AppLook": {
+   "type": "object",
+   "description": "How the shell looks. Only an app with a `sidebar` can have it.",
+   "additionalProperties": false,
+   "properties": {
+    "accent": {
+     "type": "string",
+     "description": "The color of the main buttons, links, and marks. The usual one is `ink`.",
+     "enum": [
+      "ink",
+      "blue",
+      "green",
+      "orange",
+      "rose",
+      "violet"
+     ]
+    },
+    "navigation": {
+     "type": "string",
+     "description": "Where the pages are. `top` shows them as large tabs, such as for a front desk.",
+     "enum": [
+      "side",
+      "top"
+     ]
     }
    }
   },

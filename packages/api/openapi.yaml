@@ -2069,6 +2069,147 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/shape:
+    get:
+      tags: [staff]
+      operationId: getStaffShape
+      summary: The shape that the business gave its software. Needs settings:manage.
+      description: |
+        A business without a shape gets the usual one, with a null `revision`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      tags: [staff]
+      operationId: changeStaffShape
+      summary: Change the shape. It is live at once. Needs settings:manage.
+      description: |
+        Parts that you leave out stay as they are. Undo brings the shape before the change back. Records are never deleted.
+        Send the `revision` you read. An older one returns 409 `version_conflict`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShapeInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/shape/start:
+    post:
+      tags: [staff]
+      operationId: startStaffShape
+      summary: Start the shape from a kind of business. Needs settings:manage.
+      description: |
+        It replaces the whole shape and is live at once. A null `blueprint` starts with the usual pages.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShapeStartInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/shape/undo:
+    post:
+      tags: [staff]
+      operationId: undoStaffShape
+      summary: Bring back the shape before the last change. Needs settings:manage.
+      description: |
+        Call it again to go one more step back. Send the `revision` you read.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppRevisionInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/app-blueprints:
     get:
       tags: [staff]
@@ -4643,6 +4784,14 @@ components:
           description: How the app with the sidebar arranges the pages of a record. Left out when it leaves them as they are.
           allOf:
             - $ref: "#/components/schemas/AppRecordPages"
+        look:
+          description: How the shell looks. Left out when it looks as usual.
+          allOf:
+            - $ref: "#/components/schemas/AppLook"
+        shape:
+          description: What the person may do with the shape. Left out without settings:manage.
+          allOf:
+            - $ref: "#/components/schemas/ShapeState"
         actor:
           $ref: "#/components/schemas/Actor"
 
@@ -8360,7 +8509,7 @@ components:
             $ref: "#/components/schemas/AppObject"
         pages:
           type: array
-          maxItems: 5
+          maxItems: 10
           items:
             $ref: "#/components/schemas/AppPage"
         member_panels:
@@ -8396,6 +8545,8 @@ components:
           $ref: "#/components/schemas/AppSidebar"
         record_pages:
           $ref: "#/components/schemas/AppRecordPages"
+        look:
+          $ref: "#/components/schemas/AppLook"
         code:
           type: string
           description: |
@@ -8405,6 +8556,20 @@ components:
             what the function of a screen gets. Code has no network, no storage, and little time.
           minLength: 1
           maxLength: 32768
+
+    AppLook:
+      type: object
+      description: How the shell looks. Only an app with a `sidebar` can have it.
+      additionalProperties: false
+      properties:
+        accent:
+          type: string
+          description: The color of the main buttons, links, and marks. The usual one is `ink`.
+          x-extensible-enum: [ink, blue, green, orange, rose, violet]
+        navigation:
+          type: string
+          description: Where the pages are. `top` shows them as large tabs, such as for a front desk.
+          x-extensible-enum: [side, top]
 
     AppRecordFields:
       type: object
@@ -8592,6 +8757,174 @@ components:
           items:
             $ref: "#/components/schemas/AppSidebarGroup"
 
+    ShapeState:
+      type: object
+      additionalProperties: false
+      required: [revision, can_undo, empty, missing]
+      properties:
+        revision:
+          type: integer
+          nullable: true
+          description: Null when the business has no shape yet.
+        can_undo:
+          type: boolean
+        empty:
+          type: boolean
+          description: True when the business has no shape, no apps, and no records. It can choose what it runs.
+        missing:
+          type: array
+          description: The records that a business needs, and that this one has none of.
+          items:
+            type: string
+            x-extensible-enum: [locations, programs, products, members]
+
+    Shape:
+      type: object
+      additionalProperties: false
+      required: [app_id, revision, manifest, can_undo, changes]
+      properties:
+        app_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The app that keeps the shape and its versions.
+        revision:
+          type: integer
+          nullable: true
+        manifest:
+          $ref: "#/components/schemas/AppManifest"
+        can_undo:
+          type: boolean
+        changes:
+          type: array
+          description: What the last change did. Undo turns it back.
+          items:
+            $ref: "#/components/schemas/AppChange"
+
+    ShapeResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Shape"
+
+    ShapeStartInput:
+      type: object
+      additionalProperties: false
+      required: [revision, blueprint]
+      properties:
+        revision:
+          type: integer
+          nullable: true
+        blueprint:
+          type: string
+          nullable: true
+          description: The `key` of a blueprint.
+
+    ShapeInput:
+      type: object
+      additionalProperties: false
+      required: [revision, changes]
+      properties:
+        revision:
+          type: integer
+          nullable: true
+        changes:
+          $ref: "#/components/schemas/ShapeChanges"
+
+    ShapeChanges:
+      type: object
+      description: |
+        The parts to change. An object, a page, a field, a section, or a check takes the place of the one with
+        the same key, or is added. A new page goes to the end of the first group, unless `sidebar` names it.
+        `sidebar`, `code`, and each list of `record_pages` replace the whole part.
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        look:
+          $ref: "#/components/schemas/AppLook"
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppObject"
+        pages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppPage"
+        record_fields:
+          $ref: "#/components/schemas/AppRecordFields"
+        member_panels:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppRecordPanel"
+        program_panels:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppRecordPanel"
+        sale_panels:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppRecordPanel"
+        decisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppDecision"
+        sidebar:
+          $ref: "#/components/schemas/AppSidebar"
+        record_pages:
+          $ref: "#/components/schemas/AppRecordPages"
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32768
+        entries:
+          type: array
+          description: Entries to add to the objects, such as the lockers of a new list.
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [object_type, values]
+            properties:
+              object_type:
+                type: string
+              values:
+                type: object
+                additionalProperties: true
+        remove:
+          type: object
+          description: What to take away. Pages, sections, and sidebar items that need it go with it. Its records are kept.
+          additionalProperties: false
+          properties:
+            objects:
+              type: array
+              items:
+                type: string
+            pages:
+              type: array
+              items:
+                type: string
+            decisions:
+              type: array
+              items:
+                type: string
+            record_fields:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [record, id]
+                properties:
+                  record:
+                    type: string
+                    enum: [member, program, sale]
+                  id:
+                    type: string
+
     AppBlueprint:
       type: object
       additionalProperties: false
@@ -8609,6 +8942,10 @@ components:
       additionalProperties: false
       required: [id, slug, name, icon, revision, live_version, has_draft, archived_at, updated_at]
       properties:
+        purpose:
+          type: string
+          description: A `business` app keeps the shape of the business. It has no place beside the others.
+          x-extensible-enum: [app, business]
         id:
           type: string
           format: uuid
@@ -8647,7 +8984,7 @@ components:
 
     AppVersionSource:
       type: string
-      description: Who wrote the version. An `agent` can only write drafts.
+      description: Who wrote the version. The assistant is an `agent`. It works for the person who asked.
       x-extensible-enum:
         - staff
         - blueprint
@@ -8693,7 +9030,7 @@ components:
         subject:
           type: string
           description: What changed. The list can grow. Show a value you do not know as a general change.
-          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code, record_field, decision, sidebar, record_page]
+          x-extensible-enum: [app, object, field, rule, action, automation, page, member_panel, program_panel, sale_panel, site_page, code, record_field, decision, sidebar, record_page, look]
         name:
           type: string
         parent:
@@ -8968,6 +9305,9 @@ components:
           type: string
           nullable: true
           description: Why a `failed` change was refused.
+        shape_revision:
+          type: integer
+          description: The revision that this change gave the shape. Undo turns the change back while the shape is at it.
 
     AssistantMessage:
       type: object

@@ -60,6 +60,34 @@ function countSales(results: Map<string, unknown>): AssistantMessage {
   return fauxAssistantMessage(`${NOTE} ${total.count} sales, ${total.total_minor}.`)
 }
 
+const SHAPES: readonly (readonly [asked: RegExp, changes: Schemas['ShapeChanges']])[] = [
+  [/buggy|buggies|locker/i, {
+    objects: [{
+      type: 'practice_buggy',
+      name: 'Buggy',
+      fields: [
+        { id: 'number', label: 'Number', kind: 'text', required: true, options: [] },
+        { id: 'status', label: 'Status', kind: 'choice', required: true, options: ['In', 'Out'] },
+      ],
+    }],
+    pages: [{ slug: 'practice_buggies', title: 'Buggies', blocks: [{ kind: 'table', title: 'Buggies', object_type: 'practice_buggy', columns: ['number', 'status'] }] }],
+    entries: Array.from({ length: 8 }, (_, index) => ({ object_type: 'practice_buggy', values: { number: String(index + 1), status: 'In' } })),
+  }],
+  [/weekend|weekday/i, {
+    record_fields: { member: [{ id: 'days', label: 'Days', kind: 'choice', required: false, options: ['Every day', 'Weekdays'] }] },
+    decisions: [{ id: 'practice_days', label: 'Weekday members', asked: 'booking', reads: [] }],
+    code: "export default { practice_days({ member, session }) { return member.values.days === 'Weekdays' && (session.weekday === 0 || session.weekday === 6) ? { refuse: 'A weekday membership does not include weekends.' } : { allow: true } } }",
+  }],
+  [/green/i, { look: { accent: 'green' } }],
+  [/tabs/i, { look: { navigation: 'top' } }],
+]
+
+function shape(changes: Schemas['ShapeChanges'], results: Map<string, unknown>): AssistantMessage {
+  const made = results.get('change_shape') as { live: boolean } | undefined
+  if (!made) return use('change_shape', { changes } as never)
+  return fauxAssistantMessage(`${NOTE} ${made.live ? 'It is live.' : 'Here is the change.'}`)
+}
+
 const KINDS: readonly (readonly [asked: RegExp, key: string])[] = [
   [/golf/i, 'golf-club'],
   [/fight|boxing|muay thai|martial/i, 'fighting-gym'],
@@ -74,14 +102,16 @@ function answer(context: TranscriptContext): AssistantMessage {
   if (asked === 'Confirmed') return fauxAssistantMessage(`${NOTE} I saw what you confirmed.`)
   if (/rename/i.test(asked)) return renameMember(results)
   if (/how many|how much/i.test(asked)) return countSales(results)
-  const page = PAGES.find(([pattern]) => pattern.test(asked))
-  if (page) return results.has(page[1]) ? fauxAssistantMessage(`${NOTE} The page is open. Check it, then save it.`) : use(page[1], page[2])
+  const wish = SHAPES.find(([pattern]) => pattern.test(asked))
+  if (wish) return shape(wish[1], results)
   const kind = KINDS.find(([pattern]) => pattern.test(asked))
   if (kind) {
-    if (!results.has('get_blueprint')) return use('get_blueprint', { key: kind[1] })
-    if (!results.has('create_app_draft')) return use('create_app_draft', { blueprint: kind[1] })
-    return fauxAssistantMessage(`${NOTE} The draft is ready. Look at it, then apply it.`)
+    const started = results.get('start_shape') as { live: boolean } | undefined
+    if (!started) return use('start_shape', { blueprint: kind[1] })
+    return fauxAssistantMessage(`${NOTE} ${started.live ? 'This is your new software.' : 'Here is the change.'}`)
   }
+  const page = PAGES.find(([pattern]) => pattern.test(asked))
+  if (page) return results.has(page[1]) ? fauxAssistantMessage(`${NOTE} The page is open. Check it, then save it.`) : use(page[1], page[2])
   const apps = results.get('list_apps') as Summary[] | undefined
   if (!apps || !BLUEPRINT) return use('list_apps')
   if (results.has('create_app_draft') || results.has('save_app_draft')) {

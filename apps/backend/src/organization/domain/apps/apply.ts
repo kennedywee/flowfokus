@@ -23,7 +23,7 @@ import {
 const requirePerson = ({ source }: AppActor) =>
   source === 'staff' ? Effect.void : Effect.fail(apiError(403, 'forbidden', 'Only a person can change what is live.'))
 
-const writeObjects = Effect.fnUntraced(function* (
+export const writeObjects = Effect.fnUntraced(function* (
   { id: appId, organizationId }: AppRow,
   objects: StoredManifest['objects'],
   nowIso: string,
@@ -61,7 +61,7 @@ const writeObjects = Effect.fnUntraced(function* (
   }
 })
 
-const writeRecordFields = Effect.fnUntraced(function* (loaded: LoadedApp, manifest: StoredManifest | null, nowIso: string) {
+export const writeRecordFields = Effect.fnUntraced(function* (loaded: LoadedApp, manifest: StoredManifest | null, nowIso: string) {
   const { id: appId, organizationId } = loaded.app
   const others = (yield* loadLiveApps(organizationId)).filter((app) => app.appId !== appId)
   for (const record of RECORD_NAMES) {
@@ -74,7 +74,7 @@ const writeRecordFields = Effect.fnUntraced(function* (loaded: LoadedApp, manife
   }
 })
 
-const retireLive = Effect.fnUntraced(function* (loaded: LoadedApp, nowIso: string) {
+export const retireLive = Effect.fnUntraced(function* (loaded: LoadedApp, nowIso: string) {
   const live = lastLiveOf(loaded)
   if (live) yield* changeVersion(live, { status: 'past', updatedAt: nowIso })
 })
@@ -151,6 +151,9 @@ export const archiveApp = Effect.fn('Apps.archiveApp')(function* (
   yield* requirePerson(actor)
   const loaded = yield* requireAppAt(organizationId, appId, body.revision)
   if (loaded.app.archivedAt) return
+  if (loaded.app.purpose === 'business') {
+    return yield* apiError(422, 'validation_failed', 'This is the shape of the business. Undo its changes, or start again.')
+  }
   const draft = draftOf(loaded)
   if (draft) yield* changeVersion(draft, { status: 'discarded', updatedAt: nowIso })
   yield* writeObjects(loaded.app, [], nowIso)

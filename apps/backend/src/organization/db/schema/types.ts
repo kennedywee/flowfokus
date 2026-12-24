@@ -9,6 +9,7 @@ export const OBJECT_PURPOSES = ['form', 'object', 'screen'] as const
 export const FORM_ASKED = ['never', 'once', 'every_booking'] as const
 export const OBJECT_LINK_TARGETS = ['member', 'booking'] as const
 export const APP_VERSION_STATUSES = ['draft', 'live', 'past', 'discarded'] as const
+export const APP_PURPOSES = ['app', 'business'] as const
 export const APP_SOURCES = ['staff', 'blueprint', 'agent'] as const
 export const JOB_KINDS = ['release_checkout_hold', 'run_automations', 'delete_old_events'] as const
 export const ACTOR_TYPES = ['staff', 'member', 'automation', 'system'] as const

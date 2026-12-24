@@ -36,6 +36,7 @@ type StoredChange = Prepared & {
   told: boolean
   turn: number
   at: number
+  shapeRevision?: number
 }
 
 type Chat = {
@@ -119,6 +120,13 @@ function shownState(change: StoredChange, now: number): StoredChange['state'] {
   return change.state === 'waiting' && !isWaiting(change, now) ? 'dismissed' : change.state
 }
 
+export async function recordDone(tx: Tx, id: ConversationId, callId: string, done: Pick<StoredChange, 'title' | 'facts'> & { shapeRevision: number }, at: number) {
+  const chat = await tx.doc(ChatDoc, id)
+  const request = { method: '', path: '', body: null, key: '' }
+  const change: StoredChange = { ...done, destructive: false, request, id: callId, state: 'done', problem: null, result: null, told: true, turn: chat.caller?.at ?? at, at }
+  chat.changes = [...(chat.changes ?? []).filter((other) => other.id !== callId), change].slice(-MAX_CHANGES)
+}
+
 const OUTCOME = {
   done: 'The person confirmed this change, and it is made.',
   failed: 'The person confirmed this change, but it was refused. Nothing changed.',
@@ -141,6 +149,7 @@ const showChange = (change: StoredChange, now: number): Schemas['AssistantChange
   destructive: change.destructive,
   state: shownState(change, now),
   problem: change.problem,
+  ...(change.shapeRevision === undefined ? {} : { shape_revision: change.shapeRevision }),
 })
 
 export const showChanges = (changes: readonly StoredChange[] = [], now: number) =>

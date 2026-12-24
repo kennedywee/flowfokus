@@ -1,7 +1,7 @@
 import type { Schemas } from '@flowfokus/api'
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
-import { APP_SOURCES, APP_VERSION_STATUSES } from './types.ts'
+import { APP_PURPOSES, APP_SOURCES, APP_VERSION_STATUSES } from './types.ts'
 
 export type StoredManifest = Schemas['AppManifest']
 
@@ -11,12 +11,17 @@ export const apps = sqliteTable(
     id: text('id').primaryKey(),
     organizationId: text('organization_id').notNull(),
     slug: text('slug').notNull(),
+    // WHY: One app of a business keeps its shape. It is the shell itself, so it has no place among the apps.
+    purpose: text('purpose', { enum: APP_PURPOSES }).notNull().default('app'),
     revision: integer('revision').notNull().default(1),
     archivedAt: text('archived_at'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
-  (table) => [unique('apps_org_slug_unique').on(table.organizationId, table.slug)],
+  (table) => [
+    unique('apps_org_slug_unique').on(table.organizationId, table.slug),
+    uniqueIndex('index_apps_business').on(table.organizationId).where(sql`${table.purpose} = 'business'`),
+  ],
 )
 
 export const appVersions = sqliteTable(

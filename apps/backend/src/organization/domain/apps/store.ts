@@ -79,7 +79,7 @@ export const requireAppAt = Effect.fnUntraced(function* (organizationId: string,
 export const touchApp = Effect.fnUntraced(function* (
   app: AppRow,
   nowIso: string,
-  change: Partial<Pick<AppRow, 'archivedAt'>> = {},
+  change: Partial<Pick<AppRow, 'archivedAt' | 'purpose'>> = {},
 ) {
   const database = yield* Database
   yield* database.query((db) =>

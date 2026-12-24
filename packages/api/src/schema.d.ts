@@ -980,6 +980,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/shape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shape that the business gave its software. Needs settings:manage.
+         * @description A business without a shape gets the usual one, with a null `revision`.
+         */
+        get: operations["getStaffShape"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the shape. It is live at once. Needs settings:manage.
+         * @description Parts that you leave out stay as they are. Undo brings the shape before the change back. Records are never deleted.
+         *     Send the `revision` you read. An older one returns 409 `version_conflict`.
+         */
+        patch: operations["changeStaffShape"];
+        trace?: never;
+    };
+    "/staff/shape/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the shape from a kind of business. Needs settings:manage.
+         * @description It replaces the whole shape and is live at once. A null `blueprint` starts with the usual pages.
+         */
+        post: operations["startStaffShape"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/shape/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring back the shape before the last change. Needs settings:manage.
+         * @description Call it again to go one more step back. Send the `revision` you read.
+         */
+        post: operations["undoStaffShape"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/app-blueprints": {
         parameters: {
             query?: never;
@@ -2186,6 +2251,10 @@ export interface components {
             sidebar?: components["schemas"]["AppLiveSidebar"];
             /** @description How the app with the sidebar arranges the pages of a record. Left out when it leaves them as they are. */
             record_pages?: components["schemas"]["AppRecordPages"];
+            /** @description How the shell looks. Left out when it looks as usual. */
+            look?: components["schemas"]["AppLook"];
+            /** @description What the person may do with the shape. Left out without settings:manage. */
+            shape?: components["schemas"]["ShapeState"];
             actor: components["schemas"]["Actor"];
         };
         StaffMembership: {
@@ -3934,6 +4003,7 @@ export interface components {
             decisions?: components["schemas"]["AppDecision"][];
             sidebar?: components["schemas"]["AppSidebar"];
             record_pages?: components["schemas"]["AppRecordPages"];
+            look?: components["schemas"]["AppLook"];
             /**
              * @description JavaScript for the actions that have `code`, the `screen` blocks, and the `decisions`, as an ES module.
              *     The default export has one function for each. The function of an action gets `{ entry, answers, today, prices }` and
@@ -3941,6 +4011,13 @@ export interface components {
              *     what the function of a screen gets. Code has no network, no storage, and little time.
              */
             code?: string;
+        };
+        /** @description How the shell looks. Only an app with a `sidebar` can have it. */
+        AppLook: {
+            /** @description The color of the main buttons, links, and marks. The usual one is `ink`. */
+            accent?: "ink" | "blue" | "green" | "orange" | "rose" | "violet";
+            /** @description Where the pages are. `top` shows them as large tabs, such as for a front desk. */
+            navigation?: "side" | "top";
         };
         /**
          * @description Fields that the app adds to the built-in records, such as the belt of a member. They show on the page of
@@ -4030,12 +4107,84 @@ export interface components {
             app: string;
             groups: components["schemas"]["AppSidebarGroup"][];
         };
+        ShapeState: {
+            /** @description Null when the business has no shape yet. */
+            revision: number | null;
+            can_undo: boolean;
+            /** @description True when the business has no shape, no apps, and no records. It can choose what it runs. */
+            empty: boolean;
+            /** @description The records that a business needs, and that this one has none of. */
+            missing: ("locations" | "programs" | "products" | "members")[];
+        };
+        Shape: {
+            /**
+             * Format: uuid
+             * @description The app that keeps the shape and its versions.
+             */
+            app_id: string | null;
+            revision: number | null;
+            manifest: components["schemas"]["AppManifest"];
+            can_undo: boolean;
+            /** @description What the last change did. Undo turns it back. */
+            changes: components["schemas"]["AppChange"][];
+        };
+        ShapeResponse: {
+            data: components["schemas"]["Shape"];
+        };
+        ShapeStartInput: {
+            revision: number | null;
+            /** @description The `key` of a blueprint. */
+            blueprint: string | null;
+        };
+        ShapeInput: {
+            revision: number | null;
+            changes: components["schemas"]["ShapeChanges"];
+        };
+        /**
+         * @description The parts to change. An object, a page, a field, a section, or a check takes the place of the one with
+         *     the same key, or is added. A new page goes to the end of the first group, unless `sidebar` names it.
+         *     `sidebar`, `code`, and each list of `record_pages` replace the whole part.
+         */
+        ShapeChanges: {
+            name?: string;
+            look?: components["schemas"]["AppLook"];
+            objects?: components["schemas"]["AppObject"][];
+            pages?: components["schemas"]["AppPage"][];
+            record_fields?: components["schemas"]["AppRecordFields"];
+            member_panels?: components["schemas"]["AppRecordPanel"][];
+            program_panels?: components["schemas"]["AppRecordPanel"][];
+            sale_panels?: components["schemas"]["AppRecordPanel"][];
+            decisions?: components["schemas"]["AppDecision"][];
+            sidebar?: components["schemas"]["AppSidebar"];
+            record_pages?: components["schemas"]["AppRecordPages"];
+            code?: string;
+            /** @description Entries to add to the objects, such as the lockers of a new list. */
+            entries?: {
+                object_type: string;
+                values: {
+                    [key: string]: unknown;
+                };
+            }[];
+            /** @description What to take away. Pages, sections, and sidebar items that need it go with it. Its records are kept. */
+            remove?: {
+                objects?: string[];
+                pages?: string[];
+                decisions?: string[];
+                record_fields?: {
+                    /** @enum {string} */
+                    record: "member" | "program" | "sale";
+                    id: string;
+                }[];
+            };
+        };
         AppBlueprint: {
             key: string;
             description: string;
             manifest: components["schemas"]["AppManifest"];
         };
         AppSummary: {
+            /** @description A `business` app keeps the shape of the business. It has no place beside the others. */
+            purpose?: "app" | "business";
             /** Format: uuid */
             id: string;
             /** @description Names the app in addresses. It never changes. */
@@ -4057,7 +4206,7 @@ export interface components {
          * @enum {string}
          */
         AppVersionStatus: "draft" | "live" | "past" | "discarded";
-        /** @description Who wrote the version. An `agent` can only write drafts. */
+        /** @description Who wrote the version. The assistant is an `agent`. It works for the person who asked. */
         AppVersionSource: "staff" | "blueprint" | "agent";
         AppVersion: {
             number: number;
@@ -4076,7 +4225,7 @@ export interface components {
             /** @enum {string} */
             action: "added" | "changed" | "removed";
             /** @description What changed. The list can grow. Show a value you do not know as a general change. */
-            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "record_field" | "decision" | "sidebar" | "record_page";
+            subject: "app" | "object" | "field" | "rule" | "action" | "automation" | "page" | "member_panel" | "program_panel" | "sale_panel" | "site_page" | "code" | "record_field" | "decision" | "sidebar" | "record_page" | "look";
             name: string;
             /** @description The object a field, rule, action, or automation belongs to. */
             parent: string | null;
@@ -4200,6 +4349,8 @@ export interface components {
             state: "waiting" | "running" | "done" | "failed" | "dismissed";
             /** @description Why a `failed` change was refused. */
             problem: string | null;
+            /** @description The revision that this change gave the shape. Undo turns the change back while the shape is at it. */
+            shape_revision?: number;
         };
         AssistantMessage: {
             id: string;
@@ -6532,6 +6683,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getStaffShape: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapeResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    changeStaffShape: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShapeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapeResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startStaffShape: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShapeStartInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapeResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    undoStaffShape: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppRevisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapeResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

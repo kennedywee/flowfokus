@@ -3,7 +3,7 @@ import { Cause, Exit, Option, Schema, SchemaIssue } from 'effect'
 import { AppField, checkFields } from './app-field.ts'
 import { isSiteField } from './fields.ts'
 import { RECORD_KINDS, RECORD_TYPES } from '../records/fields.ts'
-import { checkDecisions, checkRecordFields, Decisions, RecordFields, RecordPages, Sidebar, checkRecordPages, checkSidebar } from './business.ts'
+import { checkDecisions, checkRecordFields, Decisions, Look, RecordFields, RecordPages, Sidebar, checkRecordPages, checkSidebar } from './business.ts'
 import { AppAction, AppAutomation, AppRequest, AppRule, checkLogic, checkRequest, checkUpdates } from './logic.ts'
 import { AppReads, checkReads } from './reads.ts'
 import { listPanels } from './panels.ts'
@@ -78,7 +78,7 @@ export const ManifestSchema = Schema.Struct({
   name: text(60),
   icon: Schema.Literals(['item', 'activity', 'schedule', 'location', 'people', 'products', 'time']),
   objects: list(AppObject, 0, 10),
-  pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 0, 5),
+  pages: list(Schema.Struct({ slug: key, title: text(100), blocks: list(AppBlock, 1, 12) }), 0, 10),
   member_panels: AppPanels,
   program_panels: Schema.optionalKey(AppPanels),
   sale_panels: Schema.optionalKey(AppPanels),
@@ -87,6 +87,7 @@ export const ManifestSchema = Schema.Struct({
   decisions: Schema.optionalKey(Decisions),
   sidebar: Schema.optionalKey(Sidebar),
   record_pages: Schema.optionalKey(RecordPages),
+  look: Schema.optionalKey(Look),
   code: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CODE))),
 })
 

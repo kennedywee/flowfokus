@@ -174,7 +174,7 @@ export const checkRoomForApp = Effect.fnUntraced(function* (organizationId: stri
     db
       .select({ total: count() })
       .from(apps)
-      .where(and(eq(apps.organizationId, organizationId), isNull(apps.archivedAt))),
+      .where(and(eq(apps.organizationId, organizationId), eq(apps.purpose, 'app'), isNull(apps.archivedAt))),
   )
   if ((open?.total ?? 0) >= MAX_APPS) {
     return yield* apiError(422, 'validation_failed', `A business can have at most ${MAX_APPS} apps.`)

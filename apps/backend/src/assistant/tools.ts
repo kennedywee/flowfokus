@@ -1,14 +1,16 @@
 import type { ToolRegistration } from '@earendil-works/pi-durable'
 import { Predicate } from 'effect'
 import { listAppTools } from '../organization/domain/apps/tools.ts'
+import { SHAPE_WRITES, type ShapeAnswer } from '../organization/domain/apps/shape-tools.ts'
 import { type OpenedPage, PAGE_TOOL_NAMES } from '../organization/domain/apps/page-tools.ts'
 import type { EnvBindings } from '../env.ts'
 import { withStaff } from '../gateway/as-staff.ts'
-import { ChatDoc, offerChange, openPage, recordRead } from './chats.ts'
+import { ChatDoc, offerChange, openPage, recordDone, recordRead } from './chats.ts'
 import { RECORD_TOOLS, type RecordTool } from './record-tools.ts'
 
 const CALLER_LASTS_MS = 15 * 60 * 1000
 const SAVES = new Set(['create_app_draft', 'save_app_draft'])
+const UNSAFE = new Set([...SAVES, ...SHAPE_WRITES])
 const MAX_RESULT_BYTES = 200_000
 
 const answer = (value: unknown, isError = false) => ({
@@ -70,13 +72,25 @@ const recordTool = ({ name, description, parameters, run }: RecordTool, env: Env
     },
   })
 
+async function showShape({ title, facts, revision, request }: ShapeAnswer, api: Api, context: Context) {
+  const { conversationId: chat, callId } = api
+  if (!request) {
+    await api.commit((tx) => recordDone(tx, chat, callId, { title, facts, shapeRevision: revision ?? 0 }, api.now()), context)
+    return { live: true, facts }
+  }
+  const { body, ...target } = request
+  const prepared = { title, facts, destructive: false, request: { ...target, body: JSON.stringify(body), key: `assistant-${crypto.randomUUID()}` } }
+  const replaced = await api.commit((tx) => offerChange(tx, chat, callId, prepared, api.now()), context)
+  return { live: false, waits_for_confirmation: true, facts, ...(replaced.length > 0 ? { no_longer_waiting: replaced, note: REPLACED } : {}) }
+}
+
 export function createAssistantTools(env: EnvBindings, now: () => Date): ToolRegistration[] {
   const appTools = listAppTools(['settings:manage']).map(({ name, description, input_schema }) =>
     register({
       name,
       description,
       parameters: input_schema,
-      replay: SAVES.has(name) ? 'unsafe' : 'safe',
+      replay: UNSAFE.has(name) ? 'unsafe' : 'safe',
       execute: async (input, api, context) => {
         const found = await readCaller(api, context)
         if (!found) return TOO_LATE
@@ -96,6 +110,7 @@ export function createAssistantTools(env: EnvBindings, now: () => Date): ToolReg
           await api.commit((tx) => openPage(tx, api.conversationId, page), context)
           return answer({ opened: page.page, saved: false })
         }
+        if (SHAPE_WRITES.has(name)) return answer(await showShape(result.data as ShapeAnswer, api, context))
         return answer(result.data)
       },
     }),

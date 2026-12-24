@@ -9,8 +9,8 @@ const output = new URL("../packages/api/src/staff-actions.json", import.meta.url
 const { paths, components } = parse(readFileSync(source, "utf8"));
 
 const METHODS = ["get", "post", "put", "patch", "delete"];
-// WHY: The assistant does not talk to itself, and the list of a person's gyms belongs to no gym.
-const OUTSIDE = /^\/staff\/(assistant|memberships)/;
+// WHY: The assistant does not talk to itself, the list of a person's gyms belongs to no gym, and the shape has its own tools.
+const OUTSIDE = /^\/staff\/(assistant|memberships|shape)/;
 
 const resolve = (value) => (value?.$ref ? value.$ref.split("/").slice(1).reduce((found, key) => found[key], { components }) : value);
 const nameOf = (ref) => ref.split("/").at(-1);

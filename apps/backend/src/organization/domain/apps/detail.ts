@@ -11,6 +11,7 @@ function serializeSummary(loaded: LoadedApp): Schemas['AppSummary'] {
   return {
     id: app.id,
     slug: app.slug,
+    purpose: app.purpose,
     name,
     icon,
     revision: app.revision,

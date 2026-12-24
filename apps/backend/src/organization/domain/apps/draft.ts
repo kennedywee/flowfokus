@@ -35,22 +35,28 @@ export const insertVersion = Effect.fnUntraced(function* (
   )
 })
 
-const loadTakenTypes = Effect.fnUntraced(function* (organizationId: string) {
-  const definitions = yield* loadDefinitions(organizationId)
-  const open = yield* loadOpenApps(organizationId)
+// WHY: An app can use the types of its own past versions again, and gets its entries back with them.
+const loadTakenTypes = Effect.fnUntraced(function* (organizationId: string, ownId: string | null) {
+  const definitions = (yield* loadDefinitions(organizationId)).filter(({ appId }) => !ownId || appId !== ownId)
+  const open = (yield* loadOpenApps(organizationId)).filter(({ app }) => app.id !== ownId)
   const planned = open.flatMap(({ versions }) => versions.flatMap(({ manifest }) => manifest.objects))
   return new Set([...definitions, ...planned].map(({ type }) => type))
 })
 
+export const fitToBusiness = Effect.fn('Apps.fitToBusiness')(function* (organizationId: string, key: unknown, ownId: string | null) {
+  const blueprint = BLUEPRINTS.find((candidate) => candidate.key === key)
+  if (!blueprint) return yield* apiError(422, 'validation_failed', 'App is invalid.', { blueprint: ['is not included in the list'] })
+  return fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId, ownId))
+})
+
 const readStart = Effect.fnUntraced(function* (organizationId: string, body: Record<string, unknown>) {
   if (body.blueprint === undefined) return { manifest: body.manifest, fromBlueprint: false }
-  const blueprint = BLUEPRINTS.find(({ key }) => key === body.blueprint)
-  if (!blueprint || body.manifest !== undefined) {
+  if (body.manifest !== undefined) {
     return yield* apiError(422, 'validation_failed', 'App is invalid.', { blueprint: ['is not included in the list'] })
   }
-  const { sidebar, record_pages: pages, ...manifest } = fitBlueprint(blueprint.manifest, yield* loadTakenTypes(organizationId))
+  const { sidebar, record_pages: pages, look, ...manifest } = yield* fitToBusiness(organizationId, body.blueprint, null)
   const taken = (yield* loadLiveApps(organizationId)).some((app) => app.manifest.sidebar)
-  const layout = { ...(sidebar ? { sidebar } : {}), ...(pages ? { record_pages: pages } : {}) }
+  const layout = { ...(sidebar ? { sidebar } : {}), ...(pages ? { record_pages: pages } : {}), ...(look ? { look } : {}) }
   return { manifest: taken ? manifest : { ...manifest, ...layout }, fromBlueprint: true }
 })
 
