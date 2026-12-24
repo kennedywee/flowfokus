@@ -2069,6 +2069,45 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/entry-changes:
+    post:
+      tags: [staff]
+      operationId: changeStaffEntries
+      summary: Make several changes to entries at once, all or none. Needs members:create.
+      description: |
+        The changes run in their order, and each one sees the ones before it. When one is refused, nothing is saved.
+        An action with a `sale` or with code can only run by itself.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryChangesInput"
+      responses:
+        "200":
+          description: OK. The entry of each change, in the same order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryChangesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/shape:
     get:
       tags: [staff]
@@ -8062,6 +8101,58 @@ components:
           $ref: "#/components/schemas/ObjectDefinition"
 
     ObjectEntriesResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ObjectEntry"
+
+    EntryChange:
+      type: object
+      description: |
+        `add` needs `object_id`. `change` also needs `entry_id`. `run` also needs `entry_id` and `action_id`.
+      additionalProperties: false
+      required: [kind, object_id]
+      properties:
+        kind:
+          type: string
+          enum: [add, change, run]
+        object_id:
+          type: string
+          format: uuid
+        entry_id:
+          type: string
+          format: uuid
+        action_id:
+          type: string
+          description: The `id` of the action, for `run`.
+        values:
+          $ref: "#/components/schemas/FormValues"
+        clear:
+          type: array
+          description: The `id` of each field that `change` empties. Fields that you leave out stay as they are.
+          items:
+            type: string
+        updated_at:
+          type: string
+          description: The `updated_at` you read, for `change`. An older one returns 409 `version_conflict`.
+
+    EntryChangesInput:
+      type: object
+      additionalProperties: false
+      required: [changes]
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/EntryChange"
+
+    EntryChangesResponse:
       type: object
       additionalProperties: false
       required: [data]

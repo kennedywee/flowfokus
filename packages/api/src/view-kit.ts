@@ -45,7 +45,7 @@ export const VIEW_ICONS = [
 ] as const;
 export type ViewIcon = (typeof VIEW_ICONS)[number];
 
-export const VIEW_APP = ["run", "add", "change", "open", "checkIn", "goTo"] as const;
+export const VIEW_APP = ["run", "add", "change", "together", "open", "checkIn", "goTo"] as const;
 export type ViewAppCall = (typeof VIEW_APP)[number];
 
 // WHY: The portal draws what a view sends, in the page of the person. A list of what may pass is a wall, and a list of what may not is a guess.

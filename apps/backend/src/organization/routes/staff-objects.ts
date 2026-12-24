@@ -6,6 +6,7 @@ import { getStaff, requirePermission } from '../auth.ts'
 import {
   archiveEntry,
   archiveObject,
+  changeEntries,
   createEntry,
   createObject,
   loadEntries,
@@ -126,6 +127,18 @@ staffObjectRoutes.post(
       const { organization, permissions, user } = yield* getStaff(c)
       const options = { userId: user.id, permissions, nowIso: yield* nowIso }
       return c.json({ data: yield* archiveEntry(organization.id, id, entryId, options) })
+    }),
+  ),
+)
+
+staffObjectRoutes.post(
+  '/entry-changes',
+  canWrite,
+  jsonTransactionHandler((c, body) =>
+    Effect.gen(function* () {
+      const { organization, permissions, user } = yield* getStaff(c)
+      const options = { organization, userId: user.id, permissions, ...(yield* readMoment(organization.timezone)) }
+      return c.json({ data: yield* changeEntries(organization.id, body, options) })
     }),
   ),
 )

@@ -18,6 +18,8 @@ import {
   appStartInput,
   type AppStartInput,
   entryActionInput,
+  entryChangesInput,
+  type EntryChangesInput,
   type EntryActionInput,
   idInput,
   type IdInput,
@@ -117,6 +119,13 @@ export const listAppPanels = createServerFn({ method: "GET" })
   .handler(
     async ({ data: { slug, screen, id } }): Promise<Result<Schemas["AppPanel"][]>> =>
       callStaff(slug, (api) => api.GET(PANELS[screen], { params: { path: { id } } })),
+  );
+
+export const changeEntries = createServerFn({ method: "POST" })
+  .validator((input: EntryChangesInput) => entryChangesInput(input))
+  .handler(
+    async ({ data: { slug, changes } }): Promise<Result<Schemas["ObjectEntry"][]>> =>
+      callStaff(slug, (api) => api.POST("/staff/entry-changes", { body: { changes } })),
   );
 
 export const runEntryAction = createServerFn({ method: "POST" })

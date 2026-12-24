@@ -47,6 +47,58 @@ export const needsQuestion = ({ asks, sale }: Schemas["AppAction"], answers: Val
 export const lacksValue = (fields: readonly Schemas["FormField"][], values: Values) =>
   fields.some(({ id, required }) => required && values[id] === undefined);
 
+const MAX_TOGETHER = 50;
+
+export type TogetherStep =
+  | { add: string; values?: Record<string, unknown> }
+  | { change: { id: string }; values?: Record<string, unknown> }
+  | { run: { id: string }; action: string; answers?: Record<string, unknown> };
+type EntryChange = Schemas["EntryChange"];
+
+const isEmpty = (value: unknown) => value === null || value === undefined || value === "";
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+function planStep(sources: readonly Source[], step: unknown, touched: Set<string>): EntryChange | string {
+  if (!isObject(step)) return "A change is not valid";
+  if ("add" in step) {
+    const table = sources.find(({ as }) => as === step.add)?.table;
+    if (!table?.object_id) return "Entries cannot be added here";
+    const values = mergeValues({}, isObject(step.values) ? step.values : {});
+    return lacksValue(table.fields, values) ? `${table.object_name} needs more values` : { kind: "add", object_id: table.object_id, values };
+  }
+  const target = "run" in step ? step.run : step.change;
+  const found = isObject(target) ? findEntry(sources, String(target.id)) : null;
+  if (!found?.table.object_id) return "This cannot be changed here";
+  const { table, entry } = found;
+  const at = { object_id: found.table.object_id, entry_id: entry.id };
+  const isFirst = !touched.has(entry.id);
+  touched.add(entry.id);
+  if (!("run" in step)) {
+    const changes = Object.entries(isObject(step.values) ? step.values : {});
+    return {
+      kind: "change",
+      ...at,
+      values: mergeValues({}, Object.fromEntries(changes)),
+      clear: changes.flatMap(([id, value]) => (isEmpty(value) ? [id] : [])),
+      ...(isFirst ? { updated_at: entry.updated_at } : {}),
+    };
+  }
+  const action = table.actions.find(({ id }) => id === step.action);
+  // WHY: An earlier change can offer an action that the entry does not offer yet, so only the backend knows for a second one.
+  if (!action || (isFirst && !entry.available_actions.includes(action.id))) return "This is not possible now";
+  const values = mergeValues({}, isObject(step.answers) ? step.answers : {});
+  return needsQuestion(action, values) ? `${action.label} needs an answer` : { kind: "run", ...at, action_id: action.id, values };
+}
+
+export function planTogether(sources: readonly Source[], steps: unknown): { ok: true; changes: EntryChange[] } | { ok: false; problem: string } {
+  if (!Array.isArray(steps) || steps.length === 0) return { ok: false, problem: "Nothing was picked" };
+  if (steps.length > MAX_TOGETHER) return { ok: false, problem: `At most ${MAX_TOGETHER} changes fit in one step` };
+  const touched = new Set<string>();
+  const planned = steps.map((step) => planStep(sources, step, touched));
+  const problem = planned.find((step) => typeof step === "string");
+  return problem === undefined ? { ok: true, changes: planned as EntryChange[] } : { ok: false, problem };
+}
+
 const STEP_MINUTES = 15;
 
 export const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));

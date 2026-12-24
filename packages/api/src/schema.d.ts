@@ -980,6 +980,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/entry-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make several changes to entries at once, all or none. Needs members:create.
+         * @description The changes run in their order, and each one sees the ones before it. When one is refused, nothing is saved.
+         *     An action with a `sale` or with code can only run by itself.
+         */
+        post: operations["changeStaffEntries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/shape": {
         parameters: {
             query?: never;
@@ -3792,6 +3813,28 @@ export interface components {
             data: components["schemas"]["ObjectDefinition"];
         };
         ObjectEntriesResponse: {
+            data: components["schemas"]["ObjectEntry"][];
+        };
+        /** @description `add` needs `object_id`. `change` also needs `entry_id`. `run` also needs `entry_id` and `action_id`. */
+        EntryChange: {
+            /** @enum {string} */
+            kind: "add" | "change" | "run";
+            /** Format: uuid */
+            object_id: string;
+            /** Format: uuid */
+            entry_id?: string;
+            /** @description The `id` of the action, for `run`. */
+            action_id?: string;
+            values?: components["schemas"]["FormValues"];
+            /** @description The `id` of each field that `change` empties. Fields that you leave out stay as they are. */
+            clear?: string[];
+            /** @description The `updated_at` you read, for `change`. An older one returns 409 `version_conflict`. */
+            updated_at?: string;
+        };
+        EntryChangesInput: {
+            changes: components["schemas"]["EntryChange"][];
+        };
+        EntryChangesResponse: {
             data: components["schemas"]["ObjectEntry"][];
         };
         ObjectEntryResponse: {
@@ -7246,6 +7289,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectEntryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    changeStaffEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryChangesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. The entry of each change, in the same order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryChangesResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

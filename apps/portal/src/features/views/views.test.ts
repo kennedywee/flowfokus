@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readViewCss, type Schemas, scopeClasses } from "@flowfokus/api";
 import { appManifest, editApp } from "../apps/facts";
-import { findEntry, lacksValue, listDays, mergeValues, needsQuestion, placeSchedule, type Source, timeOf, viewData } from "./facts";
+import { findEntry, lacksValue, listDays, mergeValues, needsQuestion, placeSchedule, planTogether, type Source, timeOf, viewData } from "./facts";
 
 const entry = (id: string, values: Schemas["FormValues"], references = {}): Schemas["ObjectEntry"] =>
   ({ id, display_name: `Name ${id}`, values, references, available_actions: ["rent"] }) as unknown as Schemas["ObjectEntry"];
@@ -25,6 +25,31 @@ describe("the data of a view", () => {
     expect(needsQuestion(action, { member: "m" })).toBe(false);
     expect(needsQuestion({ ...action, sale: { member: "member", price: "price", sale: "sale" } } as Schemas["AppAction"], { member: "m" })).toBe(true);
     expect(lacksValue([{ id: "name", required: true } as Schemas["FormField"]], {})).toBe(true);
+  });
+});
+
+describe("changes that go together", () => {
+  const table = { object_id: "o", object_name: "Bed", fields: [{ id: "name", required: true }], actions: [{ id: "rent", label: "Rent", asks: [] }, { id: "free", label: "Free", asks: ["why"] }], entries: [entry("1", { bed: "A" }), entry("2", {})] };
+  const sources = [{ as: "entries", table }] as unknown as Source[];
+
+  test("become one request, with the version only on the first change of an entry", () => {
+    const [first] = table.entries;
+    first!.updated_at = "now";
+    expect(planTogether(sources, [{ change: { id: "1" }, values: { bed: null, side: 0 } }, { change: { id: "1" }, values: { bed: "B" } }, { run: { id: "2" }, action: "rent" }, { add: "entries", values: { name: "C" } }])).toEqual({
+      ok: true,
+      changes: [
+        { kind: "change", object_id: "o", entry_id: "1", values: { side: 0 }, clear: ["bed"], updated_at: "now" },
+        { kind: "change", object_id: "o", entry_id: "1", values: { bed: "B" }, clear: [] },
+        { kind: "run", object_id: "o", entry_id: "2", action_id: "rent", values: {} },
+        { kind: "add", object_id: "o", values: { name: "C" } },
+      ],
+    });
+  });
+
+  test("are refused as a whole when one cannot run without a question", () => {
+    expect(planTogether(sources, Array.from({ length: 51 }, () => ({ change: { id: "1" } })))).toEqual({ ok: false, problem: "At most 50 changes fit in one step" });
+    const problems = [[], [{ change: { id: "9" } }], [{ run: { id: "1" }, action: "free" }], [{ add: "entries" }], [{ run: { id: "1" }, action: "rent" }, "x"]].map((steps) => planTogether(sources, steps).ok);
+    expect(problems).toEqual([false, false, false, false, false]);
   });
 });
 

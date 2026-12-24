@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Schemas, ViewPage } from "@flowfokus/api";
 import { useToast } from "../../components/Toast";
-import { runEntryAction } from "../../lib/app.functions";
+import { changeEntries, runEntryAction } from "../../lib/app.functions";
 import { failureMessage } from "../../lib/format";
 import { useCan, useOrganization } from "../../lib/organization";
 import type { Result } from "../../lib/result";
@@ -11,7 +11,7 @@ import { ActionDialog } from "../apps/ActionDialog";
 import { brokenRuleText } from "../apps/facts";
 import { useOpenRecord } from "../apps/useRecordOpener";
 import { EntryDialog } from "../objects/EntryDialog";
-import { type Entry, findEntry, lacksValue, mergeValues, needsQuestion, type Source, type Values } from "./facts";
+import { type Entry, findEntry, lacksValue, mergeValues, needsQuestion, planTogether, type Source, type TogetherStep, type Values } from "./facts";
 
 type Table = Schemas["AppTable"];
 type Question =
@@ -22,6 +22,7 @@ export interface ViewApp {
   run: (entry: { id: string }, action: string, answers?: Record<string, unknown>) => Promise<boolean>;
   add: (source: string, values?: Record<string, unknown>) => Promise<boolean>;
   change: (entry: { id: string }, values: Record<string, unknown>) => Promise<boolean>;
+  together: (steps: readonly TogetherStep[]) => Promise<boolean>;
   open: (entry: { id: string }) => Promise<boolean>;
   checkIn: (booking: { id: string }) => Promise<boolean>;
   goTo: (page: ViewPage) => Promise<boolean>;
@@ -112,6 +113,13 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
         const found = findEntry(sources, target.id);
         if (!found || !isOwned(found.table)) return refuse("This cannot be changed here");
         return save(found.table, found.entry, mergeValues(found.entry.values, values));
+      },
+      async together(steps) {
+        if (!ready()) return false;
+        const plan = planTogether(sources, steps);
+        if (!plan.ok) return refuse("Nothing changed", plan.problem);
+        const fields = sources.flatMap(({ table }) => table.fields);
+        return send(changeEntries({ data: { slug: org, changes: plan.changes } }), (made) => (made.length === 1 ? "Saved" : `Saved · ${made.length} changes`), fields);
       },
       async open(target) {
         const found = findEntry(sources, target.id);

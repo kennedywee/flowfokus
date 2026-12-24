@@ -818,6 +818,29 @@ export function entryActionInput(value: unknown): EntryActionInput {
   };
 }
 
+export type EntryChangesInput = SlugInput & Schemas["EntryChangesInput"];
+
+const MAX_CHANGES = 50;
+
+export function entryChangesInput(value: unknown): EntryChangesInput {
+  const input = record(value);
+  if (!Array.isArray(input.changes) || input.changes.length === 0 || input.changes.length > MAX_CHANGES) throw new InputError("Invalid changes");
+  const changes = input.changes.map((item): Schemas["EntryChange"] => {
+    const { kind, values, clear, updated_at: updatedAt, ...ids } = record(item);
+    if (kind !== "add" && kind !== "change" && kind !== "run") throw new InputError("Invalid change");
+    return {
+      kind,
+      object_id: uuidField(ids, "object_id"),
+      ...(kind === "add" ? {} : { entry_id: uuidField(ids, "entry_id") }),
+      ...(kind === "run" ? { action_id: textField(ids, "action_id", 60) } : {}),
+      values: formValues(values),
+      ...(kind === "change" && Array.isArray(clear) ? { clear: clear.map(String) } : {}),
+      ...(kind === "change" && typeof updatedAt === "string" ? { updated_at: updatedAt } : {}),
+    };
+  });
+  return { slug: slugField(input), changes };
+}
+
 export type AppStartInput = SlugInput & Schemas["AppCreate"];
 
 function manifestField(input: Record<string, unknown>): Schemas["AppManifest"] {
