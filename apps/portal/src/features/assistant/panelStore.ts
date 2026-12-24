@@ -3,7 +3,6 @@ import type { AssistantPanel } from "../../lib/validate";
 export interface PanelState extends AssistantPanel {
   app: { id: string; name: string } | null;
   savedDraft: string | null;
-  asking: string | null;
   part: { text: string; path: string } | null;
   turn: number;
 }
@@ -27,7 +26,7 @@ export function pageChatId(pathname: string, slug: string): string | null {
 
 export function createPanelStore({ start, save, watchPageChat }: PanelSource): PanelStore {
   const listeners = new Set<() => void>();
-  let state: PanelState = { ...start, app: null, savedDraft: null, asking: null, part: null, turn: 0 };
+  let state: PanelState = { ...start, app: null, savedDraft: null, part: null, turn: 0 };
   let unwatch: (() => void) | undefined;
 
   function show(change: Partial<PanelState>) {

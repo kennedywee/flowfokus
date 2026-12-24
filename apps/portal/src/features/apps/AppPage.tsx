@@ -12,7 +12,6 @@ import { useToast } from "../../components/Toast";
 import { applyApp } from "../../lib/app.functions";
 import { useAction } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
-import { useAssistantPanel } from "../assistant/panel";
 import { EntryDialog } from "../objects/EntryDialog";
 import { AppScreen } from "./AppScreen";
 import { AppTable } from "./AppTable";
@@ -36,7 +35,7 @@ export function AppPage({ view, app, preview }: { view: Schemas["AppPageView"]; 
         {view.draft ? <TagChip tone="warning">{preview ? "Preview" : "Draft"}</TagChip> : null}
         {stats.length ? <HeroStats stats={stats} /> : null}
       </ListHead>
-      {preview ? null : view.draft ? <ApplyDraft view={view} /> : <ChangeScreen view={view} app={app} />}
+      {view.draft && !preview ? <ApplyDraft view={view} /> : null}
       {view.blocks.map(({ table, screen, view: own }, index) => {
         if (own) return <ViewBlock key={index} own={own} app={app} draft={view.draft} repeatsTitle={own.title === view.title} preview={preview} />;
         const shown = screen?.table ?? table;
@@ -47,20 +46,6 @@ export function AppPage({ view, app, preview }: { view: Schemas["AppPageView"]; 
         ) : null;
       })}
     </div>
-  );
-}
-
-function ChangeScreen({ view, app }: { view: Schemas["AppPageView"]; app: string }) {
-  const { sidebar } = useOrganization();
-  const { allowed, show } = useAssistantPanel();
-  if (!allowed) return null;
-  const alone = sidebar?.app === app ? null : { id: view.app_id, name: view.app_name };
-  return (
-    <PageActions>
-      <Button type="button" variant="secondary" size="compact" onClick={() => show({ open: true, chatId: null, app: alone, asking: view.title, part: null })}>
-        Change screen
-      </Button>
-    </PageActions>
   );
 }
 

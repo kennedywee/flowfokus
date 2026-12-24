@@ -17,7 +17,7 @@ const icon = { "aria-hidden": true, focusable: false } as const;
 export function AssistantPanel() {
   const { slug } = useOrganization();
   const { state, show } = useAssistantPanel();
-  const { open, chatId, opened, app, asking, turn } = state;
+  const { open, chatId, opened, app, turn } = state;
   if (!open) return null;
 
   function close() {
@@ -47,8 +47,8 @@ export function AssistantPanel() {
             <Icon name="openExternally" {...icon} />
           </Link>
         ) : null}
-        {chatId || app || asking ? (
-          <Button type="button" variant="ghost" size="icon-compact" aria-label="New chat" onClick={() => show({ chatId: null, app: null, asking: null })}>
+        {chatId || app ? (
+          <Button type="button" variant="ghost" size="icon-compact" aria-label="New chat" onClick={() => show({ chatId: null, app: null })}>
             <Icon name="plus" {...icon} />
           </Button>
         ) : null}
@@ -60,7 +60,7 @@ export function AssistantPanel() {
         <PanelChat key={`${chatId}/${turn}`} chatId={chatId} opened={opened} />
       ) : (
         <Loaded title="The assistant did not load" read={() => getAssistant({ data: { slug } })}>
-          {(assistant) => <NewChat key={app?.id ?? asking} assistant={assistant} app={app} asking={asking} />}
+          {(assistant) => <NewChat key={app?.id} assistant={assistant} app={app} />}
         </Loaded>
       )}
     </aside>
