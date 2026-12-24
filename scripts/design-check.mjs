@@ -18,6 +18,15 @@ export function colorFindings(source, path) {
   })
 }
 
+export function selectorFindings(source, path) {
+  const clean = source.replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
+  return clean.split('\n').flatMap((line, index) =>
+    />\s*:not\(/.test(line)
+      ? [`${path}:${index + 1}: Name the children with > :is(...). A > :not(...) selector also styles a dialog and its backdrop.`]
+      : [],
+  )
+}
+
 function cssFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = resolve(directory, entry.name)
@@ -32,7 +41,8 @@ export function checkDesign(root) {
     for (const path of cssFiles(source)) {
       const name = relative(source, path)
       if (name === 'styles/primitives.css' || name === 'styles/tokens.css') continue
-      findings.push(...colorFindings(readFileSync(path, 'utf8'), relative(root, path)))
+      const css = readFileSync(path, 'utf8')
+      findings.push(...colorFindings(css, relative(root, path)), ...selectorFindings(css, relative(root, path)))
     }
     // Raw palettes must not acquire semantic dependencies.
     const primitive = readFileSync(resolve(source, 'styles/primitives.css'), 'utf8')
