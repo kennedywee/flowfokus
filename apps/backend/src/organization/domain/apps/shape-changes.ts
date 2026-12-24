@@ -3,7 +3,9 @@ import { Exit, Schema } from 'effect'
 import type { StoredManifest } from '../../db/schema.ts'
 import { findRecordKind } from '../records/fields.ts'
 import { RECORD_NAMES } from './business.ts'
+import { viewName } from './changes.ts'
 import { needsCode, shapeProblems } from './manifest.ts'
+import { isReadyMade } from './views.ts'
 import type { Problems } from './parts.ts'
 import { readsOf } from './view-checks.ts'
 
@@ -183,6 +185,12 @@ function readsOtherData(before: StoredManifest, after: StoredManifest, decision:
   })
 }
 
+// WHY: A custom view runs in the session of everyone who opens it, so the assistant never puts one live by itself.
+const listNewViews = (before: StoredManifest, after: StoredManifest) =>
+  (after.views ?? [])
+    .filter(({ id, source }) => !isReadyMade(source) && before.views?.find((view) => view.id === id)?.source !== source)
+    .map((view) => viewName(after, view) ?? view.id)
+
 export interface Risk {
   label: string
   value: string
@@ -205,6 +213,7 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
     ...lines('No longer checked', ended.map(({ decision }) => decision.label)),
     ...lines('Records a sale', sales.map(({ action }) => action.label)),
     ...lines('Runs code', coded.map(({ action }) => action.label)),
+    ...lines('Screens with new code', listNewViews(before, after)),
     ...lines('Runs by itself', automations.map(({ name }) => name)),
   ]
 }

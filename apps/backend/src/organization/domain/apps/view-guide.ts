@@ -62,7 +62,7 @@ Icons: ${VIEW_ICONS.join(', ')}.
 <Tabs label items={[{ value, label }]} value onChange> <Select label options={[{ value, label }]} value placeholder onChange> <Input label value type="text|search|number|date" placeholder hideLabel onChange> <Checkbox label checked onChange> <Stepper label value min max onChange>. onChange gets the value, not an event.
 <DayPicker label value today days={7} marks={{ "2026-01-31": 4 }} onChange>: a strip of days with counts.
 <Dialog open title onClose footer> <Menu label items={[{ label, onClick }]}>the button text</Menu>
-<Board label columns={[{ id, title, tone? }]} cards={[{ id, column, title, text?, tone?, badge? }]} onMove={(cardId, columnId) => ...} onOpen={(cardId) => ...}>: cards that people drag, or move with a menu.
+<Board label columns={[{ id, title, tone? }]} cards={[{ id, column, title, text?, tone?, badge?, moves? }]} onMove={(cardId, columnId) => ...} onOpen={(cardId) => ...}>: cards that people drag, or move with a menu. moves lists the ids of the columns that a card can go to now. Leave it out for all of them.
 <Schedule label from="09:00" to="18:00" now={now} columns={[{ id, title }]} items={[{ id, column, start, end, title, text?, tone? }]} onOpen={(id)} onSlot={(columnId, time)} onMove={(id, columnId, time)}>: a day by room or person. onSlot is a click on empty time.
 <Style css={css}>: your own CSS for your own class names.
 

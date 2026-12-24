@@ -4,7 +4,8 @@ const css = ".sheet { display: grid; gap: 6px; margin: 0; padding: 0; list-style
   + ".tee { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); }"
   + ".next { border-color: var(--color-ink); }"
   + ".past { opacity: 0.55; }"
-  + ".time { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }"
+  + ".time { min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }"
+  + ".time:hover { text-decoration: underline; }"
   + ".slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr)); gap: 6px; }"
   + ".slot { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-well); color: inherit; font: inherit; text-align: start; cursor: pointer; transition: border-color 150ms, background-color 200ms; }"
   + ".slot:hover { border-color: var(--color-ink-3); }"
@@ -48,7 +49,7 @@ export default function TeeSheet({ entries, records, today, now, app }) {
           const open = Math.min(tee.values.free, Math.max(1, MOST_SLOTS - players.length))
           return (
             <li key={tee.id} className={"tee" + (tee === next ? " next" : "") + (day === today && endOf(tee.values) <= now ? " past" : "")}>
-              <span className="time">{tee.values.time}</span>
+              <button className="time" aria-label={"Open " + tee.values.time} onClick={() => app.open(tee)}>{tee.values.time}</button>
               <div className="slots">
                 {players.map((booking) => (
                   <button key={booking.id} className={booking.values.status === "Here" ? "slot here" : "slot"} onClick={() => setPlayerId(booking.id)}>

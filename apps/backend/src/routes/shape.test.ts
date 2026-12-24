@@ -315,6 +315,16 @@ describe('the assistant and the shape', () => {
     expect(gym.count('apps')).toBe(1)
   })
 
+  it('asks before a screen with new code goes live', async () => {
+    const page = { slug: 'wall', title: 'Wall', blocks: [{ kind: 'view', title: 'Member wall', object_type: '$members', view: 'wall' }] }
+    const views = [{ id: 'wall', source: 'import { Text } from "flowfokus"\nexport default ({ entries }) => <Text>{entries.length}</Text>' }]
+    const { ask, read } = await start([call('change_shape', { changes: { pages: [page], views } as never })])
+    const [change] = (await ask('Show my members as a wall')).messages.flatMap(({ change: made }) => (made ? [made] : []))
+    expect(change).toMatchObject({ state: 'waiting' })
+    expect(change?.facts).toContainEqual({ label: 'Screens with new code', value: 'Member wall', before: null })
+    expect((await read()).manifest.views).toBeUndefined()
+  })
+
   it('makes a safe change at once, and asks before one that can refuse a booking', async () => {
     const { gym, ask, read } = await start(
       [call('change_shape', { changes: { record_fields: { member: [HANDICAP] } } })],

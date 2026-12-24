@@ -37,7 +37,7 @@ function compare<T>(
   ]
 }
 
-const viewName = ({ pages }: StoredManifest, { id }: Schemas['AppView']) =>
+export const viewName = ({ pages }: StoredManifest, { id }: Schemas['AppView']) =>
   pages.flatMap(({ blocks }) => blocks).find((block) => block.kind === 'view' && block.view === id)?.title
 
 // WHY: An automation acts without a person, so it has its own line also when its whole object is new.

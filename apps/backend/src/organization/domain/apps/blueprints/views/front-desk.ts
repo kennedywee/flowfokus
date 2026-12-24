@@ -56,7 +56,7 @@ export default function FrontDesk({ entries, records, today, now, app }) {
           <ul className="found">
             {found.map((member) => {
               const booking = bookingToday(member)
-              const note = noteOf(member.values, {}, today)
+              const note = noteOf(member.values, programs.get(booking?.values.program)?.values ?? {}, today)
               return (
                 <li key={member.id} className="person">
                   <Avatar name={member.name} />

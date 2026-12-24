@@ -2,12 +2,14 @@ export const GRADING_BOARD = `import { Board, Button, Empty, Row, Stack } from "
 
 const COLUMNS = [{ id: "Planned", title: "Planned" }, { id: "Passed", title: "Passed", tone: "good" }, { id: "Not passed", title: "Not passed", tone: "warning" }]
 const MOVES = { Passed: "pass", "Not passed": "not_pass" }
+const movesOf = (actions) => Object.keys(MOVES).filter((column) => actions.includes(MOVES[column]))
 
 export default function GradingBoard({ entries, app }) {
   const add = <Button icon="add" variant="primary" onClick={() => app.add("entries", { result: "Planned" })}>Plan a grading</Button>
-  const cards = entries.map(({ id, name, names, values }) => ({
+  const cards = entries.map(({ id, name, names, values, actions }) => ({
     id,
     column: values.result,
+    moves: movesOf(actions),
     title: names.member ?? name,
     text: [name, values.graded_on].filter(Boolean).join(" · "),
     badge: values.new_belt,
@@ -17,7 +19,7 @@ export default function GradingBoard({ entries, app }) {
   return (
     <Stack gap={4}>
       <Row justify="end">{add}</Row>
-      <Board label="Gradings" columns={COLUMNS} cards={cards} onOpen={(id) => app.open(find(id))} onMove={(id, column) => app.run(find(id), MOVES[column] ?? "")} />
+      <Board label="Gradings" columns={COLUMNS} cards={cards} onOpen={(id) => app.open(find(id))} onMove={(id, column) => app.run(find(id), MOVES[column])} />
     </Stack>
   )
 }

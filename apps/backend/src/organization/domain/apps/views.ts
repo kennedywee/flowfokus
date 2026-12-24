@@ -31,8 +31,9 @@ const listViewBlocks = ({ pages }: Pick<StoredManifest, 'pages'>): ViewBlock[] =
 // WHY: Our own ready-made views come from this repository, so they also work where custom ones are off, and need no test draw.
 const READY_MADE: ReadonlySet<string> = new Set(BLUEPRINTS.flatMap(({ manifest }) => (manifest.views ?? []).map(({ source }) => source)))
 
+export const isReadyMade = (source: string) => READY_MADE.has(source)
 export const VIEWS_OFF = 'Custom screens are switched off here.'
-export const isViewAllowed = (source: string) => Effect.map(ApiEnv, (env) => READY_MADE.has(source) || areViewsEnabled(env))
+export const isViewAllowed = (source: string) => Effect.map(ApiEnv, (env) => isReadyMade(source) || areViewsEnabled(env))
 
 const wrongView = (index: number, problem: string) =>
   apiError(422, 'validation_failed', 'The app would not work like this.', { [`views.${index}.source`]: [problem] })
@@ -55,7 +56,7 @@ export const drawView = Effect.fn('Apps.drawView')(function* (organizationId: st
 
 export const requireWorkingViews = Effect.fn('Apps.requireWorkingViews')(function* (organizationId: string, manifest: StoredManifest, today: string) {
   for (const [index, { id, source }] of (manifest.views ?? []).entries()) {
-    if (READY_MADE.has(source)) continue
+    if (isReadyMade(source)) continue
     if (!(yield* isViewAllowed(source))) return yield* wrongView(index, 'cannot be used here: custom screens are switched off')
     const reads = listViewBlocks(manifest).filter(({ view }) => view === id)
     for (const { reads: more = [] } of reads) {

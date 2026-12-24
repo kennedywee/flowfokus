@@ -55,6 +55,7 @@ flowchart LR
 - The portal serves the module at `/<business>/view-code/<app>/<view>`, for signed-in staff who may see the app. The content security policy stays the same.
 - The compiler hides names such as `window`, `document`, and `fetch`. Some tags and props are refused, such as `iframe` and `dangerouslySetInnerHTML`. This keeps a view on the kit. **It is not protection against hostile code.**
 - When a view fails, staff see the reason and a plain table of the entries.
+- When the assistant adds a view or changes its source in the [shape](shape.md), a person confirms it before it is live.
 
 ## Our own views
 

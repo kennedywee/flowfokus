@@ -1,4 +1,4 @@
-import { type ComponentType, createElement, Fragment, type ReactNode, Suspense, use, useCallback, useMemo, useReducer, useState } from "react";
+import { type ComponentType, createElement, Fragment, type ReactNode, Suspense, use, useCallback, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { CatchBoundary, ClientOnly } from "@tanstack/react-router";
 import { type Schemas, scopeClasses, VIEW_MODULE, VIEW_REFUSED, type ViewHook } from "@flowfokus/api";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,17 +74,25 @@ export function CustomView({ view, app: appSlug, draft, onOpen, onChanged }: { v
   );
 }
 
+const CLOCK_MS = 10_000;
+
+function subscribeToClock(onTick: () => void) {
+  const timer = setInterval(onTick, CLOCK_MS);
+  return () => clearInterval(timer);
+}
+
 const Waiting = () => <Skeleton className="view-waiting" />;
 
 function Running({ view, url, draft }: { view: Shown; url: string; draft: boolean }) {
   const View = use(loadView(url));
   const { timezone } = useOrganization();
+  const now = useSyncExternalStore(subscribeToClock, () => nowIn(timezone));
   const data = useMemo(() => viewData(view.sources), [view.sources]);
   const { app, onGesture, dialogs } = useViewApp(view.sources, draft);
   return (
     <>
       <div className="app-view" onClickCapture={onGesture} onPointerUpCapture={onGesture} onKeyDownCapture={onGesture}>
-        {createElement(View, { ...data, today: view.today, now: nowIn(timezone), app })}
+        {createElement(View, { ...data, today: view.today, now, app })}
       </div>
       {dialogs}
     </>
