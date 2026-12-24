@@ -25,7 +25,6 @@ export const metaobjectDefinitions = sqliteTable(
     fields: text('fields', { mode: 'json' }).$type<StoredField[]>().notNull(),
     rules: text('rules', { mode: 'json' }).$type<StoredRule[]>().notNull().default([]),
     actions: text('actions', { mode: 'json' }).$type<StoredAction[]>().notNull().default([]),
-    automations: text('automations', { mode: 'json' }).$type<StoredAutomation[]>().notNull().default([]),
     sectionOrder: text('section_order', { mode: 'json' }).$type<string[]>().notNull().default([]),
     archivedAt: text('archived_at'),
     createdAt: text('created_at').notNull(),
@@ -72,40 +71,5 @@ export const metaobjectLinks = sqliteTable(
   ],
 )
 
-export const automationRuns = sqliteTable(
-  'automation_runs',
-  {
-    id: text('id').primaryKey(),
-    organizationId: text('organization_id').notNull(),
-    definitionId: text('definition_id').notNull().references(() => metaobjectDefinitions.id),
-    entryId: text('entry_id').notNull().references(() => metaobjectEntries.id),
-    automationId: text('automation_id').notNull(),
-    label: text('label').notNull(),
-    dueOn: text('due_on'),
-    error: text('error'),
-    ranAt: text('ran_at').notNull(),
-  },
-  (table) => [
-    unique('automation_runs_due_unique').on(table.entryId, table.automationId, table.dueOn),
-    index('index_automation_runs_definition').on(table.definitionId, table.ranAt),
-  ],
-)
-
-export const automationFailures = sqliteTable(
-  'automation_failures',
-  {
-    id: text('id').primaryKey(),
-    organizationId: text('organization_id').notNull(),
-    definitionId: text('definition_id').notNull().references(() => metaobjectDefinitions.id),
-    automationId: text('automation_id').notNull(),
-    label: text('label').notNull(),
-    memberName: text('member_name').notNull(),
-    error: text('error').notNull(),
-    ranAt: text('ran_at').notNull(),
-  },
-  (table) => [index('index_automation_failures_definition').on(table.definitionId, table.ranAt)],
-)
-
-export type AutomationRunRow = typeof automationRuns.$inferSelect
 export type MetaobjectDefinitionRow = typeof metaobjectDefinitions.$inferSelect
 export type MetaobjectEntryRow = typeof metaobjectEntries.$inferSelect

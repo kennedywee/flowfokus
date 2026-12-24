@@ -1,3 +1,10 @@
+export {
+  type AutomationRunRow,
+  automationRuns,
+  automations,
+  automationVersions,
+  type StoredGraph,
+} from './schema/automations.ts'
 export { type AppRow, apps, type AppVersionRow, appVersions, type StoredManifest } from './schema/apps.ts'
 export {
   benefitGrants,
@@ -28,9 +35,6 @@ export {
 export { events } from './schema/events.ts'
 export { type ScheduledJobRow, scheduledJobs } from './schema/jobs.ts'
 export {
-  automationFailures,
-  type AutomationRunRow,
-  automationRuns,
   type MetaobjectDefinitionRow,
   metaobjectDefinitions,
   metaobjectLinks,

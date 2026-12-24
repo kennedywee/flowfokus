@@ -1,7 +1,7 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { Effect, Schema } from 'effect'
 import { apiError } from '../../../http/errors.ts'
-import { loadObjects } from '../objects/index.ts'
+import { loadLiveAutomations, loadObjects } from '../objects/index.ts'
 import { BLUEPRINTS } from './blueprints.ts'
 import { requireWorkingCode, tryAction, tryDecision, tryScreen } from './code.ts'
 import { checkManifest } from './check.ts'
@@ -69,8 +69,8 @@ const TOOLS: readonly AppTool[] = [
     description: 'The metaobjects of the business with their fields. Never returns entries.',
     input: NoInput,
     run: ({ organizationId }) =>
-      loadObjects(organizationId).pipe(
-        Effect.map((objects) =>
+      Effect.all([loadObjects(organizationId), loadLiveAutomations(organizationId)]).pipe(
+        Effect.map(([objects, live]) =>
           objects.map(({ definition }) => ({
             type: definition.type,
             name: definition.name,
@@ -78,7 +78,7 @@ const TOOLS: readonly AppTool[] = [
             fields: definition.fields,
             rules: definition.rules,
             actions: definition.actions,
-            automations: definition.automations,
+            automations: (live.get(definition.id) ?? []).map(({ automation }) => automation),
           })),
         ),
       ),

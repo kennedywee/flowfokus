@@ -99,6 +99,13 @@
       "when": 1798077877318,
       "tag": "0013_metaobject_names",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798078065505,
+      "tag": "0014_automation_tables",
+      "breakpoints": true
     }
   ]
 }

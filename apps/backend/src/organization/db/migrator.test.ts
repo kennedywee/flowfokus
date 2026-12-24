@@ -87,6 +87,69 @@ describe('organization migrations', () => {
     ])
   })
 
+  it('moves the automations of apps and their history into the automation tables', () => {
+    const { sqlite, storage } = createTestStorage()
+    const migrations = loadOrganizationMigrations()
+    const until = (idx: number) => ({ ...migrations, journal: { entries: migrations.journal.entries.filter((entry) => entry.idx <= idx) } })
+    applyMigrations(storage, until(13), OPTIONS)
+    const release = { id: 'release', start: { kind: 'date', field: 'until', days: 1 }, action: 'release' }
+    const intake = { id: 'intake', start: { kind: 'booking.confirmed', first: true }, adds: [{ field: 'member', from: 'member' }] }
+    sqlite.exec(`
+      INSERT INTO apps (id, organization_id, slug, created_at, updated_at) VALUES ('app', 'org', 'lockers', 'then', 'then');
+      INSERT INTO metaobject_definitions (id, organization_id, app_id, kind, type, name, fields, automations, created_at, updated_at) VALUES
+        ('locker', 'org', 'app', 'custom', 'locker', 'Locker', '[]', '${JSON.stringify([release, intake])}', 'then', 'then');
+      INSERT INTO metaobject_entries (id, organization_id, definition_id, name, fields, "values", created_at) VALUES ('a1', 'org', 'locker', 'Locker', '[]', '{}', 'then');
+      INSERT INTO automation_runs (id, organization_id, definition_id, entry_id, automation_id, label, due_on, error, ran_at) VALUES
+        ('dated', 'org', 'locker', 'a1', 'release', 'Release after Until', '2026-12-01', NULL, '2026-12-01'),
+        ('failed', 'org', 'locker', 'a1', 'release', 'Release after Until', NULL, 'Notes is needed.', '2026-12-02'),
+        ('gone', 'org', 'locker', 'a1', 'removed', 'Close when an entry is added', NULL, NULL, '2026-11-01');
+    `)
+    applyMigrations(storage, until(14), OPTIONS)
+    const moved = sqlite
+      .query('SELECT key, position, trigger, archived_at, status, graph FROM automations JOIN automation_versions v ON v.automation_id = automations.id ORDER BY key')
+      .all() as { graph: string }[]
+    const read: unknown[] = moved.map((row) => ({ ...row, graph: JSON.parse(row.graph) as unknown }))
+    expect(read).toEqual([
+      {
+        key: 'intake',
+        position: 1,
+        trigger: 'booking.confirmed',
+        archived_at: null,
+        status: 'live',
+        graph: {
+          nodes: [
+            { id: 'start', kind: 'trigger', settings: { first: true, type: 'booking.confirmed' } },
+            { id: 'step', kind: 'add_entry', settings: { adds: intake.adds } },
+          ],
+          edges: [{ from: 'start', to: 'step' }],
+        },
+      },
+      {
+        key: 'release',
+        position: 0,
+        trigger: 'entry.date',
+        archived_at: null,
+        status: 'live',
+        graph: {
+          nodes: [
+            { id: 'start', kind: 'trigger', settings: { field: 'until', days: 1, type: 'entry.date' } },
+            { id: 'step', kind: 'run_action', settings: { action: 'release' } },
+          ],
+          edges: [{ from: 'start', to: 'step' }],
+        },
+      },
+      { key: 'removed', position: 0, trigger: null, archived_at: '2026-11-01', status: 'past', graph: { nodes: [], edges: [] } },
+    ])
+    expect(
+      sqlite.query('SELECT r.id, a.key, r.subject_id, r.entry_id, r.run_key, r.status, r.error FROM automation_runs r JOIN automations a ON a.id = r.automation_id ORDER BY r.id').all(),
+    ).toEqual([
+      { id: 'dated', key: 'release', subject_id: 'a1', entry_id: 'a1', run_key: '2026-12-01', status: 'done', error: null },
+      { id: 'failed', key: 'release', subject_id: 'a1', entry_id: 'a1', run_key: 'failed', status: 'failed', error: 'Notes is needed.' },
+      { id: 'gone', key: 'removed', subject_id: 'a1', entry_id: 'a1', run_key: 'gone', status: 'done', error: null },
+    ])
+    expect(sqlite.query('PRAGMA foreign_key_check').all()).toEqual([])
+  })
+
   it('rebuilds a table that other records point to and keeps its rows', () => {
     const { sqlite, storage } = objectWithNotes()
     applyMigrations(storage, source(CREATE, REBUILD), { ...OPTIONS, restorePoint: 'bookmark-1' })
