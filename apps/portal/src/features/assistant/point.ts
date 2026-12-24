@@ -1,5 +1,6 @@
 const MAX_PART = 500;
 const MAX_TEXT = 120;
+const LATE_CLICK_MS = 400;
 const POINTING = "pointing";
 
 const textOf = (element: Element) => {
@@ -29,7 +30,7 @@ function describePart(element: Element, root: Element): string {
 
 let cancel: (() => void) | null = null;
 
-const HELD = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "dragstart"] as const;
+const HELD = ["pointerdown", "mousedown", "mouseup", "touchstart", "dragstart"] as const;
 
 export function pickPart(): Promise<string | null> {
   cancel?.();
@@ -68,6 +69,20 @@ export function pickPart(): Promise<string | null> {
     for (const name of HELD) {
       document.addEventListener(name, (event) => partAt(event) && (event.preventDefault(), event.stopPropagation()), { ...listen, passive: false });
     }
+    // WHY: A phone sends no click after a held touch, so the end of the touch picks the part. Some send it anyway, and it must not press the part.
+    document.addEventListener(
+      "pointerup",
+      (event) => {
+        const part = partAt(event);
+        if (!part) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.pointerType !== "touch") return;
+        document.addEventListener("click", (late) => (late.preventDefault(), late.stopPropagation()), { capture: true, once: true, signal: AbortSignal.timeout(LATE_CLICK_MS) });
+        finish(describePart(part, root));
+      },
+      listen,
+    );
     document.addEventListener(
       "click",
       (event) => {

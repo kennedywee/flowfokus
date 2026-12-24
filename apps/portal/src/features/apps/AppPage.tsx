@@ -52,8 +52,8 @@ export function AppPage({ view, app, preview }: { view: Schemas["AppPageView"]; 
 
 function ChangeScreen({ view, app }: { view: Schemas["AppPageView"]; app: string }) {
   const { sidebar } = useOrganization();
-  const { allowed, state, show } = useAssistantPanel();
-  if (!allowed || state.asking === view.title) return null;
+  const { allowed, show } = useAssistantPanel();
+  if (!allowed) return null;
   const alone = sidebar?.app === app ? null : { id: view.app_id, name: view.app_name };
   return (
     <PageActions>

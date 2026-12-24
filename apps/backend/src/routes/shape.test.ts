@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
 import type { Schemas } from '@flowfokus/api'
 import { BLUEPRINTS } from '../organization/domain/apps/index.ts'
-import { listRisks, readChanges, USUAL } from '../organization/domain/apps/shape-changes.ts'
+import { listChangedPages, listRisks, mergeChanges, readChanges, USUAL } from '../organization/domain/apps/shape-changes.ts'
 import { startLockers } from '../test/apps.ts'
 import { call, openAssistant, use } from '../test/assistant.ts'
 import { openCodeLoader } from '../test/code.ts'
@@ -409,6 +409,15 @@ describe('the assistant and the shape', () => {
     const { ask, read } = await start([call('change_shape', { changes: changes as never })])
     expect(cardOf(await ask('Renting a buggy costs RM 80'))).toMatchObject({ state: 'waiting' })
     expect((await read()).revision).toBeNull()
+  })
+
+  it('previews the pages that show a changed list, after the pages that change', () => {
+    const before = mergeChanges(USUAL, { objects: [BUGGY], pages: [BUGGIES] } as never)
+    const rent = { id: 'rent', label: 'Rent', asks: [], sets: [] }
+    const page = { ...BUGGIES, slug: 'other', title: 'Other' }
+    const after = mergeChanges(before, { objects: [{ ...BUGGY, actions: [rent] }], pages: [page] } as never)
+    expect(listChangedPages(before, after).map(({ slug }) => slug)).toEqual(['other', BUGGIES.slug])
+    expect(listChangedPages(after, after)).toEqual([])
   })
 })
 
