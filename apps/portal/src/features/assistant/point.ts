@@ -78,7 +78,7 @@ export function pickPart(): Promise<string | null> {
         event.preventDefault();
         event.stopPropagation();
         if (event.pointerType !== "touch") return;
-        document.addEventListener("click", (late) => (late.preventDefault(), late.stopPropagation()), { capture: true, once: true, signal: AbortSignal.timeout(LATE_CLICK_MS) });
+        document.addEventListener("click", (late) => partAt(late) && (late.preventDefault(), late.stopPropagation()), { capture: true, once: true, signal: AbortSignal.timeout(LATE_CLICK_MS) });
         finish(describePart(part, root));
       },
       listen,
