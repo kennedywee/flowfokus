@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux'
 import type { Schemas } from '@flowfokus/api'
 import { BLUEPRINTS } from '../organization/domain/apps/index.ts'
-import { listRisks, readChanges, USUAL } from '../organization/domain/apps/shape-changes.ts'
+import { listChangedPages, listRisks, mergeChanges, readChanges, USUAL } from '../organization/domain/apps/shape-changes.ts'
 import { startLockers } from '../test/apps.ts'
 import { call, openAssistant, use } from '../test/assistant.ts'
 import { openCodeLoader } from '../test/code.ts'
@@ -318,11 +318,37 @@ describe('the assistant and the shape', () => {
   it('asks before a screen with new code goes live', async () => {
     const page = { slug: 'wall', title: 'Wall', blocks: [{ kind: 'view', title: 'Member wall', object_type: '$members', view: 'wall' }] }
     const views = [{ id: 'wall', source: 'import { Text } from "flowfokus"\nexport default ({ entries }) => <Text>{entries.length}</Text>' }]
-    const { ask, read } = await start([call('change_shape', { changes: { pages: [page], views } as never })])
-    const [change] = (await ask('Show my members as a wall')).messages.flatMap(({ change: made }) => (made ? [made] : []))
-    expect(change).toMatchObject({ state: 'waiting' })
+    const { gym, ask, read } = await start([call('change_shape', { changes: { pages: [page], views } as never })])
+    const chat = await ask('Show my members as a wall')
+    const [change] = chat.messages.flatMap(({ change: made }) => (made ? [made] : []))
+    expect(change).toMatchObject({ state: 'waiting', preview_pages: [{ slug: 'wall', title: 'Wall' }] })
+    const path = `/staff/assistant/chats/${chat.id}/changes/${change!.id}`
+    const { status, data } = await gym.staff<Schemas['ShapePreview']>('GET', `${path}/preview/wall`)
+    expect(status).toBe(200)
+    expect(data).toMatchObject({ app: null, page: { title: 'Wall', draft: true, blocks: [{ view: { view: 'wall', sources: [{ as: 'entries' }] } }] }, views: [{ view: 'wall' }] })
+    expect(data.page.blocks[0]?.view?.sources[0]?.table.entries.length).toBe(gym.count('members'))
+    expect((await gym.staff('GET', `${path}/preview/other`)).status).toBe(409)
+    expect((await gym.staffWith(['members:read'])('GET', `${path}/preview/wall`)).status).toBe(403)
+    const dismissed = await gym.staff<Schemas['AssistantChat']>('POST', `${path}/dismiss`)
+    expect(dismissed.data.messages.find(({ change: made }) => made)?.change?.preview_pages).toBeUndefined()
+    expect((await gym.staff('GET', `${path}/preview/wall`)).status).toBe(409)
     expect(change?.facts).toContainEqual({ label: 'Screens with new code', value: 'Member wall', before: null })
     expect((await read()).manifest.views).toBeUndefined()
+  })
+
+  it('previews a page with the entries that a change adds, and saves nothing', async () => {
+    const { gym } = await start()
+    const changes = {
+      objects: [{ type: 'buggy', name: 'Buggy', fields: [{ id: 'number', label: 'Number', kind: 'text', required: true, options: [] }] }],
+      pages: [{ slug: 'buggies', title: 'Buggies', blocks: [{ kind: 'table', title: 'Buggies', object_type: 'buggy', columns: ['number'] }] }],
+      entries: [{ object_type: 'buggy', values: { number: '1' } }, { object_type: 'buggy', values: { number: '2' } }],
+    }
+    const { status, data } = await gym.staff<Schemas['ShapePreview']>('POST', '/staff/shape/preview', { revision: null, changes, page: 'buggies' })
+    expect(status).toBe(200)
+    expect(data.page.blocks[0]?.table?.entries.map(({ display_name: name }) => name)).toEqual(['1', '2'])
+    expect(gym.count('apps')).toBe(0)
+    expect(gym.count('metaobject_entries')).toBe(0)
+    expect((await gym.staff('POST', '/staff/shape/preview', { revision: 4, changes, page: 'buggies' })).status).toBe(409)
   })
 
   it('makes a safe change at once, and asks before one that can refuse a booking', async () => {
@@ -383,6 +409,15 @@ describe('the assistant and the shape', () => {
     const { ask, read } = await start([call('change_shape', { changes: changes as never })])
     expect(cardOf(await ask('Renting a buggy costs RM 80'))).toMatchObject({ state: 'waiting' })
     expect((await read()).revision).toBeNull()
+  })
+
+  it('previews the pages that show a changed list, after the pages that change', () => {
+    const before = mergeChanges(USUAL, { objects: [BUGGY], pages: [BUGGIES] } as never)
+    const rent = { id: 'rent', label: 'Rent', asks: [], sets: [] }
+    const page = { ...BUGGIES, slug: 'other', title: 'Other' }
+    const after = mergeChanges(before, { objects: [{ ...BUGGY, actions: [rent] }], pages: [page] } as never)
+    expect(listChangedPages(before, after).map(({ slug }) => slug)).toEqual(['other', BUGGIES.slug])
+    expect(listChangedPages(after, after)).toEqual([])
   })
 })
 

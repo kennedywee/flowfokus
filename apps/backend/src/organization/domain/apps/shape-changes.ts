@@ -217,3 +217,15 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
     ...lines('Runs by itself', automations.map(({ name }) => name)),
   ]
 }
+
+export function listChangedPages(before: StoredManifest, after: StoredManifest): Schemas['AssistantPreviewPage'][] {
+  const changedViews = new Set((after.views ?? []).filter((view) => !before.views?.some((old) => same(old, view))).map(({ id }) => id))
+  const changedTypes = new Set(after.objects.filter((object) => !before.objects.some((old) => same(old, object))).map(({ type }) => type))
+  const changed = after.pages.filter((page) => {
+    const old = before.pages.find(({ slug }) => slug === page.slug)
+    return !same(old, page) || page.blocks.some((block) => block.kind === 'view' && changedViews.has(block.view))
+  })
+  const uses = after.pages.filter((page) => page.blocks.some((block) => [block, ...readsOf(block)].some(({ object_type: type }) => changedTypes.has(type))))
+  // WHY: The portal opens the first page by itself, so a page that changes comes before one that only shows a changed list.
+  return [...new Set([...changed, ...uses])].map(({ slug, title }) => ({ slug, title }))
+}

@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { Textarea } from "@/components/ui/textarea";
 import { useIdempotencyKey } from "../../lib/hooks";
 import type { Result } from "../../lib/result";
+import { PointTools } from "./PointTools";
 
 const MAX_TEXT = 4000;
 
@@ -62,6 +63,7 @@ export function Composer({
           void send();
         }}
       />
+      <PointTools />
       {onStop ? (
         <Button type="button" variant="secondary" size="compact" onClick={onStop}>
           Stop

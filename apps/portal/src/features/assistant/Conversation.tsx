@@ -10,6 +10,8 @@ import { Composer } from "./Composer";
 import { draftKey } from "./draft";
 import { Messages } from "./Messages";
 import { useAssistantPanel } from "./panel";
+import { useLeavePreview } from "./useLeavePreview";
+import { useScreen } from "./useScreen";
 
 const sendMessage = (input: Parameters<typeof sendAssistantMessage>[0]["data"]) => sendAssistantMessage({ data: input });
 const sendStop = (input: Parameters<typeof stopAssistantChat>[0]["data"]) => stopAssistantChat({ data: input });
@@ -20,13 +22,17 @@ export function Conversation({
   chat: loaded,
   opened,
   onOpen,
+  onPreview,
 }: {
   chat: Schemas["AssistantChat"];
   opened: number | null;
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
+  onPreview: (changeId: string, page: string) => void;
 }) {
   const { slug, shape } = useOrganization();
-  const { state } = useAssistantPanel();
+  const { state, show } = useAssistantPanel();
+  const screen = useScreen();
+  const leavePreview = useLeavePreview();
   const target = { slug, chatId: loaded.id };
   const router = useRouter();
   const [store] = useState(() =>
@@ -35,6 +41,7 @@ export function Conversation({
       opened,
       read: () => getAssistantChat({ data: target }),
       onOpen,
+      onPreview,
       shaped: shape?.revision ?? 0,
       onShaped: () => void router.invalidate({ sync: true }),
     }),
@@ -45,8 +52,10 @@ export function Conversation({
   const change = useAction(sendAnswer);
 
   async function submit(text: string, idempotencyKey: string) {
-    const result = await send.run({ ...target, text, idempotencyKey });
-    if (result.ok) store.receive(result.data);
+    const result = await send.run({ ...target, text, idempotencyKey, ...screen() });
+    if (!result.ok) return result;
+    show({ part: null });
+    store.receive(result.data);
     return result;
   }
   async function halt() {
@@ -56,13 +65,13 @@ export function Conversation({
   async function answerChange(changeId: string, answer: "confirm" | "dismiss") {
     const result = await change.run({ ...target, changeId, answer });
     const latest = result.ok ? result : await getAssistantChat({ data: target }).catch(() => null);
+    if (result.ok) await leavePreview(changeId);
     if (latest?.ok) store.receive(latest.data);
-    if (answer === "confirm") await router.invalidate();
   }
 
   return (
     <>
-      <Messages chat={chat} onOpen={onOpen} onAnswer={answerChange} draftSaved={chat.destination !== null && draftKey(chat.id, chat.destination) === state.savedDraft} />
+      <Messages chat={chat} onOpen={onOpen} onPreview={onPreview} onAnswer={answerChange} draftSaved={chat.destination !== null && draftKey(chat.id, chat.destination) === state.savedDraft} />
       {change.error ? <FormNotice title="The change was not answered" error={change.error} /> : null}
       {error ? <FormNotice title="The chat is not up to date" error={error} /> : null}
       {send.error ? <FormNotice title="The message was not sent" error={send.error} /> : null}

@@ -58,6 +58,7 @@ import { Route as OrgMetaobjectsFieldsScreenRouteImport } from './routes/$org/me
 import { Route as OrgProductsProductIdEditRouteImport } from './routes/$org/products/$productId_.edit'
 import { Route as OrgProgramsProgramIdEditRouteImport } from './routes/$org/programs/$programId_.edit'
 import { Route as OrgAppsAppIdDraftEditRouteImport } from './routes/$org/apps/$appId_.draft.edit'
+import { Route as OrgPreviewChatIdChangeIdPageRouteImport } from './routes/$org/preview/$chatId.$changeId.$page'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -309,6 +310,12 @@ const OrgAppsAppIdDraftEditRoute = OrgAppsAppIdDraftEditRouteImport.update({
   path: '/apps/$appId/draft/edit',
   getParentRoute: () => OrgRouteRoute,
 } as any)
+const OrgPreviewChatIdChangeIdPageRoute =
+  OrgPreviewChatIdChangeIdPageRouteImport.update({
+    id: '/preview/$chatId/$changeId/$page',
+    path: '/preview/$chatId/$changeId/$page',
+    getParentRoute: () => OrgRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -360,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
   '/$org/apps/$appId/draft/edit': typeof OrgAppsAppIdDraftEditRoute
+  '/$org/preview/$chatId/$changeId/$page': typeof OrgPreviewChatIdChangeIdPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -409,6 +417,7 @@ export interface FileRoutesByTo {
   '/$org/products/$productId/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId/edit': typeof OrgProgramsProgramIdEditRoute
   '/$org/apps/$appId/draft/edit': typeof OrgAppsAppIdDraftEditRoute
+  '/$org/preview/$chatId/$changeId/$page': typeof OrgPreviewChatIdChangeIdPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -461,6 +470,7 @@ export interface FileRoutesById {
   '/$org/products/$productId_/edit': typeof OrgProductsProductIdEditRoute
   '/$org/programs/$programId_/edit': typeof OrgProgramsProgramIdEditRoute
   '/$org/apps/$appId_/draft/edit': typeof OrgAppsAppIdDraftEditRoute
+  '/$org/preview/$chatId/$changeId/$page': typeof OrgPreviewChatIdChangeIdPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -514,6 +524,7 @@ export interface FileRouteTypes {
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
     | '/$org/apps/$appId/draft/edit'
+    | '/$org/preview/$chatId/$changeId/$page'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
     | '/$org/products/$productId/edit'
     | '/$org/programs/$programId/edit'
     | '/$org/apps/$appId/draft/edit'
+    | '/$org/preview/$chatId/$changeId/$page'
   id:
     | '__root__'
     | '/'
@@ -614,6 +626,7 @@ export interface FileRouteTypes {
     | '/$org/products/$productId_/edit'
     | '/$org/programs/$programId_/edit'
     | '/$org/apps/$appId_/draft/edit'
+    | '/$org/preview/$chatId/$changeId/$page'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -970,6 +983,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgAppsAppIdDraftEditRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/$org/preview/$chatId/$changeId/$page': {
+      id: '/$org/preview/$chatId/$changeId/$page'
+      path: '/preview/$chatId/$changeId/$page'
+      fullPath: '/$org/preview/$chatId/$changeId/$page'
+      preLoaderRoute: typeof OrgPreviewChatIdChangeIdPageRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
   }
 }
 
@@ -1015,6 +1035,7 @@ interface OrgRouteRouteChildren {
   OrgProductsProductIdEditRoute: typeof OrgProductsProductIdEditRoute
   OrgProgramsProgramIdEditRoute: typeof OrgProgramsProgramIdEditRoute
   OrgAppsAppIdDraftEditRoute: typeof OrgAppsAppIdDraftEditRoute
+  OrgPreviewChatIdChangeIdPageRoute: typeof OrgPreviewChatIdChangeIdPageRoute
 }
 
 const OrgRouteRouteChildren: OrgRouteRouteChildren = {
@@ -1059,6 +1080,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgProductsProductIdEditRoute: OrgProductsProductIdEditRoute,
   OrgProgramsProgramIdEditRoute: OrgProgramsProgramIdEditRoute,
   OrgAppsAppIdDraftEditRoute: OrgAppsAppIdDraftEditRoute,
+  OrgPreviewChatIdChangeIdPageRoute: OrgPreviewChatIdChangeIdPageRoute,
 }
 
 const OrgRouteRouteWithChildren = OrgRouteRoute._addFileChildren(

@@ -12,6 +12,7 @@ import { useToast } from "../../components/Toast";
 import { applyApp } from "../../lib/app.functions";
 import { useAction } from "../../lib/hooks";
 import { useCan, useOrganization } from "../../lib/organization";
+import { useAssistantPanel } from "../assistant/panel";
 import { EntryDialog } from "../objects/EntryDialog";
 import { AppScreen } from "./AppScreen";
 import { AppTable } from "./AppTable";
@@ -22,17 +23,22 @@ import { appErrorText } from "./facts";
 type Table = Schemas["AppTable"];
 const sendApply = (input: Parameters<typeof applyApp>[0]["data"]) => applyApp({ data: input });
 
-export function AppPage({ view, app }: { view: Schemas["AppPageView"]; app: string }) {
+export interface PreviewedCode {
+  codes: ReadonlyMap<string, string>;
+  chatId: string;
+}
+
+export function AppPage({ view, app, preview }: { view: Schemas["AppPageView"]; app: string; preview?: PreviewedCode }) {
   const stats = view.blocks.flatMap(({ metric }) => (metric ? [{ value: metric.value, label: metric.title }] : []));
   return (
     <div className="page app-page">
       <ListHead title={view.title}>
-        {view.draft ? <TagChip tone="warning">Draft</TagChip> : null}
+        {view.draft ? <TagChip tone="warning">{preview ? "Preview" : "Draft"}</TagChip> : null}
         {stats.length ? <HeroStats stats={stats} /> : null}
       </ListHead>
-      {view.draft ? <ApplyDraft view={view} /> : null}
+      {preview ? null : view.draft ? <ApplyDraft view={view} /> : <ChangeScreen view={view} app={app} />}
       {view.blocks.map(({ table, screen, view: own }, index) => {
-        if (own) return <ViewBlock key={index} own={own} app={app} draft={view.draft} repeatsTitle={own.title === view.title} />;
+        if (own) return <ViewBlock key={index} own={own} app={app} draft={view.draft} repeatsTitle={own.title === view.title} preview={preview} />;
         const shown = screen?.table ?? table;
         return shown ? (
           <EntriesBlock key={index} table={shown} draft={view.draft} repeatsTitle={shown.title === view.title}>
@@ -44,7 +50,21 @@ export function AppPage({ view, app }: { view: Schemas["AppPageView"]; app: stri
   );
 }
 
-function ViewBlock({ own, app, draft, repeatsTitle }: { own: Schemas["AppShownView"]; app: string; draft: boolean; repeatsTitle: boolean }) {
+function ChangeScreen({ view, app }: { view: Schemas["AppPageView"]; app: string }) {
+  const { sidebar } = useOrganization();
+  const { allowed, show } = useAssistantPanel();
+  if (!allowed) return null;
+  const alone = sidebar?.app === app ? null : { id: view.app_id, name: view.app_name };
+  return (
+    <PageActions>
+      <Button type="button" variant="secondary" size="compact" onClick={() => show({ open: true, chatId: null, app: alone, asking: view.title, part: null })}>
+        Change screen
+      </Button>
+    </PageActions>
+  );
+}
+
+function ViewBlock({ own, app, draft, repeatsTitle, preview }: { own: Schemas["AppShownView"]; app: string; draft: boolean; repeatsTitle: boolean; preview?: PreviewedCode }) {
   const router = useRouter();
   const openRecord = useRecordOpener(own.sources[0]?.table.record);
   return (
@@ -54,7 +74,7 @@ function ViewBlock({ own, app, draft, repeatsTitle }: { own: Schemas["AppShownVi
           <h2>{own.title}</h2>
         </div>
       )}
-      <CustomView view={own} app={app} draft={draft} onOpen={openRecord} onChanged={() => router.invalidate({ sync: true })} />
+      <CustomView view={own} app={app} draft={draft} preview={preview} onOpen={openRecord} onChanged={() => router.invalidate({ sync: true })} />
     </section>
   );
 }

@@ -308,6 +308,7 @@
 }
 .change-card__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -321,6 +322,45 @@
   border: 1px solid var(--color-field-line);
   border-radius: var(--radius-lg);
   background: var(--color-control);
+}
+.composer:has(.composer__point, .composer__part) .composer__text {
+  grid-column: 1 / -1;
+}
+.composer__point {
+  justify-self: start;
+}
+.composer__part {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding-inline-start: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-well);
+  font-size: var(--text-xs);
+}
+.composer__part > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.point-outline {
+  position: fixed;
+  z-index: 60;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+html[data-pointing] main,
+html[data-pointing] main * {
+  cursor: crosshair;
+}
+@media (max-width: 899.98px) {
+  html[data-pointing] .assistant {
+    visibility: hidden;
+  }
 }
 .composer:focus-within {
   border-color: var(--color-ink);

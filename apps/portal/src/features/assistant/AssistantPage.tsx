@@ -13,7 +13,7 @@ import { Conversation } from "./Conversation";
 import { Loaded } from "./Loaded";
 import { NotConnected } from "./NewChat";
 import { useAssistantPanel } from "./panel";
-import { useDestination } from "./useDestination";
+import { useDestination, usePreviewOpener } from "./useDestination";
 import { useStartChat } from "./useStartChat";
 
 const SUGGESTIONS: readonly { text: string; permissions: readonly Permission[] }[] = [
@@ -87,6 +87,7 @@ export function AssistantChat({ chatId }: { chatId: string }) {
   const { slug } = useOrganization();
   const { allowed, state } = useAssistantPanel();
   const openDestination = useDestination(chatId);
+  const openPreview = usePreviewOpener(chatId);
   return (
     <div className="assistant-page" data-chat>
       {allowed ? (
@@ -99,7 +100,7 @@ export function AssistantChat({ chatId }: { chatId: string }) {
                   New chat
                 </Link>
               </header>
-              <Conversation chat={chat} opened={state.chatId === chatId ? state.opened : null} onOpen={openDestination} />
+              <Conversation chat={chat} opened={state.chatId === chatId ? state.opened : null} onOpen={openDestination} onPreview={openPreview} />
             </>
           )}
         </Loaded>

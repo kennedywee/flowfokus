@@ -104,6 +104,7 @@ export function createTestPlatform(
           send: async (caller, chatId, input) => structuredClone(await (await server).send(structuredClone(caller), chatId, input)),
           stop: async (userId, chatId) => structuredClone(await (await server).stop(userId, chatId)),
           claimChange: async (userId, chatId, changeId) => structuredClone(await (await server).claimChange(userId, chatId, changeId)),
+          readChange: async (userId, chatId, changeId) => structuredClone(await (await server).readChange(userId, chatId, changeId)),
           settleChange: async (caller, chatId, changeId, answer) =>
             structuredClone(await (await server).settleChange(structuredClone(caller), chatId, changeId, structuredClone(answer))),
           dismissChange: async (userId, chatId, changeId) => structuredClone(await (await server).dismissChange(userId, chatId, changeId)),

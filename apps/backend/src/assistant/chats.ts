@@ -38,6 +38,7 @@ type StoredChange = Prepared & {
   at: number
   shapeRevision?: number
   shapeVersion?: number
+  pages?: Schemas['AssistantPreviewPage'][]
   undone?: boolean
 }
 
@@ -99,7 +100,7 @@ export async function recordRead(tx: Tx, id: ConversationId, path: string) {
   chat.reads = [path, ...(chat.reads ?? []).filter((other) => other !== path)].slice(0, MAX_READS)
 }
 
-export async function offerChange(tx: Tx, id: ConversationId, callId: string, prepared: Prepared, at: number): Promise<string[]> {
+export async function offerChange(tx: Tx, id: ConversationId, callId: string, prepared: Prepared & Pick<StoredChange, 'pages'>, at: number): Promise<string[]> {
   const chat = await tx.doc(ChatDoc, id)
   const turn = chat.caller?.at ?? at
   const others = (chat.changes ?? []).filter((change) => change.id !== callId)
@@ -165,6 +166,7 @@ const showChange = (change: StoredChange, now: number): Schemas['AssistantChange
   destructive: change.destructive,
   state: shownState(change, now),
   problem: change.problem,
+  ...(change.pages?.length && shownState(change, now) === 'waiting' ? { preview_pages: change.pages.map((page) => ({ ...page })) } : {}),
   ...(change.shapeRevision === undefined ? {} : { shape_revision: change.shapeRevision }),
 })
 

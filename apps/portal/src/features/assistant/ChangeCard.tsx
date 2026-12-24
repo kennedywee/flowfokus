@@ -8,11 +8,13 @@ import { changeStateText } from "./facts";
 type Answer = "confirm" | "dismiss";
 
 export function ChangeCard({
-  change: { id, title, facts, destructive, state, problem, shape_revision: revision },
+  change: { id, title, facts, destructive, state, problem, shape_revision: revision, preview_pages: pages = [] },
   onAnswer,
+  onPreview,
 }: {
   change: Schemas["AssistantChange"];
   onAnswer?: (changeId: string, answer: Answer) => Promise<void>;
+  onPreview?: (changeId: string, page: string) => void;
 }) {
   const titleId = useId();
   const { shape } = useOrganization();
@@ -44,6 +46,15 @@ export function ChangeCard({
             </div>
           ))}
         </dl>
+      ) : null}
+      {onPreview && pages.length > 0 ? (
+        <div className="change-card__actions">
+          {pages.map(({ slug, title: page }) => (
+            <Button key={slug} type="button" size="compact" variant="secondary" onClick={() => onPreview(id, slug)}>
+              Preview {page}
+            </Button>
+          ))}
+        </div>
       ) : null}
       {problem ? <p className="change-card__problem">{problem}</p> : null}
       {state === "waiting" ? (

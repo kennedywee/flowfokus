@@ -159,10 +159,22 @@ describe('the assistant', () => {
     const refused = { ok: false, reason: 'not_found' } as const
     expect(await (await server).read(other.userId, id)).toEqual(refused)
     expect(await (await server).stop(other.userId, id)).toEqual(refused)
-    expect(await (await server).send(other, id, { text: 'x', appId: null, requestId: 'request-1' })).toEqual(refused)
+    expect(await (await server).send(other, id, { text: 'x', appId: null, screen: null, requestId: 'request-1' })).toEqual(refused)
     expect((await (await server).overview(other.userId)).chats).toEqual([])
     for (const unknown of ['999', '1', 'abc', '1e3']) {
       expect((await gym.staff('GET', `/staff/assistant/chats/${unknown}`)).status).toBe(404)
+    }
+  })
+
+  it('tells the model which page and which part the person means', async () => {
+    const { gym, seen, ask } = await openAssistant([fauxAssistantMessage('Yes')])
+    const screen = { path: '/apps/gym/front_desk', part: 'button "Check in"' }
+    const chat = await ask('Make this bigger', { screen })
+    expect(seen[0]).toContain('The person has this page open: /apps/gym/front_desk.')
+    expect(seen[0]).toContain('Check in')
+    expect(chat.messages[0]).toMatchObject({ kind: 'person', text: 'Make this bigger' })
+    for (const wrong of [{ path: 'https://elsewhere.example' }, { path: '/a b' }, { path: '/members', part: '' }]) {
+      expect((await gym.staff('POST', '/staff/assistant/chats', { text: 'Hi', screen: wrong })).status).toBe(422)
     }
   })
 

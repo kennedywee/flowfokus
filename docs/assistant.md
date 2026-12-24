@@ -29,6 +29,13 @@ flowchart LR
 - For a request such as "turn this into a golf club", it starts from the closest [blueprint](apps.md#where-it-lives) and changes it to fit the business.
 - The assistant never makes up a price, a date, or a time. It leaves them for the person, like the location, the coaches, and selected programs.
 
+## Changing a screen
+
+- **Change screen** on an app page opens the panel. Each message from the panel carries the address of the open page. **Point at a part** adds the words on that part.
+- A waiting change to the shape that adds or changes pages has a preview, at `/preview/<chat>/<change>/<page>`. The portal opens it once. It shows real records, and the entries that the change adds. Nothing on it saves.
+- **Keep** confirms the change and **Discard** dismisses it, as on the card in the chat. A next message can ask for something different, and that preview replaces the first.
+- When a view fails, **Fix it** sends the error and the page to the assistant.
+
 ## Records and changes
 
 `bun run contract:types` writes the staff API as a list of actions, `packages/api/src/staff-actions.json`. The assistant works from that list, so a new endpoint needs no new tool. `gateway/as-staff.ts` sends each request as that person, and the route checks their permissions.
@@ -57,7 +64,7 @@ flowchart LR
 
 ## What the model receives
 
-- The messages of the chat, the date of today, and app designs.
+- The messages of the chat, the date of today, the address of the open page, the words on a part that the person points at, and app designs.
 - The records that it reads for a question: members, sales, programs, products, forms, entries, bookings, and staff. This includes names, emails, and form answers.
 - Never the link of an invitation, or any other field that ends in `url`.
 

@@ -9,6 +9,8 @@ import {
   type AssistantChatInput,
   assistantDraftInput,
   type AssistantDraftInput,
+  assistantPreviewInput,
+  type AssistantPreviewInput,
   assistantSendInput,
   type AssistantSendInput,
   assistantStartInput,
@@ -42,11 +44,11 @@ export const getAssistantChat = createServerFn({ method: "GET" })
 export const sendAssistantMessage = createServerFn({ method: "POST" })
   .validator((input: AssistantSendInput) => assistantSendInput(input))
   .handler(
-    async ({ data: { slug, chatId, idempotencyKey, text } }): Promise<Chat> =>
+    async ({ data: { slug, chatId, idempotencyKey, ...body } }): Promise<Chat> =>
       callStaff(slug, (api) =>
         api.POST("/staff/assistant/chats/{chatId}/messages", {
           params: { path: { chatId }, header: { "Idempotency-Key": idempotencyKey } },
-          body: { text },
+          body,
         }),
       ),
   );
@@ -65,6 +67,13 @@ export const confirmAssistantChange = createServerFn({ method: "POST" })
       callStaff(slug, (api) =>
         api.POST("/staff/assistant/chats/{chatId}/changes/{changeId}/confirm", { params: { path: { chatId, changeId } } }),
       ),
+  );
+
+export const getAssistantPreview = createServerFn({ method: "GET" })
+  .validator((input: AssistantPreviewInput) => assistantPreviewInput(input))
+  .handler(
+    async ({ data: { slug, ...path } }): Promise<Result<Schemas["ShapePreview"]>> =>
+      callStaff(slug, (api) => api.GET("/staff/assistant/chats/{chatId}/changes/{changeId}/preview/{page}", { params: { path } })),
   );
 
 export const dismissAssistantChange = createServerFn({ method: "POST" })

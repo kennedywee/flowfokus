@@ -1,7 +1,7 @@
 import type { Permission, Schemas } from '@flowfokus/api'
 import { Effect } from 'effect'
 import { apiError } from '../../../http/errors.ts'
-import type { StoredManifest } from '../../db/schema.ts'
+import type { MetaobjectEntryRow, StoredManifest, StoredValues } from '../../db/schema.ts'
 import { loadLiveApps } from '../live-apps.ts'
 import { findRecordKind, mayRead } from '../records/fields.ts'
 import { loadRecords } from '../records/load.ts'
@@ -20,7 +20,7 @@ interface Reader {
   permissions: readonly Permission[]
 }
 
-interface PageReader extends Reader, RecordReader {
+export interface PageReader extends Reader, RecordReader {
   today: string
 }
 
@@ -32,12 +32,33 @@ const notFound = () => apiError(404, 'not_found', 'The record was not found.')
 
 const isLive = (loaded: LoadedApp) => liveOf(loaded) !== undefined
 
+const PREVIEWED_AT = '2026-01-01T00:00:00.000Z'
+
+const newRow = ({ organizationId }: Reader, object: StoredManifest['objects'][number], values: StoredValues): MetaobjectEntryRow => ({
+  id: crypto.randomUUID(),
+  organizationId,
+  definitionId: crypto.randomUUID(),
+  handle: null,
+  name: object.name,
+  body: null,
+  fields: toStoredFields(object.fields),
+  values,
+  recordedByUserId: null,
+  archivedAt: null,
+  createdAt: PREVIEWED_AT,
+  updatedAt: PREVIEWED_AT,
+})
+
+export type NewEntries = readonly { object_type: string; values: Record<string, unknown> }[]
+
 export const loadTables = Effect.fnUntraced(function* (
-  { organizationId, permissions }: Reader,
-  appId: string,
+  reader: Reader,
+  appId: string | null,
   manifest: StoredManifest,
   types: ReadonlySet<string>,
+  added: NewEntries = [],
 ) {
+  const { organizationId, permissions } = reader
   const owned = (yield* loadDefinitions(organizationId)).filter((definition) => definition.appId === appId)
   const tables = new Map<string, TableData>()
   for (const object of manifest.objects) {
@@ -45,7 +66,8 @@ export const loadTables = Effect.fnUntraced(function* (
     const definition = owned.find(({ type }) => type === object.type)
     const fields = toStoredFields(object.fields)
     const actions = object.actions ?? []
-    const rows = definition && permissions.includes('members:read') ? yield* loadLiveRows(definition) : []
+    const saved = definition && permissions.includes('members:read') ? yield* loadLiveRows(definition) : []
+    const rows = [...saved, ...added.flatMap(({ object_type: type, values }) => (type === object.type ? [newRow(reader, object, values as StoredValues)] : []))]
     const entries = yield* serializeEntries({ organizationId, fields, actions }, rows, permissions)
     tables.set(object.type, { object_id: definition?.id ?? null, object_name: object.name, fields, actions, entries })
   }
@@ -179,20 +201,44 @@ export const loadViewCode = Effect.fn('Apps.loadViewCode')(function* (reader: Re
 
 export const loadAppPage = Effect.fn('Apps.loadAppPage')(function* (reader: PageReader, names: { app: string; page: string }, options: { draft: boolean }) {
   const { loaded, manifest } = yield* requireShownApp(reader, names.app, options)
-  const page = manifest.pages.find(({ slug }) => slug === names.page)
+  return yield* showPage(reader, { id: loaded.app.id, revision: loaded.app.revision, draft: options.draft, manifest }, names.page)
+})
+
+interface Shown {
+  id: string | null
+  revision: number
+  draft: boolean
+  manifest: StoredManifest
+  added?: NewEntries
+}
+
+const NOT_SAVED_ID = '00000000-0000-4000-8000-000000000000'
+
+const showPage = Effect.fnUntraced(function* (reader: PageReader, { id, revision, draft, manifest, added }: Shown, slug: string) {
+  const page = manifest.pages.find((candidate) => candidate.slug === slug)
   if (!page) return yield* notFound()
   const types = new Set(page.blocks.flatMap(typesOf))
-  const own = yield* loadTables(reader, loaded.app.id, manifest, types)
+  const own = yield* loadTables(reader, id, manifest, types, added)
   const tables = new Map([...own, ...(yield* loadBuiltIn(reader, manifest, types))])
   const view: Schemas['AppPageView'] = {
-    app_id: loaded.app.id,
+    app_id: id ?? NOT_SAVED_ID,
     app_name: manifest.name,
-    app_revision: loaded.app.revision,
-    draft: options.draft,
+    app_revision: revision,
+    draft,
     title: page.title,
     blocks: yield* Effect.forEach(page.blocks, (block) => buildBlock(reader, manifest, block, tables), { concurrency: 'unbounded' }),
   }
   return view
+})
+
+export const previewPage = Effect.fn('Apps.previewPage')(function* (reader: PageReader, shown: Omit<Shown, 'draft'>, slug: string) {
+  const page = yield* showPage(reader, { ...shown, draft: true }, slug)
+  const views = new Set(page.blocks.flatMap(({ view }) => (view ? [view.view] : [])))
+  const codes = (shown.manifest.views ?? []).flatMap(({ id, source }) => {
+    const compiled = views.has(id) ? compileView(source) : null
+    return compiled?.ok ? [{ view: id, code: compiled.code }] : []
+  })
+  return { page, views: codes }
 })
 
 export const loadLayout = Effect.fn('Apps.loadLayout')(function* (organizationId: string) {

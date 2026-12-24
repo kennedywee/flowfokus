@@ -62,7 +62,7 @@ export function useViewApp(sources: readonly Source[], draft: boolean): { app: V
     };
     // WHY: The code of a view has the session of the person, so it can only change something right after a click, a key, or a drop.
     const isAsked = () => performance.now() - lastGesture.current < GESTURE_LASTS_MS;
-    const ready = () => (isAsked() ? !draft || refuse("This is a preview", "Apply the draft to use it.") : false);
+    const ready = () => (isAsked() ? !draft || refuse("Nothing changes in a preview") : false);
     const ask = (next: (settle: (done: boolean) => void) => Question) =>
       new Promise<boolean>((settle) => {
         answered.current = false;

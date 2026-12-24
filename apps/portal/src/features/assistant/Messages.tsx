@@ -14,11 +14,13 @@ export function Messages({
   chat,
   onOpen,
   onAnswer,
+  onPreview,
   draftSaved = false,
 }: {
   chat: Pick<Chat, "messages" | "state" | "problem" | "destination">;
   onOpen: (destination: Schemas["AssistantDestination"]) => void;
   onAnswer?: ComponentProps<typeof ChangeCard>["onAnswer"];
+  onPreview?: ComponentProps<typeof ChangeCard>["onPreview"];
   draftSaved?: boolean;
 }) {
   const { destination } = chat;
@@ -32,7 +34,7 @@ export function Messages({
         {messages.map((message) => (
           <li key={message.id} className="message" data-kind={message.change ? "change" : message.kind} data-state={message.state}>
             {message.change ? (
-              <ChangeCard change={message.change} onAnswer={onAnswer} />
+              <ChangeCard change={message.change} onAnswer={onAnswer} onPreview={onPreview} />
             ) : message.kind === "step" ? (
               <>
                 {message.state === "running" ? <span className="spinner" aria-hidden="true" /> : <Icon name={message.state === "failed" ? "close" : "check"} {...icon} />}

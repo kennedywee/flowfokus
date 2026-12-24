@@ -1,6 +1,6 @@
 import type { Schemas } from '@flowfokus/api'
 import { DateTime, Effect } from 'effect'
-import { Hono } from 'hono'
+import { type Context, Hono } from 'hono'
 import type { ApiError } from '../../http/errors.ts'
 import { readJsonObject } from '../../http/idempotency.ts'
 import { dayInTimeZone } from '../../http/time.ts'
@@ -25,6 +25,7 @@ import {
   saveDraft,
   changeShape,
   loadShape,
+  previewShapePage,
   startShape,
   undoShape,
 } from '../domain/apps/index.ts'
@@ -34,6 +35,13 @@ export const staffAppRoutes = new Hono<AppContext>()
 
 const canRead = requirePermission('members:read')
 const canManage = requirePermission('settings:manage')
+
+const readPageReader = Effect.fnUntraced(function* (c: Context<AppContext>) {
+  const { organization, permissions } = yield* getStaff(c)
+  const now = yield* DateTime.now
+  const today = dayInTimeZone(now, organization.timezone)
+  return { organizationId: organization.id, organization, permissions, today, nowIso: DateTime.formatIso(now) }
+})
 
 type Write = (
   organizationId: string,
@@ -79,6 +87,16 @@ staffAppRoutes.get(
 staffAppRoutes.patch('/shape', canManage, shapeHandler(changeShape))
 staffAppRoutes.post('/shape/start', canManage, shapeHandler(startShape))
 staffAppRoutes.post('/shape/undo', canManage, shapeHandler(undoShape))
+
+staffAppRoutes.post(
+  '/shape/preview',
+  canManage,
+  effectHandler((c) =>
+    Effect.gen(function* () {
+      return c.json({ data: yield* previewShapePage(yield* readPageReader(c), yield* readJsonObject(c)) })
+    }),
+  ),
+)
 
 staffAppRoutes.get(
   '/app-blueprints',
@@ -137,12 +155,8 @@ staffAppRoutes.get(
   '/app-pages/:app/:page',
   effectHandler<'/app-pages/:app/:page'>((c) =>
     Effect.gen(function* () {
-      const { organization, permissions } = yield* getStaff(c)
-      const now = yield* DateTime.now
-      const today = dayInTimeZone(now, organization.timezone)
-      const reader = { organizationId: organization.id, organization, permissions, today, nowIso: DateTime.formatIso(now) }
       const draft = c.req.query('draft') === 'true'
-      return c.json({ data: yield* loadAppPage(reader, c.req.param(), { draft }) })
+      return c.json({ data: yield* loadAppPage(yield* readPageReader(c), c.req.param(), { draft }) })
     }),
   ),
 )
