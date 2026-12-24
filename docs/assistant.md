@@ -31,7 +31,7 @@ flowchart LR
 
 ## Changing a screen
 
-- **Change screen** on an app page opens the panel. Each message from the panel carries the address of the open page. **Point at a part** adds the words on that part.
+- On an app page, a new chat in the panel asks what should change on that page. A page of a separate app ties the chat to that app. Each message from the panel carries the address of the open page. **Point at a part** adds the words on that part.
 - A waiting change to the shape that adds or changes pages has a preview, at `/preview/<chat>/<change>/<page>`. The portal opens it once. It shows real records, and the entries that the change adds. Nothing on it saves.
 - **Keep** confirms the change and **Discard** dismisses it, as on the card in the chat. A next message can ask for something different, and that preview replaces the first.
 - When a view fails, **Fix it** sends the error and the page to the assistant.

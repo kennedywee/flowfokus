@@ -15,7 +15,7 @@ export function useStartChat({ app = null, onStarted }: { app?: PanelState["app"
   async function send(text: string, idempotencyKey: string) {
     const result = await run({ slug, text, idempotencyKey, ...(app ? { app_id: app.id } : {}), ...screen() });
     if (result.ok) {
-      show({ chatId: result.data.id, opened: 0, app: null, asking: null, part: null });
+      show({ chatId: result.data.id, opened: 0, app: null, part: null });
       onStarted?.(result.data.id);
     }
     return result;

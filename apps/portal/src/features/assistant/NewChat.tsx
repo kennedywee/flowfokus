@@ -4,6 +4,7 @@ import { ChatList } from "./ChatList";
 import { Composer } from "./Composer";
 import { useAssistantPanel } from "./panel";
 import type { PanelState } from "./panelStore";
+import { useOpenPage } from "./useOpenPage";
 import { useStartChat } from "./useStartChat";
 
 export function NotConnected() {
@@ -14,9 +15,10 @@ export function NotConnected() {
   );
 }
 
-export function NewChat({ assistant, app, asking }: { assistant: Schemas["Assistant"] } & Pick<PanelState, "app" | "asking">) {
+export function NewChat({ assistant, app }: { assistant: Schemas["Assistant"] } & Pick<PanelState, "app">) {
   const { show } = useAssistantPanel();
-  const { send, pending, error } = useStartChat({ app });
+  const page = useOpenPage();
+  const { send, pending, error } = useStartChat({ app: app ?? page.app });
   if (!assistant.available) return <NotConnected />;
   return (
     <>
@@ -30,7 +32,7 @@ export function NewChat({ assistant, app, asking }: { assistant: Schemas["Assist
         </ChatList>
       </div>
       {error ? <FormNotice title="The chat did not start" error={error} /> : null}
-      <Composer placeholder={asking ? `What should change on ${asking}?` : app ? `Describe the change to ${app.name}` : "What do you need?"} disabled={pending} onSend={send} />
+      <Composer placeholder={app ? `Describe the change to ${app.name}` : page.title ? `What should change on ${page.title}?` : "What do you need?"} disabled={pending} onSend={send} />
     </>
   );
 }
