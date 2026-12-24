@@ -82,6 +82,25 @@ const SHAPES: readonly (readonly [asked: RegExp, changes: Schemas['ShapeChanges'
   [/tabs/i, { look: { navigation: 'top' } }],
 ]
 
+const practiceDesk = (size: number) => `import { Button, Card, Row, Stack, Text, useState } from "flowfokus"
+export default function PracticeDesk({ entries, app }) {
+  const [day, setDay] = useState("")
+  const shown = entries.filter((entry) => !day || entry.values.date === day).slice(0, 12)
+  return <Stack>
+    <Row><Button onClick={() => setDay(day ? "" : entries[0]?.values.date ?? "")}>{day ? "All days" : "First day"}</Button></Row>
+    {shown.map((entry) => <Card key={entry.id}><Row justify="between"><div style={{ fontSize: ${size} }}>{entry.name}</div><Button onClick={() => app.open(entry)}>Open</Button></Row></Card>)}
+    {shown.length === 0 ? <Text muted>Nothing is planned</Text> : null}
+  </Stack>
+}`
+
+const PRACTICE_SCREENS: readonly (readonly [asked: RegExp, changes: Schemas['ShapeChanges']])[] = [[/bigger/i, 32], [/screen/i, 18]].map(([asked, size]) => [
+  asked as RegExp,
+  {
+    views: [{ id: 'practice_desk', source: practiceDesk(size as number) }],
+    pages: [{ slug: 'practice_desk', title: 'Practice desk', blocks: [{ kind: 'view', title: 'Practice desk', object_type: '$sessions', view: 'practice_desk' }] }],
+  },
+])
+
 function shape(changes: Schemas['ShapeChanges'], results: Map<string, unknown>): AssistantMessage {
   const made = results.get('change_shape') as { live: boolean } | undefined
   if (!made) return use('change_shape', { changes } as never)
@@ -102,7 +121,7 @@ function answer(context: TranscriptContext): AssistantMessage {
   if (asked === 'Confirmed') return fauxAssistantMessage(`${NOTE} I saw what you confirmed.`)
   if (/rename/i.test(asked)) return renameMember(results)
   if (/how many|how much/i.test(asked)) return countSales(results)
-  const wish = SHAPES.find(([pattern]) => pattern.test(asked))
+  const wish = [...PRACTICE_SCREENS, ...SHAPES].find(([pattern]) => pattern.test(asked))
   if (wish) return shape(wish[1], results)
   const kind = KINDS.find(([pattern]) => pattern.test(asked))
   if (kind) {

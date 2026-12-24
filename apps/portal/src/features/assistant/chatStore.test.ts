@@ -19,12 +19,13 @@ async function until(done: () => boolean) {
 const idle = (store: ChatStore) => until(() => store.snapshot().chat.state === "idle");
 
 function storeWith(answers: Result<Chat>[], start = chat(), opened: number | null = 0) {
-  const seen = { reads: 0, opened: [] as number[] };
+  const seen = { reads: 0, opened: [] as number[], previews: [] as string[] };
   const store = createChatStore({
     chat: start,
     every: 1,
     opened,
     onOpen: ({ id }) => seen.opened.push(id),
+    onPreview: (id, page) => seen.previews.push(`${id}/${page}`),
     read: async () => answers[Math.min(seen.reads++, answers.length - 1)]!,
   });
   return { store, seen };
@@ -45,6 +46,20 @@ describe("an open chat", () => {
     left.store.subscribe(() => undefined)();
     await wait();
     expect([done.seen.reads, left.seen.reads]).toEqual([0, 0]);
+  });
+
+  test("opens the preview of each new change once, and none that a person saw before", async () => {
+    const withChange = (id: string, state: "waiting" | "dismissed" = "waiting"): Chat["messages"] => [
+      { id, kind: "step", text: "", tool: "change_shape", state: "done", created_at: "", change: { id, title: "", facts: [], destructive: false, state, problem: null, ...(state === "waiting" ? { preview_pages: [{ slug: "desk", title: "Desk" }] } : {}) } },
+    ];
+    const next = [ok(chat({ messages: withChange("a") })), ok(chat({ messages: [...withChange("a", "dismissed"), ...withChange("b")], state: "idle" }))];
+    const started = storeWith(next);
+    started.store.subscribe(() => undefined);
+    await idle(started.store);
+    expect(started.seen.previews).toEqual(["a/desk", "b/desk"]);
+    const loadedAgain = storeWith([], chat({ messages: withChange("b"), state: "idle" }), null);
+    loadedAgain.store.subscribe(() => undefined);
+    expect(loadedAgain.seen.previews).toEqual([]);
   });
 
   test("opens each new page once", async () => {

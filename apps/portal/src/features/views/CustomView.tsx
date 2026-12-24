@@ -11,6 +11,7 @@ import { useOrganization } from "../../lib/organization";
 import { AppTable } from "../apps/AppTable";
 import { nowIn, viewData } from "./facts";
 import { KIT } from "./kit";
+import { FixScreen } from "../assistant/FixScreen";
 import { useViewApp } from "./useViewApp";
 
 type Shown = Schemas["AppShownView"];
@@ -29,14 +30,15 @@ function loadCode(key: string, input: Parameters<typeof getViewCode>[0]["data"])
   return next;
 }
 
-export function CustomView({ view, app: appSlug, draft, onOpen, onChanged }: { view: Shown; app: string; draft: boolean; onOpen: ((entry: Schemas["ObjectEntry"]) => void) | undefined; onChanged: () => Promise<void> }) {
+export function CustomView({ view, app: appSlug, draft, preview, onOpen, onChanged }: { view: Shown; app: string; draft: boolean; preview?: { codes: ReadonlyMap<string, string>; chatId: string }; onOpen: ((entry: Schemas["ObjectEntry"]) => void) | undefined; onChanged: () => Promise<void> }) {
   const { slug } = useOrganization();
   const code = { slug, app: appSlug, view: view.view, draft };
   const key = [slug, appSlug, view.view, view.version, draft].join("/");
+  const previewed = preview?.codes.get(view.view);
   const [first] = view.sources;
   const plain = (problem: string) => (
     <>
-      <Notice tone="warning" title="This screen did not load">
+      <Notice tone="warning" title="This screen did not load" action={<FixScreen title={view.title} problem={problem} chatId={preview?.chatId ?? null} />}>
         {problem}
       </Notice>
       {first ? <AppTable table={first.table} onOpen={onOpen} onChanged={onChanged} /> : null}
@@ -46,7 +48,7 @@ export function CustomView({ view, app: appSlug, draft, onOpen, onChanged }: { v
   return (
     <CatchBoundary getResetKey={() => view.version} errorComponent={({ error }) => plain(error instanceof Error ? error.message : "The code stopped.")}>
       <ClientOnly fallback={<Waiting />}>
-        <Running key={key} view={view} load={() => loadCode(key, code)} draft={draft} plain={plain} />
+        <Running key={key} view={view} load={() => (previewed === undefined ? loadCode(key, code) : Promise.resolve(previewed))} draft={draft} plain={plain} />
       </ClientOnly>
     </CatchBoundary>
   );

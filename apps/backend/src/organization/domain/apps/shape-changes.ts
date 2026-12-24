@@ -217,3 +217,13 @@ export function listRisks(before: StoredManifest, after: StoredManifest): Risk[]
     ...lines('Runs by itself', automations.map(({ name }) => name)),
   ]
 }
+
+export function listChangedPages(before: StoredManifest, after: StoredManifest): Schemas['AssistantPreviewPage'][] {
+  const changedViews = new Set((after.views ?? []).filter((view) => !before.views?.some((old) => same(old, view))).map(({ id }) => id))
+  return after.pages
+    .filter((page) => {
+      const old = before.pages.find(({ slug }) => slug === page.slug)
+      return !same(old, page) || page.blocks.some((block) => block.kind === 'view' && changedViews.has(block.view))
+    })
+    .map(({ slug, title }) => ({ slug, title }))
+}

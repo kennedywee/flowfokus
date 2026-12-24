@@ -25,6 +25,15 @@ const TextInput = Schema.String.check(Schema.isTrimmed(), Schema.isMinLength(1),
 const decodeText = Schema.decodeUnknownExit(TextInput)
 const decodeAppId = Schema.decodeUnknownExit(Schema.optional(Schema.String.check(Schema.isUUID())))
 
+const decodeScreen = Schema.decodeUnknownExit(
+  Schema.optional(
+    Schema.Struct({
+      path: Schema.String.check(Schema.isPattern(/^\/[\w./-]{0,300}$/)),
+      part: Schema.optionalKey(Schema.String.check(Schema.isTrimmed(), Schema.isMinLength(1), Schema.isMaxLength(500))),
+    }),
+  ),
+)
+
 const agentCaller = ({ organization, user, permissions }: StaffCaller): AgentCaller => ({
   organizationId: organization.id,
   userId: user.id,
@@ -37,13 +46,15 @@ const readInput = Effect.fnUntraced(function* (c: Context<GatewayContext>) {
   const body = yield* readJsonObject(c)
   const text = decodeText(typeof body.text === 'string' ? body.text.trim() : body.text)
   const appId = decodeAppId(body.app_id)
-  if (Exit.isFailure(text) || Exit.isFailure(appId)) {
+  const screen = decodeScreen(body.screen)
+  if (Exit.isFailure(text) || Exit.isFailure(appId) || Exit.isFailure(screen)) {
     return yield* apiError(422, 'validation_failed', 'The message is invalid.', {
       ...(Exit.isFailure(text) && { text: [`must have 1 to ${MAX_TEXT} characters`] }),
       ...(Exit.isFailure(appId) && { app_id: ['is not an app'] }),
+      ...(Exit.isFailure(screen) && { screen: ['is not a page of the portal'] }),
     })
   }
-  return { text: text.value, appId: appId.value ?? null, requestId }
+  return { text: text.value, appId: appId.value ?? null, screen: screen.value ?? null, requestId }
 })
 
 const chatHandler = <P extends string>(
@@ -127,6 +138,27 @@ assistantRoutes.post(
       if (!claim.ok) return yield* REFUSALS[claim.reason]()
       const answer = yield* Effect.promise(() => askAsStaff({ env: c.env, runtime: c.get('runtime') }, staff, claim.request))
       return assistant.settleChange(agentCaller(staff), id, changeId, answer)
+    }),
+  ),
+)
+
+assistantRoutes.get(
+  `${CHANGE_PATH}/preview/:page`,
+  effectHandler<`${typeof CHANGE_PATH}/preview/:page`>((c) =>
+    Effect.gen(function* () {
+      if (!isAssistantConnected(c.env)) return yield* unavailable()
+      const staff = yield* getStaff(c)
+      const id = yield* requireChatId(c.req.param('chatId'))
+      const assistant = c.env.ASSISTANTS.getByName(staff.organization.id)
+      const found = yield* Effect.promise(() => assistant.readChange(staff.user.id, id, c.req.param('changeId')))
+      if (!found.ok) return yield* REFUSALS[found.reason]()
+      const { method, path, body } = found.request
+      if (method !== 'PATCH' || path !== '/staff/shape') return yield* REFUSALS.not_found()
+      const request = { method: 'POST', path: '/staff/shape/preview', body: { ...(body as object), page: c.req.param('page') } }
+      const answer = yield* Effect.promise(() => askAsStaff({ env: c.env, runtime: c.get('runtime') }, staff, request))
+      if (!answer.ok) return yield* apiError(409, 'version_conflict', answer.message, answer.details)
+      const response: Schemas['ShapePreviewResponse'] = { data: answer.data as Schemas['ShapePreview'] }
+      return c.json(response)
     }),
   ),
 )

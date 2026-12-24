@@ -44,6 +44,10 @@ export class AssistantObject extends DurableObject<EnvBindings> implements Assis
     return this.#server.claimChange(userId, chatId, changeId)
   }
 
+  async readChange(userId: string, chatId: string, changeId: string) {
+    return this.#server.readChange(userId, chatId, changeId)
+  }
+
   async settleChange(caller: AgentCaller, chatId: string, changeId: string, answer: StaffAnswer) {
     return this.#server.settleChange(caller, chatId, changeId, answer)
   }

@@ -1005,6 +1005,26 @@ export interface paths {
         patch: operations["changeStaffShape"];
         trace?: never;
     };
+    "/staff/shape/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * One page of the shape as a change would make it. Saves nothing. Needs settings:manage.
+         * @description The page has the real records of the business, and the entries that the change adds.
+         */
+        post: operations["previewStaffShape"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/shape/start": {
         parameters: {
             query?: never;
@@ -1509,6 +1529,26 @@ export interface paths {
          *     with a `problem`. A change that does not wait any more returns 409 `assistant_change_closed`.
          */
         post: operations["confirmStaffAssistantChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/assistant/chats/{chatId}/changes/{changeId}/preview/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page as a waiting change would make it. Saves nothing. Needs settings:manage.
+         * @description `page` is the `slug` of one of the `preview_pages` of the change. A change that does not wait any more returns 409 `assistant_change_closed`.
+         */
+        get: operations["previewStaffAssistantChange"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4603,6 +4643,25 @@ export interface components {
             revision: number | null;
             changes: components["schemas"]["ShapeChanges"];
         };
+        ShapePreviewInput: {
+            revision: number | null;
+            changes: components["schemas"]["ShapeChanges"];
+            /** @description The `slug` of the page to show. */
+            page: string;
+        };
+        ShapePreview: {
+            page: components["schemas"]["AppPageView"];
+            /** @description The compiled code of each view on the page. */
+            views: {
+                view: string;
+                code: string;
+            }[];
+            /** @description The `slug` of the app that has this page live. It is null when the page is new. */
+            app: string | null;
+        };
+        ShapePreviewResponse: {
+            data: components["schemas"]["ShapePreview"];
+        };
         /**
          * @description The parts to change. An object, a page, a field, a section, or a check takes the place of the one with
          *     the same key, or is added. A list with every item it had also sets their order.
@@ -4706,9 +4765,22 @@ export interface components {
              * @description The app that the chat is about.
              */
             app_id?: string;
+            screen?: components["schemas"]["AssistantScreen"];
         };
         AssistantMessageCreate: {
             text: components["schemas"]["AssistantTextInput"];
+            screen?: components["schemas"]["AssistantScreen"];
+        };
+        /** @description What the person looks at in the portal while they write. */
+        AssistantScreen: {
+            /** @description The address of the page, without the slug of the business. */
+            path: string;
+            /** @description The part of the page that the person points at, in words. */
+            part?: string;
+        };
+        AssistantPreviewPage: {
+            slug: string;
+            title: string;
         };
         /** @description What the business may spend on the assistant in a calendar month (UTC), in US cents. */
         AssistantBudget: {
@@ -4817,6 +4889,8 @@ export interface components {
             problem: string | null;
             /** @description The revision that this change gave the shape. Undo turns the change back while the shape is at it. */
             shape_revision?: number;
+            /** @description The pages that this change adds or changes, while it waits. Each one has a preview. */
+            preview_pages?: components["schemas"]["AssistantPreviewPage"][];
         };
         AssistantMessage: {
             id: string;
@@ -7239,6 +7313,37 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    previewStaffShape: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShapePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapePreviewResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     startStaffShape: {
         parameters: {
             query?: never;
@@ -8074,6 +8179,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantChatResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    previewStaffAssistantChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["AssistantChatPath"];
+                /** @description The `id` of a change that a chat holds. */
+                changeId: components["parameters"]["AssistantChangePath"];
+                page: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapePreviewResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];

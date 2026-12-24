@@ -14,7 +14,7 @@ export function NotConnected() {
   );
 }
 
-export function NewChat({ assistant, app }: { assistant: Schemas["Assistant"]; app: PanelState["app"] }) {
+export function NewChat({ assistant, app, asking }: { assistant: Schemas["Assistant"] } & Pick<PanelState, "app" | "asking">) {
   const { show } = useAssistantPanel();
   const { send, pending, error } = useStartChat({ app });
   if (!assistant.available) return <NotConnected />;
@@ -30,7 +30,7 @@ export function NewChat({ assistant, app }: { assistant: Schemas["Assistant"]; a
         </ChatList>
       </div>
       {error ? <FormNotice title="The chat did not start" error={error} /> : null}
-      <Composer placeholder={app ? `Describe the change to ${app.name}` : "What do you need?"} disabled={pending} onSend={send} />
+      <Composer placeholder={asking ? `What should change on ${asking}?` : app ? `Describe the change to ${app.name}` : "What do you need?"} disabled={pending} onSend={send} />
     </>
   );
 }

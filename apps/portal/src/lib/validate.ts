@@ -953,6 +953,14 @@ export function assistantChangeInput(value: unknown): AssistantChangeInput {
   return { ...assistantChatInput(input), changeId };
 }
 
+export type AssistantPreviewInput = AssistantChangeInput & { page: string };
+
+export function assistantPreviewInput(value: unknown): AssistantPreviewInput {
+  const page = textField(record(value), "page", 60);
+  if (!page) throw new InputError("Invalid page");
+  return { ...assistantChangeInput(value), page };
+}
+
 export type AssistantDraftInput = AssistantChatInput & { draftId: string };
 
 export function assistantDraftInput(value: unknown): AssistantDraftInput {
@@ -967,6 +975,16 @@ function assistantText(input: Record<string, unknown>): string {
   return text;
 }
 
+export const isScreenPath = (value: unknown): value is string => typeof value === "string" && /^\/[\w./-]{0,300}$/.test(value);
+
+function openScreenField(input: Record<string, unknown>): { screen?: Schemas["AssistantScreen"] } {
+  if (input.screen === undefined) return {};
+  const screen = record(input.screen);
+  if (!isScreenPath(screen.path)) throw new InputError("Invalid screen");
+  const part = screen.part === undefined ? "" : textField(screen, "part", 500).trim();
+  return { screen: { path: screen.path, ...(part ? { part } : {}) } };
+}
+
 export type AssistantStartInput = SlugInput & { idempotencyKey: string } & Schemas["AssistantChatCreate"];
 
 export function assistantStartInput(value: unknown): AssistantStartInput {
@@ -976,14 +994,15 @@ export function assistantStartInput(value: unknown): AssistantStartInput {
     idempotencyKey: idempotencyKeyField(input),
     text: assistantText(input),
     ...(input.app_id === undefined ? {} : { app_id: uuidField(input, "app_id") }),
+    ...openScreenField(input),
   };
 }
 
-export type AssistantSendInput = AssistantChatInput & { idempotencyKey: string; text: string };
+export type AssistantSendInput = AssistantChatInput & { idempotencyKey: string } & Schemas["AssistantMessageCreate"];
 
 export function assistantSendInput(value: unknown): AssistantSendInput {
   const input = record(value);
-  return { ...assistantChatInput(input), idempotencyKey: idempotencyKeyField(input), text: assistantText(input) };
+  return { ...assistantChatInput(input), idempotencyKey: idempotencyKeyField(input), text: assistantText(input), ...openScreenField(input) };
 }
 
 export interface AssistantPanel {

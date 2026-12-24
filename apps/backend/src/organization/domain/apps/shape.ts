@@ -12,7 +12,8 @@ import { listChanges } from './changes.ts'
 import { checkManifest, loadDefinitions } from './check.ts'
 import { requireWorkingCode } from './code.ts'
 import { fitToBusiness, insertVersion, nextNumber } from './draft.ts'
-import { type Changes, listRisks, mergeChanges, readChanges, USUAL } from './shape-changes.ts'
+import { type PageReader, previewPage } from './pages.ts'
+import { type Changes, listChangedPages, listRisks, mergeChanges, readChanges, USUAL } from './shape-changes.ts'
 import { type AppActor, isApplied, liveOf, loadOpenApps, type LoadedApp, requireApp, touchApp } from './store.ts'
 
 const findShapeApp = Effect.fn('Shape.findShapeApp')(function* (organizationId: string) {
@@ -217,6 +218,7 @@ const previewOf = Effect.fnUntraced(function* (organizationId: string, { before,
     changes: yield* describeChanges(organizationId, before, manifest),
     risks: listRisks(before, manifest),
     entries: added,
+    pages: listChangedPages(before, manifest),
   }
 })
 
@@ -225,6 +227,17 @@ export const previewChange = Effect.fn('Shape.previewChange')(function* (organiz
   const plan = yield* planChange(organizationId, { revision, changes })
   yield* requireWorkingCode(organizationId, plan.manifest)
   return { revision, ...(yield* previewOf(organizationId, plan)) }
+})
+
+// WHY: Nothing is saved here. The page shows real records, with the entries that the change would add.
+export const previewShapePage = Effect.fn('Shape.previewShapePage')(function* (reader: PageReader, body: Record<string, unknown>) {
+  const { organizationId } = reader
+  const { loaded, before, manifest, entries } = yield* planChange(organizationId, body)
+  const slug = String(body.page)
+  const shown = { id: loaded?.app.id ?? null, revision: loaded?.app.revision ?? 0, manifest, added: entries }
+  const app = loaded && before.pages.some((page) => page.slug === slug) ? loaded.app.slug : null
+  const preview: Schemas['ShapePreview'] = { ...(yield* previewPage(reader, shown, slug)), app }
+  return preview
 })
 
 export const previewStart = Effect.fn('Shape.previewStart')(function* (organizationId: string, blueprint: string | null) {

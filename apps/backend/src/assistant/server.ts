@@ -57,13 +57,18 @@ export interface AssistantServerOptions {
 
 const DAY = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' } as const
 
+// WHY: A part can hold names that members typed, so it is quoted as data.
+const describeScreen = ({ path, part }: NonNullable<ChatInput['screen']>) =>
+  `The person has this page open: ${path}.${part ? ` They point at this part of it: ${JSON.stringify(part)}.` : ''}`
+
 const contentOf = (
-  { text, appId, outcomes }: Pick<ChatInput, 'text' | 'appId'> & { outcomes: string[] },
+  { text, appId, screen, outcomes }: Pick<ChatInput, 'text' | 'appId' | 'screen'> & { outcomes: string[] },
   now: Date,
   timeZone: string,
 ): UserInput => [
   { type: 'text', text: `Today is ${now.toLocaleDateString('en-GB', { ...DAY, timeZone })}.` },
   ...(appId ? [{ type: 'text' as const, text: `This chat is about the app ${appId}.` }] : []),
+  ...(screen ? [{ type: 'text' as const, text: describeScreen(screen) }] : []),
   ...outcomes.map((outcome) => ({ type: 'text' as const, text: outcome })),
   { type: 'text', text },
 ]
@@ -209,6 +214,16 @@ export class AssistantServer implements AssistantStub {
     }, BACKGROUND_CONTEXT)
   }
 
+  async readChange(userId: string, chatId: string, changeId: string): Promise<ClaimAnswer> {
+    const conversation = await this.#find(userId, chatId)
+    const chat = conversation && (await this.#pi.snapshot(ChatDoc, conversation.id, BACKGROUND_CONTEXT))
+    const change = chat?.changes?.find(({ id }) => id === changeId)
+    if (!change) return { ok: false, reason: 'not_found' }
+    if (!isWaiting(change, this.#now().getTime())) return { ok: false, reason: 'change_closed' }
+    const { method, path, body, key } = change.request
+    return { ok: true, request: { method, path, key, body: body === null ? undefined : (JSON.parse(body) as unknown) } }
+  }
+
   async settleChange(caller: AgentCaller, chatId: string, changeId: string, answer: StaffAnswer): Promise<ChatAnswer> {
     const conversation = await this.#find(caller.userId, chatId)
     if (!conversation) return { ok: false, reason: 'not_found' }
@@ -231,7 +246,7 @@ export class AssistantServer implements AssistantStub {
       await recordTurn(tx, conversation.id, caller, now.getTime())
       await conversation.admit(tx, {
         type: 'input',
-        content: contentOf({ text: 'Confirmed', appId: null, outcomes: takeOutcomes(chat.changes) }, now, caller.timezone),
+        content: contentOf({ text: 'Confirmed', appId: null, screen: null, outcomes: takeOutcomes(chat.changes) }, now, caller.timezone),
         requestId: `change:${changeId}`,
         whenBusy: 'followUp',
       })

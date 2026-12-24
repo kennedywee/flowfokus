@@ -12,6 +12,7 @@ export interface ShapeAnswer {
   revision: number | null
   version: number | null
   request: { method: string; path: string; body: Record<string, unknown> } | null
+  pages?: Schemas['AssistantPreviewPage'][]
 }
 
 export const SHAPE_WRITES: ReadonlySet<string> = new Set(['start_shape', 'change_shape'])
@@ -71,7 +72,7 @@ Names, fields, pages, lists, and layout are live at once, and the person can und
         const preview = yield* previewChange(organizationId, changes)
         const body = { revision: preview.revision, changes: changes as Record<string, unknown> }
         const answer = { title: 'Change the software', facts: factsOf(preview) }
-        if (preview.risks.length > 0) return { ...answer, revision: null, version: null, request: { method: 'PATCH', path: '/staff/shape', body } } satisfies ShapeAnswer
+        if (preview.risks.length > 0) return { ...answer, revision: null, version: null, request: { method: 'PATCH', path: '/staff/shape', body }, pages: preview.pages } satisfies ShapeAnswer
         yield* changeShape(organizationId, body, agent(caller), nowIso)
         const { revision: made, version } = yield* loadShape(organizationId)
         return { ...answer, revision: made, version, request: null } satisfies ShapeAnswer

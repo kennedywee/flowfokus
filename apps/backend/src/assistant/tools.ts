@@ -72,16 +72,16 @@ const recordTool = ({ name, description, parameters, run }: RecordTool, env: Env
     },
   })
 
-async function showShape({ title, facts, revision, version, request }: ShapeAnswer, api: Api, context: Context) {
+async function showShape({ title, facts, revision, version, request, pages }: ShapeAnswer, api: Api, context: Context) {
   const { conversationId: chat, callId } = api
   if (!request) {
     await api.commit((tx) => recordDone(tx, chat, callId, { title, facts, shapeRevision: revision ?? 0, ...(version === null ? {} : { shapeVersion: version }) }, api.now()), context)
     return { live: true, facts }
   }
   const { body, ...target } = request
-  const prepared = { title, facts, destructive: false, request: { ...target, body: JSON.stringify(body), key: `assistant-${crypto.randomUUID()}` } }
+  const prepared = { title, facts, destructive: false, ...(pages ? { pages } : {}), request: { ...target, body: JSON.stringify(body), key: `assistant-${crypto.randomUUID()}` } }
   const replaced = await api.commit((tx) => offerChange(tx, chat, callId, prepared, api.now()), context)
-  return { live: false, waits_for_confirmation: true, facts, ...(replaced.length > 0 ? { no_longer_waiting: replaced, note: REPLACED } : {}) }
+  return { live: false, waits_for_confirmation: true, facts, ...(pages?.length ? { preview: 'The person sees the new page now, with real records.' } : {}), ...(replaced.length > 0 ? { no_longer_waiting: replaced, note: REPLACED } : {}) }
 }
 
 export function createAssistantTools(env: EnvBindings, now: () => Date): ToolRegistration[] {

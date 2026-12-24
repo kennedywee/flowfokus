@@ -2134,6 +2134,44 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /staff/shape/preview:
+    post:
+      tags: [staff]
+      operationId: previewStaffShape
+      summary: One page of the shape as a change would make it. Saves nothing. Needs settings:manage.
+      description: |
+        The page has the real records of the business, and the entries that the change adds.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShapePreviewInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapePreviewResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /staff/shape/start:
     post:
       tags: [staff]
@@ -3115,6 +3153,44 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /staff/assistant/chats/{chatId}/changes/{changeId}/preview/{page}:
+    get:
+      tags: [staff]
+      operationId: previewStaffAssistantChange
+      summary: One page as a waiting change would make it. Saves nothing. Needs settings:manage.
+      description: |
+        `page` is the `slug` of one of the `preview_pages` of the change. A change that does not wait any more returns 409 `assistant_change_closed`.
+      security:
+        - bearerAuth: []
+          organizationHeader: []
+      parameters:
+        - $ref: "#/components/parameters/AssistantChatPath"
+        - $ref: "#/components/parameters/AssistantChangePath"
+        - name: page
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapePreviewResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -9753,6 +9829,52 @@ components:
         changes:
           $ref: "#/components/schemas/ShapeChanges"
 
+    ShapePreviewInput:
+      type: object
+      additionalProperties: false
+      required: [revision, changes, page]
+      properties:
+        revision:
+          type: integer
+          nullable: true
+        changes:
+          $ref: "#/components/schemas/ShapeChanges"
+        page:
+          type: string
+          description: The `slug` of the page to show.
+
+    ShapePreview:
+      type: object
+      additionalProperties: false
+      required: [page, views, app]
+      properties:
+        page:
+          $ref: "#/components/schemas/AppPageView"
+        views:
+          type: array
+          description: The compiled code of each view on the page.
+          items:
+            type: object
+            additionalProperties: false
+            required: [view, code]
+            properties:
+              view:
+                type: string
+              code:
+                type: string
+        app:
+          type: string
+          nullable: true
+          description: The `slug` of the app that has this page live. It is null when the page is new.
+
+    ShapePreviewResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ShapePreview"
+
     ShapeChanges:
       type: object
       description: |
@@ -9985,6 +10107,8 @@ components:
           type: string
           format: uuid
           description: The app that the chat is about.
+        screen:
+          $ref: "#/components/schemas/AssistantScreen"
 
     AssistantMessageCreate:
       type: object
@@ -9993,6 +10117,35 @@ components:
       properties:
         text:
           $ref: "#/components/schemas/AssistantTextInput"
+        screen:
+          $ref: "#/components/schemas/AssistantScreen"
+
+    AssistantScreen:
+      type: object
+      description: What the person looks at in the portal while they write.
+      additionalProperties: false
+      required: [path]
+      properties:
+        path:
+          type: string
+          maxLength: 301
+          pattern: "^/[A-Za-z0-9_./-]*$"
+          description: The address of the page, without the slug of the business.
+        part:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: The part of the page that the person points at, in words.
+
+    AssistantPreviewPage:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
 
     AssistantBudget:
       type: object
@@ -10235,6 +10388,11 @@ components:
         shape_revision:
           type: integer
           description: The revision that this change gave the shape. Undo turns the change back while the shape is at it.
+        preview_pages:
+          type: array
+          description: The pages that this change adds or changes, while it waits. Each one has a preview.
+          items:
+            $ref: "#/components/schemas/AssistantPreviewPage"
 
     AssistantMessage:
       type: object
