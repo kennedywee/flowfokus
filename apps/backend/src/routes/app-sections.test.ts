@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import type { Schemas } from '@flowfokus/api'
+import { readManifest } from '../organization/domain/apps/manifest.ts'
 import { openCodeLoader } from '../test/code.ts'
 import { closeGyms, createGym, type Gym, LOCATION_ID, MEMBER_ID, MEMBERSHIP_PRICE_ID, NOW, PROGRAM_ID } from '../test/gym.ts'
 
@@ -213,5 +214,23 @@ describe('views on the page of a record', () => {
     const after = await gym.staff<Schemas['Shape']>('PATCH', '/staff/shape', { revision: saved.data.revision, changes: { remove } })
     expect(after.data.manifest.member_panels).toEqual([])
     expect(after.data.manifest.views).toBeUndefined()
+  })
+})
+
+describe('the checks of a section', () => {
+  const view = { id: 'visits', source: 'import { Text } from "flowfokus"\nexport default function Visits({ entries }) { return <Text>{entries.length}</Text> }' }
+  const section = (object_type: string) => ({ title: object_type, object_type, reference_field: 'member', columns: ['status'], view: 'visits' })
+  const only = (...member_panels: ReturnType<typeof section>[]) => ({ schema_version: 1, name: 'Visits', icon: 'item', objects: [], pages: [], member_panels, views: [view] })
+
+  it('accept an app with only a section', () => {
+    expect(readManifest(only(section('$bookings')))).toMatchObject({ ok: true })
+    expect(readManifest(only())).toMatchObject({ ok: false, problems: { manifest: ['has nothing in it'] } })
+  })
+
+  it('refuse one view for two kinds of records', () => {
+    expect(readManifest(only(section('$bookings'), section('$sales')))).toMatchObject({
+      ok: false,
+      problems: { 'member_panels.1.view': ['already shows $bookings. Write another view for $sales'] },
+    })
   })
 })

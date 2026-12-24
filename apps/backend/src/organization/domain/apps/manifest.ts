@@ -284,8 +284,8 @@ function checkCode(manifest: Manifest, problems: Problems): void {
   }
 }
 
-const isEmpty = ({ objects, pages, record_fields: added = {}, decisions = [], sidebar }: Manifest) =>
-  objects.length + pages.length + decisions.length + Object.values(added).flat().length === 0 && !sidebar
+const isEmpty = ({ objects, pages, record_fields: added = {}, decisions = [], sidebar, ...rest }: Manifest) =>
+  objects.length + pages.length + decisions.length + listPanels({ objects, pages, ...rest }).length + Object.values(added).flat().length === 0 && !sidebar
 
 export function readManifest(raw: unknown): Read {
   const decoded = decode(raw)
